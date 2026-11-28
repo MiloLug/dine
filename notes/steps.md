@@ -16,8 +16,8 @@
 - todos::TOOL-8, TOOL-4 (uidrive, ../dine-uidrive) - done
 - todos::TOOL-5 - done
 - atl-port::M6c - done
-- new-test-suite::TS1 - next
-- new-test-suite::TS2 - planned
+- new-test-suite::TS1 - done
+- new-test-suite::TS2 - next
 - new-test-suite::TS3 - planned
 - new-test-suite::TS4 - planned
 - new-test-suite::TS5 - planned

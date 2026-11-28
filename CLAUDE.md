@@ -52,6 +52,7 @@ tools/dine test runtime [fetch|build|run|all] [-f REGEX] [--network] [--update-e
 tools/dine test framework [-f REGEX] [--gtk | --one-vm] [--update-expectations]
 tools/dine test apps [-f REGEX] [--gtk] [--update-expectations]       # real APKs to their log markers
 tools/dine test package [-f REGEX] [--update-expectations]            # install, query, removal on headless
+tools/dine test interpreter [-f REGEX] [--update-expectations] [--update-goldens]   # test APKs as scenarios on headless
 tools/dine test unit                     # harness + tools/py unit tests
 tools/dine dbg start-server [--target gtk --app <apk>] | smoke [--network] [--list] | stop-server
 ```
@@ -83,8 +84,9 @@ SendMessage. Spawn neither from plan mode: it blocks every launch, attach and ta
 
 Test suites live in the repo that owns the code (`tests/README.md` has the map); the engine is
 `tests/harness/`. The runtime suite (`dine-art/tests/runtime/`, AOSP ART run-tests), the framework
-suite (`dine-atl/tests/framework/`, JUnit 3 APKs for `android.*`), apps and package are graded against
-their `expectations/` (exit 1 = a regression, a listed test that didn't run, or a stale entry).
+suite (`dine-atl/tests/framework/`, JUnit 3 APKs for `android.*`), the interpreter suite
+(`dine-atl/tests/interpreter/`, scenarios over the headless build's `-c`), apps and package are
+graded against their `expectations/` (exit 1 = a regression, a listed test that didn't run, or a stale entry).
 After a fix makes tests pass, or after adding tests, rerun with `--update-expectations`; it writes
 nothing while a regression stands, and the files change inside the fork that owns the suite
 (`tests/harness/README.md` "Baselines"). No linters yet.

@@ -254,7 +254,7 @@ are never committed. The tools look for exactly these files:
 
 | File | Used by | From |
 |---|---|---|
-| `demo_app.apk` | `linux smoke demo` and `demo-480`, the iOS dev payload | atl_test_apks |
+| `demo_app.apk` | `test interpreter` (`demo:main`, `demo:main-480`), the iOS dev payload | atl_test_apks |
 | `org.happysanta.gd_29.apk` | `test apps` (and so `linux smoke gd`), the iOS dev payload | atl_test_apks |
 | `AdaptiveIconDemo.apk` | `test apps`, the iOS dev payload | atl_test_apks |
 | `views_widgets_samples_flower_finder.apk` | `test apps`, the iOS dev payload | atl_test_apks |
@@ -360,6 +360,7 @@ tools/dine test runtime                              # ART run-tests: exits 0 (n
 tools/dine test framework                            # android.* JUnit suites: exits 0 (no regressions)
 tools/dine test apps                                 # the real APKs of section 8's table: exits 0 (no regressions)
 tools/dine test package                              # install, query, removal: exits 0 (no regressions)
+tools/dine test interpreter                          # test APKs as scenarios on headless: exits 0 (no regressions)
 tools/dine ios build-art                             # ART as arm64-apple-ios archives in out/ios/lib
 tools/dine ios build-atl                             # dine-atl's uikit build as an archive in out/ios/lib
 ```

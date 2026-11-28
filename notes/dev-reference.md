@@ -37,7 +37,8 @@ touches. Commands and setup live in `tools/dine <group> --help`, `README.md` and
   `ATL_DBG_AGENT=<socket path>` (gtk) starts the gtk agent ([UI agent](#ui-agent)).
 - `dine-atl/tests/headless/run-*.sh` drive one APK each; each script's header has its usage and
   what it checks, and `common.sh` beside them holds what they share. `tools/dine linux smoke` runs
-  them.
+  them. The nav APK's and demo_app's checks are scenarios of the interpreter suite
+  (`dine-atl/tests/interpreter/`, `tools/dine test interpreter`).
 - The cli host's `-b` sends Home before the apps start: each starts with its task in the back.
 - The cli host's `-d DPI` sets the screen's density (default 160, where a dp is a px).
 - The cli host's `-c` reads commands on stdin: `back`, `home`, `front`, `insets` (12 or 20 dp

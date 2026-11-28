@@ -62,6 +62,7 @@ symbols, ATL build, and a verification checklist.
 | `tools/dine test framework [-f REGEX] [--gtk \| --one-vm] [--update-expectations]` | `android.*` JUnit suites in-VM on the headless ATL build, the gtk one with `--gtk`, or side by side as apps of one headless VM with `--one-vm` (suite `dine-atl/tests/framework`, after `linux build`) |
 | `tools/dine test apps [-f REGEX] [--gtk] [--update-expectations]` | real APKs (`tests/android-compat/apps/apps.toml` lists them) to their log markers on the headless ATL build, or the gtk one with `--gtk` (after `linux build`) |
 | `tools/dine test package [-f REGEX] [--update-expectations]` | package install, query and removal on the headless ATL build: CLI installs graded on the registry's rows, a JUnit suite of `PackageManager` queries, and an installer app's sessions and intents with scripted dialog answers (suite `dine-atl/tests/package`, after `linux build`) |
+| `tools/dine test interpreter [-f REGEX] [--update-expectations] [--update-goldens]` | test APKs as scenarios on the headless ATL build through its `-c`: system verbs, input, lines checked in order, view-tree goldens (suite and format `dine-atl/tests/interpreter`, after `linux build`) |
 | `tools/dine test unit` | unit tests of `tests/harness` and `tools/py`, and the edge classifier's (`tests/launcher`, built with swiftc) |
 
 ## Device connection
@@ -272,7 +273,7 @@ DINE_PREFIX=$PWD/out/linux/appdata \
 
 Third-party test APKs: `third_party/apks`, never committed (`docs/first-run.md` lists them).
 
-`linux build` holds a lock on the Linux builds; `test framework|apps|package`, `linux smoke` and
+`linux build` holds a lock on the Linux builds; `test framework|apps|package|interpreter`, `linux smoke` and
 `ios build-atl` share it, so a build never runs beside them. Those runs, `ios run` and `dbg smoke`
 stop when a build dir is behind its sources (`ninja -n`) and name the build command to run.
 
@@ -286,9 +287,9 @@ Windows desktop shows, closed when they finish. ART here builds with gcc for x86
 
 ## Tests
 
-`tests/README.md` describes the test worlds and every suite. The four graded suites (`test runtime`,
-`test framework`, `test apps`, `test package`) exit 1 on a regression against the `expectations/`
-beside each suite; their rules: `tests/harness/README.md` "Baselines".
+`tests/README.md` describes the test worlds and every suite. The five graded suites (`test runtime`,
+`test framework`, `test apps`, `test package`, `test interpreter`) exit 1 on a regression against
+the `expectations/` beside each suite; their rules: `tests/harness/README.md` "Baselines".
 
 ## Gotchas
 

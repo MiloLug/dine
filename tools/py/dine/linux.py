@@ -17,7 +17,6 @@ from .paths import DineError
 GTK_BUILD = paths.ATL_GTK_BUILD
 HEADLESS_BUILD = paths.ATL_HEADLESS_BUILD
 HEADLESS_TESTS = paths.ROOT / "dine-atl/tests/headless"
-APKS = paths.ROOT / "third_party/apks"
 LOOPER_APK = paths.OUT / "tests/apks/looper.apk"
 DIALOG_APK = paths.OUT / "tests/apks/dialog.apk"
 NAV_APK = paths.OUT / "tests/apks/nav.apk"
@@ -105,17 +104,6 @@ def _need_gtk() -> None:
     _need(GTK_BUILD, "atl")
 
 
-def _demo() -> str | None:
-    _need_headless()
-    return _script("run-demo.sh", HEADLESS_TESTS / "run-demo.sh", HEADLESS_BUILD, APKS / "demo_app.apk")
-
-
-def _demo_480() -> str | None:
-    _need_headless()
-    return _script("run-demo.sh", HEADLESS_TESTS / "run-demo.sh", HEADLESS_BUILD, APKS / "demo_app.apk",
-                   "--density", "480")
-
-
 def _looper() -> str | None:
     _need_headless()
     return (_script("apk.py", sys.executable, paths.ROOT / "tests/harness/apk.py", HEADLESS_TESTS / "looper", LOOPER_APK)
@@ -148,12 +136,6 @@ def _dialog_gtk() -> str | None:
     _need_gtk()
     return _dialog_apk(GTK_BUILD) or _script("run-dialog.sh", HEADLESS_TESTS / "run-dialog.sh", GTK_BUILD, DIALOG_APK,
                                     env=_gtk_env())
-
-
-def _nav() -> str | None:
-    _need_headless()
-    return (_script("apk.py", sys.executable, paths.ROOT / "tests/harness/apk.py", HEADLESS_TESTS / "nav", NAV_APK)
-            or _script("run-nav.sh", HEADLESS_TESTS / "run-nav.sh", HEADLESS_BUILD, NAV_APK))
 
 
 def _crash() -> str | None:
@@ -278,13 +260,10 @@ def _draw_gtk() -> str | None:
 CHECKS = [
     Check("gd", "gtk: Gravity Defied reaches onResume under -Xint", _gd),
     Check("gd-package", "gtk: the same, installed with --install-internal and run with --package", lambda: _gd("--by-package")),
-    Check("demo", "headless: demo_app reaches onResume, view tree matches the golden", _demo),
-    Check("demo-480", "headless: the same at density 480, where sp, dp and px differ", _demo_480),
     Check("loop", "headless and gtk: the loop slot's rules on the poll and glib backends alone (a scheduled dispatch, a wake before a schedule, posts across threads and after a quit, a dispatch that yields to a post), and the pointer tracker gtk and uikit share (ids, action codes, a table that stays right when a gesture ends during a delivery)", _loop),
     Check("looper", "headless: looper.apk goes through the loop paths, its timed and untimed waits last their 50 ms without spinning, a layout pass runs between messages that are all due, and it exits 0", _looper),
     Check("dialog", "headless: dialog.apk's scripted runs log exactly the expected lines (alerts, a list, choice rows, progress, a setView panel, buttons changed in onShow and while drawn, an alert that isn't cancelable); from cli -c, content dialogs and panels match dialog-content.viewtree and dialog-view.viewtree under taps, text, Back and touches outside, and a finishing activity's dialog goes with it", _dialog),
     Check("dialog-gtk", "gtk: dialog.apk's scripted runs through the GTK dialog's widgets, graded on the app's lines and exit status; none of the cli -c steps", _dialog_gtk),
-    Check("nav", "headless: nav.apk's lifecycle, insets, exclusion span and window size under Back, Home, front, insets and size from cli -c; the insets, span and size again at 480 dpi; an immersive activity's bar flags; an activity started for a result from a tap and from onCreate, its result or Back's RESULT_CANCELED before the caller restarts; a finish inside onCreate, onStart and onResume; the only activity finishing and starting the next; an activity started and one finished in the back", _nav),
     Check("crash", "headless: crash.apk throws in onCreate, onResume, a posted Runnable, a started activity's onCreate, onLayout, and onPause and onDestroy inside a finish; each ends ATL through the uncaught handler with exit 10 and, with CheckJNI on, no CheckJNI abort, and so does one under an app's handler that returns, without the built-in handler; a throw in onMeasure or onDraw is printed and cleared, and the app goes on", _crash),
     Check("views", "headless: views.apk removes, re-adds and frees views, a dialog and three drawables; the first layout's tree and the one after a laid-out view's removal match views.viewtree and views-removed.viewtree", _views),
     Check("views-gtk", "gtk: views.apk's steps through GTK's widgets; its dialog is freed and gsk frees a nine-patch and a StateListDrawable; no tree and no view frees are checked", _views_gtk),

@@ -190,6 +190,9 @@ def _test(sub):
     t = s.add_parser("package", help="package install, query and removal on the headless build (after linux "
                                      "build); args go to tests/harness/package.py")
     t.set_defaults(func=lambda a: _test_harness("package.py", a), passthrough="all")
+    t = s.add_parser("interpreter", help="the interpreter suite: dine-atl's test APKs as scenarios on the headless "
+                                         "build (after linux build); args go to tests/harness/interpreter.py")
+    t.set_defaults(func=lambda a: _test_harness("interpreter.py", a), passthrough="all")
     t = s.add_parser("unit", help="unit tests: tests/harness and tools/py")
     t.set_defaults(func=_test_unit)
 
@@ -219,7 +222,8 @@ def _test_harness(script, a):
     if "-h" in a.extra or "--help" in a.extra:
         return subprocess.run(cmd).returncode
     with linux.builds(exclusive=False):
-        linux.require_fresh(build, f"tools/dine linux build {stage}", *(() if script == "apps.py" else ("test_runner.jar",)))
+        linux.require_fresh(build, f"tools/dine linux build {stage}",
+                            *(("test_runner.jar",) if script in ("framework.py", "package.py") else ()))
         if not gtk:
             return _harness(cmd)
         with display.headless() as d:

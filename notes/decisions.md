@@ -399,7 +399,9 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Insets are ours: `WindowInsets` stores per type; View/ViewGroup `dispatchApplyWindowInsets` is the
   pre-API-30 dispatch; `fitsSystemWindows` is real (default false). The host's insets come through
   `atl_nav_set_insets` and `Window.dispatchInsets`; exclusion rects through the Window's tracker and
-  `src/shared/insets.c`. Port upstream insets edits there.
+  `src/shared/insets.c`. Port upstream insets edits there. A host's insets and window size wait in
+  `atl_app.host_*` until the posted dispatch takes them over, so no main-thread pass sees one before
+  the app does ([ATL-187](bug-tracker.md#atl-187)).
 - Windows follow AOSP 10's window manager more closely (overhaul A7). `windows_place` takes each
   window's container and display frame from `DisplayPolicy.layoutWindowLw`: a window with no parent and
   no `FLAG_LAYOUT_IN_SCREEN` lies in the content frame (the app's window inside the bars the host shows;

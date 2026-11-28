@@ -20,7 +20,7 @@ Task markers:
 
 | Stage | Scope | Targets | State |
 |---|---|---|---|
-| [TS1](#ts1-format-runner-split) | the scenario format, the runner, the split | headless | planned |
+| [TS1](#ts1-format-runner-split) | the scenario format, the runner, the split | headless | done; the display-list compare is TS2's |
 | [TS2](#ts2-headless-and-gtk) | headless and gtk targets, headless `dbg` target; the `run-*.sh` scripts and `linux smoke`'s gtk checks ported | headless, gtk | planned |
 | [TS3](#ts3-dines-control-and-the-ios-target) | Dine's compiled-in control, the iOS target; `dbg smoke`'s `atl-*` scenarios ported | iOS | planned |
 | [TS4](#ts4-the-dine-app-smoke) | the Dine-app smoke | iOS | planned |
@@ -71,30 +71,38 @@ Order: by number; TS4 and TS5 need TS3's control. They come before M7a: item 1 o
 - The interpreter suite is graded like the Linux suites on every target, the phone included. Each
   build has its own `expectations/` file, and a regression or a listed test that didn't run fails
   the run.
-
-## Proposed, not confirmed
-
 - One scenario format and one runner for every target.
   - A scenario is shared across targets when the APK is its subject.
   - A scenario about the host names its one target: exact insets, size, 480 dpi, `-b`, Dine's
     containers.
   - A verb its target lacks fails the scenario when it loads; it is never skipped.
 - A check for "these lines, in this order, with no other line of those kinds between". The
-  `run-*.sh` checks need it: `run-nav.sh` checks its lifecycle, frame and insets lines that way.
+  `run-*.sh` checks need it: the nav scenarios check their lifecycle, frame and insets lines that
+  way.
 - The verbs are named `back`, `minimize` and `restore`. Headless's `front` becomes `restore`.
 - Values the phone can't fix are patterns there: insets in px at 3x, a window size. Headless checks
   the exact values it sent.
+- Scenarios are Python modules in the suite dir, built from `tests/harness/scenario.py`: 8 of the
+  16 `run-*.sh` compute taps, drags or checks from a dump or a clock, which data files couldn't
+  express without hooks.
+- The suite is `interpreter`, in `dine-atl/tests/interpreter/` (`tools/dine test interpreter`). The
+  test APK sources and goldens stay in `dine-atl/tests/headless/` until TS2 moves them:
+  `build-ios-dev.sh`, `ios.py`'s install fingerprint, `dbg smoke` and `test_ios.py` read those paths.
+- The apps suite (`tests/android-compat/apps/`) stays its own suite.
+- A row is one ATL process (`nav:main`).
 
 ## Today's checks by kind
 
-| Kind | Today | Targets |
-|---|---|---|
-| interpreter | `linux smoke` demo, demo-480, looper, dialog, nav, crash, views, widgets, lists, controls, text, pan, draw, frames, windows, keyboard, config (the `run-*.sh` scripts in `dine-atl/tests/headless/`) | headless |
-| interpreter | `linux smoke` gd, gd-package, dialog-gtk, views-gtk, draw-gtk, windows-gtk, input-gtk, back-gtk, text-gtk | gtk |
-| interpreter | `dbg smoke`'s 30 `atl-*` scenarios; `touch`'s `lists` tap and scroll | iOS |
-| Dine app | `dbg smoke` `touch` (a finger tap on `hello++`, the back swipe), `lldb` (the debug server on Dine); no launcher test ([DINE-15](general-todo.md#dine-15)) | iOS |
-| no UI | `dbg smoke` `hello`, `probe`, `art` (seven authored runtime tests, [TOOL-14](general-todo.md#tool-14)) | iOS |
-| no UI | `linux smoke loop` (meson tests of the loop slot) | Linux |
+| Kind | Today | Targets | Destination |
+|---|---|---|---|
+| interpreter | the interpreter suite's `demo` and `nav` scenarios | headless | there |
+| interpreter | `linux smoke` looper, dialog, crash, views, widgets, lists, controls, text, pan, draw, frames, windows, keyboard, config (the `run-*.sh` scripts in `dine-atl/tests/headless/`) | headless | the interpreter suite on headless (TS2) |
+| interpreter | `linux smoke` dialog-gtk, views-gtk, draw-gtk, windows-gtk, input-gtk, back-gtk, text-gtk | gtk | the interpreter suite on gtk (TS2) |
+| interpreter | `linux smoke` gd, gd-package | gtk | the apps suite on gtk, which they run already (`test apps --gtk -f '^gd$'`, `--by-package`); the smoke entries go in TS2 |
+| interpreter | `dbg smoke`'s 30 `atl-*` scenarios; `touch`'s `lists` tap and scroll | iOS | the interpreter suite on iOS (TS3); `atl-gd` is the apps suite's Gravity Defied: open, with TS5's `[?]` on the apps suite on the phone |
+| Dine app | `dbg smoke` `touch` (a finger tap on `hello++`, the back swipe), `lldb` (the debug server on Dine); no launcher test ([DINE-15](general-todo.md#dine-15)) | iOS | the Dine-app smoke (TS4) |
+| no UI | `dbg smoke` `hello`, `probe`, `art` (seven authored runtime tests, [TOOL-14](general-todo.md#tool-14)) | iOS | started through TS3's control (TS5) |
+| no UI | `linux smoke loop` (meson tests of the loop slot) | Linux | `linux smoke` (TS2's `[?]`) |
 
 ## The verbs today
 
@@ -113,20 +121,23 @@ Order: by number; TS4 and TS5 need TS3's control. They come before M7a: item 1 o
 ## TS1: format, runner, split
 
 - `[ ]` The scenario format: a start, the system verbs, input, waits, the ordered-lines check,
-  view-tree and display-list compares against goldens, and the scenario's targets.
-  - `[?]` Python data like `dbg smoke`'s tables, or files of their own.
-- `[ ]` The runner in `tests/harness`, driving headless through today's `-c`. It is graded by
-  `expect.settle` with an expectations file per build: `linux-x86_64-headless`,
-  `linux-x86_64-gtk` and `ios-arm64-uikit`, the names `notes/atl-port.md` "Tests" sets. It gets a
-  `tools/dine test` command.
-  - `[?]` The suite's name, and the repo its scenarios live in. A suite lives in the repo that owns
-    the code it tests, and the test APKs are dine-atl's (`dine-atl/tests/headless/` `crash/`,
-    `dialog/`, `looper/`, `nav/`, `views/`, `widgets/`, `windows/`).
-- `[ ]` Each row of [Today's checks by kind](#todays-checks-by-kind) gets its destination: a suite
-  and its targets, or its removal.
-  - `[?]` Whether the apps suite (`tests/android-compat/apps/`) joins the interpreter suite.
-- Done when: one `run-*.sh` check runs as a graded scenario on headless, and it fails with the
-  line it guards reverted.
+  view-tree and display-list compares against goldens, and the scenario's targets. Built
+  (`dine-atl/tests/interpreter/README.md`): the start (`-d`, `-b`, env, ART options), back,
+  minimize, restore, insets, size, tap, touch, `wait`, `expect`, `logged`, the view-tree golden,
+  targets. With their TS2 ports: `key`, `text`, `night`, `answer`, an app that exits by itself (and
+  with an exit status), taps and drags at points read from a dump, and the display-list compare
+  (with run-draw's port, since `run-draw.sh` also serves `draw-gtk`).
+  - Python modules ([Decided](#decided)).
+- `[x]` The runner in `tests/harness` (`interpreter.py`), driving headless through today's `-c`,
+  graded by `expect.settle` against `linux-x86_64-headless`; `linux-x86_64-gtk` comes with TS2's
+  gtk target and `ios-arm64-uikit` with TS3. `tools/dine test interpreter`.
+  - `interpreter`, in dine-atl ([Decided](#decided)).
+- `[x]` Each row of [Today's checks by kind](#todays-checks-by-kind) has its destination.
+  - The apps suite stays apart ([Decided](#decided)).
+- Done: `run-nav.sh` and `run-demo.sh` run as 14 graded rows and are removed with `linux smoke
+  nav`, `demo` and `demo-480`. With `nav_home` reporting Home as the app's move
+  (`src/shared/activity.c`), `nav:main`, `nav:back-start` and `nav:back-start-b` regress. The
+  runner's faster writer found [ATL-187](bug-tracker.md#atl-187), fixed in TS1.
 
 ## TS2: headless and gtk
 
@@ -137,6 +148,7 @@ Order: by number; TS4 and TS5 need TS3's control. They come before M7a: item 1 o
   on it, for triage like M6c's through dine-peek and dine-debugger. It shares one driver with the
   suite's headless target.
   - `[?]` Whether [ATL-186](bug-tracker.md#atl-186) is fixed here.
+- `[ ]` The display-list compare against a golden (`draw.displaylist`), with run-draw's port.
 - `[ ]` The gtk target, from `tools/py/dine/gtkdrive.py`.
   - `[?]` Whether [TOOL-28](general-todo.md#tool-28) is fixed here.
 - `[ ]` Port the `run-*.sh` checks and `linux smoke`'s gtk checks. A ported check counts only

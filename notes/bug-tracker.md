@@ -1772,7 +1772,23 @@ key.** A usbmux connect that times out (TOOL-13), or an lldb stop that makes the
 - Where: `tools/py/dine/dbg/targets/ios.py` (`do_ui_press`), uidrive's `key` verb.
 - Fix: one request per press (a `key` line that carries both events, or the agent queues the up).
 
+### TOOL-29
+
+**`tools/dine test <suite> --help` prints tools/dine's own usage, never the suite runner's flags.**
+`tools/dine test interpreter -- --help` fails with `unrecognized arguments: -- --help`.
+- State: open; found 2026-11-28 (TS1 review).
+- Repro: `tools/dine test package --help`, `tools/dine test interpreter --help`.
+- Where: `tools/py/dine/cli.py`: the subparsers' own `-h` answers first, so `_test_harness`'s
+  `-h`/`--help` branch is never reached; only `test runtime` is in `PASSTHROUGH`.
+- Workaround: `python tests/harness/<runner>.py --help` (after `source env.sh`).
+
 ## Fixed
+
+### ATL-187
+
+**A host's insets or window size reached main-thread work (a pending traversal, the exclusion
+update) before the posted dispatch that tells the app.** 2026-11-28, TS1 (`notes/new-test-suite.md`),
+dine-atl ba61ff9e.
 
 ### ART-33
 

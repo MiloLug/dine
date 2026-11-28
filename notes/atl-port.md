@@ -285,7 +285,7 @@ list the checks known so far.
 - **Done when:** the headless build runs `demo_app.apk` to `onResume` on Linux with no display
   and dumps a view tree of a LinearLayout with two TextViews.
 
-**Status: done** (committed with M1). `dine-atl/tests/headless/run-demo.sh` passes: the headless
+**Status: done** (committed with M1). The interpreter suite's `demo:main` passes: the headless
 build reaches `onResume` and dumps decor FrameLayout → LinearLayout → two TextViews (the count of 50 ATL
 natives under "ATL before the port" was measured once, on the gtk build, when M0 began; no check
 repeats it or compares the headless build's natives with gtk's: unverified). As built:
@@ -470,7 +470,7 @@ the Linux golden: `1170x2391` roots, TextViews `315x51` and `375x51` at y 0 and 
 - One window source: hosts pass `struct atl_window_config` (px size, density, night) to
   `atl_vm_init` (a `ui_window` per task with several apps: multi-app MA6); `Display.density_dpi` feeds `DisplayMetrics.DENSITY_DEVICE` and
   `AssetManager_init`; `atl_display_apply` writes dp. The cli host takes `-d DPI`;
-  `run-demo.sh --density 480` and `linux smoke demo-480` cover sp, dp and px on Linux.
+  the interpreter suite's `demo:main-480` covers sp, dp and px on Linux.
 - TextView: one px method `setRawTextSize` (package-private);
   `setTextSize(float)` is sp, `setTextSize(unit, size)` converts. `setTypeface` style goes through
   `ui_text_set_style` (gtk: the old CSS classes; uikit: bold and italic system font).
@@ -648,7 +648,7 @@ Gravity Defied stops at `NinePatchDrawable.nativeCreate` (M5d). As built:
 - Tests: framework suite `input` (dispatch, focus, keys, scroll, observer; it prints the cost of a
   MOVE through ten levels), `run-widgets.sh` (`linux smoke widgets`; a canceled Enter clicks
   nothing), `run-pan.sh` (`linux smoke pan`: the scroll node's interception), Back on a shown
-  list and gestures that outlive their activity in `run-nav.sh`, `tests/loop/pointers_test.c` (in
+  list and gestures that outlive their activity in the interpreter suite's `nav` scenarios, `tests/loop/pointers_test.c` (in
   `linux smoke loop`), and `linux smoke input-gtk` (pointers and keys fed through the gtk agent).
 - AOSP provenance: `dine-atl/doc/AOSP.md`.
 - Open: the edge pans against an Android-hosted UIScrollView ([DINE-3](bug-tracker.md#dine-3))
@@ -1673,7 +1673,7 @@ unchanged; both builds build; the hand checks are listed in the Status block.
   `PanActivity`, `ResizeActivity`, `UnspecifiedActivity`, `ConfigActivity`, `PlainConfigActivity`
   (`run-keyboard.sh` with `keyboard-pan.viewtree` and `keyboard-resize.viewtree`, `run-config.sh`;
   `linux smoke keyboard config`); nav APK `ImmersiveActivity` (orange and teal bands at its top
-  and bottom) and `run-nav.sh`'s edges, size and immersive steps; `dbg smoke` `atl-keyboard`, `atl-config` and `atl-immersive` (the extended
+  and bottom) and the `nav:main` and `nav:immersive` scenarios' edges, size and immersive steps; `dbg smoke` `atl-keyboard`, `atl-config` and `atl-immersive` (the extended
   `atl-nav`: a second nav tile would only bring the running nav app to the front); `atl-keyboard`
   and `atl-nav` also fail when a container's show resizes a window below the status bar. Each new
   check failed under its mutation, on the phone a Dine build without the keyboard observer, the
@@ -1861,12 +1861,12 @@ imports `demo_app.apk` and shows both strings (by hand).
 
 - Dine leaving the front calls `atl_nav_home` and coming back calls `atl_nav_front` (for every
   running app with several apps: multi-app MA8): onPause and onStop, then onRestart, onStart and
-  onResume, the paths `run-nav.sh` grades on headless. The
+  onResume, the paths the `nav` scenarios grade on headless. The
   container stays presented, a background task (`beginBackgroundTask`) keeps Dine running until
   the Android thread has run them, and Dine remembers whether the app was in front.
 - The Dialogs and Home race: [DINE-1](bug-tracker.md#dine-1).
 - A pause without a stop (`willResignActive`: Control Center, the app switcher) would be new task
-  state in `src/shared/activity.c`, with a cli `-c` command and a `run-nav.sh` step: decided here.
+  state in `src/shared/activity.c`, with a cli `-c` command and a `nav` scenario step: decided here.
 - Phone check known so far: the nav APK's lifecycle lines around an iOS background and foreground.
   pymobiledevice3 has `developer core-device hid button home` and `dvt launch --no-kill-existing`,
   neither tried on the phone; otherwise by hand.

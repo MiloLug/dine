@@ -14,24 +14,24 @@ through the cli host.
 
 Back and Home are implemented with M2, insets, exclusion and immersive mode by M6b3c
 (`notes/atl-port.md`); the running apps list is an orange
-"under construction" sheet with a "back to app" button. Linux `linux smoke nav` and iOS
+"under construction" sheet with a "back to app" button. Linux `test interpreter -f nav` and iOS
 `dbg smoke atl-nav` pass.
 
 **Built:** stage 1 without insets and exclusion: `loop_main_post` returning bool, task state,
 `nav.h` (`atl_nav_back`, `atl_nav_home`, `atl_nav_front`), `host.h` in the three hosts, the Java
 Back and `moveTaskToBack`, cli `-c` (`back`, `home`, `front`), the nav APK (lifecycle only) and
-`run-nav.sh` (Linux steps 3 to 7). Stage 2 without settings, insets and process management: the
+its headless checks (Linux steps 3 to 7). Stage 2 without settings, insets and process management: the
 listener (`task_moved`, `exited`), artbridge, `AppContainerController`, the edge recognizers with
 the default bindings, the launcher's `NavigationStack(path:)`, the placeholder list, the
 accessibility actions, agent `ui action`, smoke `atl-nav`, `atl-demo` ending with Home and `atl-looper` waiting for the exit dismissal.
 Dialogs follow the task: the app's window registry shows a dialog only while its task is in front
 and its activity is shown, so it hides on back and shows again on front; one shown in the back
 waits for the front, and backend results count only while it is drawn. The nav APK's A shows a list on its third
-`onStop`; `run-nav.sh` and smoke `atl-nav` check it across front, Home and front.
+`onStop`; the interpreter suite's `nav:main` and smoke `atl-nav` check it across front, Home and front.
 
 **Insets and exclusion: built 2026-10-21** ([Insets and exclusion](#insets-and-exclusion), as
 amended there): the window stays full height with no padding; apps get the side strips and the
-home indicator as insets and decide. Linux `linux smoke nav` checks the insets on every show and
+home indicator as insets and decide. Linux `test interpreter -f nav` checks the insets on every show and
 the exclusion spans; `framework` has `WindowInsetsTest`; iOS `atl-nav` checks B's insets and its
 exclusion span. M6b3b and M6b3c added the status-bar insets for a window that covers the whole
 screen and the insets and exclusion of Dialog and WindowManager roots. Left:
@@ -410,7 +410,7 @@ for a result; a tap on S's "answer" sets it and finishes, and R logs `nav: R res
   `touch` and `key` lines go to the headless backend. The loop
   slot has no fd watch, hence the thread. It is opt-in, so `run-looper.sh` and other runs that
   inherit a terminal's stdin are unaffected.
-- **`run-nav.sh`** drives the APK through a coproc, like `run-demo.sh`, and checks in order. A
+- **The interpreter suite's `nav` scenarios** (`dine-atl/tests/interpreter/nav.py`) drive the APK through `-c` and check in order. A
   command that must do nothing is checked by the next command's lines arriving with nothing between.
   1. B shown: `nav: B insets 0 0 0 0 0 0 0 0 0 0 0 0` (Linux sets no insets at start)
   2. `insets 20 10 20 10 0 10 0 10 0 0 0 10`: `nav: B insets 20 10 20 10 0 10 0 10 0 0 0 10` and
@@ -467,16 +467,16 @@ No smoke step makes these swipes, so they are checked by hand:
 
 1. **dine-atl on Linux:** `loop_main_post` returning bool, task state, `nav.h`, `host.h` in the
    three hosts, the Java back, insets and exclusion work, cli `-c`, the nav APK and
-   `linux smoke nav`. Read upstream's edits to those files first and port the wanted ones by hand:
+   its headless checks. Read upstream's edits to those files first and port the wanted ones by hand:
    the Java edits land in upstream files (`View.java`, `ViewGroup.java`, `WindowInsets.java`,
    `Activity.java`).
-   Done when `tools/dine linux build`, `tools/dine linux smoke` (gd, demo, looper, nav),
+   Done when `tools/dine linux build`, `tools/dine linux smoke` (gd, looper), `tools/dine test interpreter`,
    `tools/dine test runtime` and `tools/dine ios build-atl` pass.
 2. **iOS:** the embedded listener, artbridge, the container, settings, recognizers, the running apps
    list, the agent commands and the smoke changes.
    Done when `tools/dine dbg smoke` passes, `atl-nav` included.
 3. **By hand:** the checklist above on the phone.
-4. **Docs:** `CLAUDE.md` (`dbg ui action|defaults`, `linux smoke nav`, `run-nav.sh`, the smoke
+4. **Docs:** `CLAUDE.md` (`dbg ui action|defaults`, the nav checks, the smoke
    lists), `tests/README.md`, and `notes/atl-port.md` where it says the host exports no slot
    functions; `notes/decisions.md` for the upstream files touched.
 
