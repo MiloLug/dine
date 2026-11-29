@@ -24,7 +24,6 @@ class Step:
     ok: tuple[str, ...] = ()    # regexes that must all show up in the app's syslog
     ui: tuple[str, ...] = ()    # accessibility labels that must all show up, after ok
     fail: tuple[str, ...] = ()  # any of these ends the step as failed
-    network: bool = False
     timeout: float = 60
 
 
@@ -32,16 +31,12 @@ class Step:
 class Scenario:
     name: str
     steps: list[Step]
-    uses_vm: bool = False   # creates the process's one Java VM
-    needs_clean: bool = False  # starts in a process that has no VM yet
+    needs_clean: bool = False  # starts in a fresh process
     alive: bool = False     # the app must still run afterwards
 
 
 # The app's own log line that says it started; checked after every relaunch.
 STARTUP = {"Dine": r"loaded \d+ apps"}
-ART_FAIL = ("art main threw", "a run is still active")
-ATL_FAIL = ("atl is still starting", "atl needs a process without a VM", "atl: can't attach the app's thread",
-            "or a library dir missing", r"atl (app )?main returned (?!0\b)")
 # never part of a passing scenario, whatever its steps wait for
 FATAL = ("UnsatisfiedLinkError", "JNI DETECTED ERROR", "Runtime aborting", "FATAL EXCEPTION",
          "hacky_uncaught_exception_handler", "atl: app exception cleared",
@@ -52,44 +47,10 @@ BACK = Step("back", back=True, ui=("Add App",))
 
 SCENARIOS = {
     "Dine": [
-        Scenario("hello", [
-            Step("hello++", activate="hello++", ok=(r"Dine native: Hello from C\+\+",)),
-            BACK,
-        ]),
         Scenario("touch", [
             Step("hello++ by a finger tap", tap="hello++", ok=(r"Dine native: Hello from C\+\+",)),
             Step("back swipe", drag=("@1,420", "@300,420", 250), ui=("Add App",)),
         ]),
-        Scenario("probe", [
-            Step("probe", activate="probe", ok=(r"probe done \d+ ok 0 fail",), fail=(r"probe done \d+ ok [1-9]",)),
-            BACK,
-        ]),
-        Scenario("atl-gd", [
-            Step("atl", activate="atl"),
-            Step("run gravity", activate="gravity", ok=("- onResume - yay!", "nav: container shown gravity"),
-                 fail=ATL_FAIL + ("UnsatisfiedLinkError", "JNI DETECTED ERROR"), timeout=120),
-            # the GameView redraws itself: the records draw pass's stats (test_hooks)
-            Step("frames", ok=("atl frames ",), fail=ATL_FAIL + ("UnsatisfiedLinkError",), timeout=30),
-            Step("Home", action="Home", ok=("nav: launcher root",), ui=("Add App",)),
-        ], uses_vm=True, needs_clean=True, alive=True),
-        Scenario("art", [
-            Step("art", activate="art", ok=("art probe done",)),
-            Step("run hello", activate="run hello", ok=("Hello from dine runtime tests", "art main returned"),
-                 fail=ART_FAIL),
-            Step("run jni args", activate="run jni args", ok=("jni args ok", "art main returned"),
-                 fail=("jni args failed", *ART_FAIL)),
-            Step("run https", activate="run https", ok=("https ok", "art main returned"),
-                 fail=("https failed", *ART_FAIL), network=True, timeout=120),
-            Step("run park", activate="run park", ok=("park ok", "art main returned"),
-                 fail=("park failed", *ART_FAIL)),
-            Step("run cleanup", activate="run cleanup", ok=("cleanup ok", "art main returned"),
-                 fail=("cleanup failed", *ART_FAIL), timeout=90),
-            Step("run cpu time", activate="run cpu time", ok=("thread cpu time ok", "art main returned"),
-                 fail=("thread cpu time failed", *ART_FAIL)),
-            Step("run netif", activate="run netif", ok=("netif ok", "art main returned"),
-                 fail=("netif failed", *ART_FAIL)),
-            BACK,
-        ], uses_vm=True, needs_clean=True),   # as a run of it alone: it creates the VM itself
         # last, in a process of its own: the server's lldb on the running app
         Scenario("lldb", [
             Step("attach", dbg=("attach", {}), says="attached to pid", timeout=120),
@@ -119,8 +80,7 @@ def listing(app: str) -> str:
                 f"tap {st.tap!r}" if st.tap else f"drag {st.drag[0]!r} to {st.drag[1]!r} in {st.drag[2]} ms" if st.drag else \
                 f"action {st.action!r}" if st.action else "back" if st.back else st.title
             lines.append(f"  {what}" + (f"; wait for {', '.join(st.ok)}" if st.ok else "")
-                         + (f"; shows {', '.join(map(repr, st.ui))}" if st.ui else "")
-                         + (" [--network]" if st.network else ""))
+                         + (f"; shows {', '.join(map(repr, st.ui))}" if st.ui else ""))
     return "\n".join(lines)
 
 
@@ -146,20 +106,19 @@ def logged(patterns: tuple[str, ...], since: int) -> str | None:
     return None
 
 
-def run(app: str, names: list[str], network: bool, relaunch: Callable[[], int], out=print) -> int:
-    """Relaunches before the first scenario and before ATL ones that need a clean process; exit 1 at
-    the first failure."""
+def run(app: str, names: list[str], relaunch: Callable[[], int], out=print) -> int:
+    """Relaunches before the first scenario and before one that needs a fresh process; exit 1 at the
+    first failure."""
     debugged: list[tuple[str, dict]] = []
     try:
-        return _run(app, names, network, relaunch, out, debugged)
+        return _run(app, names, relaunch, out, debugged)
     finally:
         # a failure in between would leave the app stopped, the next relaunch refused and the breakpoint set
         for cmd, args in debugged:
             client.call(cmd, args)
 
 
-def _run(app: str, names: list[str], network: bool, relaunch: Callable[[], int], out,
-         debugged: list[tuple[str, dict]]) -> int:
+def _run(app: str, names: list[str], relaunch: Callable[[], int], out, debugged: list[tuple[str, dict]]) -> int:
     scenarios = table(app)
     known = {sc.name: sc for sc in scenarios}
     unknown = [n for n in names if n not in known]
@@ -167,11 +126,11 @@ def _run(app: str, names: list[str], network: bool, relaunch: Callable[[], int],
         raise DineError(f"no smoke scenario {', '.join(unknown)}; there are: {', '.join(known)}")
     chosen = [known[n] for n in names] if names else scenarios
     begin = time.monotonic()
-    pid, dirty = None, False
+    pid, ran = None, False
     for sc in chosen:
-        if pid is None or (sc.needs_clean and dirty):
+        if pid is None or (sc.needs_clean and ran):
             t = time.monotonic()
-            pid, dirty = relaunch(), False
+            pid, ran = relaunch(), False
             resp = client.call("wait", {"log_re": [STARTUP[app]], "since": "mark"}, timeout=30)
             if resp["code"]:
                 out(f"relaunch: FAILED waiting for {STARTUP[app]!r}\n{resp['text']}")
@@ -179,9 +138,6 @@ def _run(app: str, names: list[str], network: bool, relaunch: Callable[[], int],
             out(f"relaunched {app} pid {pid} ({time.monotonic() - t:.1f} s)")
         start = client.call("status")["cursor"]
         for st in sc.steps:
-            if st.network and not network:
-                out(f"{sc.name}: {st.title}: skipped (needs --network)")
-                continue
             t = time.monotonic()
             step_start = client.call("status")["cursor"]
             if st.dbg:
@@ -234,7 +190,7 @@ def _run(app: str, names: list[str], network: bool, relaunch: Callable[[], int],
         if problem:
             out(f"{sc.name}: FAILED: {problem}")
             return 1
-        dirty = dirty or sc.uses_vm
+        ran = True
     out(f"smoke passed: {', '.join(sc.name for sc in chosen)} ({time.monotonic() - begin:.0f} s)")
     return 0
 

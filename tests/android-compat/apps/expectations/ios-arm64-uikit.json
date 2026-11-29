@@ -1,0 +1,6 @@
+{
+  "accelerometer": {
+    "expect": "fail",
+    "reason": "SensorManager.register_accelerometer_listener_native: no sensors in Dine (M7 sensors)"
+  }
+}

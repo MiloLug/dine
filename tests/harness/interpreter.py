@@ -30,7 +30,7 @@ from common import ROOT, new_run_dir, parallel, stop_on_signals
 import uidrive.client
 
 from dine import gtkdrive, headless, iosdrive
-from dine.dbg import agent, logstore
+from dine.dbg import agent
 from dine.dbg.targets.base import CmdError
 from scenario import (GOLDENS, GTK, HEADLESS, IOS, TARGETS, Apk, At, Command, Ctx, Failed, Scenario, Start, Stream,
                       Target, TimedOut)
@@ -224,22 +224,19 @@ class IosSession:
                 self._log.write(text.encode(errors="surrogateescape") + b"\n")
 
     def _read(self, after: int) -> None:
-        for ev in logstore.follow(self.phone.events, after, self._done):
-            if ev["src"] == "event" and ev["kind"] == "syslog-ended":
-                self._lost = f"the debug server's {ev['text']}"
-                self.note(f"# {self._lost}")
-                self.stream.close()
-                return
-            if ev["src"] != "syslog" or (ev.get("data") or {}).get("pid") != self.pid:
-                continue
-            text = iosdrive.message(ev["text"], self.phone.subsystem)
-            if text is None:   # other subsystems' (UIKit, SwiftUI, uidrive): for faults() alone, no row reads them
-                self.note(ev["text"])
-                with self._lock:
-                    self.lines.append(ev["text"])
-                continue
-            for line in text.splitlines() or [""]:
-                self._line(line)
+        lost = iosdrive.read(self.phone.events, self.phone.subsystem, self.pid, after, self._done, self._take)
+        if lost:
+            self._lost = lost
+            self.note(f"# {self._lost}")
+            self.stream.close()
+
+    def _take(self, category: str | None, line: str) -> None:
+        if category is None:   # other subsystems' (UIKit, SwiftUI, uidrive): for faults() alone, no row reads them
+            self.note(line)
+            with self._lock:
+                self.lines.append(line)
+            return
+        self._line(line)
 
     def _line(self, line: str) -> None:
         self.note(line)

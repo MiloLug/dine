@@ -322,7 +322,9 @@ def install_fingerprint(app: str) -> str:
              # the dev payload's; the goldens beside them aren't bundled
              atl_tests / "interpreter/apks",
              atl_tests / "package/fixtures", atl_tests / "package/keys",
-             paths.ROOT / "dine-art/tests/runtime/authored", agent_src()]
+             paths.ROOT / "dine-art/tests/runtime/authored",
+             paths.ROOT / "dine-art/tests/runtime/corpus.toml",   # its [ios] list: the bundled jars
+             agent_src()]
     h = hashlib.sha1()
     for root in roots:
         for p in sorted(root.rglob("*")) if root.is_dir() else [root]:

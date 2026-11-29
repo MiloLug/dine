@@ -22,11 +22,6 @@ class SmokeTableTest(unittest.TestCase):
                 for rx in st.ok + st.fail:
                     re.compile(rx)
 
-    def test_atl_scenarios_get_a_clean_process(self):
-        for sc in smoke.table("Dine"):
-            if sc.name.startswith("atl"):
-                self.assertTrue(sc.needs_clean and sc.uses_vm, sc.name)
-
     def test_fail_hit_reads_the_matched_condition(self):
         fail = ("art main threw", r"atl main returned (?!0\b)")
         self.assertEqual(smoke.fail_hit("matched --log-re 'art main threw':\n  #5 …", fail), "art main threw")
@@ -72,10 +67,26 @@ class SmokeRunTest(unittest.TestCase):
         with mock.patch.object(smoke.client, "call", server.call), \
                 mock.patch.dict(smoke.SCENARIOS, {"T": [smoke.Scenario("s", self.STEPS)]}), \
                 mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
-            return smoke.run("T", [], False, lambda: 1, out=lines.append), "\n".join(lines)
+            return smoke.run("T", [], lambda: 1, out=lines.append), "\n".join(lines)
 
     def test_clean_run_passes(self):
         self.assertEqual(self.run_smoke()[0], 0)
+
+    def test_a_fresh_process_after_another_scenario(self):
+        server = FakeServer({"go": ["done"], "quiet": []})
+        launches = []
+
+        def relaunch():
+            launches.append(1)
+            server.mark = len(server.log)
+            server.log.append("loaded 0 apps")
+            return len(launches)
+        scenarios = [smoke.Scenario("a", self.STEPS, needs_clean=True), smoke.Scenario("b", self.STEPS),
+                     smoke.Scenario("c", self.STEPS, needs_clean=True)]
+        with mock.patch.object(smoke.client, "call", server.call), \
+                mock.patch.dict(smoke.SCENARIOS, {"T": scenarios}), mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
+            self.assertEqual(smoke.run("T", [], relaunch, out=lambda _: None), 0)
+        self.assertEqual(len(launches), 2)   # before a (the first) and before c, not before b
 
     def test_missing_ok_line_fails(self):
         self.assertEqual(self.run_smoke(go=["other"])[0], 1)
@@ -109,7 +120,7 @@ class SmokeRunTest(unittest.TestCase):
         with mock.patch.object(smoke.client, "call", call), \
                 mock.patch.dict(smoke.SCENARIOS, {"T": [smoke.Scenario("s", steps)]}), \
                 mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
-            self.assertEqual(smoke.run("T", [], False, lambda: 1, out=lambda _: None), 0)
+            self.assertEqual(smoke.run("T", [], lambda: 1, out=lambda _: None), 0)
             self.assertEqual(smoke.listing("T").splitlines()[1:3],
                              ["  tap 'hello++'", "  drag '@1,420' to '@300,420' in 2000 ms"])
         self.assertEqual(sent[:2], [("ui_tap", {"arg": "hello++"}, 30),
@@ -134,7 +145,7 @@ class SmokeDebugTest(unittest.TestCase):
         with mock.patch.object(smoke.client, "call", call), \
                 mock.patch.dict(smoke.SCENARIOS, {"T": [smoke.Scenario("s", self.STEPS)]}), \
                 mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
-            return smoke.run("T", [], False, lambda: 1, out=lambda _: None), calls
+            return smoke.run("T", [], lambda: 1, out=lambda _: None), calls
 
     def test_a_passing_run_detaches_once(self):
         rc, calls = self.run_smoke()

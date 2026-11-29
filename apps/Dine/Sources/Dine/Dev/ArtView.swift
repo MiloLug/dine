@@ -6,7 +6,7 @@ import SwiftUI
 private let log = Logger(subsystem: "dev.dine.Dine", category: "art")
 
 /// Shows the ART platform probe; the run buttons run runtime-suite dex jars in-process. The VM's
-/// own output goes to the log (category `art`), not to this view.
+/// own output goes to the log (category `output`), not to this view.
 struct ArtView: View {
     @State private var lines: [String] = []
 
@@ -49,7 +49,7 @@ struct ArtView: View {
         else {
             return log.error("art: boot jars, \(test, privacy: .public).jar or caches dir missing")
         }
-        dine_art_run(root, caches.path, jar, "Main")
+        dine_art_run(root, caches.path, jar, "Main", "*:w")
     }
 }
 #endif

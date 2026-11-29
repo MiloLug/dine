@@ -22,5 +22,10 @@ struct HelloView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { log.notice("Dine native: \(native, privacy: .public)") }
     }
+
+    /// The screen's line, from Dine's dev control with no screen.
+    static func logNative() {
+        log.notice("Dine native: \(String(cString: dine_hello()), privacy: .public)")
+    }
 }
 #endif

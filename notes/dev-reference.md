@@ -76,8 +76,10 @@ builds it with Dine's toolchain from the agent sources of the installed `uidrive
 `dev/libuidrive.dylib`.
 `tools/dine ios launch` (and `dbg fresh`, `ios run`, `ios lldb`) starts the app through DVT with
 `DYLD_INSERT_LIBRARIES` naming that file, `UIDRIVE_PORT=47802` and `DINE_CONTROL_PORT=47803` (Dine's
-dev control, `apps/Dine/Sources/Dine/Dev/DevControl.swift`, which the interpreter suite's ios target
-drives), except under `DINE_RELEASE=1`.
+dev control, `apps/Dine/Sources/Dine/Dev/DevControl.swift`, which the phone suites drive: `test
+interpreter`, `test apps` and `test runtime` with `--ios`, and `test toolchain`), except under
+`DINE_RELEASE=1`. The VM's stdout and stderr (every APK's output too) reach the syslog as category
+`output`; artbridge's and the navigation's lines are category `art`.
 The agent's constructor turns app accessibility on and serves that port on the phone's loopback;
 the server reaches it through usbmux.
 
@@ -125,7 +127,7 @@ the server reaches it through usbmux.
   it fails on the path source.
 - The install stamp of `ios run` covers the agent's sources and the server's code check uidrive's
   Python files, both by path. After an edit to the agent's sources, or a switch of source,
-  `dbg smoke` and `test interpreter --ios` refuse until `ios run`; after an edit to the Python files, or a switch, every reply
+  `dbg smoke` and the phone suites refuse until `ios run`; after an edit to the Python files, or a switch, every reply
   starts with the stale-code warning until the server restarts.
 
 The gtk target runs headless sway with the pixman renderer, not Xvfb (GTK's X11 path, while WSLg

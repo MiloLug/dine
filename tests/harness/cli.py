@@ -1,4 +1,5 @@
-"""Command line: tools/dine test runtime [fetch|build|run|all] [options]."""
+"""Command line: tools/dine test runtime [fetch|build|run|all] [options]; --ios: corpus.toml's [ios]
+list, built (build) or run in Dine on the phone (run, the default)."""
 
 import argparse
 import collections
@@ -6,6 +7,7 @@ import datetime
 import json
 import os
 import platform
+import sys
 import time
 
 import expect
@@ -13,6 +15,8 @@ from build import build_all
 from common import BUILD, ROOT, RUNS, RUNTIME, discover, load_corpus, new_run_dir, stop_on_signals
 from fetch import fetch
 from run import RunOptions, run_all
+import runios
+from dine import iosdrive
 
 def _positive(value: str) -> int:
     n = int(value)
@@ -34,13 +38,25 @@ def _args(argv):
                    help="extra dalvikvm argument (repeatable)")
     p.add_argument("--network", action="store_true",
                    help="also run tests that need the internet (skipped otherwise)")
-    p.add_argument("--expectations", default=str(RUNTIME / f"expectations/linux-{platform.machine()}.json"))
+    p.add_argument("--ios", action="store_true",
+                   help="corpus.toml's [ios] tests: build them (build), or run them in Dine on the phone (run, "
+                        "the default; after tools/dine ios run)")
+    p.add_argument("--expectations", help="default: expectations/linux-<machine>.json, with --ios ios-arm64.json")
     p.add_argument("--update-expectations", action="store_true",
                    help="drop the entries of tests that pass now and list the tests that ran; "
                         "refused while a regression stands")
     args = p.parse_args(argv)
     if args.update_expectations and (args.vm_arg or args.timeout):
         p.error("--update-expectations records the suite's own run: not with --vm-arg or --timeout")
+    if args.ios:
+        if args.vm_arg:
+            p.error("--vm-arg: the phone's VM takes Dine's own arguments")
+        if args.stage == "fetch":
+            p.error("--ios: build or run")
+        if args.stage == "all":
+            args.stage = "run"
+    args.expectations = args.expectations or str(
+        RUNTIME / ("expectations/ios-arm64.json" if args.ios else f"expectations/linux-{platform.machine()}.json"))
     return args
 
 
@@ -91,6 +107,11 @@ def main(argv=None) -> int:
 
     start = time.monotonic()
     tests = discover(args.filter)
+    if args.ios:
+        listed = corpus["ios"]["tests"]
+        if unknown := [t for t in listed if t not in discover()]:
+            raise SystemExit(f"corpus.toml's [ios] names no test: {', '.join(unknown)}")
+        tests = {n: d for n, d in tests.items() if n in listed}
     if not tests:
         raise SystemExit(f"no tests match {args.filter!r}")
     expectations_path = ROOT / args.expectations
@@ -107,12 +128,20 @@ def main(argv=None) -> int:
         return 0
 
     run_id, run_dir = _new_run_dir()
-    opts = RunOptions(jobs=args.jobs, timeout=args.timeout, vm_args=args.vm_arg, network=args.network)
-    results = run_all(bundles, corpus, run_dir, opts)
+    if args.ios:
+        try:
+            results = runios.run_all(bundles, corpus, run_dir, args.timeout, args.network)
+        except iosdrive.Abort as e:
+            print(f"runtime (ios): stopped, nothing graded: {e}", file=sys.stderr)
+            return 2
+    else:
+        opts = RunOptions(jobs=args.jobs, timeout=args.timeout, vm_args=args.vm_arg, network=args.network)
+        results = run_all(bundles, corpus, run_dir, opts)
     (run_dir / "results.json").write_text(json.dumps({
         "id": run_id,
+        "target": "ios" if args.ios else "linux",
         "upstream": corpus["upstream"]["commit"],
-        "vm_args": corpus["run"]["vm_args"] + args.vm_arg,
+        "vm_args": [] if args.ios else corpus["run"]["vm_args"] + args.vm_arg,
         "results": dict(sorted(results.items())),
     }, indent=2) + "\n")
     _report(results, time.monotonic() - start)

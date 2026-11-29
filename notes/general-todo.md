@@ -893,12 +893,19 @@ doesn't list it and a screenshot may not show it (`notes/dev-reference.md` "UI a
 
 ### TOOL-14
 
-**The runtime suite on the phone is seven authored tests behind buttons.** The phone runner of
-`notes/atl-port.md` "Test strategy" (a test mode in Dine, tests pushed and pulled, batches in one
-VM) has no stage. Until it exists the AOSP run-tests never run on arm64, and of the authored ones
+**The runtime suite on the phone is seven authored tests.** `tools/dine test runtime --ios` runs
+`corpus.toml`'s `[ios]` list graded, each test in a fresh Dine. The phone runner of
+`notes/atl-port.md` "Tests" (a test mode in Dine, tests pushed and pulled, batches in one VM) has
+no stage. Until it exists the AOSP run-tests never run on arm64, and of the authored ones
 `dine-0005-embedder-tag`, `dine-0007-native-libs` (their JNI code isn't linked into
 `native/dev/runtimetests`) and `dine-0009-no-dex2oat` (a `run` script) stay Linux-only: the Apple
 rule that a library outside the embedder's symbol lists doesn't load has no test.
+- Measured 2026-11-29: `pymobiledevice3 apps push`, `pull` and `rm` work on the
+  development-signed Dine on iOS 27.2, about 1.8 s per command; the installed bundle id has xtool's
+  `XTL-<team>.` prefix.
+- Of the 586 run-tests that pass on Linux, about 520 to 540 could share one VM (an estimate by a
+  grep: 10 call `System.exit`; others need flags, a secondary dex, a class path or their own
+  loader).
 
 ### TOOL-15
 
@@ -907,8 +914,8 @@ rule that a library outside the embedder's symbol lists doesn't load has no test
 can't activate a tile further down (seen 2026-11-21, overhaul A7: with a 29th tile before `config`
 the `atl-keyboard-dialog` step found no `keyboard dialog`). Workaround: five columns, so the iPhone
 13 shows the 36 tiles at once (seen 2026-11-22), with the tiles the scenarios use first in
-`AtlView.swift`. Since TS3 only `atl-gd` walks the atl screen (the `gravity` tile): the interpreter
-suite starts its APKs through Dine's dev control.
+`AtlView.swift`. No scenario walks the atl screen: the interpreter and apps suites start their APKs
+through Dine's dev control, and the atl tiles are TS4's (`notes/new-test-suite.md`).
 - Fix: a smoke `drag` step that scrolls the grid to the tile (untried: the grid fits the screen
   today), or a scroll action in the agent. A grid that builds every tile isn't enough: the walk
   skips what is off the screen.
@@ -962,8 +969,8 @@ broken (found 2026-11-14 to 2026-11-21: the instruments audit, the A9 review, th
   never run (MA0-MA1-14).
 - The parts of `tools/dine ios` that need no phone have no test: `sync-ios-icons.sh` with a
   missing icon, `cmd_lldb`'s arguments, `tunnel_status`'s text (app-tools-17).
-- `smoke.run` (`tools/py/dine/dbg/smoke.py`): the relaunch rule, a declined activation, the
-  `--network` skip and the still-alive check have no unit test (app-tools-8).
+- `smoke.run` (`tools/py/dine/dbg/smoke.py`): the relaunch rule, a declined activation and the
+  still-alive check have no unit test (app-tools-8).
 - gtk's debug target: no check attaches lldb, sets a breakpoint and reads an expression
   (app-tools-3).
 - Test mode with several apps: no run has two apps answered from `ATL_DIALOG_ANSWERS` (each main
@@ -989,13 +996,14 @@ a product defect; the audit's id is in brackets.
   night and GTK settings (critic 3); the looper APK never runs on glib, whose worker-thread poll
   only `loop_test`'s stubs stand in for (smoke-a-r2-6). `dbg smoke` stops at the first failure,
   with no option to go on (critic 10).
-- `dbg smoke`: a step's `ok` lines pass in any order (critic 4); `art` doesn't check that the app
-  still runs afterwards (phone-r2-5; the harness fails `demo:main-ios` if its app ends by itself);
-  value lines beside the markers are unread (`run hello`'s `map size 2`, the art probe's)
-  (phone-r2-1); a run leaves no scenario, pattern or verdict in the session log (phone-r3-7). The
-  ios rows ported from it: `nav:immersive-ios` compares Java's `nav: I size` with nothing, only the
-  surface with Dine's size (phone-r3-5); `views:main-ios` doesn't read
-  `views createFromPath missing` (phone-r2-1).
+- Runtime suite on the phone: a test's `art main returned` ends it with no check that Dine still
+  runs (phone-r2-5; the interpreter suite fails `demo:main-ios` if its app ends by itself). No
+  check reads the art probe's `art probe …` lines, which the art screen logs when it opens
+  (phone-r2-1).
+- `dbg smoke`: a step's `ok` lines pass in any order (critic 4); a run leaves no scenario, pattern
+  or verdict in the session log (phone-r3-7). The ios rows ported from it: `nav:immersive-ios`
+  compares Java's `nav: I size` with nothing, only the surface with Dine's size (phone-r3-5);
+  `views:main-ios` doesn't read `views createFromPath missing` (phone-r2-1).
 - gtk's debug target: the unit tests stub ATL and the agent, so `dbg ui` against a real ATL
   (`insert`, `back`) runs in no check; the interpreter suite's gtk rows drive the agent directly
   (phone-r2-3, app-tools-4).
@@ -1034,6 +1042,17 @@ press down|tab` moved nothing in Gravity Defied's Options; only the app's own ke
   (`ui_scroll_new`), `tools/py/dine/dbg/targets/gtk.py`.
 - Fix: an agent verb that moves the adjustments of the GtkScrolledWindow under a point, as a
   wheel does (its `value-changed` reports to Java), behind a `dbg ui` verb.
+
+### TOOL-31
+
+**The framework suite doesn't run on the phone.** Its JUnit APKs run through ATL's `--instrument`
+and `test_runner.jar`; Dine's embedded ATL host has no instrumentation (`atl_embedded_config` has
+no such field), and Dine's bundle has no `test_runner.jar` (`out/ios/share/atl` holds the other
+jars and `framework-res.apk` only).
+- Found 2026-11-29 (TS5 of `notes/new-test-suite.md`).
+- Where: `dine-atl/src/backends/host/embedded/atl_embedded.h` (`atl_embedded_config`),
+  `tools/libexec/build-ios-atl.sh` (the jars of `out/ios/share/atl`).
+- Owner: none yet; [TOOL-14](#tool-14)'s phone runner could carry it.
 
 ## Done
 

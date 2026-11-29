@@ -15,13 +15,13 @@ from dine.paths import DineError
 
 
 class MessageTest(unittest.TestCase):
-    def test_only_the_subsystems_lines_and_without_the_head(self):
-        self.assertEqual(iosdrive.message("Notice dev.dine.Dine/art: I/nav (12): nav: A onStop", "dev.dine.Dine"),
-                         "I/nav (12): nav: A onStop")
-        self.assertEqual(iosdrive.message("Default dev.dine.Dine/control: control: listening", "dev.dine.Dine"),
-                         "control: listening")
-        self.assertIsNone(iosdrive.message("Notice com.apple.UIKit/x: dev.dine.Dine/art: no", "dev.dine.Dine"))
-        self.assertIsNone(iosdrive.message("Notice: plain", "dev.dine.Dine"))
+    def test_only_the_subsystems_lines_with_their_category(self):
+        self.assertEqual(iosdrive.parse("Notice dev.dine.Dine/output: I/nav (12): nav: A onStop", "dev.dine.Dine"),
+                         ("output", "I/nav (12): nav: A onStop"))
+        self.assertEqual(iosdrive.parse("Default dev.dine.Dine/control: control: listening", "dev.dine.Dine"),
+                         ("control", "control: listening"))
+        self.assertIsNone(iosdrive.parse("Notice com.apple.UIKit/x: dev.dine.Dine/art: no", "dev.dine.Dine"))
+        self.assertIsNone(iosdrive.parse("Notice: plain", "dev.dine.Dine"))
 
     def test_start_line(self):
         line = iosdrive.start_line("dev/w.apk", None, "w", {"A": "1"})
@@ -107,6 +107,101 @@ class FollowTest(unittest.TestCase):
             done.set()
             t.join(2)
             self.assertEqual(got, ["t2", "t3"])
+
+
+def syslog(seq: int, pid: int, text: str) -> str:
+    return json.dumps({"seq": seq, "src": "syslog", "text": text, "data": {"pid": pid}}) + "\n"
+
+
+class FakePhone:
+    """Launches pid 7 at seq 0; its capture is `events`."""
+    subsystem = "dev.dine.Dine"
+
+    def __init__(self, events: Path, alive: bool = True):
+        self.events, self.is_alive, self.launches = events, alive, 0
+
+    def launch(self, control):
+        self.launches += 1
+        return 7, 0
+
+    def alive(self, pid):
+        return self.is_alive
+
+
+class ReadTest(unittest.TestCase):
+    def test_the_pids_lines_with_their_category_until_the_capture_ends(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "events.jsonl"
+            path.write_text(syslog(1, 7, "Notice dev.dine.Dine/output: a\nb") + syslog(2, 8, "Notice dev.dine.Dine/art: other pid")
+                            + syslog(3, 7, "Notice com.apple.UIKit/x: kit") + syslog(4, 7, "Notice dev.dine.Dine/art: c")
+                            + json.dumps({"seq": 5, "src": "event", "kind": "syslog-ended", "text": "syslog ended"}) + "\n")
+            got = []
+            end = iosdrive.read(path, "dev.dine.Dine", 7, 0, lambda: False, lambda c, t: got.append((c, t)))
+        self.assertEqual(got, [("output", "a"), ("output", "b"), (None, "Notice com.apple.UIKit/x: kit"), ("art", "c")])
+        self.assertEqual(end, "the debug server's syslog ended")
+
+
+class RunTest(unittest.TestCase):
+    def run_with(self, lines: str, control=lambda line, timeout=10: {"ok": True}, alive=True):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        events = Path(d.name) / "events.jsonl"
+        events.write_text(lines)
+        phone = FakePhone(events, alive)
+        self.enterContext(mock.patch.object(iosdrive.Run, "control", staticmethod(control)))
+        run = iosdrive.Run(phone, "art {}", Path(d.name) / "log")
+        self.addCleanup(run.close)
+        return run, phone
+
+    def test_a_wait_finds_a_line_that_came(self):
+        run, _ = self.run_with(syslog(1, 7, "Notice dev.dine.Dine/art: art vm created")
+                               + syslog(2, 7, "Notice dev.dine.Dine/output: art main returned"))
+        self.assertEqual(run.wait(lambda ls: next((i for i, (c, t) in enumerate(ls) if c == "output"), None), 5), 1)
+        self.assertIsNone(run.error)
+
+    def test_an_error_reply_is_kept(self):
+        def refuse(line, timeout=10):
+            raise CmdError("dev/x.jar isn't in the bundle")
+        run, phone = self.run_with("", control=refuse)
+        self.assertEqual(run.error, "dev/x.jar isn't in the bundle")
+        self.assertEqual(phone.launches, 1)
+
+    def test_no_answer_relaunches_once_then_aborts(self):
+        def down(line, timeout=10):
+            raise iosdrive.Down("nothing")
+        with tempfile.TemporaryDirectory() as d:
+            events = Path(d) / "events.jsonl"
+            events.write_text("")
+            phone = FakePhone(events)
+            with mock.patch.object(iosdrive.Run, "control", staticmethod(down)), \
+                    self.assertRaisesRegex(iosdrive.Abort, "took no `art` twice"):
+                iosdrive.Run(phone, "art {}", Path(d) / "log")
+        self.assertEqual(phone.launches, 2)
+
+    def test_a_dead_dine_ends_the_wait(self):
+        with mock.patch.object(iosdrive.Run, "ALIVE_EVERY", 0.05):
+            run, _ = self.run_with("", alive=False)
+            start = time.monotonic()
+            self.assertIsNone(run.wait(lambda ls: None, 30))
+        self.assertLess(time.monotonic() - start, 5)
+
+    def test_a_dead_dines_last_lines_still_count(self):
+        with mock.patch.object(iosdrive.Run, "ALIVE_EVERY", 0.05):
+            run, phone = self.run_with("", alive=False)
+            late = threading.Timer(0.3, lambda: open(phone.events, "a").write(
+                syslog(1, 7, "Notice dev.dine.Dine/output: its last line")))
+            late.start()
+            self.addCleanup(late.cancel)
+            self.assertEqual(run.wait(lambda ls: next((i for i, (c, t) in enumerate(ls) if t == "its last line"), None), 30), 0)
+
+    def test_a_wait_times_out(self):
+        run, _ = self.run_with("")
+        self.assertIsNone(run.wait(lambda ls: None, 0.2))
+
+    def test_the_captures_end_is_lost(self):
+        run, _ = self.run_with(json.dumps({"seq": 1, "src": "event", "kind": "syslog-ended", "text": "syslog ended"}) + "\n")
+        self.assertIsNone(run.wait(lambda ls: None, 5))
+        self.assertEqual(run.lost, "the debug server's syslog ended")
 
 
 if __name__ == "__main__":

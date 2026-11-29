@@ -117,7 +117,7 @@ void ProbePasswd() {
 }
 
 struct Run {
-  std::string resource_dir, data_dir, class_path, main_class;
+  std::string resource_dir, data_dir, class_path, main_class, log_tags;
   bool create_vm;
 };
 
@@ -156,6 +156,9 @@ bool RunMain(JNIEnv *env, const std::string &class_path, const std::string &main
   }
   if (!env->ExceptionCheck()) return false;
   env->ExceptionDescribe();
+  // ART's ExceptionDescribe leaves it pending: the thread's detach would hand it to the uncaught
+  // handler, whose exit ends Dine
+  env->ExceptionClear();
   return true;
 }
 
@@ -163,7 +166,7 @@ void *VmThread(void *arg) {
   std::unique_ptr<Run> run(static_cast<Run *>(arg));
   JNIEnv *env = nullptr;
   if (run->create_vm) {
-    env = CreateVm(run->resource_dir, run->data_dir, "*:w", nullptr, 0);
+    env = CreateVm(run->resource_dir, run->data_dir, run->log_tags.c_str(), nullptr, 0);
     if (!env) ParkFailedVmThread();
   } else {
     gVm->AttachCurrentThread(&env, nullptr);
@@ -177,12 +180,14 @@ void *VmThread(void *arg) {
     std::lock_guard<std::mutex> lock(gLock);
     gRunning = false;
   }
-  // logged once the next run may start: the smoke activates its next button on this line
+  // Written once the next run may start, through fd 1 behind the run's own output: Relay keeps the
+  // stream's order, so a reader that stops at this line has every line the run wrote.
   if (threw) {
-    os_log_error(Log(), "art main threw");
+    fputs("art main threw\n", stdout);
   } else if (env) {
-    os_log(Log(), "art main returned");
+    fputs("art main returned\n", stdout);
   }
+  fflush(stdout);
   return nullptr;
 }
 
@@ -269,7 +274,7 @@ const char *dine_art_probe(void) {
 }
 
 int dine_art_run(const char *resource_dir, const char *data_dir, const char *class_path,
-                 const char *main_class) {
+                 const char *main_class, const char *log_tags) {
   using namespace dine;
   std::lock_guard<std::mutex> lock(gLock);
   if (gVmState == VmState::kFailed) {
@@ -282,7 +287,7 @@ int dine_art_run(const char *resource_dir, const char *data_dir, const char *cla
   }
   if (gOutput < 0) RedirectOutput();
   bool create = gVmState == VmState::kNone;
-  auto *run = new Run{resource_dir, data_dir, class_path, main_class, create};
+  auto *run = new Run{resource_dir, data_dir, class_path, main_class, log_tags, create};
   if (!StartVmThread(VmThread, run)) {
     delete run;
     return -1;

@@ -6,9 +6,10 @@ import OSLog
 
 private let log = Logger(subsystem: "dev.dine.Dine", category: "art")
 
-/// The interpreter suite's control of Dine on the phone (tests/harness/interpreter.py, target ios):
-/// one request line, one JSON reply per connection on 127.0.0.1:$DINE_CONTROL_PORT (usbmux). Its
-/// verbs run Dine's own paths: the tiles' start, the gestures' Back and Home, the apps list's return.
+/// The phone suites' control of Dine (tests/harness: interpreter, apps, runtime, toolchain): one
+/// request line, one JSON reply per connection on 127.0.0.1:$DINE_CONTROL_PORT (usbmux). Its verbs
+/// run Dine's own paths: the tiles' start, the gestures' Back and Home, the apps list's return, the
+/// dev screens' runs. `start`, `hello`, `probe` and `art` leave their results to the log.
 enum DevControl {
     @MainActor private static var navigator: Navigator?
 
@@ -126,6 +127,14 @@ enum DevControl {
             return restore()
         case "settled":
             return ["ok": true, "settled": onMain { navigator in navigator.devSettled }]
+        case "hello":
+            onMain { _ in HelloView.logNative() }
+            return ["ok": true]
+        case "probe":
+            _ = onMain { _ in ProbeChecks.run() }
+            return ["ok": true]
+        case "art":
+            return art(rest)
         case "dump":
             guard let app = onMain({ navigator in navigator.devCurrentApp }) else { return ["error": "no app runs"] }
             if let problem = dine_atl_dump(app) {
@@ -135,6 +144,27 @@ enum DevControl {
         default:
             return ["error": "unknown verb \"\(verb.prefix(32))\""]
         }
+    }
+
+    /// A runtime-suite jar in the process's one VM, as the art screen's buttons run one.
+    private static func art(_ rest: Substring) -> [String: Any] {
+        guard let request = try? JSONSerialization.jsonObject(with: Data(rest.utf8)) as? [String: Any],
+              let jar = request["jar"] as? String, let main = request["main"] as? String,
+              let tags = request["log_tags"] as? String
+        else {
+            return ["error": "usage: art {\"jar\": \"dev/x.jar\", \"main\": \"Main\", \"log_tags\": \"*:f\"}"]
+        }
+        guard let root = Bundle.main.path(forResource: "art", ofType: nil),
+              let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+        else {
+            return ["error": "art: the boot jars or the caches dir are missing"]
+        }
+        let path = Bundle.main.bundleURL.appendingPathComponent(jar).path
+        guard FileManager.default.fileExists(atPath: path) else { return ["error": "\(jar) isn't in the bundle"] }
+        guard dine_art_run(root, caches.path, path, main, tags) == 0 else {
+            return ["error": "\(jar) didn't start: see Dine's art: line"]
+        }
+        return ["ok": true]
     }
 
     /// The apps list's "back to app", once the list shows as a person would see it.

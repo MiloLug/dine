@@ -19,6 +19,9 @@ from common import BUILD, end, parallel, spawn
 from grade import diff, expected_file, outputs_match, verdict
 
 
+PLATFORM = f"linux-{platform.machine()}"   # as the expectations' file names
+
+
 @dataclass
 class RunOptions:
     jobs: int
@@ -90,9 +93,10 @@ def run_one(name: str, bundle: dict, corpus: dict, run_dir: Path, opts: RunOptio
     if timed_out:
         return result | {"status": "timeout"}
 
-    expected = (wd / bundle["expected"]).read_text(errors="replace")
+    expected_path = expected_file(wd, PLATFORM)
+    expected = expected_path.read_text(errors="replace")
     if bundle["check"]:
-        matched = subprocess.run(["bash", "./check", bundle["expected"], "output.txt"], cwd=wd,
+        matched = subprocess.run(["bash", "./check", expected_path.name, "output.txt"], cwd=wd,
                                  env=env, capture_output=True).returncode == 0
     else:
         matched = outputs_match(expected, output)

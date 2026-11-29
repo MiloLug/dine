@@ -1,0 +1,15 @@
+hello
+probe:color:AccentColor
+probe:color:ProbeColor
+probe:data:ProbeData
+probe:done
+probe:image:AppIcon_Assets/sparkles#0
+probe:image:AppIcon_Assets/sparkles#1
+probe:image:AppIcon_Assets/sparkles#2
+probe:image:DefaultApp
+probe:image:ProbeBadge
+probe:image:ProbeGlyph
+probe:image:ProbeVector
+probe:image:ProbeWide#P3
+probe:image:ProbeWide#sRGB
+probe:plist:CFBundleIcons

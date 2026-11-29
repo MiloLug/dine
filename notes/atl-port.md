@@ -1192,7 +1192,8 @@ suites and the runtime suite pass. As built:
   which nothing calls. The dev payload bundles it (`build-ios-dev.sh`, dev builds only; the
   atl_test_apks README says its APKs allow redistribution, the upstream license is unchecked:
   [DINE-14](general-todo.md#dine-14)),
-  AtlView has a "gravity" tile, `dbg smoke atl-gd` waits for `onResume` and an `atl frames` line.
+  AtlView has a "gravity" tile, `tools/dine test apps --ios -f '^gd$'` waits for `onResume` and an
+  `atl frames` line.
   Headless (unpaced) frame counts and times vary run to run and say nothing about the phone.
 - Frame stats (`test_hooks`): records' draw passes that drew a view print `atl frames <n> in <ms>
   ms, draw avg <x> max <y> ms` every 5 s while they come at most 500 ms apart.
@@ -1916,14 +1917,15 @@ stop is that gap.
 
 | Suite | Home | Builds | Oracle | From |
 |---|---|---|---|---|
-| runtime | `dine-art/tests/runtime` | Linux; on the phone seven authored tests from Dine's art screen (`dbg smoke art`) | expected output and per-platform expectations | now |
-| framework | `dine-atl/tests/framework` | headless, gtk; iOS waits for the phone runner below | JUnit through `--instrument` and `test_runner.jar`; later CTS subsets at Android 10 (graphics, text, content, view) | M2 |
-| package | `dine-atl/tests/package` | headless | expected parse results | MA1 |
-| apps | `tests/android-compat/apps` | headless, gtk; on the phone only Gravity Defied (`dbg smoke atl-gd`) | reaches `onResume`, no crash, log markers | M5d |
+| runtime | `dine-art/tests/runtime` | Linux; on the phone `corpus.toml`'s `[ios]` list, seven authored tests, each in a fresh Dine (`test runtime --ios`) | expected output and per-platform expectations | now |
+| framework | `dine-atl/tests/framework` | headless, gtk; not on iOS: Dine's embedded ATL host has no instrumentation ([TOOL-31](general-todo.md#tool-31)) | JUnit through `--instrument` and `test_runner.jar`; later CTS subsets at Android 10 (graphics, text, content, view) | M2 |
+| package | `dine-atl/tests/package` | headless; not on iOS: its CLI rows check host-side files and Dine has no install path before M8a (the interpreter suite's `installer:app-context` runs an in-app install on the phone) | expected parse results | MA1 |
+| apps | `tests/android-compat/apps` | headless, gtk; on the phone all five, each in a fresh Dine (`test apps --ios`) | reaches `onResume`, no crash, log markers | M5d |
 
-- **Expectations per build:** `linux-x86_64-gtk`, `linux-x86_64-headless` (an `ios-arm64-uikit`
-  file comes with the phone runner), like the runtime suite's per-platform files. A test that
-  passes on one build and fails on another points at a backend.
+- **Expectations per build:** `linux-x86_64-gtk`, `linux-x86_64-headless`, and `ios-arm64-uikit`
+  for the interpreter and apps suites; the runtime suite's are per platform (`linux-x86_64`,
+  `ios-arm64`), the toolchain suite's `ios-arm64`. A test that passes on one build and fails on
+  another points at a backend.
 - **Headless as the deterministic oracle:** fixed text metrics make view-tree dumps exact, and
   the `record` display list shows what the Java code drew independent of any rasterizer.
   Rasterizers get their own golden images with a tolerance (anti-aliasing differs between GSK,
@@ -1932,12 +1934,15 @@ stop is that gap.
   `javac` and `d8`, in the harness. Its first users are `looper.apk` (M1) and M2's dialog APK.
 - **Ground truth:** an Android 10 x86_64 emulator on `/dev/kvm` (present in WSL; the emulator is
   not installed) for screenshots and view bounds of the same APKs.
-- **Phone runner** ([TOOL-14](general-todo.md#tool-14)), shaped by one VM per process, an ART FATAL killing Dine, and no fork:
+- **Phone runner for the AOSP run-tests** ([TOOL-14](general-todo.md#tool-14)), shaped by one VM
+  per process, an ART FATAL killing Dine, and no fork. The phone suites above start one fresh Dine
+  per test through its dev control and run no AOSP run-test. The runner:
   - a test mode in Dine, selected with `dvt launch --env`; the free account's 3-app limit rules
     out a separate test app;
   - tests pushed with `pymobiledevice3 apps push`, run in batches in one VM, results written to a
-    file and pulled with `apps pull` (both unverified for a development-signed app on iOS 27);
-    syslog markers only for progress and crash detection;
+    file and pulled with `apps pull` (`apps push`, `pull` and `rm` work on the development-signed
+    Dine on iOS 27.2, measured 2026-11-29: TOOL-14); syslog markers only for progress and crash
+    detection;
   - after a crash the harness relaunches Dine and resumes at the next test; Dine also restarts
     every N tests, because tests change VM-wide state;
   - a smoke tier for each change and a full tier run by hand.

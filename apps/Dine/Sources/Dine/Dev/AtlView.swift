@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// Runs a bundled APK through ATL in the app container, a second one beside the first in ATL's VM;
-/// the apps' output goes to the log (category `art`). ATL creates the process's only VM, so it runs
+/// the apps' output goes to the log (category `output`). ATL creates the process's only VM, so it runs
 /// before any art screen run.
 struct AtlView: View {
     @EnvironmentObject private var navigator: Navigator

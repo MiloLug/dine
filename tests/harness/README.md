@@ -4,13 +4,14 @@ The engines behind `tools/dine test`:
 
 | Command | Engine | Suite |
 |---|---|---|
-| `test runtime` | `cli.py` and the stage modules below | `dine-art/tests/runtime/` (corpus pin, expectations, our own tests) |
+| `test runtime` | `cli.py` and the stage modules below; `runios.py` is the run stage in Dine on the phone (`--ios`) | `dine-art/tests/runtime/` (corpus pin, expectations, our own tests) |
 | `test framework` | `framework.py` | `dine-atl/tests/framework/` |
-| `test apps` | `apps.py` | `tests/android-compat/apps/` |
+| `test apps` | `apps.py` (also `--ios`) | `tests/android-compat/apps/` |
 | `test package` | `package.py` | `dine-atl/tests/package/` |
 | `test interpreter` | `interpreter.py`, the scenario format in `scenario.py` | `dine-atl/tests/interpreter/` |
+| `test toolchain` | `toolchain.py` (phone only) | `tests/toolchain/` |
 
-All five grade through `expect.py` ([Baselines](#baselines)); each of the last four describes its
+All six grade through `expect.py` ([Baselines](#baselines)); each of the last five describes its
 checks in its docstring and its suite's README, and keeps each run's outputs in
 `out/tests/<suite>/runs/`. The sections up to Baselines are the runtime suite's, which runs AOSP
 ART run-tests on the local `dalvikvm -Xint`.
@@ -54,8 +55,8 @@ the AOSP tree: `javac-helper.sh` / `bootjars.sh` (compile and desugar against ar
 
 ## Baselines
 
-Every suite (runtime, framework, apps, package, interpreter) is graded by `expect.settle` against two committed
-files in its `expectations/`:
+Every suite (runtime, framework, apps, package, interpreter, native, toolchain) is graded by
+`expect.settle` against two committed files in its `expectations/`:
 - `<build>.json`: the tests that don't pass yet, each with its status and a reason. A test that
   isn't listed must pass.
 - `<build>.tests.txt`: the tests a run without a filter executes. One of them that doesn't run is

@@ -34,10 +34,10 @@ done
 shopt -s nullglob
 jars=("$ROOT"/out/ios/share/art-junit/*.jar)
 [[ ${#jars[@]} -gt 0 ]] || { echo "no junit jars in out/ios/share/art-junit: run tools/dine ios build-art" >&2; exit 1; }
-tests=(dine-0001-hello dine-0002-jni-args dine-0003-https dine-0004-park dine-0006-cleanup-domains
-  dine-0008-thread-cpu-time dine-0010-netif)
-# both builds are the suites' own; the runtime one rebuilds only what changed
-python3 "$HARNESS" build -f "^($(IFS='|'; echo "${tests[*]}"))\$"
+# both builds are the suites' own; the runtime one rebuilds only what changed, of corpus.toml's [ios] list
+python3 "$HARNESS" build --ios
+mapfile -t tests < <(python3 -c 'import sys, tomllib; print(*tomllib.load(open(sys.argv[1], "rb"))["ios"]["tests"], sep="\n")' \
+  "$ROOT/dine-art/tests/runtime/corpus.toml")
 for test in "${tests[@]}"; do
   bundle="$ROOT/out/tests/runtime/build/$test/bundle.json"
   # it keeps its exit status 0 over a test whose build failed

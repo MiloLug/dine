@@ -211,7 +211,8 @@ From the installed Linux libraries' `NEEDED` entries:
   `HOST_ARCH=arm64`, combo `build/core/combo/HOST_darwin-arm64.mk`), shared-library modules
   archived instead of linked. `tools/dine ios build-art` → `out/ios/lib/*.a` (21 ART, libcore, androidfw and
   wolfSSL JNI archives plus ICU 78.3, lz4, liblzma and wolfSSL built from `third_party/` clones).
-  `dbg smoke art` runs seven of the suite's authored tests on the phone.
+  `tools/dine test runtime --ios` runs seven of the suite's authored tests (`corpus.toml`'s
+  `[ios]` list) in Dine on the phone, graded.
 - Verified by two scratch links of a `main` calling `JNI_CreateJavaVM` and the libcore
   `JNI_OnLoad_*`s: `-all_load` over every archive and `-dead_strip`, 0 undefined, 0 duplicate,
   with `-lz -lexpat -framework CoreFoundation`. ELF output of the edited arm64 `.S` files is
@@ -299,7 +300,7 @@ Fixed since, except where a code is named:
 - **No futex on Apple:** `ART_USE_FUTEXES` is `__linux__`-only, so ART's mutexes, condition
   variables and RW locks use pthreads there. Park and Unpark block through
   `os_sync_wait_on_address` (`ParkWait`/`ParkWake` in `thread.cc`; iOS 17.4+, the min target),
-  graded by `dine-0004-park` on Linux and from the art screen. Still on the fallback:
+  graded by `dine-0004-park` on Linux and on the phone (`test runtime --ios`). Still on the fallback:
   [ART-1](bug-tracker.md#art-1).
 - **Implicit null/stack-overflow checks are hardwired on for arm64** in stock ART;
   `-Xno-sig-chain` aborts in `Runtime::Start`. Interpreter-only needs neither: dine-art turns them

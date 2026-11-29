@@ -914,7 +914,8 @@ display's frame clock.
 
 **A black bar across the top of Gravity Defied's screen on the phone.**
 - State: unchecked; from M5d's Open line in `notes/atl-port.md` ("not looked into").
-- Repro: Gravity Defied on the phone (`dbg smoke atl-gd`, or the AtlView tile by hand).
+- Repro: Gravity Defied on the phone (`tools/dine test apps --ios -f '^gd$'`, or the AtlView tile
+  by hand).
 
 ### ATL-100
 

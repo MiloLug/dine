@@ -142,28 +142,30 @@ def _linux(sub):
 def _test(sub):
     p = sub.add_parser("test", help="test suites")
     s = p.add_subparsers(dest="action", required=True)
-    t = s.add_parser("runtime", help="ART run-tests on dalvikvm -Xint; args go to the harness "
-                                     "(tools/dine test runtime -- --help)")
-    t.set_defaults(func=lambda a: _harness([sys.executable, str(paths.ROOT / "tests/harness"), *a.extra]),
-                   passthrough="all")
+    t = s.add_parser("runtime", help="ART run-tests on dalvikvm -Xint, --ios the phone's list in Dine on the phone "
+                                     "(after ios run); args go to the harness (tools/dine test runtime -- --help)")
+    t.set_defaults(func=_test_runtime, passthrough="all")
     t = s.add_parser("framework", help="android.* JUnit suites in-VM on the headless build, --gtk on the gtk one on a "
                                        "hidden display (after linux build); args go to tests/harness/framework.py")
     t.set_defaults(func=lambda a: _test_harness("framework.py", a), passthrough="all")
     t = s.add_parser("apps", help="real APKs (tests/android-compat/apps) to their log markers on the headless build, "
-                                  "--gtk on the gtk one on a hidden display (after linux build); args go to "
-                                  "tests/harness/apps.py")
-    t.set_defaults(func=lambda a: _test_harness("apps.py", a), passthrough="all")
+                                  "--gtk on the gtk one on a hidden display (after linux build), --ios in Dine on the "
+                                  "phone (after ios run); args go to tests/harness/apps.py")
+    t.set_defaults(func=lambda a: _test_phone("apps.py", a), passthrough="all")
     t = s.add_parser("package", help="package install, query and removal on the headless build (after linux "
                                      "build); args go to tests/harness/package.py")
     t.set_defaults(func=lambda a: _test_harness("package.py", a), passthrough="all")
     t = s.add_parser("interpreter", help="the interpreter suite: dine-atl's test APKs as scenarios on the headless "
                                          "build, --gtk on the gtk one on a hidden display (after linux build), --ios "
                                          "in Dine on the phone (after ios run); args go to tests/harness/interpreter.py")
-    t.set_defaults(func=lambda a: _test_interpreter(a), passthrough="all")
+    t.set_defaults(func=lambda a: _test_phone("interpreter.py", a), passthrough="all")
     t = s.add_parser("native", help="an ATL build's meson tests (the loop slot, the pointer tracker) on the headless "
                                     "build, --gtk on the gtk one (after linux build); args go to "
                                     "tests/harness/native.py")
     t.set_defaults(func=lambda a: _test_harness("native.py", a, needs_display=False), passthrough="all")
+    t = s.add_parser("toolchain", help="Dine's native C++ library and asset catalog, checked in Dine on the phone "
+                                       "(after ios run); args go to tests/harness/toolchain.py")
+    t.set_defaults(func=_test_toolchain, passthrough="all")
     t = s.add_parser("unit", help="unit tests: tests/harness and tools/py")
     t.set_defaults(func=_test_unit)
 
@@ -202,14 +204,35 @@ def _test_harness(script, a, needs_display=True):
             return _harness(cmd, d.env())
 
 
-def _test_interpreter(a):
-    if "--ios" not in a.extra or "-h" in a.extra or "--help" in a.extra:
-        return _test_harness("interpreter.py", a)
+def _on_phone(what: str, atl: bool) -> None:
+    """A phone suite's checks: Dine's dev build, installed from this checkout."""
     if ios.release():
-        raise DineError("the interpreter suite drives Dine's dev build: unset DINE_RELEASE, tools/dine ios run")
-    ios.check_atl_build()
+        raise DineError(f"{what} drives Dine's dev build: unset DINE_RELEASE, tools/dine ios run")
+    if atl:
+        ios.check_atl_build()
     ios.check_installed("Dine")
-    return _harness([sys.executable, str(paths.ROOT / "tests/harness/interpreter.py"), *a.extra])
+
+
+def _test_phone(script, a):
+    """A suite on an ATL build, or with --ios in Dine on the phone."""
+    if "--ios" not in a.extra or "-h" in a.extra or "--help" in a.extra:
+        return _test_harness(script, a)
+    _on_phone(f"tools/dine test {script.removesuffix('.py')} --ios", atl=True)
+    return _harness([sys.executable, str(paths.ROOT / "tests/harness" / script), *a.extra])
+
+
+def _test_runtime(a):
+    cmd = [sys.executable, str(paths.ROOT / "tests/harness"), *a.extra]
+    if "--ios" in a.extra and not {"build", "-h", "--help"} & set(a.extra):
+        _on_phone("tools/dine test runtime --ios", atl=False)
+    return _harness(cmd)
+
+
+def _test_toolchain(a):
+    cmd = [sys.executable, str(paths.ROOT / "tests/harness/toolchain.py"), *a.extra]
+    if not {"-h", "--help"} & set(a.extra):
+        _on_phone("tools/dine test toolchain", atl=False)
+    return _harness(cmd)
 
 
 def _test_unit(a):
@@ -377,7 +400,6 @@ def _dbg(sub):
     t = s.add_parser("smoke", help="the app's smoke checks, one line per step; --list shows them")
     t.add_argument("names", nargs="*", metavar="scenario", help="default: all, in table order")
     t.add_argument("--list", action="store_true")
-    t.add_argument("--network", action="store_true", help="include steps that need the network")
     t.set_defaults(func=_smoke)
 
     t = s.add_parser("fake", help="test hook: make the fake target (--target fake) emit an event")
@@ -447,7 +469,7 @@ def _smoke(a) -> int:
         raise DineError(st["text"].partition("\n")[0])
     ios.check_atl_build()
     ios.check_installed(st["app"])
-    return smoke.run(st["app"], a.names, a.network, lambda: _relaunch(st))
+    return smoke.run(st["app"], a.names, lambda: _relaunch(st))
 
 
 def _log_args(a):

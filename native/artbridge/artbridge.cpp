@@ -34,10 +34,16 @@ int gOutput = -1;
 
 namespace {
 
+// its own category: readers tell the VM's output from artbridge's and Dine's own `art` lines
+os_log_t OutputLog() {
+  static os_log_t log = os_log_create("dev.dine.Dine", "output");
+  return log;
+}
+
 void EmitLines(std::string &pending, const char *data, size_t size) {
   pending.append(data, size);
   for (size_t nl; (nl = pending.find('\n')) != std::string::npos; pending.erase(0, nl + 1)) {
-    os_log(Log(), "%{public}s", pending.substr(0, nl).c_str());
+    os_log(OutputLog(), "%{public}s", pending.substr(0, nl).c_str());
   }
 }
 
@@ -57,7 +63,7 @@ void Drain() {
   std::string pending;
   char buf[4096];
   for (ssize_t n; (n = recv(gOutput, buf, sizeof buf, MSG_DONTWAIT)) > 0;) EmitLines(pending, buf, n);
-  if (!pending.empty()) os_log(Log(), "%{public}s", pending.c_str());
+  if (!pending.empty()) os_log(OutputLog(), "%{public}s", pending.c_str());
 }
 
 void OnAbort(int sig) {

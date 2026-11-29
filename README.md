@@ -57,12 +57,13 @@ symbols, ATL build, and a verification checklist.
 | `tools/dine ios lldb-offline [App] <bp> [-- lldb args]` | same lldb setup on a synthetic core, no phone |
 | `tools/dine dbg …` | the debug server: see [Debug server](#debug-server) |
 | `tools/dine linux build [stage…]` | bionic_translation → dine-art → libopensles → dine-atl → `out/linux/prefix`, then headless dine-atl in `out/linux/build/dine-atl-headless` |
-| `tools/dine test runtime [fetch\|build\|run\|all] [-f REGEX] [--update-expectations]` | ART run-tests on the local `dalvikvm -Xint` (suite `dine-art/tests/runtime`, engine `tests/harness`); `tools/dine test runtime -- --help` lists every option |
+| `tools/dine test runtime [fetch\|build\|run\|all] [-f REGEX] [--ios] [--update-expectations]` | ART run-tests on the local `dalvikvm -Xint` (suite `dine-art/tests/runtime`, engine `tests/harness`), or with `--ios` the suite's `[ios]` list in Dine on the phone (its dev build, after `ios run`; each test in a fresh Dine, started through Dine's dev control, graded from the VM's output in the syslog); `tools/dine test runtime -- --help` lists every option |
 | `tools/dine test framework [-f REGEX] [--gtk \| --one-vm] [--update-expectations]` | `android.*` JUnit suites in-VM on the headless ATL build, the gtk one with `--gtk`, or side by side as apps of one headless VM with `--one-vm` (suite `dine-atl/tests/framework`, after `linux build`) |
-| `tools/dine test apps [-f REGEX] [--gtk] [--update-expectations]` | real APKs (`tests/android-compat/apps/apps.toml` lists them) to their log markers on the headless ATL build, or the gtk one with `--gtk` (after `linux build`) |
+| `tools/dine test apps [-f REGEX] [--gtk \| --ios] [--update-expectations]` | real APKs (`tests/android-compat/apps/apps.toml` lists them) to their log markers on the headless ATL build, the gtk one with `--gtk` (after `linux build`), or in Dine on the phone with `--ios` (its dev build, after `ios run`; each app in a fresh Dine, started through Dine's dev control) |
 | `tools/dine test package [-f REGEX] [--update-expectations]` | package install, query and removal on the headless ATL build: CLI installs graded on the registry's rows, a JUnit suite of `PackageManager` queries, and an installer app's sessions and intents with scripted dialog answers (suite `dine-atl/tests/package`, after `linux build`) |
 | `tools/dine test interpreter [-f REGEX] [--gtk \| --ios] [--update-expectations] [--update-goldens]` | test APKs as scenarios on the headless ATL build through its `-c`, on the gtk one through its debug agent with `--gtk` (on a hidden display), or in Dine on the phone with `--ios` (its dev build, after `ios run`; the APK starts through Dine's dev control, input goes through the UI agent, output is the debug server's syslog): system verbs, input, lines checked in order, view-tree goldens (suite and format `dine-atl/tests/interpreter`, after `linux build`) |
 | `tools/dine test native [-f REGEX] [--gtk] [--update-expectations]` | the headless ATL build's meson tests (the loop slot, the pointer tracker), the gtk one's with `--gtk` (suite `dine-atl/tests/native`, after `linux build`) |
+| `tools/dine test toolchain [-f REGEX] [--update-expectations]` | what Dine's iOS toolchain built, in Dine on the phone (its dev build, after `ios run`): the native C++ library and accord's asset catalog, started through Dine's dev control and graded from the syslog (suite `tests/toolchain`) |
 | `tools/dine test unit` | unit tests of `tests/harness` and `tools/py`, and the edge classifier's (`tests/launcher`, built with swiftc) |
 
 ## Device connection
@@ -124,8 +125,9 @@ is `stop-server`, then `start-server --target …`.
 ```sh
 tools/dine ios tunnel status
 tools/dine dbg start-server                       # fails if one already runs
-tools/dine dbg smoke                              # Dine's smoke checks, one line per step; --list, --network
+tools/dine dbg smoke                              # Dine's own checks (touch, lldb), one line per step; --list
 tools/dine test interpreter --ios                 # the test APKs in Dine, graded (dine-atl/tests/interpreter)
+tools/dine test runtime --ios                     # also test apps --ios, test toolchain: graded, no UI step
 tools/dine dbg fresh                              # syslog on, relaunch, wait until the UI answers
 tools/dine dbg ui activate hello                  # prints the screen it led to; ui ls, tap, insert
 tools/dine dbg attach                             # ~15 s for the first one per server, ~3.5 s later; the app is stopped
@@ -309,9 +311,9 @@ DINE_PREFIX=$PWD/out/linux/appdata \
 Third-party test APKs: `third_party/apks`, never committed (`docs/first-run.md` lists them).
 
 `linux build` holds a lock on the Linux builds; `test framework|apps|package|interpreter|native` and
-`ios build-atl` share it, so a build never runs beside them. Those runs, `ios run`, `dbg smoke`
-and `test interpreter --ios` stop when a build dir is behind its sources (`ninja -n`) and name the
-build command to run.
+`ios build-atl` share it, so a build never runs beside them. Those runs, `ios run`, `dbg smoke`,
+`test interpreter --ios` and `test apps --ios` stop when a build dir is behind its sources
+(`ninja -n`) and name the build command to run.
 
 Run by hand, ATL's gtk build opens its window on WSLg (Wayland). On WSL `env.sh` sets
 `GALLIUM_DRIVER=llvmpipe`: with Mesa's d3d12 driver, a first frame with many textures (Flower
@@ -323,9 +325,10 @@ Windows desktop shows, closed when they finish. ART here builds with gcc for x86
 
 ## Tests
 
-`tests/README.md` describes the test worlds and every suite. The five graded suites (`test runtime`,
-`test framework`, `test apps`, `test package`, `test interpreter`) exit 1 on a regression against
-the `expectations/` beside each suite; their rules: `tests/harness/README.md` "Baselines".
+`tests/README.md` describes the test worlds and every suite. The graded suites (`test runtime`,
+`test framework`, `test apps`, `test package`, `test interpreter`, `test native`, `test toolchain`)
+exit 1 on a regression against the `expectations/` beside each suite; their rules:
+`tests/harness/README.md` "Baselines".
 
 ## Gotchas
 

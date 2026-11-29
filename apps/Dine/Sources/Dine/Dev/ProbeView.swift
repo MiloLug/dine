@@ -5,8 +5,7 @@ import UIKit
 
 private let log = Logger(subsystem: "dev.dine.Dine", category: "probe")
 
-/// Loads every asset kind accord compiled into Assets.car and logs `probe <kind> <name> ok|FAIL …`,
-/// then `probe done`.
+/// Shows the probe's assets and its check lines (`ProbeChecks`).
 struct ProbeView: View {
     @State private var lines: [String] = []
 
@@ -26,11 +25,24 @@ struct ProbeView: View {
         }
         .navigationTitle("probe")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear(perform: run)
+        .onAppear {
+            if lines.isEmpty { lines = ProbeChecks.run() }
+        }
+    }
+}
+
+/// Loads every asset kind accord compiled into Assets.car and logs `probe <kind> <name> ok|FAIL …`,
+/// then `probe done`: from the probe screen, and from Dine's dev control with no screen.
+struct ProbeChecks {
+    private var lines: [String] = []
+
+    @MainActor static func run() -> [String] {
+        var checks = ProbeChecks()
+        checks.all()
+        return checks.lines
     }
 
-    private func run() {
-        guard lines.isEmpty else { return }
+    private mutating func all() {
         image("ProbeGlyph", size: CGSize(width: 32, height: 32), at: CGPoint(x: 16, y: 16), rgb: [61, 220, 132])
         image("ProbeVector", size: CGSize(width: 24, height: 24), at: CGPoint(x: 12, y: 16), rgb: [140, 26, 64])
         image("ProbeBadge", size: CGSize(width: 30, height: 30), at: CGPoint(x: 15, y: 15), rgb: [61, 219, 133])
@@ -51,10 +63,11 @@ struct ProbeView: View {
         report(primary?["CFBundleIconName"] as? String == "AppIcon", "plist CFBundleIcons",
                "primary=\(primary?["CFBundleIconName"] ?? "nil")")
         let fails = lines.filter { $0.contains(" FAIL") }.count
-        log.notice("probe done \(lines.count - fails, privacy: .public) ok \(fails, privacy: .public) fail")
+        let oks = lines.count - fails
+        log.notice("probe done \(oks, privacy: .public) ok \(fails, privacy: .public) fail")
     }
 
-    private func image(_ name: String, size: CGSize, at point: CGPoint, rgb: [Int], tag: String = "") {
+    private mutating func image(_ name: String, size: CGSize, at point: CGPoint, rgb: [Int], tag: String = "") {
         let what = "image \(name)\(tag.isEmpty ? "" : "#\(tag)")"
         guard let img = UIImage(named: name) else { return report(false, what, "nil") }
         let px = pixel(img, at: point)
@@ -64,7 +77,7 @@ struct ProbeView: View {
 
     /// A Display P3 red outside sRGB: a P3 screen gets the 16-bit extended-sRGB copy, an sRGB one
     /// the 8-bit image; both draw as sRGB red.
-    private func wide(_ name: String) {
+    private mutating func wide(_ name: String) {
         for (gamut, bpc) in [(UIDisplayGamut.P3, 16), (.SRGB, 8)] {
             let what = "image \(name)#\(gamut == .P3 ? "P3" : "sRGB")"
             let traits = UITraitCollection(displayGamut: gamut)
@@ -80,7 +93,7 @@ struct ProbeView: View {
     }
 
     /// nil expectations: only check that light and dark resolve to different colours.
-    private func color(_ name: String, light: [Int]?, dark: [Int]?) {
+    private mutating func color(_ name: String, light: [Int]?, dark: [Int]?) {
         guard let c = UIColor(named: name) else { return report(false, "color \(name)", "nil") }
         let l = components(c.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)))
         let d = components(c.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)))
@@ -89,7 +102,7 @@ struct ProbeView: View {
         report(ok, "color \(name)", "light=\(l) dark=\(d)")
     }
 
-    private func report(_ ok: Bool, _ what: String, _ detail: String) {
+    private mutating func report(_ ok: Bool, _ what: String, _ detail: String) {
         let line = "probe \(what) \(ok ? "ok" : "FAIL") \(detail)"
         log.notice("\(line, privacy: .public)")
         lines.append(line)

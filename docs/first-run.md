@@ -351,6 +351,9 @@ command -v pymobiledevice3 meson xtool               # all inside the repo (.ven
 pymobiledevice3 usbmux list                          # phone visible
 tools/dine ios run                                   # Dine shows the app grid
 tools/dine dbg start-server && tools/dine dbg smoke  # every step "ok", then "smoke passed: …"
+tools/dine test runtime --ios                        # the [ios] runtime tests in Dine: exits 0 (no regressions)
+tools/dine test toolchain                            # Dine's C++ library and asset catalog: exits 0 (no regressions)
+tools/dine test apps --ios                           # the real APKs in Dine on the phone: exits 0 (no regressions)
 # Dine's own code in both: without section 6's symbols a system function has no name here and po prints as p
 tools/dine ios lldb -- -b -o "expr -l c++ -- (void *)dine::Log()" -o "process detach"
 tools/dine ios lldb --suspended -- -b -o "b AppLibrary.swift:31" -o c -o "po self" -o "process detach"

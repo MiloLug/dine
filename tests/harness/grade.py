@@ -8,9 +8,12 @@ import difflib
 from pathlib import Path
 
 
-def expected_file(test_dir: Path) -> Path | None:
-    """The expected-output file. ART <= 11 uses expected.txt; 12+ splits it into
-    expected-stdout.txt / expected-stderr.txt (not supported yet)."""
+def expected_file(test_dir: Path, platform: str | None = None) -> Path | None:
+    """The expected-output file: `expected-<platform>.txt` when the test has one (a platform library
+    writes its own messages there), else expected.txt. ART <= 11 uses expected.txt; 12+ splits it
+    into expected-stdout.txt / expected-stderr.txt (not supported yet)."""
+    if platform and (p := test_dir / f"expected-{platform}.txt").exists():
+        return p
     p = test_dir / "expected.txt"
     return p if p.exists() else None
 

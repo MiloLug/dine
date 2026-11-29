@@ -1,10 +1,11 @@
-"""The interpreter suite's driver of Dine on the phone (tests/harness/interpreter.py, target ios): Dine's
-dev control (apps/Dine/Sources/Dine/Dev/DevControl.swift) and uidrive's agent, both over usbmux, and the
+"""The phone suites' driver of Dine (tests/harness: interpreter, apps, runtime, toolchain): Dine's dev
+control (apps/Dine/Sources/Dine/Dev/DevControl.swift) and uidrive's agent, both over usbmux, and the
 debug server's capture of Dine's syslog."""
 
 import json
 import re
 import socket
+import threading
 import time
 from pathlib import Path
 from typing import Callable
@@ -12,7 +13,7 @@ from typing import Callable
 import uidrive.client
 
 from . import ios
-from .dbg import client, session
+from .dbg import client, logstore, session
 from .dbg.targets.base import CmdError
 from .paths import DineError
 
@@ -54,14 +55,33 @@ def start_line(bundled: str, activity: str | None, title: str, env: dict[str, st
     return "start " + json.dumps({"apk": bundled, "activity": activity, "title": title, "env": env})
 
 
-_SYSLOG_HEAD = re.compile(r"^\S* ([^:/ ]+)/[^: ]*: ")
+_SYSLOG_HEAD = re.compile(r"^\S* ([^:/ ]+)/([^: ]*): ")
 
 
-def message(text: str, subsystem: str) -> str | None:
-    """A captured syslog line (`LEVEL subsystem/category: message`) as its message, when the
+def parse(text: str, subsystem: str) -> tuple[str, str] | None:
+    """A captured syslog line (`LEVEL subsystem/category: message`) as (category, message), when the
     subsystem's; None for the other lines of the process (UIKit's, uidrive's)."""
     m = _SYSLOG_HEAD.match(text)
-    return text[m.end():] if m and m[1] == subsystem else None
+    return (m[2], text[m.end():]) if m and m[1] == subsystem else None
+
+
+def read(events: Path, subsystem: str, pid: int, after: int, stop: Callable[[], bool],
+         take: Callable[[str | None, str], None]) -> str | None:
+    """Hands `take` each line process `pid` logs in the capture after seq `after`: (category, line) for
+    the subsystem's, one per line of a message, and (None, the raw line) for its other subsystems'.
+    Returns the capture's end when the debug server's syslog ended, None at stop()."""
+    for ev in logstore.follow(events, after, stop):
+        if ev["src"] == "event" and ev["kind"] == "syslog-ended":
+            return f"the debug server's {ev['text']}"
+        if ev["src"] != "syslog" or (ev.get("data") or {}).get("pid") != pid:
+            continue
+        parsed = parse(ev["text"], subsystem)
+        if parsed is None:
+            take(None, ev["text"])
+            continue
+        for line in parsed[1].splitlines() or [""]:
+            take(parsed[0], line)
+    return None
 
 
 class Phone:
@@ -118,6 +138,96 @@ class Phone:
     def end(self) -> None:
         for p in _dvt("process list", ios.processes, APP):
             _dvt("kill", ios.kill, p["pid"])
+
+
+class Run:
+    """A fresh Dine that took one control request, and the lines it logs from then on: a suite's test
+    with no scenario (runtime, toolchain, apps). `error` holds an error reply; no answer relaunches once."""
+
+    ALIVE_EVERY = 2   # s between process-list checks while a wait sees nothing
+    GONE_GRACE = 1   # s for a gone Dine's last lines to reach the capture
+    control = staticmethod(control)
+
+    def __init__(self, phone: "Phone", line: str, log: Path):
+        self.phone = phone
+        self._log = open(log, "w", errors="surrogateescape")
+        self._lines: list[tuple[str | None, str]] = []
+        self._cond = threading.Condition()
+        self._stopped = False
+        self.lost: str | None = None   # the capture ended: nothing can be read
+        self.error: str | None = None
+        for attempt in (1, 2):
+            self.pid, after = phone.launch(self.control)
+            self.note(f"# Dine pid {self.pid}\n> control {line}")
+            try:
+                self.control(line)
+                break
+            except CmdError as e:
+                self.error = str(e)
+                break
+            except Down as e:
+                self.note(f"# {e}")
+                if attempt == 2:
+                    self._log.close()
+                    raise Abort(f"Dine pid {self.pid} took no `{line.split(' ', 1)[0]}` twice: {e}") from None
+        self._reader = threading.Thread(target=self._read, args=(after,), daemon=True)
+        self._reader.start()
+
+    def note(self, text: str) -> None:
+        with self._cond:
+            if not self._log.closed:
+                self._log.write(text + "\n")
+
+    def _read(self, after: int) -> None:
+        lost = read(self.phone.events, self.phone.subsystem, self.pid, after, lambda: self._stopped, self._take)
+        with self._cond:
+            self.lost = lost
+            self._cond.notify_all()
+
+    def _take(self, category: str | None, line: str) -> None:
+        with self._cond:
+            self._lines.append((category, line))
+            if not self._log.closed:
+                self._log.write(f"[{category}] {line}\n" if category is not None else line + "\n")
+            self._cond.notify_all()
+
+    def snapshot(self) -> list[tuple[str | None, str]]:
+        with self._cond:
+            return list(self._lines)
+
+    def request(self, line: str) -> dict:
+        """One more request to the same Dine; CmdError for an error reply, Down when nothing answers."""
+        self.note(f"> control {line}")
+        return self.control(line)
+
+    def alive(self) -> bool:
+        return self.phone.alive(self.pid)
+
+    def wait(self, find: Callable[[list[tuple[str | None, str]]], int | None], timeout: float) -> int | None:
+        """find's answer once it has one, None when the timeout passed, the capture ended or Dine died."""
+        deadline = time.monotonic() + timeout
+        checked = time.monotonic()
+        while True:
+            with self._cond:
+                found = find(self._lines)
+                if found is not None or self.lost:
+                    return found
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    return None
+                self._cond.wait(min(left, self.ALIVE_EVERY))
+            if time.monotonic() - checked >= self.ALIVE_EVERY:
+                checked = time.monotonic()
+                if not self.alive():
+                    time.sleep(self.GONE_GRACE)
+                    with self._cond:   # what it logged before it went
+                        return find(self._lines)
+
+    def close(self) -> None:
+        self._stopped = True
+        self._reader.join(timeout=5)
+        with self._cond:
+            self._log.close()
 
 
 def _dvt(what: str, fn: Callable, *args):

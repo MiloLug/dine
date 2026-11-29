@@ -380,8 +380,8 @@ struct atl_embedded_listener {
     on the launcher's hosting root view.
 - **`RunningApps`:** an observable list fed by the listener; the running apps list screen and
   AtlView read it.
-- **Log lines** (os_log, category `art`), which `dbg smoke`'s `atl-gd` and the interpreter suite's
-  ios rows wait on (`nav: launcher root`: `atl-gd` only):
+- **Log lines** (os_log, category `art`), which the interpreter suite's ios rows wait on (no check
+  waits on `nav: launcher root`):
   - `nav: container shown <app>`
   - `nav: container dismissed <reason>`, with reason `home`, `back`, `list` or `exit`, once UIKit's
     dismissal has ended

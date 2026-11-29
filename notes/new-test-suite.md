@@ -24,7 +24,7 @@ Task markers:
 | [TS2](#ts2-headless-and-gtk) | headless and gtk targets, headless `dbg` target; the `run-*.sh` scripts and `linux smoke`'s gtk checks ported | headless, gtk | done (TS2a headless, TS2b gtk and `test native`) |
 | [TS3](#ts3-dines-control-and-the-ios-target) | Dine's compiled-in control, the iOS target; `dbg smoke`'s `atl-*` scenarios ported | iOS | done |
 | [TS4](#ts4-the-dine-app-smoke) | the Dine-app smoke | iOS | planned |
-| [TS5](#ts5-tests-with-no-ui) | tests started with no UI: hello, the probe, ART | iOS | planned |
+| [TS5](#ts5-tests-with-no-ui) | tests started with no UI: hello, the probe, ART | iOS | done |
 
 Order: by number; TS4 and TS5 need TS3's control. They come before M7a: M7's runners (item 1 of
 `notes/os-features.md`) are written in this suite.
@@ -98,9 +98,9 @@ Order: by number; TS4 and TS5 need TS3's control. They come before M7a: M7's run
 | interpreter | the interpreter suite's `dialog`, `views`, `draw` and `windows` scenarios (from the `run-*.sh` scripts, TS2b) | headless | there |
 | interpreter | the interpreter suite's gtk rows: `dialog`, `views`, `draw`, `windows`, `input`, `back`, `text` (from `linux smoke`'s gtk checks, TS2b) | gtk | there |
 | interpreter | Gravity Defied on gtk: the apps suite (`test apps --gtk -f '^gd$'`, `--by-package`) | gtk | there |
-| interpreter | `dbg smoke`'s 30 `atl-*` scenarios; `touch`'s `lists` tap and scroll | iOS | the interpreter suite on iOS (TS3); `atl-gd` is the apps suite's Gravity Defied: open, with TS5's `[?]` on the apps suite on the phone |
+| interpreter | `dbg smoke`'s 30 `atl-*` scenarios; `touch`'s `lists` tap and scroll | iOS | the interpreter suite on iOS (TS3); `atl-gd` is the apps suite's Gravity Defied, `test apps --ios` (TS5) |
 | Dine app | `dbg smoke` `touch` (a finger tap on `hello++`, the back swipe), `lldb` (the debug server on Dine); no launcher test ([DINE-15](general-todo.md#dine-15)) | iOS | the Dine-app smoke (TS4) |
-| no UI | `dbg smoke` `hello`, `probe`, `art` (seven authored runtime tests, [TOOL-14](general-todo.md#tool-14)) | iOS | started through TS3's control (TS5) |
+| no UI | `dbg smoke` `hello`, `probe`, `art` (seven authored runtime tests, [TOOL-14](general-todo.md#tool-14)) | iOS | `test runtime --ios` (the seven) and `test toolchain` (hello, the probe), through TS3's control (TS5) |
 | no UI | `tools/dine test native` (an ATL build's meson tests: `loop`, `pointers`; TS2b) | headless, gtk | there |
 
 ## The verbs today
@@ -194,8 +194,8 @@ Split in two: TS2a, the headless part, done; TS2b, gtk and the scripts with a gt
   `dump` is ATL's test-hook dump (`atl_test_dump`, shared with headless's cli host), sent by the
   control.
 - `[x]` Port `dbg smoke`'s `atl-*` scenarios and `touch`'s lists part: 30 ios rows in the modules
-  of their APKs. They stop walking the atl screen and stop checking the launcher. `atl-gd` stays
-  in `dbg smoke` for TS5's `[?]` on the apps suite.
+  of their APKs. They stop walking the atl screen and stop checking the launcher. `atl-gd` became
+  the apps suite's Gravity Defied on the phone (TS5).
   - `atl-two-apps` is the phone-only row `apps:two-apps`, with `start` for the second app and
     `restore(apk)` (the user's answer).
   - Each row failed with a waited line changed (its first and its last), each `forbid`, `absent`
@@ -217,12 +217,21 @@ Split in two: TS2a, the headless part, done; TS2b, gtk and the scripts with a gt
 
 ## TS5: tests with no UI
 
-- `[ ]` `hello`, `probe` and `art`'s seven runtime tests start through TS3's control, and their
-  results are read from the log.
-- `[?]` Whether this stage is [TOOL-14](general-todo.md#tool-14)'s phone runner
-  (`notes/atl-port.md` "Tests": a test mode selected with `dvt launch --env`, tests pushed and
-  pulled, batches in one VM). Also whether the framework, package and apps suites run on the phone
-  through it.
+- `[x]` `hello`, `probe` and `art`'s seven runtime tests start through TS3's control (its verbs
+  `hello`, `probe`, `art`), and their results are read from the log.
+  - The seven: `tools/dine test runtime --ios`, `corpus.toml`'s `[ios]` list, a fresh Dine per test,
+    graded exact against `expected.txt` from the VM's output (artbridge's `output` category, up to
+    its end line written behind it). A test's `expected-<platform>.txt` wins where a platform
+    library prints its own messages (the user's answer: the test adapts, the library isn't
+    changed); `dine-0003-https` has one for iOS's trust error.
+  - hello and the probe: the phone-only suite `tools/dine test toolchain` (`tests/toolchain/`); the
+    ART platform probe's values stay ungraded on the art screen.
+- `[x]` Not TOOL-14's phone runner (the user's answer): the AOSP run-tests on the phone stay
+  [TOOL-14](general-todo.md#tool-14), with push and pull measured working. Of the other suites only
+  the apps suite runs on the phone (the user's answer): `tools/dine test apps --ios`, so `atl-gd`
+  left `dbg smoke`; the framework suite waits on instrumentation in Dine's embedded ATL host
+  ([TOOL-31](general-todo.md#tool-31)), the package suite on M8a.
+- `[x]` `dbg smoke` holds no `hello`, `probe`, `art` or `atl-gd`.
 - Done when: hello, the probe and the seven runtime tests run on the phone with no UI step.
 
 ## Docs
