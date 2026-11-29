@@ -1,0 +1,161 @@
+#if DEBUG
+import CArtDev
+import Darwin
+import Foundation
+import OSLog
+
+private let log = Logger(subsystem: "dev.dine.Dine", category: "art")
+
+/// The interpreter suite's control of Dine on the phone (tests/harness/interpreter.py, target ios):
+/// one request line, one JSON reply per connection on 127.0.0.1:$DINE_CONTROL_PORT (usbmux). Its
+/// verbs run Dine's own paths: the tiles' start, the gestures' Back and Home, the apps list's return.
+enum DevControl {
+    @MainActor private static var navigator: Navigator?
+
+    /// From the launcher's first appearance on; a launch without the port serves nothing.
+    @MainActor static func attach(_ navigator: Navigator) {
+        guard Self.navigator == nil else { return }
+        Self.navigator = navigator
+        guard let value = ProcessInfo.processInfo.environment["DINE_CONTROL_PORT"], let port = UInt16(value), port > 0 else {
+            return
+        }
+        // a control start's prefix: each launch starts from no installs and no app data
+        let prefix = FileManager.default.temporaryDirectory.appendingPathComponent("dine-prefix")
+        try? FileManager.default.removeItem(at: prefix)
+        let thread = Thread { serve(port: port, prefix: prefix) }
+        thread.name = "dine control"
+        thread.start()
+    }
+
+    private static func serve(port: UInt16, prefix: URL) {
+        let fd = socket(AF_INET, SOCK_STREAM, 0)
+        guard fd >= 0 else { return log.error("control: socket: \(String(cString: strerror(errno)), privacy: .public)") }
+        var one: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, socklen_t(MemoryLayout<Int32>.size))
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_port = port.bigEndian
+        address.sin_addr.s_addr = inet_addr("127.0.0.1")
+        let bound = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
+        }
+        guard bound == 0, listen(fd, 8) == 0 else {
+            close(fd)
+            return log.error("control: can't listen on 127.0.0.1:\(port): \(String(cString: strerror(errno)), privacy: .public)")
+        }
+        log.notice("control: listening on 127.0.0.1:\(port)")
+        while true {
+            let client = accept(fd, nil, nil)
+            guard client >= 0 else {
+                if errno == EINTR { continue }
+                return log.error("control: accept: \(String(cString: strerror(errno)), privacy: .public)")
+            }
+            var timeout = timeval(tv_sec: 5, tv_usec: 0)
+            setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+            setsockopt(client, SOL_SOCKET, SO_SNDTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+            setsockopt(client, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout<Int32>.size))
+            if let line = readLine(client) {
+                send(client, reply(line, prefix: prefix))
+            }
+            close(client)
+        }
+    }
+
+    private static func readLine(_ fd: Int32) -> String? {
+        var line = [UInt8]()
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        while true {
+            let n = recv(fd, &buffer, buffer.count, 0)
+            guard n > 0 else { return nil }
+            if let end = buffer[..<n].firstIndex(of: UInt8(ascii: "\n")) {
+                line += buffer[..<end]
+                return String(decoding: line, as: UTF8.self)
+            }
+            line += buffer[..<n]
+        }
+    }
+
+    private static func send(_ fd: Int32, _ object: [String: Any]) {
+        guard var data = try? JSONSerialization.data(withJSONObject: object) else { return }
+        data.append(UInt8(ascii: "\n"))
+        data.withUnsafeBytes { bytes in
+            var sent = 0
+            while sent < bytes.count {
+                let n = Darwin.send(fd, bytes.baseAddress! + sent, bytes.count - sent, 0)
+                guard n > 0 else { return }
+                sent += n
+            }
+        }
+    }
+
+    /// On the server's thread: Navigator's calls only post to the apps' Android threads, so the main
+    /// thread never waits on this one.
+    private static func reply(_ line: String, prefix: URL) -> [String: Any] {
+        let verb = line.prefix { $0 != " " }
+        let rest = line.dropFirst(verb.count).drop { $0 == " " }
+        switch verb {
+        case "ping":
+            return ["ok": true]
+        case "start":
+            guard let request = try? JSONSerialization.jsonObject(with: Data(rest.utf8)) as? [String: Any],
+                  let apk = request["apk"] as? String
+            else {
+                return ["error": "usage: start {\"apk\": \"dev/x.apk\", \"activity\": …, \"title\": …, \"env\": {…}}"]
+            }
+            let activity = request["activity"] as? String
+            let title = request["title"] as? String ?? (apk as NSString).lastPathComponent
+            let env = request["env"] as? [String: String] ?? [:]
+            return onMain { navigator in
+                guard startBundledApk(navigator, apk, activity: activity, title: title, env: env, prefix: prefix) else {
+                    return ["error": "\(apk) didn't start: see Dine's atl: line"]
+                }
+                return ["ok": true]
+            }
+        case "back":
+            return onMain { navigator in
+                navigator.perform(.back)
+                return ["ok": true]
+            }
+        case "minimize":
+            return onMain { navigator in
+                navigator.perform(.home)
+                return ["ok": true]
+            }
+        case "restore":
+            return restore()
+        case "settled":
+            return ["ok": true, "settled": onMain { navigator in navigator.devSettled }]
+        case "dump":
+            guard let app = onMain({ navigator in navigator.devCurrentApp }) else { return ["error": "no app runs"] }
+            if let problem = dine_atl_dump(app) {
+                return ["error": "dump: \(String(cString: problem))"]
+            }
+            return ["ok": true]
+        default:
+            return ["error": "unknown verb \"\(verb.prefix(32))\""]
+        }
+    }
+
+    /// The apps list's "back to app", once the list shows as a person would see it.
+    private static func restore() -> [String: Any] {
+        onMain { navigator in navigator.openAppsList() }
+        let deadline = Date().addingTimeInterval(5)
+        while !onMain({ navigator in navigator.devAppsListShown }) {
+            if Date() > deadline { return ["error": "the apps list didn't show within 5 s"] }
+            usleep(50_000)
+        }
+        onMain { navigator in navigator.backToApp() }
+        return ["ok": true]
+    }
+
+    /// Navigator's state goes back to this thread as it is: a pointer or a reply isn't Sendable.
+    private struct Unchecked<T>: @unchecked Sendable {
+        let value: T
+    }
+
+    private static func onMain<T>(_ body: @MainActor (Navigator) -> T) -> T {
+        DispatchQueue.main.sync { MainActor.assumeIsolated { Unchecked(value: body(navigator!)) } }.value
+    }
+}
+#endif

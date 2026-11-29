@@ -33,10 +33,10 @@ and the milestone rule are in `notes/atl-port.md`; what iOS runs while Dine is i
   results reach the Android main thread through `loop_main_post`. Which thread each framework needs
   is checked in its item.
 - Target: the item's section of the OS features APK, graded on headless against `none`'s answers
-  and checked on the phone with `ios`: a `dbg smoke atl-os-features` step where `dbg ui` sees the
-  result, by hand otherwise. gtk is checked by hand, since its answers depend on the
-  machine (clipboard contents, `/dev/input`, portals). The gtk Gravity Defied smoke and the runtime
-  suite keep passing.
+  and checked on the phone with `ios`: an ios row of the interpreter suite
+  (`tools/dine test interpreter --ios`) where the UI agent sees the result, by hand otherwise. gtk
+  is checked by hand, since its answers depend on the machine (clipboard contents, `/dev/input`,
+  portals). The gtk Gravity Defied smoke and the runtime suite keep passing.
 - Order: M7a to M7e, reach-first: the OS features the triage APKs reach come first, media last;
   M8f's four come after M8d. An item's Reach line names the triage APKs that reach it
   ([M6c](atl-port.md#m6c-search-ahead-of-m7)'s table). Other notes name an item by its feature, not

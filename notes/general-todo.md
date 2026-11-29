@@ -457,11 +457,11 @@ prints nothing, so a wrapper that is never unreffed fails no check.
 ### ATL-144
 
 **Hand checks on the phone that no run makes: input, and looks and facts no step reads.** Input:
-the smoke makes one finger's tap, back swipe and list scroll (`touch`) and presses Return in a
-field (`atl-text`). Automatable: `dbg ui tap` and `drag` make real touches and `press` hardware
-key events (uidrive); the checks are later work. iOS's own system gestures (the home indicator,
-Control Center) stay by hand. The last bullets (looks and facts) are checks the phone's smoke steps
-would need a new line or agent output for.
+`dbg smoke`'s `touch` makes one finger's tap and back swipe, the ios row `lists:scroll` a list
+scroll, and `text:main-ios` presses Return in a field. Automatable: `dbg ui tap` and `drag` make
+real touches and `press` hardware key events (uidrive); the checks are later work. iOS's own system
+gestures (the home indicator, Control Center) stay by hand. The last bullets (looks and facts) are
+checks the phone's steps and ios rows would need a new line or agent output for.
 - A hardware keyboard (M4a): Tab, the arrows, Enter, Esc, a typed letter, and the character an arrow
   key carries (`input.m` takes the first UTF-16 unit of `UIKey.characters` for every key; what
   UIKit returns for arrows and function keys was never observed); a held key cancelled by the
@@ -475,7 +475,7 @@ would need a new line or agent output for.
   inside `gtk_editable_insert_text`, focus leave on window deactivation. A keyboard shown with an
   empty `inputView` (a field with no `tap_keyboard`) was seen on iOS 27 (overhaul A6): no keyboard,
   the caret stays.
-- Drags through the real touch path beyond `touch`'s one-finger list scroll: UITouch ids 0 and 1 for
+- Drags through the real touch path beyond `lists:scroll`'s one-finger drag: UITouch ids 0 and 1 for
   two fingers, `delaysContentTouches`, the scroll pan against a child
   ([ATL-142](bug-tracker.md#atl-142)).
 - A press on a selector row on the phone and on gtk (M5b); the redraw `View.invalidateDrawable` asks
@@ -491,21 +491,22 @@ would need a new line or agent output for.
 - M6b3c's experiment K2: whether UIKit scrolls an `ATLScrollView` to a first-responder field on its
   own (a scroll report with no touch after `insert` into `ResizeActivity`'s field); the stage's
   Status records neither the result nor an Open line, and `view.m` has no suppression.
-- `Configuration`'s keyboard fields (late fix `76313409`): no phone
-  scenario reads them (`atl-config` matches night lines; `atl-text` has no Back or Next
-  step), so they stay unverified on iOS; the code is shared with headless, where `KeyboardConfigTest`
-  covers it.
+- `Configuration`'s keyboard fields (late fix `76313409`): no phone scenario reads them
+  (`config:appearance` matches night lines; `text:main-ios` has no Back or Next step), so they stay
+  unverified on iOS; the code is shared with headless, where `KeyboardConfigTest` covers it.
 - Looks and facts no phone step reads (overhaul A5b, round 1): `nav: frame` prints neither the
-  frame's color nor its light flag (M3-4: `atl-demo` could wait for `1a1b20`, `atl-nav` for B's
-  `2196f3` light; both seen in screenshots 2026-11-22); a TextView's background color and padding on UILabel (M3-7: the agent's `ui ls`
+  frame's color nor its light flag (M3-4: `demo:main-ios` could wait for `1a1b20`,
+  `nav:main-ios` for B's `2196f3` light; both seen in screenshots 2026-11-22); a TextView's
+  background color and padding on UILabel (M3-7: the agent's `ui ls`
   prints neither); the release of the surface when a window closes (M3-12: no line, no count); a
   field changed in kind while it edits, two changes before a delivery, a field's deferred first
   responder (M4c-11); the in-flight frame skip, a view that stops drawing clearing its layer and
   `replace_native`'s hand-over (M5b-5); the capped field's growth and its last lines on the phone
-  (M5c-2: `atl-text` inserts into `name` and `calc` only); a Button with a background and padding
-  keeping no UIKit insets (M6b3a-5: no `framed` step in `atl-controls`); VoiceOver staying in the topmost
-  modal window (M6b3a-7: an absence check in `atl-dialog-content` if the agent's walk honours
-  `accessibilityViewIsModal`); the uikit panel's room after a window resize (M6b3c-13).
+  (M5c-2: `text:main-ios` inserts into `name` and `calc` only); a Button with a background and
+  padding keeping no UIKit insets (M6b3a-5: no `framed` step in `controls:main-ios`); VoiceOver
+  staying in the topmost modal window (M6b3a-7: an absence check in `dialog:content-ios` if the
+  agent's walk honours `accessibilityViewIsModal`); the uikit panel's room after a window
+  resize (M6b3c-13).
 - Code-path proof only on uikit (overhaul A4 to A8): the edit refusal (`editable`; the agent's
   `insertText:` skips the delegate), a refused toolkit focus under FOCUS_BLOCK_DESCENDANTS, touches
   of a disabled or transparent container's children, ATLScrollView's pan under its `hitTest:`
@@ -575,8 +576,8 @@ the exception; MA3's first item names only `ThreadGroup.uncaughtException`.
 claim some stage's notes make that no check would fail without; none shows a defect.
 - gtk's view-tree dump (`ATL_DUMP_VIEWTREE`) is read by no gtk run: `views:main` diffs the tree
   on headless only, so a broken gtk dump or a gtk layout that drifts from the headless shape
-  fails nothing (M0-4). Compare its shape with the headless golden, as `smoke.py`'s
-  `viewtree_problem` does for the phone. The gtk dump also prints an EditText as `GtkText` without its
+  fails nothing (M0-4). Compare its shape with the headless golden, as
+  `dine.viewtree.shape_problem` does for the phone. The gtk dump also prints an EditText as `GtkText` without its
   text, an ImageView as `GtkPicture`, a ProgressBar as a fixed name, and skips a scroll node's
   subtree (`gtk/dump.c`, overhaul A8-7): a shape compare needs those first.
 - `fitsSystemWindows` from the XML attribute and `requestApplyInsets` have no test
@@ -645,7 +646,7 @@ apps, or that no suite reads; each is a line to turn into a check when a stage n
   finger's touch closes (M6b3b-7).
 - Code-path proof only (overhaul A7, A8): a toast's frame on uikit and gtk, uikit's autorelease pools,
   `ATLDialog`'s actions after a free, gtk's panel colours, gtk's one placement per allocation.
-- No test of Gravity FILL_HORIZONTAL on a dialog (M6b2-7); `atl-dialog-progress` doesn't compare the
+- No test of Gravity FILL_HORIZONTAL on a dialog (M6b2-7); `dialog:progress-ios` doesn't compare the
   chrome and nothing reads a panel row's check mark (M6b3a-6).
 
 ### ATL-166
@@ -851,10 +852,15 @@ android phones do this, at least samsungs".
 - Trap: UIKit drops a path change made during the dismissal of a container with an alert over it,
   and the path then claims a root that doesn't show. Unverified: whether it takes one while the
   container covers the launcher and nothing moves, which the early reset needs, with an alert, a
-  menu or the keyboard up too. Smoke `atl-dialog-late` and `atl-two-apps` show the refusal.
-- Changes with it: `notes/nav-gestures.md` "Actions" ("Back on the root activity is Home"), smoke
-  `atl-nav`'s "back on the task root" step (waits for `nav: launcher root`, and the next step's
-  "Recent apps" works only at the launcher's root).
+  menu or the keyboard up too. Smoke `atl-dialog-late` and `atl-two-apps` showed the refusal; their
+  ios rows `dialog:late-ios` and `apps:two-apps` go Home with the alert up but wait only for
+  `nav: container dismissed home` and `- onStop - yay!`. The launcher check is
+  [TS4](new-test-suite.md#ts4-the-dine-app-smoke)'s.
+- Changes with it: `notes/nav-gestures.md` "Actions" ("Back on the root activity is Home"), and
+  TS4's launcher checks after the back on the task root (`nav: launcher root`; the launcher's
+  "Recent apps" works only at its root). `nav:main-ios`'s back on the task root waits only for
+  `nav: A onStop` and `nav: container dismissed back`, and its `restore()` opens the apps list
+  through Dine's dev control.
 
 ## TOOL
 
@@ -901,7 +907,8 @@ rule that a library outside the embedder's symbol lists doesn't load has no test
 can't activate a tile further down (seen 2026-11-21, overhaul A7: with a 29th tile before `config`
 the `atl-keyboard-dialog` step found no `keyboard dialog`). Workaround: five columns, so the iPhone
 13 shows the 36 tiles at once (seen 2026-11-22), with the tiles the scenarios use first in
-`AtlView.swift`.
+`AtlView.swift`. Since TS3 only `atl-gd` walks the atl screen (the `gravity` tile): the interpreter
+suite starts its APKs through Dine's dev control.
 - Fix: a smoke `drag` step that scrolls the grid to the tile (untried: the grid fits the screen
   today), or a scroll action in the agent. A grid that builds every tile isn't enough: the walk
   skips what is off the screen.
@@ -982,11 +989,13 @@ a product defect; the audit's id is in brackets.
   night and GTK settings (critic 3); the looper APK never runs on glib, whose worker-thread poll
   only `loop_test`'s stubs stand in for (smoke-a-r2-6). `dbg smoke` stops at the first failure,
   with no option to go on (critic 10).
-- `dbg smoke`: a step's `ok` lines pass in any order (critic 4); `atl-demo` and `art` don't check
-  that the app still runs afterwards (phone-r2-5); Java's `nav: I size` is compared with nothing,
-  only the surface with Dine's size (phone-r3-5); value lines beside the markers are unread
-  (`run hello`'s `map size 2`, `views createFromPath missing`, the art probe's) (phone-r2-1); a run
-  leaves no scenario, pattern or verdict in the session log (phone-r3-7).
+- `dbg smoke`: a step's `ok` lines pass in any order (critic 4); `art` doesn't check that the app
+  still runs afterwards (phone-r2-5; the harness fails `demo:main-ios` if its app ends by itself);
+  value lines beside the markers are unread (`run hello`'s `map size 2`, the art probe's)
+  (phone-r2-1); a run leaves no scenario, pattern or verdict in the session log (phone-r3-7). The
+  ios rows ported from it: `nav:immersive-ios` compares Java's `nav: I size` with nothing, only the
+  surface with Dine's size (phone-r3-5); `views:main-ios` doesn't read
+  `views createFromPath missing` (phone-r2-1).
 - gtk's debug target: the unit tests stub ATL and the agent, so `dbg ui` against a real ATL
   (`insert`, `back`) runs in no check; the interpreter suite's gtk rows drive the agent directly
   (phone-r2-3, app-tools-4).

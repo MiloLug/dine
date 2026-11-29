@@ -23,6 +23,10 @@ class AgentClosed(CmdError):
     """The agent closed the connection unanswered, as when the app exits under it."""
 
 
+class AgentUnreachable(CmdError):
+    """usbmux opened no connection to the agent in time: the request wasn't sent."""
+
+
 def _connect(timeout: float) -> socket.socket:
     import uidrive.ios   # pymobiledevice3's modules are slow to import; only a request to the phone needs them
     try:
@@ -32,7 +36,7 @@ def _connect(timeout: float) -> socket.socket:
     except uidrive.ios.UsbmuxUnreachable:
         raise CmdError("usbmuxd isn't reachable: tools/dine ios tunnel status") from None
     except uidrive.client.AgentTimeout:
-        raise CmdError(f"no usbmux connection to the app within {timeout:g}s") from None
+        raise AgentUnreachable(f"no usbmux connection to the app within {timeout:g}s") from None
     except uidrive.client.AgentDown:
         raise AgentDown from None
 
@@ -76,6 +80,25 @@ def parse_point(arg: str) -> tuple[float, float] | None:
     if not (math.isfinite(x) and math.isfinite(y)):
         raise CmdError(f"bad point {arg!r}: @X,Y with finite numbers in screen points")
     return x, y
+
+
+def screen_size(windows: list[dict]) -> tuple[float, float]:
+    """The largest window's size (a `windows` reply's): the screen's."""
+    return max(((w["frame"][2], w["frame"][3]) for w in windows), key=lambda s: s[0] * s[1])
+
+
+def centre(label: str, frame: tuple[float, float, float, float], screen: tuple[float, float]) -> tuple[int, int]:
+    """The frame's centre in screen points, for a touch; CmdError when it isn't on the screen."""
+    x, y, w, h = frame
+    cx, cy = x + w / 2, y + h / 2
+    if w <= 0 or h <= 0 or not (0 <= cx <= screen[0] and 0 <= cy <= screen[1]):
+        raise CmdError(f"{label!r} has no on-screen frame")
+    return round(cx), round(cy)
+
+
+def declined(settled: dict) -> bool:
+    """The `settle` reply after an activation or insert says the element refused it."""
+    return bool(settled.get("ran")) and settled.get("result") is False
 
 
 def values_of(reply: dict) -> list[str | None]:

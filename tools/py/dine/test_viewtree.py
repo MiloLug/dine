@@ -1,6 +1,6 @@
 import unittest
 
-from dine.viewtree import Tree
+from dine.viewtree import Tree, shape_problem
 
 DUMP = """\
 viewtree: com.android.internal.policy.DecorView 0,0 960x540
@@ -73,6 +73,45 @@ class TreeTest(unittest.TestCase):
         self.assertEqual(t.find(cls="android.widget.Button", nth=1).text, "OK")
         with self.assertRaisesRegex(LookupError, 'no node with text "nope"'):
             t.find(text="nope")
+
+
+GOLDEN = """viewtree: android.widget.FrameLayout 0,0 960x540
+viewtree:   android.widget.LinearLayout 0,0 960x540
+viewtree:     android.widget.TextView 0,0 135x17 "hello PoC world!"
+viewtree:     android.widget.TextView 0,17 160x17 "second one (static)"
+viewtree: end
+"""
+PHONE = """since launch #3
+5 matches
+viewtree: android.widget.FrameLayout 0,0 1170x2391
+viewtree:   android.widget.LinearLayout 0,0 1170x2391 
+viewtree:     android.widget.TextView 0,0 351x51 "hello PoC world!"
+viewtree:     android.widget.TextView 0,51 402x51 "second one (static)"
+viewtree: end
+cursor 40"""
+
+
+class ShapeTest(unittest.TestCase):
+    def test_viewtree_shape_against_golden(self):
+        self.assertIsNone(shape_problem(GOLDEN, GOLDEN))
+        self.assertIsNone(shape_problem(PHONE, GOLDEN))
+        # a view's state follows its text: part of no shape
+        stated = PHONE.replace('"hello PoC world!"', '"hello PoC world!" checked').replace(
+            '"second one (static)"', '"second one (static)" pressed scroll 0,20 disabled')
+        self.assertIsNone(shape_problem(stated, GOLDEN))
+        self.assertIsNone(shape_problem(PHONE, GOLDEN.replace('"hello PoC world!"', '"hello PoC world!" checked')))
+        cases = [
+            ("another tree", PHONE.replace('viewtree:     android.widget.TextView 0,51 402x51 "second one (static)"\n', "")),
+            ("line 3: another view", PHONE.replace("hello PoC", "hello")),
+            ("line 3: another x", PHONE.replace("0,0 351x51", "4,0 351x51")),
+            ("line 4: not below its previous sibling", PHONE.replace("0,51 402x51", "0,50 402x51")),
+            ("line 2: doesn't fill the window", PHONE.replace("0,0 1170x2391 ", "0,0 1170x2000")),
+            ("line 3: empty text", PHONE.replace("351x51", "0x51")),
+            ("another tree", PHONE.replace("viewtree: end", "")),
+        ]
+        for problem, log in cases:
+            with self.subTest(problem):
+                self.assertIn(f"({problem})", shape_problem(log, GOLDEN) or "")
 
 
 if __name__ == "__main__":

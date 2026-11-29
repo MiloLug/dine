@@ -42,6 +42,24 @@ final class Navigator: ObservableObject {
     private var launcherEdges: EdgeGestureRecognizer?
     private var watchesStyle = false
 
+    #if DEBUG
+    // the dev control's (Dev/DevControl.swift)
+    var devCurrentApp: OpaquePointer? { handle }
+    var devAppsListShown: Bool {
+        appsList.map { $0.viewIfLoaded?.window != nil && $0.transitionCoordinator == nil } ?? false
+    }
+    /// UIKit drops touches and keys while a present or dismiss runs, and a container's present can
+    /// wait for another transition to end.
+    var devSettled: Bool {
+        func moving(_ controller: UIViewController) -> Bool {
+            controller.transitionCoordinator != nil || controller.children.contains(where: moving)
+                || controller.presentedViewController.map(moving) == true
+        }
+        if let root = rootController, moving(root) { return false }
+        return container.map { $0.viewIfLoaded?.window != nil } ?? true
+    }
+    #endif
+
     init() {
         // the navigator lives as long as the app (DineMain's state object)
         listener.context = Unmanaged.passUnretained(self).toOpaque()

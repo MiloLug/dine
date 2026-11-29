@@ -225,7 +225,12 @@ class LaunchInjectTest(unittest.TestCase):
         self.assertEqual((kwargs["dylib"], kwargs["inject"]), ("dev/libuidrive.dylib", True))
 
     def test_release_launch_injects_nothing(self):
-        self.assertFalse(self.launched_with("1")["inject"])
+        kwargs = self.launched_with("1")
+        self.assertFalse(kwargs["inject"])
+        self.assertIsNone(kwargs["env"])
+
+    def test_a_dev_launch_names_the_control_port(self):
+        self.assertEqual(self.launched_with("")["env"], {"DINE_CONTROL_PORT": str(ios.CONTROL_PORT)})
 
     def test_a_uidrive_error_is_a_dine_error(self):
         import uidrive.ios

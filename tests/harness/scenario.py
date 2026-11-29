@@ -17,7 +17,8 @@ APKS = ROOT / "dine-atl/tests/interpreter/apks"         # the test APKs' sources
 GOLDENS = ROOT / "dine-atl/tests/interpreter/goldens"   # the files scenarios compare against
 TIMEOUT = 60        # s a row may take
 LINE_TIMEOUT = 30   # s of quiet before a wanted line fails
-FAULTS = re.compile(r"^\tat |UnsatisfiedLinkError|JNI DETECTED ERROR|Runtime aborting|hacky_uncaught_exception_handler|^dump: busy")
+FAULTS = re.compile(r"^\tat |UnsatisfiedLinkError|JNI DETECTED ERROR|Runtime aborting|hacky_uncaught_exception_handler"
+                    r"|^dump: (busy|timed out|not posted)")
 LOG_PREFIX = re.compile(r"^[VDIWEFA]/[^(]*\(\s*\d+\): ")   # ANDROID_PRINTF_LOG=brief
 LOG_TAG = re.compile(r"^[VDIWEFA]/([^(]*?) *\(\s*\d+\): ")
 POLL_EVERY = 0.2    # s between a poll's queries
@@ -30,14 +31,20 @@ class Apk:
     name: str
     src: Path | None = None    # built by the runner
     file: Path | None = None   # used as it is
+    bundled: str | None = None   # its path in Dine's dev bundle (tools/libexec/build-ios-dev.sh)
 
 
 def source(name: str) -> Apk:
-    return Apk(name, src=APKS / name)
+    return Apk(name, src=APKS / name, bundled=f"dev/{name}.apk")
 
 
 def third_party(file: str) -> Apk:
-    return Apk(Path(file).stem, file=ROOT / "third_party/apks" / file)
+    return Apk(Path(file).stem, file=ROOT / "third_party/apks" / file, bundled=f"dev/{file}")
+
+
+def package_fixture(name: str) -> Apk:
+    """The package suite's fixture app, in Dine's bundle only."""
+    return Apk(name, bundled=f"dev/package/{name}.apk")
 
 
 @dataclass(frozen=True)
@@ -134,7 +141,7 @@ class Expect:
 
 @dataclass(frozen=True)
 class Wait:
-    pattern: str
+    patterns: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -222,8 +229,14 @@ def minimize() -> Command:
     return Command("minimize")
 
 
-def restore() -> Command:
-    return Command("restore")
+def restore(apk: Apk | None = None) -> Command:
+    """The return from minimize; on ios, `apk` names which of the apps comes back."""
+    return Command("restore", (apk,) if apk else ())
+
+
+def start(apk: Apk, activity: str | None = None, title: str | None = None) -> Command:
+    """Another app beside the first, in its VM: ios."""
+    return Command("start", (apk, activity, title))
 
 
 def insets(*dp) -> Command:
@@ -285,6 +298,26 @@ def settle(ms: int) -> Command:
     return Command("settle", (ms,))
 
 
+def declined(label: str) -> Command:
+    """An activation the element refuses (a disabled button): it passes only refused."""
+    return Command("declined", (label,))
+
+
+def drag(start: Value, end: Value, ms: int) -> Command:
+    """A finger from one screen point to another in `ms`: ios."""
+    return Command("drag", (start, end, ms))
+
+
+def press(name: str) -> Command:
+    """A hardware key by uidrive's name (return, tab, a, …): ios."""
+    return Command("press", (name,))
+
+
+def appearance(style: str) -> Command:
+    """light, dark or system: the key window's interface style, ios."""
+    return Command("appearance", (style,))
+
+
 def keep(name: str, value: Value) -> Keep:
     """Resolves the value now into ctx.kept[name]: a point taken before the screen changes."""
     return Keep(name, value)
@@ -326,11 +359,22 @@ def shows(label: str, timeout: float = 30) -> Poll:
     return poll(Command("ls"), lambda r: label in _labels(r), timeout, f"no {label!r} shown")
 
 
+def gone(label: str, timeout: float = 5) -> Poll:
+    return poll(Command("ls"), lambda r: label not in _labels(r), timeout, f"{label!r} still shown")
+
+
+def _field_reads(reply: dict, hint: str, text: str) -> bool:
+    labels = _labels(reply)
+    if "values" in reply:   # uidrive: a field's label is its hint, its text the value
+        return [v or "" for l, v in zip(labels, reply["values"]) if l == hint] == [text]
+    want = [f"{hint}: {text}" if text else hint]   # the gtk agent's "hint: text"
+    return [l for l in labels if l == hint or l.startswith(hint + ": ")] == want
+
+
 def field(hint: str, text: str, timeout: float = 5) -> Poll:
-    """The field with that hint reads `text`: the agent words one with text "hint: text"."""
-    want = [f"{hint}: {text}" if text else hint]
-    return poll(Command("ls"), lambda r: [l for l in _labels(r) if l == hint or l.startswith(hint + ": ")] == want,
-                timeout, f"the field {hint!r} doesn't read {text!r}")
+    """The field with that hint reads `text`."""
+    return poll(Command("ls"), lambda r: _field_reads(r, hint, text), timeout,
+                f"the field {hint!r} doesn't read {text!r}")
 
 
 def golden(file: str, pattern: str) -> Golden:
@@ -358,9 +402,9 @@ def expect(*lines: Value) -> Expect:
     return Expect(lines)
 
 
-def wait(pattern: str) -> Wait:
-    """Reads on, past lines of any kind, to one that matches."""
-    return Wait(pattern)
+def wait(*patterns: str) -> Wait:
+    """Reads on, past lines of any kind, until each pattern matched a line, in any order."""
+    return Wait(patterns)
 
 
 def seek(pattern: str) -> Seek:
@@ -443,16 +487,29 @@ class Target:
     verbs: frozenset[str]
     jobs: int | None = None   # rows at once; None: one per CPU
     options: frozenset[str] = frozenset()   # the START_OPTIONS it takes
+    timeout: float | None = None   # s a row may take; None: TIMEOUT
+    line_timeout: float | None = None   # None: LINE_TIMEOUT
+    faults: tuple[str, ...] = ()   # lines of FAULTS' kind on this target
 
 
-START_OPTIONS = ("dpi", "back")   # Start fields a target's command line may not have
+START_OPTIONS = ("dpi", "back", "vm_args", "wrap")   # Start fields a target may not take
 HEADLESS = Target("headless", "linux-x86_64-headless",
                   frozenset({"back", "minimize", "restore", "insets", "size", "tap", "touch", "key", "text", "night",
                              "answer", "dump"}), options=frozenset(START_OPTIONS))
 # one at a time: the rows' windows share a display, and a new window takes its focus
 GTK = Target("gtk", "linux-x86_64-gtk",
-             frozenset({"back", "touch", "activate", "insert", "gdkkey", "state", "settle", "ls", "dump"}), jobs=1)
-TARGETS = {t.name: t for t in (HEADLESS, GTK)}
+             frozenset({"back", "touch", "activate", "insert", "gdkkey", "state", "settle", "ls", "dump"}), jobs=1,
+             options=frozenset({"vm_args", "wrap"}))
+# Dine on the phone: its start's failures and Java's fatal lines, beside FAULTS
+IOS_FAULTS = (r"atl is still starting", r"atl needs a process without a VM", r"atl: can't attach the app's thread",
+              r"or a library dir missing", r"atl (app )?main returned (?!0\b)", r"FATAL EXCEPTION",
+              r"atl: app exception cleared", r"nav: surface \d+x\d+ size constraints (?!2\b)",
+              r"the navigation stack will not be updated", r"atl: no key window")
+# one phone, one Dine, a relaunch per row (one VM per process)
+IOS = Target("ios", "ios-arm64-uikit",
+             frozenset({"back", "minimize", "restore", "start", "activate", "declined", "insert", "tap", "drag", "press",
+                        "appearance", "ls", "dump"}), jobs=1, timeout=120, line_timeout=60, faults=IOS_FAULTS)
+TARGETS = {t.name: t for t in (HEADLESS, GTK, IOS)}
 
 
 class Session(Protocol):
@@ -481,6 +538,8 @@ def unsupported(sc: Scenario, target: Target) -> str | None:
                 else "dump" if isinstance(step, Dump) and step.send else None)
         if verb and verb not in target.verbs:
             return f"{verb} isn't on target {target.name}"
+        if verb == "restore" and step.args and "start" not in target.verbs:
+            return f"restore(apk) isn't on target {target.name}"
         if ended and not isinstance(step, CHECKS):
             return (f"{verb or type(step).__name__.lower()} after ends: only logged, absent, check and golden may "
                     f"follow it")
@@ -502,12 +561,13 @@ def strip(line: str) -> str:
     return LOG_PREFIX.sub("", line, count=1)
 
 
-def faults(lines: list[str], forbid: Sequence[str] = (), allow: Sequence[str] = ()) -> str | None:
-    """The first line of FAULTS' kinds no `allow` pattern covers, or matching a `forbid` one."""
+def faults(lines: list[str], forbid: Sequence[str] = (), allow: Sequence[str] = (),
+           extra: Sequence[str] = ()) -> str | None:
+    """The first line of FAULTS' or `extra`'s kinds no `allow` pattern covers, or matching a `forbid` one."""
     for line in lines:
         if any(re.search(p, line) for p in forbid):
             return line
-        if FAULTS.search(line) and not any(re.search(p, line) for p in allow):
+        if (FAULTS.search(line) or any(re.search(p, line) for p in extra)) and not any(re.search(p, line) for p in allow):
             return line
     return None
 
@@ -560,11 +620,14 @@ class Stream:
         return list(self._times)
 
 
-def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: float, update_goldens: bool) -> None:
+def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: float, update_goldens: bool,
+         line_timeout: float | None = None) -> None:
     """Runs the steps, then, unless the scenario ends by itself, the closing barrier: a dump, whose end
     must be the next line of the classes. Raises Failed or TimedOut."""
     stream = session.stream
     ctx = Ctx(stream, session)
+    quiet = LINE_TIMEOUT if line_timeout is None else line_timeout
+    row_s = round(deadline - time.monotonic())
 
     def take(wait_s: float) -> str | None:
         """The next line, or None: none came in wait_s, the stream ended, or the deadline passed."""
@@ -579,10 +642,10 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
         return text
 
     def read(want: str) -> str:
-        text = take(LINE_TIMEOUT)
+        text = take(quiet)
         if text is None:
             if time.monotonic() >= deadline:
-                raise TimedOut(f"no {want} in {TIMEOUT} s")
+                raise TimedOut(f"no {want} in {row_s} s")
             raise Failed(f"ATL went quiet or exited before {want}")
         return text
 
@@ -644,8 +707,10 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
                     if got != want:
                         raise Failed(f'got "{got}", want "{want}"')
         elif isinstance(step, Wait):
-            while not re.search(step.pattern, read(f"a line matching {step.pattern!r}")):
-                pass
+            left = list(step.patterns)
+            while left:
+                line = read(f"a line matching {left[0]!r}" + (f" (and {len(left) - 1} more)" if len(left) > 1 else ""))
+                left = [p for p in left if not re.search(p, line)]
         elif isinstance(step, Seek):
             while not re.search(step.pattern, got := read(f"a line matching {step.pattern!r}")):
                 if sc.of_class(stream.last):
@@ -695,21 +760,21 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
             while (left := until - time.monotonic()) > 0:
                 if take(left) is None:
                     if time.monotonic() >= deadline:
-                        raise TimedOut(f"the {step.seconds} s pause ran past the row's {TIMEOUT} s")
+                        raise TimedOut(f"the {step.seconds} s pause ran past the row's {row_s} s")
                     if stream.ended:
                         raise Failed(f"ATL ended during the {step.seconds} s pause")
         elif isinstance(step, Ends):
             while True:
-                if (text := take(LINE_TIMEOUT)) is not None:
+                if (text := take(quiet)) is not None:
                     if text != DUMP_END and sc.of_class(stream.last):   # a first layout's dump ends amid them
                         raise Failed(f'got "{text}" after the last step')
                     continue
                 if stream.ended:
                     break
                 if time.monotonic() >= deadline:
-                    raise TimedOut(f"ATL didn't end in {TIMEOUT} s")
-                raise Failed(f"ATL went quiet for {LINE_TIMEOUT} s and didn't end")
-            rc = session.wait(max(min(LINE_TIMEOUT, deadline - time.monotonic()), 0))
+                    raise TimedOut(f"ATL didn't end in {row_s} s")
+                raise Failed(f"ATL went quiet for {quiet:g} s and didn't end")
+            rc = session.wait(max(min(quiet, deadline - time.monotonic()), 0))
             if rc is None:
                 raise Failed("ATL closed its output but still runs")
             if rc != step.status:

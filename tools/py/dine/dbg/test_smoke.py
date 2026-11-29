@@ -5,22 +5,6 @@ from unittest import mock
 from dine.dbg import smoke
 from dine.dbg.targets.ios import parked_in_kernel
 
-GOLDEN = """viewtree: android.widget.FrameLayout 0,0 960x540
-viewtree:   android.widget.LinearLayout 0,0 960x540
-viewtree:     android.widget.TextView 0,0 135x17 "hello PoC world!"
-viewtree:     android.widget.TextView 0,17 160x17 "second one (static)"
-viewtree: end
-"""
-PHONE = """since launch #3
-5 matches
-viewtree: android.widget.FrameLayout 0,0 1170x2391
-viewtree:   android.widget.LinearLayout 0,0 1170x2391 
-viewtree:     android.widget.TextView 0,0 351x51 "hello PoC world!"
-viewtree:     android.widget.TextView 0,51 402x51 "second one (static)"
-viewtree: end
-cursor 40"""
-
-
 class SmokeTableTest(unittest.TestCase):
     def test_table_shape(self):
         scenarios = smoke.table("Dine")
@@ -29,19 +13,14 @@ class SmokeTableTest(unittest.TestCase):
         for sc in scenarios:
             self.assertTrue(sc.steps, sc.name)
             last = sc.steps[-1]
-            self.assertTrue(last.back or last.action == "Home", f"{sc.name} must end back on the launcher")
+            self.assertTrue(last.back or last.action == "Home" or "Add App" in last.ui,
+                            f"{sc.name} must end back on the launcher")
             for st in sc.steps:
                 if st.action == "Home":
                     self.assertIn("Add App", st.ui, f"{sc.name}: {st.title}: a log line alone isn't the launcher")
             for st in sc.steps:
                 for rx in st.ok + st.fail:
                     re.compile(rx)
-
-    def test_a_closing_back_waits_for_the_container_to_go(self):
-        for sc in smoke.table("Dine"):
-            if sc.name.startswith("atl") and sc.steps[-1].back:
-                self.assertIn("nav: container dismissed exit", sc.steps[-2].ok,
-                              f"{sc.name}: a Back on the dying container is lost")
 
     def test_atl_scenarios_get_a_clean_process(self):
         for sc in smoke.table("Dine"):
@@ -57,26 +36,6 @@ class SmokeTableTest(unittest.TestCase):
         self.assertIsNone(re.search(fail[1], "atl main returned 0"))
         self.assertIsNotNone(re.search(fail[1], "atl main returned -1"))
 
-    def test_viewtree_shape_against_golden(self):
-        self.assertIsNone(smoke.viewtree_problem(GOLDEN, GOLDEN))
-        self.assertIsNone(smoke.viewtree_problem(PHONE, GOLDEN))
-        # a view's state follows its text: part of no shape
-        stated = PHONE.replace('"hello PoC world!"', '"hello PoC world!" checked').replace(
-            '"second one (static)"', '"second one (static)" pressed scroll 0,20 disabled')
-        self.assertIsNone(smoke.viewtree_problem(stated, GOLDEN))
-        self.assertIsNone(smoke.viewtree_problem(PHONE, GOLDEN.replace('"hello PoC world!"', '"hello PoC world!" checked')))
-        cases = [
-            ("another tree", PHONE.replace('viewtree:     android.widget.TextView 0,51 402x51 "second one (static)"\n', "")),
-            ("line 3: another view", PHONE.replace("hello PoC", "hello")),
-            ("line 3: another x", PHONE.replace("0,0 351x51", "4,0 351x51")),
-            ("line 4: not below its previous sibling", PHONE.replace("0,51 402x51", "0,50 402x51")),
-            ("line 2: doesn't fill the window", PHONE.replace("0,0 1170x2391 ", "0,0 1170x2000")),
-            ("line 3: empty text", PHONE.replace("351x51", "0x51")),
-            ("another tree", PHONE.replace("viewtree: end", "")),
-        ]
-        for problem, log in cases:
-            with self.subTest(problem):
-                self.assertIn(f"({problem})", smoke.viewtree_problem(log, GOLDEN) or "")
 
 
 class FakeServer:
@@ -146,16 +105,15 @@ class SmokeRunTest(unittest.TestCase):
                 sent.append((cmd, args, timeout))
             return server.call(cmd, args, timeout)
         steps = [smoke.Step("tap", tap="hello++"), smoke.Step("pop", drag=("@1,420", "@300,420", 2000)),
-                 smoke.Step("return", press="return"), smoke.Step("back", back=True)]
+                 smoke.Step("back", back=True)]
         with mock.patch.object(smoke.client, "call", call), \
                 mock.patch.dict(smoke.SCENARIOS, {"T": [smoke.Scenario("s", steps)]}), \
                 mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
             self.assertEqual(smoke.run("T", [], False, lambda: 1, out=lambda _: None), 0)
-            self.assertEqual(smoke.listing("T").splitlines()[1:4],
-                             ["  tap 'hello++'", "  drag '@1,420' to '@300,420' in 2000 ms", "  press return"])
-        self.assertEqual(sent[:3], [("ui_tap", {"arg": "hello++"}, 30),
-                                    ("ui_drag", {"arg": "@1,420", "text": "@300,420", "ms": 2000}, 32),
-                                    ("ui_press", {"arg": "return"}, 30)])
+            self.assertEqual(smoke.listing("T").splitlines()[1:3],
+                             ["  tap 'hello++'", "  drag '@1,420' to '@300,420' in 2000 ms"])
+        self.assertEqual(sent[:2], [("ui_tap", {"arg": "hello++"}, 30),
+                                    ("ui_drag", {"arg": "@1,420", "text": "@300,420", "ms": 2000}, 32)])
 
 
 class SmokeDebugTest(unittest.TestCase):

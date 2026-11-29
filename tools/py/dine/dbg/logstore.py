@@ -5,6 +5,7 @@ import json
 import threading
 import time
 from pathlib import Path
+from typing import Callable, Iterator
 
 SOURCES = ("syslog", "lldb", "event", "cmd")
 
@@ -88,6 +89,24 @@ class LogStore:
         self._jsonl.close()
         for f in self._mirrors.values():
             f.close()
+
+
+def follow(path: Path, after: int, stop: Callable[[], bool], every: float = 0.02) -> Iterator[dict]:
+    """The events a store appends to its events.jsonl, those after seq `after`, as they come, until
+    `stop()`: another process's read of a running server's log, with no request to it."""
+    with open(path, "rb") as f:
+        pending = b""
+        while not stop():
+            chunk = f.readline()
+            if not chunk:
+                time.sleep(every)
+                continue
+            pending += chunk
+            if not pending.endswith(b"\n"):   # the writer is mid-line
+                continue
+            ev, pending = json.loads(pending), b""
+            if ev["seq"] > after:
+                yield ev
 
 
 def path_for(directory: Path, src: str | None) -> Path:

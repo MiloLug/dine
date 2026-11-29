@@ -1,3 +1,5 @@
+import dataclasses
+import json
 import re
 import tempfile
 import threading
@@ -6,12 +8,16 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import uidrive.client
+
 import interpreter
 import scenario
-from scenario import (GTK, HEADLESS, Failed, Scenario, Start, Stream, Target, absent, activate, answer, at, back,
-                      check, dump, ends, expect, faults, field, gdkkey, golden, insert, insets, keep, kept, key, logged,
-                      minimize, night, only, pause, replied, restore, seek, settle, shows, source, state, strip, tag,
-                      tap, text, touch, tree, unsupported, wait)
+from dine.dbg.targets.base import CmdError
+from scenario import (GTK, HEADLESS, IOS, Failed, Scenario, Start, Stream, Target, absent, activate, answer, appearance,
+                      at, back, check, declined, drag, dump, ends, expect, faults, field, gdkkey, golden, gone, insert,
+                      insets, keep, kept, key, logged, minimize, night, only, package_fixture, pause, press, replied,
+                      restore, seek, settle, shows, source, start, state, strip, tag, tap, text, third_party, touch,
+                      tree, unsupported, wait)
 
 SC = Start(source("nav"), "dev/dine/nav/MainActivity")
 
@@ -115,6 +121,14 @@ class MatcherTest(unittest.TestCase):
         self.assertIsNone(faults(["ok", "nav: at x"]))
         self.assertEqual(faults(["dump: busy: a Java message stayed due for 1000 ms"]),
                          "dump: busy: a Java message stayed due for 1000 ms")
+        for line in ("dump: timed out", "dump: not posted"):   # the cli reads on while the dump is posted
+            self.assertEqual(faults([line]), line)
+        self.assertIsNone(faults(["artbridge: dump done"]))
+
+    def test_ios_faults(self):
+        line = "atl: no key window to size the app's window from"
+        self.assertEqual(faults([line], extra=IOS.faults), line)
+        self.assertIsNone(faults([line]))
 
 
 SUITE_A = """
@@ -184,7 +198,7 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(made[0].steps, [activate("x")])
 
     def test_setup_per_target(self):
-        gtk, plain = interpreter.setup(True), interpreter.setup(False)
+        gtk, plain = interpreter.setup(GTK), interpreter.setup(HEADLESS)
         self.assertEqual((gtk.target, gtk.build.name, gtk.apks.name, gtk.jobs), (GTK, "dine-atl", "apks-gtk", 1))
         self.assertEqual((plain.target, plain.build.name, plain.apks.name), (HEADLESS, "dine-atl-headless", "apks"))
         self.assertGreaterEqual(plain.jobs, 1)
@@ -428,6 +442,436 @@ class TargetsTest(unittest.TestCase):
         start = Start(source("windows"), "dev/dine/windows/KeyboardDialogActivity", wrap=("dbus-run-session", "--"))
         self.assertEqual(interpreter.command(start, Path("w.apk"))[:3],
                          ["dbus-run-session", "--", "./android-translation-layer"])
+
+
+class IosFormatTest(unittest.TestCase):
+    def test_ios_verbs(self):
+        steps = [start(source("widgets"), "dev/dine/widgets/TextActivity", "text"), restore(source("dialog")), restore(),
+                 declined("Yes"), tap("enter"), drag((195, 650), (195, 250), 300), press("return"), appearance("dark"),
+                 activate("PUSH"), insert("name", "hi"), shows("PUSH"), gone("move"), back(), minimize()]
+        self.assertIsNone(unsupported(Scenario("s", SC, steps, targets=("ios",)), IOS))
+        self.assertEqual(unsupported(Scenario("s", SC, steps[:1]), HEADLESS), "start isn't on target headless")
+        self.assertEqual(unsupported(Scenario("s", SC, [restore(source("dialog"))]), HEADLESS),
+                         "restore(apk) isn't on target headless")
+        self.assertIsNone(unsupported(Scenario("s", SC, [restore()]), HEADLESS))
+        sent = []
+
+        class Rec(Fake):
+            def send(self, cmd):
+                sent.append(cmd)
+                return {"labels": [[True, "PUSH"]], "values": [None]} if cmd.verb == "ls" else None
+        sc = Scenario("s", SC, steps[:8] + steps[11:12], targets=("ios",))
+        scenario.play(sc, Rec(Stream.of(["viewtree: end"]), []), Path("/x"), Path("/x"), time.monotonic() + 5, False)
+        self.assertEqual([(c.verb, c.args) for c in sent], [
+            ("start", (source("widgets"), "dev/dine/widgets/TextActivity", "text")), ("restore", (source("dialog"),)),
+            ("restore", ()), ("declined", ("Yes",)), ("tap", ("enter",)), ("drag", (195, 650, 195, 250, 300)),
+            ("press", ("return",)), ("appearance", ("dark",)), ("ls", ()), ("dump", ())])
+
+    def test_a_start_option_ios_lacks_fails_load(self):
+        for start_, option in ((Start(SC.apk, SC.activity, dpi=480), "dpi"), (Start(SC.apk, SC.activity, back=True), "back"),
+                               (Start(SC.apk, SC.activity, vm_args=("-Xint",)), "vm_args"),
+                               (Start(SC.apk, SC.activity, wrap=("x", "--")), "wrap")):
+            self.assertEqual(unsupported(Scenario("s", start_, [back()], targets=("ios",)), IOS),
+                             f"Start({option}=…) isn't on target ios")
+        self.assertIsNone(unsupported(Scenario("s", Start(SC.apk, SC.activity, env={"A": "1"}), [back()], targets=("ios",)), IOS))
+        self.assertIsNone(unsupported(Scenario("s", Start(SC.apk, SC.activity, vm_args=("-Xint",), wrap=("x", "--")), [back()],
+                                               targets=("gtk",)), GTK))
+
+    def test_wait_takes_its_patterns_in_any_order(self):
+        run([wait("^b$", "^a$")], ["a", "x", "b"])
+        run([wait("^a$", "^a")], ["a"])
+        with self.assertRaisesRegex(Failed, "'\\^c\\$'"):
+            run([wait("^a$", "^c$")], ["a", "b"])
+
+    def test_gone(self):
+        n = [0]
+
+        def ls(cmd):
+            if cmd.verb == "ls":
+                n[0] += 1
+                return {"labels": [[True, "a"]] + ([[True, "move"]] if n[0] < 3 else [])}
+        run([gone("move", timeout=2)], [], replies=ls)
+        self.assertEqual(n[0], 3)
+        with self.assertRaisesRegex(Failed, "'a' still shown within 0.3 s"):
+            run([gone("a", timeout=0.3)], [], replies=ls)
+
+    def test_field_reads_the_ios_shape(self):
+        ls = lambda cmd: {"labels": [[True, "name"], [True, "notes"]], "values": ["hi", None]} if cmd.verb == "ls" else None
+        run([field("name", "hi"), field("notes", "")], [], replies=ls)
+        with self.assertRaisesRegex(Failed, "the field 'name' doesn't read 'ho'"):
+            run([field("name", "ho", timeout=0.3)], [], replies=ls)
+
+    def test_bundled_paths(self):
+        self.assertEqual([a.bundled for a in (source("widgets"), third_party("demo_app.apk"), package_fixture("driver"))],
+                         ["dev/widgets.apk", "dev/demo_app.apk", "dev/package/driver.apk"])
+
+    def test_target_faults_are_allowable(self):
+        lines = ["atl is still starting, or failed to"]
+        self.assertEqual(faults(lines, extra=("atl is still starting",)), lines[0])
+        self.assertIsNone(faults(lines, allow=("still starting",), extra=("atl is still starting",)))
+        self.assertIsNone(faults(lines))
+
+    def test_line_timeout(self):
+        sc = Scenario("s", SC, [expect("nav: a")], lines=("nav: ",))
+        t = time.monotonic()
+        with self.assertRaisesRegex(Failed, "went quiet"):
+            scenario.play(sc, Fake(Stream.of([], close=False), []), Path("/x"), Path("/x"), time.monotonic() + 5, False,
+                          line_timeout=0.3)
+        self.assertLess(time.monotonic() - t, 2)
+
+    def test_run_row_takes_the_targets_timeout(self):
+        class Session(Fake):
+            def __init__(self, sc, work, apk_file, build):
+                super().__init__(Stream(), [])
+                self.on = True
+                threading.Thread(target=self.chatter, daemon=True).start()
+            lines = []
+
+            def chatter(self):
+                while self.on:
+                    self.stream.feed("other")
+                    time.sleep(0.05)
+
+            def stop(self):
+                self.on = False
+
+        slow = Target("slow", "x", frozenset({"dump"}), timeout=0.5)
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(interpreter.SESSIONS, {"slow": Session}):
+            t = time.monotonic()
+            name, status, problem = interpreter.run_row("a:s", Scenario("s", SC, [wait("never")], targets=("slow",)), slow,
+                                                       Path(d) / "w", Path("x.apk"), Path(d), False)
+        self.assertEqual((status, time.monotonic() - t < 3), ("timeout", True))
+
+    def test_run_row_applies_the_targets_faults(self):
+        class Session(Fake):
+            lines = ["atl is still starting", "viewtree: end"]
+
+            def __init__(self, sc, work, apk_file, build):
+                super().__init__(Stream.of(self.lines), [])
+
+            def stop(self):
+                return None
+
+        phone = Target("phone", "x", frozenset({"dump"}), faults=("atl is still starting",))
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(interpreter.SESSIONS, {"phone": Session}):
+            name, status, problem = interpreter.run_row("a:s", Scenario("s", SC, [], targets=("phone",)), phone,
+                                                       Path(d) / "w", Path("x.apk"), Path(d), False)
+        self.assertEqual(status, "fail")
+        self.assertIn("in the log: atl is still starting", problem)
+
+
+class FakePhone:
+    """A phone whose debug-server events file the test writes."""
+    subsystem = "dev.dine.Dine"
+
+    def __init__(self, d: Path):
+        self.events = d / "events.jsonl"
+        self.events.write_text("")
+        self.seq, self.dead = 0, False
+
+    def write(self, text: str, pid: int = 42, src: str = "syslog", kind: str = "line") -> None:
+        self.seq += 1
+        ev = {"seq": self.seq, "src": src, "kind": kind, "text": text, **({"data": {"pid": pid}} if pid else {})}
+        with open(self.events, "a") as f:
+            f.write(json.dumps(ev) + "\n")
+
+    def app(self, line: str, pid: int = 42) -> None:
+        self.write(f"Notice dev.dine.Dine/art: {line}", pid)
+
+    def launch(self, control):
+        return 42, self.seq
+
+    def alive(self, pid):
+        return not self.dead
+
+
+QUICK_IOS = dataclasses.replace(IOS, timeout=10, line_timeout=0.5)
+
+
+class IosSessionTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.phone = FakePhone(self.dir)
+        self.sent, self.asked = [], []
+        self.ls = {"labels": [[False, "PUSH"], [True, "PUSH"], [True, "name"]], "values": [None, None, "hi"],
+                   "frames": [[0, 0, 10, 10], [10, 20, 100, 40], [0, 100, 50, 20]]}
+        self.result = True
+        self.settles, self.settled_at = iter(()), []
+
+        def control(line, timeout=10):
+            self.sent.append(line)
+            if line == "settled":
+                self.settled_at.append(len(self.asked))
+                return {"ok": True, "settled": next(self.settles, True)}
+            if line == "dump":
+                self.phone.app("viewtree: end")
+                self.phone.app("artbridge: dump done")
+            return {"ok": True}
+
+        def request(line, timeout=10):
+            self.asked.append(line)
+            if line == "ls":
+                return self.ls
+            if line == "windows":
+                return {"windows": [{"frame": [0, 0, 390, 844]}]}
+            if line.startswith("settle"):
+                return {**self.ls, "ran": True, "settled": True, "result": self.result}
+            return {"ok": True}
+        for patch in (mock.patch.object(interpreter, "END_GRACE", 0.3),
+                      mock.patch.object(interpreter.IosSession, "phone", self.phone),
+                      mock.patch.object(interpreter.IosSession, "control", staticmethod(control)),
+                      mock.patch.object(interpreter.IosSession, "request", staticmethod(request))):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def row(self, steps, classes=(tag("nav"),), start=None, work="w", target=QUICK_IOS, **kw):
+        sc = Scenario("s", start or Start(source("nav"), "dev/dine/nav/MainActivity", env={"A": "1"}), steps,
+                      lines=classes, targets=("ios",), **kw)
+        return interpreter.run_row("a:s", sc, target, self.dir / work, Path("x.apk"), self.dir, False)
+
+    def test_starts_its_apk_through_the_control(self):
+        self.assertEqual(self.row([]), ("a:s", "pass", None))
+        self.assertEqual(json.loads(self.sent[0].removeprefix("start ")),
+                         {"apk": "dev/nav.apk", "activity": "dev/dine/nav/MainActivity", "title": "nav", "env": {"A": "1"}})
+        self.assertEqual(self.sent[1:], ["dump"])
+
+    def test_reads_the_launched_pids_lines_of_its_subsystem(self):
+        self.phone.app("I/nav     (1): nav: old")   # before the launch's seq
+        phone, after = self.phone, self.phone.seq
+        phone.launch = lambda control: (42, after)
+        phone.app("I/nav     (1): nav: other pid", pid=41)
+        phone.write("Notice com.apple.UIKit/x: I/nav     (1): nav: uikit")
+        phone.app("I/nav     (1): nav: A onCreate")
+        self.assertEqual(self.row([expect("nav: A onCreate")]), ("a:s", "pass", None))
+        for line in ("nav: old", "nav: other pid", "nav: uikit"):
+            name, status, problem = self.row([expect(line)], work=f"w-{line}")
+            self.assertEqual(status, "fail", line)
+
+    def test_system_verbs_and_restore(self):
+        self.row([back(), minimize(), restore(), restore(source("dialog")), start(source("widgets"), "a/B", "t"),
+                  restore(source("widgets"))])
+        self.assertEqual(self.sent[1:4], ["back", "minimize", "restore"])
+        self.assertEqual([json.loads(l.removeprefix("start ")) for l in self.sent[4:7]],
+                         [{"apk": "dev/dialog.apk", "activity": None, "title": "dialog", "env": {}},
+                          {"apk": "dev/widgets.apk", "activity": "a/B", "title": "t", "env": {}},
+                          {"apk": "dev/widgets.apk", "activity": None, "title": "t", "env": {}}])
+
+    def test_activate_picks_the_exact_element(self):
+        self.row([activate("PUSH"), insert("name", "x"), tap("PUSH")])
+        self.assertIn('activate 1 "PUSH"', self.asked)
+        self.assertIn('insert 2 ["name", "x"]', self.asked)
+        self.assertIn(uidrive.client.gesture_line([[(60, 40, 0), (60, 40, 60)]]), self.asked)
+        name, status, problem = self.row([activate("PUS")], work="w2")
+        self.assertIn("no 'PUS' on screen", problem)
+
+    def test_real_input_waits_for_a_settled_screen(self):
+        for step, sent in ((tap("PUSH"), uidrive.client.gesture_line([[(60, 40, 0), (60, 40, 60)]])),
+                           (drag((1, 2), (3, 4), 50), uidrive.client.gesture_line([[(1, 2, 0), (3, 4, 50)]])),
+                           (press("return"), f"key down {uidrive.client.KEYS['return']}")):
+            self.sent, self.asked, self.settled_at = [], [], []
+            self.settles = iter([False, False])
+            self.assertEqual(self.row([step], work=f"w-{step.verb}")[1], "pass", step.verb)
+            self.assertEqual(self.sent.count("settled"), 3, step.verb)
+            self.assertGreaterEqual(self.asked.index(sent), self.settled_at[-1], step.verb)
+        self.settles = iter(lambda: False, True)
+        with mock.patch.object(interpreter, "SETTLES", 0.2):
+            name, status, problem = self.row([tap("PUSH")], work="w-never")
+        self.assertIn("a present or dismiss still ran", problem)
+
+    def test_an_unsent_agent_request_is_sent_again_once(self):
+        request = interpreter.IosSession.request
+        fails = {"n": 1}
+
+        def flaky(line, timeout=10):
+            if line == "ls" and fails["n"]:
+                fails["n"] -= 1
+                raise interpreter.agent.AgentUnreachable("no usbmux connection to the app within 10s")
+            return request(line, timeout)
+        with mock.patch.object(interpreter.IosSession, "request", staticmethod(flaky)):
+            self.assertEqual(self.row([activate("PUSH")])[1], "pass")
+            self.assertEqual(self.asked.count("ls"), 1)
+            fails["n"] = 2
+            with self.assertRaisesRegex(interpreter.iosdrive.Abort, "twice"):
+                self.row([activate("PUSH")], work="w2")
+
+    def test_declined(self):
+        self.result = False
+        self.assertEqual(self.row([declined("PUSH")])[1], "pass")
+        self.assertIn("'PUSH' declined the activation", self.row([activate("PUSH")], work="w2")[2])
+        self.result = True
+        self.assertIn("took the activation, want it declined", self.row([declined("PUSH")], work="w3")[2])
+
+    def test_ends_after_the_last_app(self):
+        def control(line, timeout=10):
+            self.sent.append(line)
+            if line.startswith("start") and len(self.sent) == 2:
+                self.phone.app("atl main returned 0")   # the first app ended, the second runs
+                self.phone.app("nav: container dismissed exit")
+                time.sleep(0.2)
+                self.phone.app("I/nav     (1): nav: second")
+                self.phone.app("atl app main returned 3")
+                self.phone.app("nav: container dismissed exit")
+            return {"ok": True}
+        with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
+            t = time.monotonic()
+            self.assertEqual(self.row([start(source("widgets")), expect("nav: second"), ends(3)], allow=("returned 3",)),
+                             ("a:s", "pass", None))
+            self.assertLess(time.monotonic() - t, 1.5)
+
+    def test_ends_two_seconds_after_the_end_without_a_container(self):
+        def control(line, timeout=10):
+            self.sent.append(line)
+            self.phone.app("atl main returned 0")
+            return {"ok": True}
+        with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
+            t = time.monotonic()
+            self.assertEqual(self.row([ends(0)], target=dataclasses.replace(QUICK_IOS, line_timeout=3)), ("a:s", "pass", None))
+            self.assertGreater(time.monotonic() - t, 1.5)
+
+    def test_a_dine_that_died_ended_the_row(self):
+        self.phone.dead = True
+        name, status, problem = self.row([])
+        self.assertIn("Dine's process is gone", problem)
+
+    def test_uikit_lines_reach_the_faults(self):
+        def control(line, timeout=10):
+            self.sent.append(line)
+            if line.startswith("start"):
+                self.phone.write("Fault com.apple.SwiftUI/x: Update NavigationRequestObserver tried to update multiple "
+                                 "times per frame: the navigation stack will not be updated")
+            if line == "dump":
+                self.phone.app("viewtree: end")
+                self.phone.app("artbridge: dump done")
+            return {"ok": True}
+        with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
+            name, status, problem = self.row([])
+        self.assertEqual(status, "fail")
+        self.assertIn("the navigation stack will not be updated", problem)
+
+    def test_a_dine_that_died_after_its_app_ended_fails_the_row(self):
+        def control(line, timeout=10):
+            self.sent.append(line)
+            self.phone.app("atl main returned 0")
+            self.phone.app("nav: container dismissed exit")
+            self.phone.dead = True
+            return {"ok": True}
+        with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
+            name, status, problem = self.row([ends(0)])
+        self.assertEqual(status, "fail")
+        self.assertIn("Dine's process is gone", problem)
+
+    def test_lines_after_the_end_reach_the_faults(self):
+        def control(line, timeout=10):
+            self.sent.append(line)
+            self.phone.app("atl main returned 0")
+            self.phone.app("nav: container dismissed exit")
+            threading.Timer(0.1, self.phone.app, ("Runtime aborting...",)).start()
+            return {"ok": True}
+        with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
+            name, status, problem = self.row([ends(0)])
+        self.assertEqual(status, "fail")
+        self.assertIn("Runtime aborting", problem)
+
+    def test_the_closing_dump_reads_to_its_own_end(self):
+        # a first layout's dump ends alike: the lines before the sent dump's still reach the faults
+        def control(line, timeout=10):
+            self.sent.append(line)
+            if line.startswith("start"):
+                self.phone.app("I/nav     (1): nav: A onResume")
+                self.phone.app("viewtree: end")
+            if line == "dump":
+                def later():
+                    for text in ("I/nav     (1): nav: bad", "viewtree: end", "artbridge: dump done"):
+                        self.phone.app(text)
+                threading.Timer(0.3, later).start()
+            return {"ok": True}
+        with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
+            name, status, problem = self.row([wait("nav: A onResume")], forbid=("nav: bad",))
+        self.assertEqual(status, "fail")
+        self.assertIn("nav: bad", problem)
+
+    def test_a_dump_whose_end_never_comes_fails_the_row(self):
+        def control(line, timeout=10):
+            self.sent.append(line)
+            return {"ok": True}
+        with (mock.patch.object(interpreter.IosSession, "control", staticmethod(control)),
+              mock.patch.object(interpreter, "DUMP_ARRIVES", 0.3)):
+            name, status, problem = self.row([])
+        self.assertIn("didn't reach the syslog", problem)
+
+    def test_a_refused_first_start_fails_the_row(self):
+        def control(line, timeout=10):
+            raise CmdError("usage: start {…}")
+        with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
+            name, status, problem = self.row([])
+        self.assertEqual(status, "fail")
+        self.assertIn("usage: start", problem)
+
+    def test_an_unanswered_first_start_relaunches_once_then_aborts(self):
+        launches = []
+        self.phone.launch = lambda control: launches.append(1) or (42, self.phone.seq)
+
+        def control(line, timeout=10):
+            raise interpreter.iosdrive.Down("nothing")
+        with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
+            with self.assertRaisesRegex(interpreter.iosdrive.Abort, "start"):
+                self.row([])
+        self.assertEqual(len(launches), 2)
+
+    def test_a_run_whose_phone_went_away_stops_ungraded(self):
+        def gone(*_):
+            raise interpreter.iosdrive.Abort("the phone's process list failed: tunneld has no device")
+        self.phone.alive = self.phone.end = gone   # main's cleanup fails as the row did
+        sc = Scenario("s", SC, [], targets=("ios",))
+        with (mock.patch.object(interpreter, "load", lambda suite: {"a:s": sc}),
+              mock.patch.object(interpreter, "OUT", self.dir),
+              mock.patch.object(interpreter, "stop_on_signals", lambda: None),
+              mock.patch.object(interpreter.iosdrive, "Phone", lambda: self.phone),
+              mock.patch("sys.argv", ["interpreter.py", "--ios"])):
+            self.assertEqual(interpreter.main(), 2)
+
+    def test_the_captures_end_ends_the_row(self):
+        def control(line, timeout=10):
+            self.sent.append(line)
+            self.phone.write("syslog capture ended (exit 1)", pid=0, src="event", kind="syslog-ended")
+            return {"ok": True}
+        made = []
+
+        class Kept(interpreter.IosSession):   # held here, the session's log can't close by collection
+            def __init__(self, *args):
+                made.append(self)
+                super().__init__(*args)
+        with (mock.patch.object(interpreter.IosSession, "control", staticmethod(control)),
+              mock.patch.dict(interpreter.SESSIONS, {"ios": Kept})):
+            with self.assertRaisesRegex(interpreter.iosdrive.Abort, r"syslog capture ended \(exit 1\)"):
+                self.row([expect("nav: never")])
+        self.assertTrue(made[0]._log.closed)
+
+
+class SuiteTest(unittest.TestCase):
+    def test_every_row_loads_on_each_of_its_targets(self):
+        rows = interpreter.load(interpreter.SUITE)
+        for name, sc in rows.items():
+            for t in sc.targets:
+                with self.subTest(name, target=t):
+                    self.assertIsNone(unsupported(sc, scenario.TARGETS[t]))
+        self.assertTrue(any("ios" in sc.targets for sc in rows.values()))
+
+    def test_each_ios_system_verb_waits_for_what_it_did(self):
+        # Dine's control replies once it asked: the row's next wait is the verb's check
+        for name, sc in interpreter.load(interpreter.SUITE).items():
+            if "ios" not in sc.targets:
+                continue
+            steps = list(sc.on("ios").steps)
+            for i, st in enumerate(steps):
+                if isinstance(st, scenario.Command) and st.verb in ("back", "minimize", "restore", "start"):
+                    until = next((j for j in range(i + 1, len(steps)) if isinstance(steps[j], scenario.Command)), len(steps))
+                    with self.subTest(name, step=i):
+                        self.assertTrue(any(isinstance(s, scenario.Wait) for s in steps[i + 1:until]), st)
 
 
 class SerialTest(unittest.TestCase):

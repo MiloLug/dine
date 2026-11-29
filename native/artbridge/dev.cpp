@@ -3,6 +3,8 @@
 #include "bridge.h"
 #include "dineart_dev.h"
 
+#include <atl/atl_embedded.h>
+
 #include <dlfcn.h>
 #include <errno.h>
 #include <mach/mach.h>
@@ -297,4 +299,13 @@ void dine_atl_probe(void) {
   // its stack is gone
   if (gAtlExited) return os_log_error(Log(), "atl probe: the atl thread has exited");
   AtlProbe("now");
+}
+
+const char *dine_atl_dump(struct atl_app *app) {
+  const char *problem = atl_embedded_test_dump(app);
+  if (!problem) {
+    puts("artbridge: dump done");
+    fflush(stdout);
+  }
+  return problem;
 }

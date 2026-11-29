@@ -8,7 +8,7 @@ touches. Commands and setup live in `tools/dine <group> --help`, `README.md` and
 
 - [Running ATL by hand](#running-atl-by-hand): the gtk and headless builds outside the smoke
   checks, the test-hook env vars, the cli host's `-c` commands, authored test APKs.
-- [Smoke checks by eye](#smoke-checks-by-eye): what `atl-widgets` leaves on the phone to look at.
+- [Smoke checks by eye](#smoke-checks-by-eye): what `widgets:fullscreen` leaves on the phone to look at.
 - [UI agent](#ui-agent): how `dbg ui` reaches uidrive's agent in the app, what its walk sees, real
   touches and keys, where `.venv` gets uidrive, the gtk agent. Read before changing a `dbg ui`
   command, how Dine builds or launches the agent, uidrive itself, or the gtk agent.
@@ -62,9 +62,10 @@ touches. Commands and setup live in `tools/dine <group> --help`, `README.md` and
 
 ## Smoke checks by eye
 
-`dbg smoke atl-widgets` runs the widgets APK (a fullscreen frame, windowed after 5 s), then
-sends Home and leaves it running for checks by eye on the phone: the status bar, the spinner, a
-bar at 50%, a grey box, the screen kept on. A full `dbg smoke` run relaunches Dine after it.
+`tools/dine test interpreter --ios -f '^widgets:fullscreen$'` runs the widgets APK (a fullscreen
+frame, windowed after 5 s), then minimizes it; the run's end kills Dine. For checks by eye on the
+phone (the status bar, the spinner, a bar at 50%, a grey box, the screen kept on) start it from the
+atl screen's `widgets` tile.
 
 ## UI agent
 
@@ -74,7 +75,9 @@ builds it with Dine's toolchain from the agent sources of the installed `uidrive
 (`python -m uidrive agent-src`) into `out/ios/dev`, so only dev builds bundle it, as
 `dev/libuidrive.dylib`.
 `tools/dine ios launch` (and `dbg fresh`, `ios run`, `ios lldb`) starts the app through DVT with
-`DYLD_INSERT_LIBRARIES` naming that file and `UIDRIVE_PORT=47802`, except under `DINE_RELEASE=1`.
+`DYLD_INSERT_LIBRARIES` naming that file, `UIDRIVE_PORT=47802` and `DINE_CONTROL_PORT=47803` (Dine's
+dev control, `apps/Dine/Sources/Dine/Dev/DevControl.swift`, which the interpreter suite's ios target
+drives), except under `DINE_RELEASE=1`.
 The agent's constructor turns app accessibility on and serves that port on the phone's loopback;
 the server reaches it through usbmux.
 
@@ -122,7 +125,7 @@ the server reaches it through usbmux.
   it fails on the path source.
 - The install stamp of `ios run` covers the agent's sources and the server's code check uidrive's
   Python files, both by path. After an edit to the agent's sources, or a switch of source,
-  `dbg smoke` refuses until `ios run`; after an edit to the Python files, or a switch, every reply
+  `dbg smoke` and `test interpreter --ios` refuse until `ios run`; after an edit to the Python files, or a switch, every reply
   starts with the stale-code warning until the server restarts.
 
 The gtk target runs headless sway with the pixman renderer, not Xvfb (GTK's X11 path, while WSLg

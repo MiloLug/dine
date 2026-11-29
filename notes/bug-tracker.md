@@ -1713,7 +1713,15 @@ afterwards.
   that launch ends with `art probe ... done` and holds no crash, abort or signal line; crash reports
   on the phone were not read. Seen again on 2026-11-25 in a full `dbg smoke`: `atl-installer: atl:
   FAILED` with the same message, on the first request after a relaunch whose own `ls` wait had
-  reached the agent; not in the 8 `atl-installer` runs after it.
+  reached the agent; not in the 8 `atl-installer` runs after it. Seen on 2026-11-29 in `tools/dine
+  test interpreter --ios` (TS3): `controls:main-ios: uidrive `settle`: no usbmux connection to the
+  app within 8s`, and twice more in the 10 min after it (`controls:main-ios`, `dialog:alerts-ios`);
+  none in the about 390 ios rows before. Each time the capture got no syslog line from any process
+  for 10-12 s around the failed connect (the debug server's events.jsonl): a device-link stall,
+  unconfirmed.
+- The interpreter suite's ios target sends an agent request usbmux didn't deliver once more, then
+  stops the run ungraded (`IosSession._agent`); a control request (`tools/py/dine/iosdrive.py`
+  `control`) that times out still fails its row, since a reply timeout looks the same there.
 - Where: the saved lines are in `out/handoff/overhaul/a0/phone/art-fail-syslog.txt` (gitignored).
 
 ### TOOL-20

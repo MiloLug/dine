@@ -128,9 +128,9 @@ class IosTarget(AgentUi, LldbCommands, Target):
 
     def _read_syslog(self, proc: subprocess.Popen) -> None:
         for line in proc.stdout:
-            text = syslog_text(line)
+            text, pid = syslog_entry(line)
             if text:
-                self.store.append("syslog", "line", text)
+                self.store.append("syslog", "line", text, **({"pid": pid} if pid else {}))
         err = proc.stderr.read().strip()
         self.store.append("event", "syslog-ended", f"syslog capture ended (exit {proc.wait()})"
                           + (f": {err[-500:]}" if err else ""))
@@ -187,9 +187,9 @@ class IosTarget(AgentUi, LldbCommands, Target):
         return self._agent("windows")["windows"]
 
     def _screen_size(self) -> tuple[float, float]:
-        """The largest window's size: the screen's, fetched once per server session."""
+        """Fetched once per server session."""
         if not self._screen:
-            self._screen = max(((w["frame"][2], w["frame"][3]) for w in self._windows()), key=lambda s: s[0] * s[1])
+            self._screen = agent.screen_size(self._windows())
         return self._screen
 
     def _point(self, arg: str) -> tuple[str, tuple[float, float]]:
@@ -204,12 +204,7 @@ class IosTarget(AgentUi, LldbCommands, Target):
         if len(self._frames) != len(self._ui):
             raise CmdError("the agent's ls reply has no frames")
         label = self._ui[i][1]
-        x, y, w, h = self._frames[i]
-        cx, cy = x + w / 2, y + h / 2
-        sw, sh = self._screen_size()
-        if w <= 0 or h <= 0 or not (0 <= cx <= sw and 0 <= cy <= sh):
-            raise CmdError(f"{label!r} has no on-screen frame")
-        return repr(label), (round(cx), round(cy))
+        return repr(label), agent.centre(label, self._frames[i], self._screen_size())
 
     def do_ui_tap(self, arg=None, window=None, timeout=60):
         if not arg:
@@ -261,17 +256,18 @@ def parked_in_kernel(queue: str | None, module: str | None) -> bool:
     return queue != "com.apple.main-thread" and module == "libsystem_kernel.dylib"
 
 
-def syslog_text(line: str) -> str | None:
-    """One `syslog live --format json` entry as `LEVEL subsystem/category: message`."""
+def syslog_entry(line: str) -> tuple[str | None, int | None]:
+    """One `syslog live --format json` entry as `LEVEL subsystem/category: message`, and its pid."""
     line = line.strip()
     if not line:
-        return None
+        return None, None
     try:
         e = json.loads(line)
     except json.JSONDecodeError:
-        return line
+        return line, None
     if not isinstance(e, dict) or "message" not in e:
-        return line
+        return line, None
     label = e.get("label") or {}
     where = "/".join(filter(None, [label.get("subsystem"), label.get("category")]))
-    return f"{e.get('level', '')} {where}: {e['message']}" if where else f"{e.get('level', '')}: {e['message']}"
+    text = f"{e.get('level', '')} {where}: {e['message']}" if where else f"{e.get('level', '')}: {e['message']}"
+    return text, e.get("pid")

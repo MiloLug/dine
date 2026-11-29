@@ -231,8 +231,8 @@ while each VM still runs one app; MA2b runs several apps in one VM. The record m
   of it is refused until MA4's drop.
 - `[x]` The embedded host and `dine_atl_run` start a second app; cfrunloop's quit per app; the dev
   screen starts a second APK over the first, and a running app's tile brings it to front
-  (`dbg smoke atl-two-apps`, with a dialog answered in each, a night change both hear and one
-  app's end).
+  (`tools/dine test interpreter --ios -f '^apps:two-apps$'`, with a dialog answered in each, a
+  night change both hear and one app's end).
 - `[x]` The native library table keyed by (path, loader); on Apple a library resolves only the
   `Java_*` names of its own archive (`art_register_jni_symbols`, lists from
   `tools/libexec/jni-symbols.sh`).

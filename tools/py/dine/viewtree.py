@@ -120,3 +120,67 @@ class Tree:
         if len(hits) != 1:
             raise LookupError(f"{f'{len(hits)} nodes' if hits else 'no node'} {what} in the dump")
         return hits[0]
+
+
+# a view's state (checked, scroll 0,20, ...) follows its text, and is no part of the shape
+_VIEWTREE_LINE = re.compile(r'viewtree: ( *)(\S+) (-?\d+),(-?\d+) (\d+)x(\d+)( ".*")?(?: (?:checked|pressed|invisible|gone|disabled|scroll -?\d+,-?\d+|ellipsize (?:start|middle|end)))*$')
+
+
+@dataclass
+class _Node:
+    depth: int
+    name: str
+    x: int
+    y: int
+    w: int
+    h: int
+    text: str | None
+    prev: "_Node | None" = None  # the previous sibling
+
+
+def _viewtree(lines: list[str]) -> list[_Node] | None:
+    nodes: list[_Node] = []
+    for line in lines[:-1]:
+        m = _VIEWTREE_LINE.match(line)
+        if not m:
+            return None
+        node = _Node(len(m[1]) // 2, m[2], int(m[3]), int(m[4]), int(m[5]), int(m[6]), m[7])
+        node.prev = next((n for n in reversed(nodes) if n.depth <= node.depth), None)
+        if node.prev and node.prev.depth != node.depth:
+            node.prev = None
+        nodes.append(node)
+    return nodes
+
+
+def _shape_problem(got: _Node, want: _Node, root: tuple[_Node, _Node]) -> str | None:
+    if (got.depth, got.name, got.text) != (want.depth, want.name, want.text):
+        return "another view"
+    if got.x != want.x:
+        return "another x"
+    if want.y == 0 and got.y != 0:
+        return "y not 0"
+    if want.prev and want.y == want.prev.y + want.prev.h and got.y != got.prev.y + got.prev.h:
+        return "not below its previous sibling"
+    if want.text is not None and (got.w <= 0 or got.h <= 0):
+        return "empty text"
+    if want.text is None and (want.w, want.h) == (root[1].w, root[1].h) and (got.w, got.h) != (root[0].w, root[0].h):
+        return "doesn't fill the window"
+    return None
+
+
+def shape_problem(log: str, golden: str) -> str | None:
+    """The `viewtree:` lines among `log`'s against the Linux golden file's: their shape (`_shape_problem`),
+    since window and text sizes differ on the phone."""
+    got_lines = [line.rstrip() for line in log.splitlines() if line.startswith("viewtree:")]
+    want_lines = [line.rstrip() for line in golden.splitlines()]
+    got, want = _viewtree(got_lines), _viewtree(want_lines)
+    problem = None
+    if got is None or want is None or got_lines[-1:] != ["viewtree: end"] or len(got) != len(want) or not want:
+        problem = "another tree"
+    else:
+        problem = next((f"line {i + 1}: {p}" for i, (g, w) in enumerate(zip(got, want))
+                        if (p := _shape_problem(g, w, (got[0], want[0])))), None)
+    if not problem:
+        return None
+    return f"viewtree differs from the Linux golden ({problem}):\n  got:  " + "\n        ".join(got_lines) + \
+        "\n  want: " + "\n        ".join(want_lines)

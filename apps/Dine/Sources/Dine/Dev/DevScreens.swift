@@ -25,6 +25,15 @@ extension View {
             case .atl: AtlView()
             }
         }
+        .modifier(DevControlAttach())
+    }
+}
+
+private struct DevControlAttach: ViewModifier {
+    @EnvironmentObject private var navigator: Navigator
+
+    func body(content: Content) -> some View {
+        content.onAppear { DevControl.attach(navigator) }
     }
 }
 #endif

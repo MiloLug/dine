@@ -29,6 +29,13 @@ int dine_ma_probe(const char *name);
 /// the process's physical footprint and its peak. For the debugger (`dbg call`).
 void dine_atl_probe(void);
 
+struct atl_app;  // dineart.h
+/// The view tree of `app`'s window and its dialogs on stdout, so in os_log, as the cli host's -c
+/// `dump` (ATL's atl_embedded_test_dump), then "artbridge: dump done": a first layout's dump ends
+/// alike. NULL once printed, else the problem. Never from the app's Android main thread: it waits
+/// for that thread.
+const char *dine_atl_dump(struct atl_app *app);
+
 #ifdef __cplusplus
 }
 #endif

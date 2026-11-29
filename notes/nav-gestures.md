@@ -27,22 +27,22 @@ accessibility actions, agent `ui action`, smoke `atl-nav`, `atl-demo` ending wit
 Dialogs follow the task: the app's window registry shows a dialog only while its task is in front
 and its activity is shown, so it hides on back and shows again on front; one shown in the back
 waits for the front, and backend results count only while it is drawn. The nav APK's A shows a list on its third
-`onStop`; the interpreter suite's `nav:main` and smoke `atl-nav` check it across front, Home and front.
+`onStop`; the interpreter suite's `nav:main` and `nav:main-ios` check it across front, Home and front.
 
 **Insets and exclusion: built 2026-10-21** ([Insets and exclusion](#insets-and-exclusion), as
 amended there): the window stays full height with no padding; apps get the side strips and the
 home indicator as insets and decide. Linux `test interpreter -f nav` checks the insets on every show and
-the exclusion spans; `framework` has `WindowInsetsTest`; iOS `atl-nav` checks B's insets and its
+the exclusion spans; `framework` has `WindowInsetsTest`; iOS `nav:main-ios` checks B's insets and its
 exclusion span. M6b3b and M6b3c added the status-bar insets for a window that covers the whole
 screen and the insets and exclusion of Dialog and WindowManager roots. Left:
 [ATL-3](bug-tracker.md#atl-3), and the check on the phone that the recognizer ignores an excluded
 span ([DINE-7](general-todo.md#dine-7); the classifier is tested off the device by
-`tests/launcher/`, smoke checks the count line).
+`tests/launcher/`, `nav:main-ios` checks the count line).
 
 **Left to do:** stages in `notes/atl-port.md`: settings (M8c: the `navigation` UserDefaults
 store, the observable `NavigationSettings`, today a constant value with the defaults in
-`apps/Dine/Sources/Dine/EdgeGesture.swift`, agent `ui defaults`, smoke `atl-nav`'s
-`defaults` steps), the running apps list and the run states on the launcher's tiles (M8a; several apps: multi-app
+`apps/Dine/Sources/Dine/EdgeGesture.swift`, agent `ui defaults`, `nav:main-ios`'s
+`defaults` steps through a verb the ios target lacks today), the running apps list and the run states on the launcher's tiles (M8a; several apps: multi-app
 MA8, `notes/multi-app-support/todo.md`), and [Immersive mode](#immersive-mode)'s Dine-wide setting
 (M8c; the mode itself was built in M6b3c). The by-hand default
 bindings fire their actions; the other phone checks are [DINE-7](general-todo.md#dine-7) and M8c's
@@ -380,7 +380,8 @@ struct atl_embedded_listener {
     on the launcher's hosting root view.
 - **`RunningApps`:** an observable list fed by the listener; the running apps list screen and
   AtlView read it.
-- **Log lines** (os_log, category `art`), which smoke waits on:
+- **Log lines** (os_log, category `art`), which `dbg smoke`'s `atl-gd` and the interpreter suite's
+  ios rows wait on (`nav: launcher root`: `atl-gd` only):
   - `nav: container shown <app>`
   - `nav: container dismissed <reason>`, with reason `home`, `back`, `list` or `exit`, once UIKit's
     dismissal has ended
@@ -445,11 +446,13 @@ for a result; a tap on S's "answer" sets it and finishes, and R logs `nav: R res
     gets `action=` and `defaults=` fields.
 - **APK:** `ios run` builds `nav.apk` (`tools/libexec/build-ios-dev.sh`) and dev builds bundle it
   in `dev/`; AtlView's tiles are "nav" (`dev/dine/nav/MainActivity`) and "nav immersive".
-- **Smoke scenarios:** `atl-nav` (Back, Home, the list from the launcher and from the app, A's held
-  list) and `atl-immersive` (the window under the status bar and back below it in its second
-  container); the steps are `tools/py/dine/dbg/smoke.py`'s table (`tools/dine dbg smoke --list`).
-  M8c adds the `defaults navigation` steps: strips of 30 pt reach the app as insets, and clearing
-  the key brings 20 back.
+- **ios rows:** `nav:main-ios` (Back, Home, the apps list over the launcher and from the app, A's
+  held list) and `nav:immersive-ios` (the window under the status bar and back below it in its
+  second container), in `dine-atl/tests/interpreter/nav.py`
+  (`tools/dine test interpreter --ios -f '^nav:'`). They open the apps list through Dine's dev
+  control, not the launcher's action.
+  M8c adds the `defaults navigation` steps, with a `defaults` verb on the ios target: strips of
+  30 pt reach the app as insets, and clearing the key brings 20 back.
 - **The classifier:** `tests/launcher/edge_gesture_test.swift`, built and run on Linux by
   `tools/dine test unit`.
 
@@ -474,7 +477,7 @@ No smoke step makes these swipes, so they are checked by hand:
    `tools/dine test runtime` and `tools/dine ios build-atl` pass.
 2. **iOS:** the embedded listener, artbridge, the container, settings, recognizers, the running apps
    list, the agent commands and the smoke changes.
-   Done when `tools/dine dbg smoke` passes, `atl-nav` included.
+   Done when `tools/dine dbg smoke` and `tools/dine test interpreter --ios -f '^nav:'` pass.
 3. **By hand:** the checklist above on the phone.
 4. **Docs:** `CLAUDE.md` (`dbg ui action|defaults`, the nav checks, the smoke
    lists), `tests/README.md`, and `notes/atl-port.md` where it says the host exports no slot

@@ -8,7 +8,8 @@ import sys
 import time
 from pathlib import Path
 
-from .. import paths
+from .. import ios, paths
+from ..paths import DineError
 from . import session
 from .targets import TARGETS
 
@@ -47,6 +48,29 @@ def call(cmd: str, args: dict | None = None, timeout: float = 30, max_lines: int
     if not buf:
         return {"code": 1, "text": "server closed the connection without answering"}
     return json.loads(buf)
+
+
+def note(kind: str, text: str, mark: bool = False) -> None:
+    """Log a device action in the running debug session; mark before the action, so waits see its effects."""
+    if session.server_pid():
+        try:
+            call("note", {"kind": kind, "text": text, "mark": mark}, timeout=5)
+        except NotRunning:
+            pass
+
+
+def launch(app: str, suspended: bool = False) -> int:
+    """`ios launch`, noted in the running debug session; refused while the server holds the app under
+    lldb, whose process the launch would kill."""
+    if session.server_pid():
+        st = call("status", timeout=10).get("state") or {}
+        if st.get("attached"):
+            raise DineError(f"the debug server is attached to pid {st.get('pid')}, which blocks a relaunch: "
+                            "tools/dine dbg detach first")
+    note("launching", f"launching {app}", mark=True)
+    pid = ios.launch(app, suspended)
+    note("launched", f"launched {app} pid {pid}" + (" (suspended)" if suspended else ""))
+    return pid
 
 
 def start_server(target: str, app: str, timeout: float) -> tuple[int, str]:

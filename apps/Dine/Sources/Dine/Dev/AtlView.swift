@@ -1,9 +1,5 @@
 #if DEBUG
-import CArtBridge
-import OSLog
 import SwiftUI
-
-private let log = Logger(subsystem: "dev.dine.Dine", category: "art")
 
 /// Runs a bundled APK through ATL in the app container, a second one beside the first in ATL's VM;
 /// the apps' output goes to the log (category `art`). ATL creates the process's only VM, so it runs
@@ -17,7 +13,6 @@ struct AtlView: View {
     var body: some View {
         ScrollView {
             LazyVGrid(columns: columns, spacing: 8) {
-                // the tiles the smoke scenarios activate come first (TOOL-15)
                 tile("demo_app", activity: "com/example/demo_application/MainActivity")
                 tile("looper", activity: "dev/dine/looper/MainActivity")
                 tile("dialog", activity: "dev/dine/dialog/MainActivity")
@@ -48,6 +43,7 @@ struct AtlView: View {
                 // the package suite's installer app: installs ext through a session, confirmed from the Application context
                 tile("driver", in: "dev/package", activity: "dev/dine/pkg/driver/Main", title: "installer",
                      scenario: "session-app-context:ext")
+                // smoke's atl-gd activates it: it must stay on the screen (TOOL-15)
                 tile("org.happysanta.gd_29", activity: "org/happysanta/gd/GDActivity", title: "gravity")
                 tile("widgets", activity: "dev/dine/widgets/ScrolledActivity", title: "scrolled")
                 tile("windows", activity: "dev/dine/windows/MainActivity")
@@ -73,29 +69,8 @@ struct AtlView: View {
 
     /// `scenario`: the driver app's DINE_TEST_SCENARIO; its fixtures are the APKs beside it.
     private func run(_ apk: String, in directory: String, activity: String, title: String, scenario: String?) {
-        // `art/` holds the runtime boot jars, `atl/` ATL's jars, `dev/` the test APKs (xtool.yml)
-        guard let root = Bundle.main.path(forResource: "art", ofType: nil),
-              let atl = Bundle.main.path(forResource: "atl", ofType: nil),
-              let path = Bundle.main.path(forResource: apk, ofType: "apk", inDirectory: directory),
-              let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first,
-              let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-        else {
-            return log.error("atl: art/, atl/, \(directory, privacy: .public)/\(apk, privacy: .public).apk or a library dir missing")
-        }
-        // the prefix: the package registry, installed APKs and app data, out of the purgeable Caches
-        let prefix = support.appendingPathComponent("dine")
-        do {
-            try FileManager.default.createDirectory(at: prefix, withIntermediateDirectories: true)
-        } catch {
-            return log.error("atl: can't create \(prefix.path, privacy: .public): \(error, privacy: .public)")
-        }
-        if let scenario {
-            setenv("DINE_TEST_SCENARIO", scenario, 1)
-            setenv("DINE_TEST_FIXTURES", (path as NSString).deletingLastPathComponent, 1)
-        }
-        navigator.run(title, apk: path) { window, listener, app in
-            dine_atl_run(root, atl, prefix.path, caches.path, path, activity, window, listener, app)
-        }
+        startBundledApk(navigator, "\(directory)/\(apk).apk", activity: activity, title: title,
+                        env: scenario.map { ["DINE_TEST_SCENARIO": $0] } ?? [:])
     }
 }
 #endif

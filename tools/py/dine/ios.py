@@ -19,6 +19,7 @@ from .paths import DineError
 TUNNELD = "http://127.0.0.1:49151/"
 # uidrive's agent in the dev payload, a path inside the bundle; build-ios-dev.sh builds it.
 AGENT_DYLIB = "dev/libuidrive.dylib"
+CONTROL_PORT = 47803   # Dine's dev control (Sources/Dine/Dev/DevControl.swift); uidrive's is 47802
 
 
 def pmd(*args: str, timeout: float = 60) -> str:
@@ -123,8 +124,8 @@ async def _bundle_id(rsd, app: str) -> str:
 
 
 def launch(app: str, suspended: bool = False) -> int:
-    """Launch through DVT (kills a running instance first), with uidrive's agent injected unless
-    DINE_RELEASE=1; returns the pid."""
+    """Launch through DVT (kills a running instance first), with uidrive's agent injected and Dine's
+    dev control on CONTROL_PORT unless DINE_RELEASE=1; returns the pid."""
     import uidrive.client
     import uidrive.ios
     from pymobiledevice3.dtx.exceptions import DTXNsError
@@ -134,6 +135,7 @@ def launch(app: str, suspended: bool = False) -> int:
     async def run(rsd):
         bundle = await _bundle_id(rsd, app)
         return await uidrive.ios.launch(rsd, bundle, port=uidrive.ios.DEFAULT_PORT, dylib=AGENT_DYLIB,
+                                        env=None if release() else {"DINE_CONTROL_PORT": str(CONTROL_PORT)},
                                         suspended=suspended, inject=not release())
     try:
         return _with_rsd(run, timeout=90)   # past the launch's own 60 s
@@ -348,6 +350,7 @@ DEV_MARKERS = {
               "dinejniargs",            # native/dev/runtimetests
               "art probe ", "core-junit", "ma probe ",     # artbridge's dev*.cpp
               "Dine native: ", "probe done ", "dine-0002-jni-args", "atl: can't create ",  # Sources/Dine/Dev
+              "control: listening on 127.0.0.1:",   # Sources/Dine/Dev/DevControl.swift
               "nav: surface ",          # Navigation.swift's #if DEBUG
               "ATL_DIALOG_ANSWERS", "ATL_DUMP_VIEWTREE", "Java_android_atl_ATLTestHooks_"),  # ATL's test_hooks
     "Assets.car": ("ProbeBadge",),      # Dev.xcassets

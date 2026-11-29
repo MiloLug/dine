@@ -149,6 +149,11 @@ class ConnectTest(unittest.TestCase):
         self.assertEqual(self.connect_raising(uidrive.client.AgentTimeout("no usbmux connection to port 47802 within 3s")),
                          "no usbmux connection to the app within 3s")
 
+    def test_a_connect_usbmux_never_opened_is_unsent(self):
+        with mock.patch("uidrive.ios.connect", side_effect=uidrive.client.AgentTimeout("no usbmux connection")):
+            with self.assertRaises(agent.AgentUnreachable):
+                agent.request("ls", 3)
+
     def test_connect_agent_down_is_dine_agent_down(self):
         with mock.patch("uidrive.ios.connect", side_effect=uidrive.client.AgentDown("nothing listens on port 47802")):
             with self.assertRaises(agent.AgentDown):

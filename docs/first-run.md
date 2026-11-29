@@ -362,6 +362,7 @@ tools/dine test apps                                 # the real APKs of section 
 tools/dine test package                              # install, query, removal: exits 0 (no regressions)
 tools/dine test interpreter                          # test APKs as scenarios on headless: exits 0 (no regressions)
 tools/dine test interpreter --gtk                    # no window opens on Windows: exits 0 (no regressions)
+tools/dine test interpreter --ios                    # the test APKs in Dine on the phone: exits 0 (no regressions)
 tools/dine ios build-art                             # ART as arm64-apple-ios archives in out/ios/lib
 tools/dine ios build-atl                             # dine-atl's uikit build as an archive in out/ios/lib
 ```

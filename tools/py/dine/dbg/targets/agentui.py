@@ -81,7 +81,7 @@ class AgentUi:
         except CmdError as e:
             raise self._refusal(label, e) from None
         tail, r = self._settle()
-        if r.get("ran") and r.get("result") is False:
+        if agent.declined(r):
             raise CmdError(f"{label!r} declined the activation (back navigation: tools/dine dbg ui back)")
         return f"activated {label!r}" + tail
 
@@ -92,6 +92,6 @@ class AgentUi:
         label = self._ui[i][1]
         self._agent(f"insert {i} {json.dumps([label, text])}")
         tail, r = self._settle()
-        if r.get("ran") and r.get("result") is False:
+        if agent.declined(r):
             raise CmdError(f"{label!r} takes no text (not a text field, or it can't take the focus)")
         return f"inserted {text!r} into {label!r}" + tail

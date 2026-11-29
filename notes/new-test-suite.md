@@ -22,7 +22,7 @@ Task markers:
 |---|---|---|---|
 | [TS1](#ts1-format-runner-split) | the scenario format, the runner, the split | headless | done; the display-list compare is TS2's |
 | [TS2](#ts2-headless-and-gtk) | headless and gtk targets, headless `dbg` target; the `run-*.sh` scripts and `linux smoke`'s gtk checks ported | headless, gtk | done (TS2a headless, TS2b gtk and `test native`) |
-| [TS3](#ts3-dines-control-and-the-ios-target) | Dine's compiled-in control, the iOS target; `dbg smoke`'s `atl-*` scenarios ported | iOS | planned |
+| [TS3](#ts3-dines-control-and-the-ios-target) | Dine's compiled-in control, the iOS target; `dbg smoke`'s `atl-*` scenarios ported | iOS | done |
 | [TS4](#ts4-the-dine-app-smoke) | the Dine-app smoke | iOS | planned |
 | [TS5](#ts5-tests-with-no-ui) | tests started with no UI: hello, the probe, ART | iOS | planned |
 
@@ -179,19 +179,33 @@ Split in two: TS2a, the headless part, done; TS2b, gtk and the scripts with a gt
 
 ## TS3: Dine's control and the iOS target
 
-- `[ ]` The control in Dine's dev build (`apps/Dine/Sources/Dine/Dev/`, `#if DEBUG`). It starts an
-  APK, at an activity when one is given, through the code the atl screen's tile runs. Back,
-  minimize and restore go through the navigator entry points that the gestures and the apps list
-  call. A release build leaves it out, so it gets a `DEV_MARKERS` entry in `tools/py/dine/ios.py`.
-  - `[?]` Verbs an app adds to uidrive's port, or a port of Dine's own.
-- `[ ]` The iOS target: the control, uidrive for input, and the syslog through the debug server for
-  output.
-- `[ ]` Port `dbg smoke`'s `atl-*` scenarios and `touch`'s lists part. They stop walking the atl
-  screen and stop checking the launcher.
-  - `[?]` `atl-two-apps` switches apps through Home and the tiles. With start, minimize and restore
-    as verbs it fits the interpreter suite.
-- `[ ]` The `ios-arm64-uikit` expectations.
+- `[x]` The control in Dine's dev build (`apps/Dine/Sources/Dine/Dev/DevControl.swift`, `#if
+  DEBUG`). It starts an APK, at an activity when one is given, through the code the atl screen's
+  tile runs (`Dev/AtlStart.swift`). Back, minimize and restore go through the navigator entry
+  points that the gestures and the apps list call. A release build leaves it out (`DEV_MARKERS`).
+  - A port of Dine's own, 47803 on dev launches, reached over usbmux with uidrive's client code
+    (the user's answer). uidrive's `docs/design.md` says why it is no second UI agent.
+  - Restore opens the apps list and takes its "back to app" (the user's answer); a running APK's
+    start brings it back as its tile does (`restore(apk)`).
+  - `settled` answers whether real input reaches the screen: UIKit drops touches while the
+    container's present runs.
+- `[x]` The iOS target: `tools/dine test interpreter --ios` (`IosSession` in
+  `tests/harness/interpreter.py`, `tools/py/dine/iosdrive.py`). A fresh Dine per row; the closing
+  `dump` is ATL's test-hook dump (`atl_test_dump`, shared with headless's cli host), sent by the
+  control.
+- `[x]` Port `dbg smoke`'s `atl-*` scenarios and `touch`'s lists part: 30 ios rows in the modules
+  of their APKs. They stop walking the atl screen and stop checking the launcher. `atl-gd` stays
+  in `dbg smoke` for TS5's `[?]` on the apps suite.
+  - `atl-two-apps` is the phone-only row `apps:two-apps`, with `start` for the second app and
+    `restore(apk)` (the user's answer).
+  - Each row failed with a waited line changed (its first and its last), each `forbid`, `absent`
+    and target-fault gate on a line made to hit it, and the Swift glue's and the uikit dialog's
+    mutations on the line the old smoke scenario failed on.
+- `[x]` The `ios-arm64-uikit` expectations.
 - Done when: the ported scenarios run graded on the phone, each started with no UI step in Dine.
+- TS4 takes over what the ported rows dropped: `nav: launcher root` and `Add App` after Home and
+  Back, the atl tiles, Recent apps and "back to app" as a person reaches them, and the back on the
+  task root towards the launcher ([DINE-16](general-todo.md#dine-16)).
 
 ## TS4: the Dine-app smoke
 

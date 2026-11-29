@@ -61,7 +61,7 @@ symbols, ATL build, and a verification checklist.
 | `tools/dine test framework [-f REGEX] [--gtk \| --one-vm] [--update-expectations]` | `android.*` JUnit suites in-VM on the headless ATL build, the gtk one with `--gtk`, or side by side as apps of one headless VM with `--one-vm` (suite `dine-atl/tests/framework`, after `linux build`) |
 | `tools/dine test apps [-f REGEX] [--gtk] [--update-expectations]` | real APKs (`tests/android-compat/apps/apps.toml` lists them) to their log markers on the headless ATL build, or the gtk one with `--gtk` (after `linux build`) |
 | `tools/dine test package [-f REGEX] [--update-expectations]` | package install, query and removal on the headless ATL build: CLI installs graded on the registry's rows, a JUnit suite of `PackageManager` queries, and an installer app's sessions and intents with scripted dialog answers (suite `dine-atl/tests/package`, after `linux build`) |
-| `tools/dine test interpreter [-f REGEX] [--gtk] [--update-expectations] [--update-goldens]` | test APKs as scenarios on the headless ATL build through its `-c`, or on the gtk one through its debug agent with `--gtk` (on a hidden display): system verbs, input, lines checked in order, view-tree goldens (suite and format `dine-atl/tests/interpreter`, after `linux build`) |
+| `tools/dine test interpreter [-f REGEX] [--gtk \| --ios] [--update-expectations] [--update-goldens]` | test APKs as scenarios on the headless ATL build through its `-c`, on the gtk one through its debug agent with `--gtk` (on a hidden display), or in Dine on the phone with `--ios` (its dev build, after `ios run`; the APK starts through Dine's dev control, input goes through the UI agent, output is the debug server's syslog): system verbs, input, lines checked in order, view-tree goldens (suite and format `dine-atl/tests/interpreter`, after `linux build`) |
 | `tools/dine test native [-f REGEX] [--gtk] [--update-expectations]` | the headless ATL build's meson tests (the loop slot, the pointer tracker), the gtk one's with `--gtk` (suite `dine-atl/tests/native`, after `linux build`) |
 | `tools/dine test unit` | unit tests of `tests/harness` and `tools/py`, and the edge classifier's (`tests/launcher`, built with swiftc) |
 
@@ -124,7 +124,8 @@ is `stop-server`, then `start-server --target …`.
 ```sh
 tools/dine ios tunnel status
 tools/dine dbg start-server                       # fails if one already runs
-tools/dine dbg smoke                              # the smoke checks, one line per step; --list, --network
+tools/dine dbg smoke                              # Dine's smoke checks, one line per step; --list, --network
+tools/dine test interpreter --ios                 # the test APKs in Dine, graded (dine-atl/tests/interpreter)
 tools/dine dbg fresh                              # syslog on, relaunch, wait until the UI answers
 tools/dine dbg ui activate hello                  # prints the screen it led to; ui ls, tap, insert
 tools/dine dbg attach                             # ~15 s for the first one per server, ~3.5 s later; the app is stopped
@@ -308,8 +309,9 @@ DINE_PREFIX=$PWD/out/linux/appdata \
 Third-party test APKs: `third_party/apks`, never committed (`docs/first-run.md` lists them).
 
 `linux build` holds a lock on the Linux builds; `test framework|apps|package|interpreter|native` and
-`ios build-atl` share it, so a build never runs beside them. Those runs, `ios run` and `dbg smoke`
-stop when a build dir is behind its sources (`ninja -n`) and name the build command to run.
+`ios build-atl` share it, so a build never runs beside them. Those runs, `ios run`, `dbg smoke`
+and `test interpreter --ios` stop when a build dir is behind its sources (`ninja -n`) and name the
+build command to run.
 
 Run by hand, ATL's gtk build opens its window on WSLg (Wayland). On WSL `env.sh` sets
 `GALLIUM_DRIVER=llvmpipe`: with Mesa's d3d12 driver, a first frame with many textures (Flower

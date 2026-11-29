@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """tools/dine test interpreter: dine-atl's test APKs as scenarios on the headless ATL build over its -c,
-or with --gtk on the gtk build through its agent.
+with --gtk on the gtk build through its agent, or with --ios in Dine on the phone.
 
 The scenarios are the modules in dine-atl/tests/interpreter/ (its README has the format); each runs
 as one ATL process, a row `<module>:<scenario>` graded pass, fail or timeout against the suite's
@@ -27,13 +27,18 @@ import common
 import expect
 import scenario
 from common import ROOT, new_run_dir, parallel, stop_on_signals
-from dine import gtkdrive, headless
-from scenario import (GOLDENS, GTK, HEADLESS, TARGETS, Apk, At, Command, Ctx, Failed, Scenario, Start, Stream,
+import uidrive.client
+
+from dine import gtkdrive, headless, iosdrive
+from dine.dbg import agent, logstore
+from dine.dbg.targets.base import CmdError
+from scenario import (GOLDENS, GTK, HEADLESS, IOS, TARGETS, Apk, At, Command, Ctx, Failed, Scenario, Start, Stream,
                       Target, TimedOut)
 
 SUITE = ROOT / "dine-atl/tests/interpreter"
 OUT = ROOT / "out/tests/interpreter"
-BUILDS = {"headless": ROOT / "out/linux/build/dine-atl-headless", "gtk": ROOT / "out/linux/build/dine-atl"}
+BUILDS = {"headless": ROOT / "out/linux/build/dine-atl-headless", "gtk": ROOT / "out/linux/build/dine-atl",
+          "ios": ROOT / "out/ios/build/dine-atl"}
 
 
 def load(suite: Path) -> dict[str, Scenario]:
@@ -156,7 +161,275 @@ class GtkSession(Process):
         return status
 
 
-SESSIONS = {HEADLESS.name: HeadlessSession, GTK.name: GtkSession}
+_RETURNED = re.compile(r"^atl (?:app )?main returned (-?\d+)$")
+_EXIT = "nav: container dismissed exit"
+_DUMPED = "artbridge: dump done"   # native/artbridge/dev.cpp's, behind the sent dump's lines
+GONE = -1000   # stop()'s status when Dine's process is gone: no exit status
+END_GRACE = 1.5   # s: ART aborts Dine just after an app's end when its thread exits attached
+DUMP_ARRIVES = 10   # s from the dump's reply until its lines reached the capture
+SETTLES = 5   # s for Dine's presents and dismisses to end before real input
+
+
+class IosSession:
+    """A row's Dine on the phone, launched fresh (one VM per process), its APK started through Dine's dev
+    control; system verbs through the control, input through uidrive's agent, output the debug server's
+    capture of Dine's syslog."""
+
+    phone: iosdrive.Phone | None = None   # the run's, set by main
+    request = staticmethod(agent.request)   # uidrive's agent
+    control = staticmethod(iosdrive.control)
+
+    def __init__(self, sc: Scenario, work: Path, apk_file: Path, build: Path):
+        self.stream = Stream()
+        self.lines: list[str] = []
+        self._lock = threading.Lock()
+        self._log = open(work / "log", "wb")
+        self._stopped = threading.Event()
+        self._started: dict[str, str] = {}   # the row's apps' titles, by bundle path
+        self._returned: list[int] = []
+        self._status: int | None = None
+        self._close_at: float | None = None
+        self._closed = False   # the stream: lines read after it still go to `lines`, for faults()
+        self._ended_at: float | None = None
+        self._dumps = 0
+        self._lost: str | None = None   # the capture ended: no row can be read
+        self._ls: dict = {"labels": [], "values": [], "frames": []}
+        self._screen: tuple[float, float] | None = None
+        try:
+            after = self._launch(sc.start)
+        except BaseException:
+            with self._lock:
+                self._log.close()
+            raise
+        self._reader = threading.Thread(target=self._read, args=(after,), daemon=True)
+        self._reader.start()
+
+    def _launch(self, start: Start) -> int:
+        """A fresh Dine with the row's APK started: the seq its lines come after. No answer to the start
+        relaunches once, as a failed launch does (TOOL-13); an error reply fails the row."""
+        for attempt in (1, 2):
+            self.pid, after = self.phone.launch(self.control)
+            self.note(f"# Dine pid {self.pid}")
+            try:
+                self._start(start.apk, start.activity, None, start.env, quiet=True)
+                return after
+            except iosdrive.Down as e:
+                self.note(f"# {e}")
+                if attempt == 2:
+                    raise iosdrive.Abort(f"Dine pid {self.pid} took no `start` twice: {e}") from None
+
+    def note(self, text: str) -> None:
+        with self._lock:
+            if not self._log.closed:
+                self._log.write(text.encode(errors="surrogateescape") + b"\n")
+
+    def _read(self, after: int) -> None:
+        for ev in logstore.follow(self.phone.events, after, self._done):
+            if ev["src"] == "event" and ev["kind"] == "syslog-ended":
+                self._lost = f"the debug server's {ev['text']}"
+                self.note(f"# {self._lost}")
+                self.stream.close()
+                return
+            if ev["src"] != "syslog" or (ev.get("data") or {}).get("pid") != self.pid:
+                continue
+            text = iosdrive.message(ev["text"], self.phone.subsystem)
+            if text is None:   # other subsystems' (UIKit, SwiftUI, uidrive): for faults() alone, no row reads them
+                self.note(ev["text"])
+                with self._lock:
+                    self.lines.append(ev["text"])
+                continue
+            for line in text.splitlines() or [""]:
+                self._line(line)
+
+    def _line(self, line: str) -> None:
+        self.note(line)
+        with self._lock:
+            self.lines.append(line)
+        text = scenario.strip(line)
+        if text == _DUMPED:
+            self._dumps += 1
+        if self._closed:
+            return
+        self.stream.feed(line)
+        # artbridge logs an app's end ahead of its last relayed lines: the output reads on a little past it
+        if m := _RETURNED.match(text):
+            self._returned.append(int(m[1]))
+            if self._started and len(self._returned) >= len(self._started):
+                self._status = int(m[1])
+                self._ended_at = time.monotonic()
+                self._close_at = self._ended_at + 2
+        elif self._status is not None and text == _EXIT:
+            self._close_at = time.monotonic()
+
+    def _done(self) -> bool:
+        if self._close_at is not None and time.monotonic() >= self._close_at and not self._closed:
+            self._closed = True
+            self.stream.close()
+        return self._stopped.is_set()
+
+    def _start(self, apk: Apk, activity: str | None, title: str | None, env: dict[str, str],
+               quiet: bool = False) -> dict:
+        title = title or self._started.get(apk.bundled) or apk.name
+        self._started[apk.bundled] = title   # before: its end may come before the reply
+        return self._control(iosdrive.start_line(apk.bundled, activity, title, env), quiet=quiet)
+
+    def _control(self, line: str, timeout: float = 10, quiet: bool = False) -> dict:
+        """quiet: no answer raises Down, for the caller to relaunch."""
+        self.note(f"> control {line}")
+        try:
+            reply = self.control(line, timeout)
+        except iosdrive.Down as e:
+            if quiet:
+                raise
+            raise Failed(f"`{line.split(' ', 1)[0]}`: {e}") from None
+        except CmdError as e:
+            raise Failed(f"`{line.split(' ', 1)[0]}`: {e}") from None
+        self.note(f"< {json.dumps(reply)}")
+        return reply
+
+    def _agent(self, line: str, timeout: float = 10) -> dict:
+        self.note(f"> agent {line}")
+        verb = line.split(" ", 1)[0]
+        for attempt in (1, 2):
+            try:
+                reply = self.request(line, timeout)
+                break
+            except agent.AgentUnreachable as e:   # unsent: the phone's link stalls now and then (TOOL-13)
+                self.note(f"# {e}")
+                if attempt == 2:
+                    raise iosdrive.Abort(f"uidrive `{verb}`: {e}, twice: the phone's link is down") from None
+            except (CmdError, agent.AgentDown) as e:
+                raise Failed(f"uidrive `{verb}`: {e or 'nothing listens'}") from None
+        self.note(f"< {json.dumps(reply)}"[:2000])
+        return reply
+
+    def _act(self, line: str, timeout: float = 10) -> dict:
+        """An agent action, then the screen it led to (`settle`): its reply."""
+        self._agent(line, timeout)
+        r = self._agent("settle 3000", 8)
+        self._ls = r
+        if not r.get("ran"):
+            raise Failed(f"Dine's main thread didn't run `{line.split(' ', 1)[0]}` within 3 s")
+        return r
+
+    def _index(self, label: str) -> int:
+        """The element with exactly that label, an accessibility element before a container."""
+        self._ls = self._agent("ls")
+        hits = [i for i, l in enumerate(agent.labels_of(self._ls)) if l[1] == label]
+        if not hits:
+            raise Failed(f"no {label!r} on screen; labels: {agent.screen(agent.labels_of(self._ls))}")
+        return next((i for i in hits if agent.labels_of(self._ls)[i][0]), hits[0])
+
+    def _point(self, label: str) -> tuple[int, int]:
+        i = self._index(label)
+        if self._screen is None:
+            self._screen = agent.screen_size(self._agent("windows")["windows"])
+        try:
+            return agent.centre(label, agent.frames_of(self._ls)[i], self._screen)
+        except (CmdError, IndexError) as e:
+            raise Failed(str(e) or f"no frame for {label!r}") from None
+
+    def send(self, cmd: Command) -> dict:
+        verb, args = cmd.verb, cmd.args
+        if verb == "start":
+            return self._start(args[0], args[1], args[2], {})
+        if verb == "restore" and args:
+            return self._start(args[0], None, None, {})   # a running APK's start brings it back (the tile's path)
+        if verb == "dump":
+            return self._dump()
+        if verb in ("back", "minimize", "restore"):
+            return self._control(verb)
+        if verb == "ls":
+            self._ls = self._agent("ls")
+            return self._ls
+        if verb in ("activate", "declined"):
+            label = args[0]
+            r = self._act(f"activate {self._index(label)} {json.dumps(label)}")
+            if agent.declined(r) != (verb == "declined"):
+                raise Failed(f"{label!r} " + ("declined the activation" if verb == "activate" else
+                                              "took the activation, want it declined"))
+            return r
+        if verb == "insert":
+            hint, text = args[0], args[1]
+            r = self._act(f"insert {self._index(hint)} {json.dumps([hint, text])}")
+            if agent.declined(r):
+                raise Failed(f"{hint!r} takes no text")
+            return r
+        if verb == "tap":
+            self._settled()
+            x, y = self._point(args[0])
+            return self._act(uidrive.client.gesture_line([[(x, y, 0), (x, y, 60)]]))
+        if verb == "drag":
+            x1, y1, x2, y2, ms = args
+            self._settled()
+            return self._act(uidrive.client.gesture_line([[(x1, y1, 0), (x2, y2, ms)]]), ms / 1000 + 10)
+        if verb == "press":
+            usage = uidrive.client.KEYS[args[0]]
+            self._settled()
+            self._agent(f"key down {usage}")
+            return self._act(f"key up {usage}")
+        if verb == "appearance":
+            return self._act(f"appearance {args[0]}")
+        raise Failed(f"{verb} isn't a verb of the ios session")
+
+    def _settled(self) -> None:
+        """Real input once Dine's screen takes it: UIKit drops touches and keys while a present or dismiss
+        runs, as the container's present after a start or restore."""
+        self.note("> control settled (polled)")
+        until = time.monotonic() + SETTLES
+        while True:
+            try:
+                if self.control("settled").get("settled"):
+                    return
+            except (iosdrive.Down, CmdError) as e:
+                raise Failed(f"`settled`: {e}") from None
+            if time.monotonic() >= until:
+                raise Failed(f"a present or dismiss still ran on Dine's screen after {SETTLES} s")
+            time.sleep(0.05)
+
+    def _dump(self) -> dict:
+        """The control's dump, once its lines reached `lines`: the barrier faults() reads to. A first layout's
+        dump ends with the same line, so the wait is for artbridge's line behind the sent one."""
+        before = self._dumps
+        reply = self._control("dump")
+        until = time.monotonic() + DUMP_ARRIVES
+        while self._dumps == before and not self._lost:
+            if time.monotonic() >= until:
+                raise Failed(f"the dump's {_DUMPED!r} didn't reach the syslog in {DUMP_ARRIVES} s")
+            time.sleep(0.05)
+        return reply
+
+    def centre(self, at: At, ctx: Ctx) -> tuple[int, int]:
+        if at.cls or at.nth is not None or at.tree:
+            raise Failed("on ios, at() takes a label: its frame in the agent's ls")
+        return self._point(at.text)
+
+    def wait(self, timeout: float) -> int | None:
+        until = time.monotonic() + timeout
+        while not self.stream.ended and time.monotonic() < until:
+            time.sleep(0.05)
+        return self._status if self.stream.ended else None
+
+    def stop(self) -> int | None:
+        """The status the row's apps ended with, all of them, or GONE for a Dine that died; else None."""
+        if self._ended_at is not None:
+            time.sleep(max(0.0, self._ended_at + END_GRACE - time.monotonic()))
+        self._stopped.set()
+        self._reader.join(1)
+        try:
+            if self._lost:
+                raise iosdrive.Abort(self._lost)
+            status = self._status
+            if not self.phone.alive(self.pid):
+                self.note(f"# Dine pid {self.pid} is gone")
+                status = GONE
+            return status
+        finally:
+            with self._lock:
+                self._log.close()
+
+
+SESSIONS = {HEADLESS.name: HeadlessSession, GTK.name: GtkSession, IOS.name: IosSession}
 
 
 def run_row(name: str, sc: Scenario, target: Target, work: Path, apk_file: Path, build: Path,
@@ -168,20 +441,26 @@ def run_row(name: str, sc: Scenario, target: Target, work: Path, apk_file: Path,
     sc = sc.on(target.name)
     work.mkdir(parents=True)
     (work / "data").mkdir()
-    session = SESSIONS[target.name](sc, work, apk_file, build)
+    try:
+        session = SESSIONS[target.name](sc, work, apk_file, build)
+    except Failed as e:
+        return name, "fail", f"{e} (log: {work / 'log'})"
     status, problem = "pass", None
     try:
-        scenario.play(sc, session, GOLDENS, build, time.monotonic() + scenario.TIMEOUT, update_goldens)
+        scenario.play(sc, session, GOLDENS, build, time.monotonic() + (target.timeout or scenario.TIMEOUT), update_goldens,
+                      target.line_timeout)
     except Failed as e:
         status, problem = "fail", str(e)
     except TimedOut as e:
         status, problem = "timeout", str(e)
     finally:
         rc = session.stop()
-    if status == "pass" and rc is not None and not scenario.ends_by_itself(sc):
+    if status == "pass" and rc == GONE:
+        status, problem = "fail", "Dine's process is gone"
+    elif status == "pass" and rc is not None and not scenario.ends_by_itself(sc):
         status, problem = "fail", f"ATL ended by itself, exit status {rc}"
     if status == "pass":
-        fault = scenario.faults(session.lines, sc.forbid, sc.allow)
+        fault = scenario.faults(session.lines, sc.forbid, sc.allow, target.faults)
         if fault:
             status, problem = "fail", f"in the log: {fault}"
     return name, status, problem and f"{problem} (log: {work / 'log'})"
@@ -203,19 +482,37 @@ class Setup:
     jobs: int
 
 
-def setup(gtk: bool) -> Setup:
-    target = GTK if gtk else HEADLESS
-    return Setup(target, BUILDS[target.name], OUT / ("apks-gtk" if gtk else "apks"), target.jobs or os.cpu_count() or 4)
+def setup(target: Target) -> Setup:
+    apks = {GTK.name: "apks-gtk", IOS.name: "apks-ios"}.get(target.name, "apks")   # ios: none built
+    return Setup(target, BUILDS[target.name], OUT / apks, target.jobs or os.cpu_count() or 4)
 
 
 def apk_file(a: Apk, apks: Path) -> Path:
     return a.file or apks / f"{a.name}.apk"
 
 
+def build_apks(rows: dict[str, Scenario], s: Setup) -> None:
+    """The rows' APKs: built against the target's build; on ios Dine's bundle has them (tools/dine ios run)."""
+    for a_ in {sc.start.apk for sc in rows.values()}:
+        if s.target is IOS:
+            if not a_.bundled:
+                sys.exit(f"{a_.name} isn't in Dine's bundle (tools/libexec/build-ios-dev.sh)")
+        elif a_.src:
+            try:
+                apk.build(a_.src, apk_file(a_, s.apks), atl=s.build)
+            except subprocess.CalledProcessError as e:
+                sys.exit(f"building {a_.src} failed: {e}")
+        elif not a_.file or not a_.file.exists():
+            sys.exit(f"missing {a_.file or a_.name}: docs/first-run.md lists the APKs")
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0], allow_abbrev=False)
-    p.add_argument("--gtk", action="store_true", help="run on the gtk build (needs a display; tools/dine test "
-                                                        "interpreter --gtk gives it a hidden one)")
+    which = p.add_mutually_exclusive_group()
+    which.add_argument("--gtk", action="store_true", help="run on the gtk build (needs a display; tools/dine test "
+                                                            "interpreter --gtk gives it a hidden one)")
+    which.add_argument("--ios", action="store_true", help="run in Dine on the phone: its dev build (tools/dine ios "
+                                                            "run), through the debug server's syslog")
     p.add_argument("-f", "--filter", help="regex on row names (<module>:<scenario>)")
     p.add_argument("--update-expectations", action="store_true",
                    help="drop the entries of rows that pass now and list the rows that ran; refused while a "
@@ -224,8 +521,8 @@ def main() -> int:
                    help="write each golden a scenario compares against from this run's dump")
     a = p.parse_args()
 
-    s = setup(a.gtk)
-    if not (s.build / "android-translation-layer").exists():
+    s = setup(GTK if a.gtk else IOS if a.ios else HEADLESS)
+    if not a.ios and not (s.build / "android-translation-layer").exists():
         sys.exit(f"missing {s.build / 'android-translation-layer'}: run tools/dine linux build")
     if a.gtk and not os.environ.get("WAYLAND_DISPLAY"):
         sys.exit("--gtk needs a display: run it as tools/dine test interpreter --gtk")
@@ -235,17 +532,22 @@ def main() -> int:
     if not rows:
         sys.exit(f"no scenario in {SUITE} matches")
     stop_on_signals()
-    for a_ in {sc.start.apk for sc in rows.values()}:
-        if a_.src:
-            try:
-                apk.build(a_.src, apk_file(a_, s.apks), atl=s.build)
-            except subprocess.CalledProcessError as e:
-                sys.exit(f"building {a_.src} failed: {e}")
-        elif not a_.file.exists():
-            sys.exit(f"missing {a_.file}: docs/first-run.md lists the APKs")
+    build_apks(rows, s)
     runs = new_run_dir(OUT / "runs")
-    done = run_rows(rows, lambda n: run_row(n, rows[n], s.target, runs / n.replace(":", "-"),
-                                            apk_file(rows[n].start.apk, s.apks), s.build, a.update_goldens), s.jobs)
+    try:
+        if a.ios:
+            IosSession.phone = iosdrive.Phone()
+        done = run_rows(rows, lambda n: run_row(n, rows[n], s.target, runs / n.replace(":", "-"),
+                                                apk_file(rows[n].start.apk, s.apks), s.build, a.update_goldens), s.jobs)
+    except iosdrive.Abort as e:
+        print(f"interpreter (ios): stopped, nothing graded: {e}", file=sys.stderr)
+        return 2
+    finally:
+        if IosSession.phone:
+            try:
+                IosSession.phone.end()
+            except iosdrive.Abort as e:   # raised here, it would replace the run's own end
+                print(f"interpreter (ios): Dine may still run: {e}", file=sys.stderr)
 
     results = {}
     for name, status, problem in sorted(done):

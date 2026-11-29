@@ -81,29 +81,8 @@ def _ios(sub):
     t.set_defaults(func=_ios_lldb_offline, passthrough="tail")
 
 
-def _notify_server(kind: str, text: str, mark: bool = False) -> None:
-    """Log a device action in the running debug session; mark before the action, so waits see its effects."""
-    if session.server_pid():
-        try:
-            client.call("note", {"kind": kind, "text": text, "mark": mark}, timeout=5)
-        except client.NotRunning:
-            pass
-
-
-def _launch(app: str, suspended: bool) -> int:
-    if session.server_pid():
-        st = client.call("status", timeout=10).get("state") or {}
-        if st.get("attached"):
-            raise DineError(f"the debug server is attached to pid {st.get('pid')}, which blocks a relaunch: "
-                            "tools/dine dbg detach first")
-    _notify_server("launching", f"launching {app}", mark=True)
-    pid = ios.launch(app, suspended)
-    _notify_server("launched", f"launched {app} pid {pid}" + (" (suspended)" if suspended else ""))
-    return pid
-
-
 def _ios_launch(a) -> int:
-    print(f"launched {a.app} pid {_launch(a.app, a.suspended)}")
+    print(f"launched {a.app} pid {client.launch(a.app, a.suspended)}")
     return 0
 
 
@@ -111,7 +90,7 @@ def _ios_run(a) -> int:
     ios.check_atl_build()
     # A previously debugged instance makes the install hang at "[Installing] 100%".
     for proc in ios.processes(a.app):
-        _notify_server("killing", f"killing pid {proc['pid']} before reinstalling", mark=True)
+        client.note("killing", f"killing pid {proc['pid']} before reinstalling", mark=True)
         ios.kill(proc["pid"])
     rc = ios.cmd_install(a.app)
     return rc or _ios_launch(argparse.Namespace(app=a.app, suspended=False))
@@ -127,7 +106,7 @@ def _ios_kill(a):
     if not pids:
         raise DineError(f"no running process named {a.target}")
     for pid in pids:
-        _notify_server("killing", f"killing pid {pid}", mark=True)
+        client.note("killing", f"killing pid {pid}", mark=True)
         ios.kill(pid)
         print(f"killed {pid}")
 
@@ -178,9 +157,9 @@ def _test(sub):
                                      "build); args go to tests/harness/package.py")
     t.set_defaults(func=lambda a: _test_harness("package.py", a), passthrough="all")
     t = s.add_parser("interpreter", help="the interpreter suite: dine-atl's test APKs as scenarios on the headless "
-                                         "build, --gtk on the gtk one on a hidden display (after linux build); args "
-                                         "go to tests/harness/interpreter.py")
-    t.set_defaults(func=lambda a: _test_harness("interpreter.py", a), passthrough="all")
+                                         "build, --gtk on the gtk one on a hidden display (after linux build), --ios "
+                                         "in Dine on the phone (after ios run); args go to tests/harness/interpreter.py")
+    t.set_defaults(func=lambda a: _test_interpreter(a), passthrough="all")
     t = s.add_parser("native", help="an ATL build's meson tests (the loop slot, the pointer tracker) on the headless "
                                     "build, --gtk on the gtk one (after linux build); args go to "
                                     "tests/harness/native.py")
@@ -221,6 +200,16 @@ def _test_harness(script, a, needs_display=True):
             return _harness(cmd)
         with display.headless() as d:
             return _harness(cmd, d.env())
+
+
+def _test_interpreter(a):
+    if "--ios" not in a.extra or "-h" in a.extra or "--help" in a.extra:
+        return _test_harness("interpreter.py", a)
+    if ios.release():
+        raise DineError("the interpreter suite drives Dine's dev build: unset DINE_RELEASE, tools/dine ios run")
+    ios.check_atl_build()
+    ios.check_installed("Dine")
+    return _harness([sys.executable, str(paths.ROOT / "tests/harness/interpreter.py"), *a.extra])
 
 
 def _test_unit(a):
@@ -409,11 +398,11 @@ def _relaunch(st: dict, activity: str | None = None) -> int:
             raise DineError("the debug server is attached, which blocks a relaunch: tools/dine dbg detach first")
         linux.require_fresh(target.build(), target.rebuild)
         client.call("kill", timeout=30)
-        _notify_server("launching", f"launching {app}", mark=True)
+        client.note("launching", f"launching {app}", mark=True)
         resp = client.call("launch", {"activity": activity}, timeout=30)
         if resp["code"]:
             raise DineError(resp["text"])
-        _notify_server("launched", resp["text"])
+        client.note("launched", resp["text"])
         pid = client.call("status", timeout=10)["state"]["pid"]
     else:
         if activity:
@@ -421,7 +410,7 @@ def _relaunch(st: dict, activity: str | None = None) -> int:
         resp = client.call("syslog_start", {"debug": False, "subsystem": None})
         if resp["code"]:
             raise DineError(resp["text"])
-        pid = _launch(app, False)
+        pid = client.launch(app, False)
     deadline = time.monotonic() + 30
     while (resp := client.call("ui_ls", timeout=10))["code"] or resp["text"].endswith("(no accessibility elements)"):
         if time.monotonic() > deadline:
