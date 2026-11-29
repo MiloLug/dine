@@ -10,14 +10,14 @@ from dine.paths import DineError
 
 class LinuxSmokeTest(unittest.TestCase):
     def test_select(self):
-        self.assertEqual([c.name for c in linux.select([])], ["gd", "gd-package", "loop", "looper", "dialog", "dialog-gtk", "crash", "views", "views-gtk", "widgets", "lists", "controls", "text", "pan", "draw", "draw-gtk", "frames", "windows", "windows-gtk", "input-gtk", "back-gtk", "text-gtk", "keyboard", "config"])
-        self.assertEqual([c.name for c in linux.select(["looper", "gd"])], ["looper", "gd"])
-        with self.assertRaisesRegex(DineError, "no smoke check gtk, x; there are: gd, gd-package, loop, looper, dialog, dialog-gtk, crash, views, views-gtk, widgets, lists, controls, text, pan, draw, draw-gtk, frames, windows, windows-gtk, input-gtk, back-gtk, text-gtk, keyboard, config$"):
-            linux.select(["gtk", "looper", "x"])
+        self.assertEqual([c.name for c in linux.select([])], ["gd", "gd-package", "loop", "dialog", "dialog-gtk", "views", "views-gtk", "draw", "draw-gtk", "windows", "windows-gtk", "input-gtk", "back-gtk", "text-gtk"])
+        self.assertEqual([c.name for c in linux.select(["loop", "gd"])], ["loop", "gd"])
+        with self.assertRaisesRegex(DineError, "no smoke check gtk, x; there are: gd, gd-package, loop, dialog, dialog-gtk, views, views-gtk, draw, draw-gtk, windows, windows-gtk, input-gtk, back-gtk, text-gtk$"):
+            linux.select(["gtk", "loop", "x"])
 
     def test_listing_names_every_check(self):
         self.assertEqual([line.split(":")[0] for line in linux.listing().splitlines()],
-                         ["gd", "gd-package", "loop", "looper", "dialog", "dialog-gtk", "crash", "views", "views-gtk", "widgets", "lists", "controls", "text", "pan", "draw", "draw-gtk", "frames", "windows", "windows-gtk", "input-gtk", "back-gtk", "text-gtk", "keyboard", "config"])
+                         ["gd", "gd-package", "loop", "dialog", "dialog-gtk", "views", "views-gtk", "draw", "draw-gtk", "windows", "windows-gtk", "input-gtk", "back-gtk", "text-gtk"])
 
     def test_smoke_stops_at_the_first_failure(self):
         ran, lines = [], []

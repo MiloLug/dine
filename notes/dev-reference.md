@@ -34,18 +34,22 @@ touches. Commands and setup live in `tools/dine <group> --help`, `README.md` and
   `ATL_DUMP_DISPLAYLIST=1` prints a drawing view's display list after each of its draws (records
   backends: headless, iOS);
   `ATL_DIALOG_ANSWERS='Yes;Green'` answers alerts in order (labels, `!cancel`);
-  `ATL_DBG_AGENT=<socket path>` (gtk) starts the gtk agent ([UI agent](#ui-agent)).
-- `dine-atl/tests/headless/run-*.sh` drive one APK each; each script's header has its usage and
-  what it checks, and `common.sh` beside them holds what they share. `tools/dine linux smoke` runs
-  them. The nav APK's and demo_app's checks are scenarios of the interpreter suite
-  (`dine-atl/tests/interpreter/`, `tools/dine test interpreter`).
+  `ATL_DBG_AGENT=<socket path>` (gtk) starts the gtk agent ([UI agent](#ui-agent));
+  `ATL_DBG_ATTACH=1` (the cli host, set by `dbg --target headless`) lets a non-ancestor attach
+  under Yama's `ptrace_scope` 1.
+- `dine-atl/tests/headless/run-{dialog,views,draw,windows}.sh` drive one APK each, on headless and
+  gtk; each script's header has its usage and what it checks, and `common.sh` beside them holds
+  what they share. `tools/dine linux smoke` runs them. The other test APKs' checks are scenarios of
+  the interpreter suite (`dine-atl/tests/interpreter/`, `tools/dine test interpreter`).
 - The cli host's `-b` sends Home before the apps start: each starts with its task in the back.
 - The cli host's `-d DPI` sets the screen's density (default 160, where a dp is a px).
-- The cli host's `-c` reads commands on stdin: `back`, `home`, `front`, `insets` (12 or 20 dp
+- The cli host's `-c` reads commands on stdin: `back`, `minimize`, `restore`, `insets` (12 or 20 dp
   values), `size <width> <height>` (dp), `night 0|1`, `dump` (the
-  view tree of the window and its shown dialogs, test hooks only), `tap <text>` (a down and an up
-  at the middle of the shown text view with that text, a dialog's first; prints `tap: <text> <x>,<y>`
-  or `tap: no <text>`), `answer <label>` (a tap on that button or row of the last shown alert;
+  view tree of the window and its shown dialogs, test hooks only, once no Java message is due:
+  after 1 s of due ones `dump: busy: …` comes first), `tap <text>` (a down and an up
+  at the middle of the shown text view with that text, a dialog's first; prints `tap: <text> <x>,<y>`,
+  `tap: no <text>`, or `tap: off screen <text>` when every match's middle is cut off by
+  an ancestor's bounds), `answer <label>` (a tap on that button or row of the last shown alert;
   prints `answer: <label>` or `answer: no <label>`), `touch down|move|up|cancel <id> <x> <y>` (window px), `key down|up|cancel <code> [<meta> [<unicode>]]` (cancel: an UP with `FLAG_CANCELED`),
   and text lines for the field that has the keyboard: `text commit|compose <text>` (`\n` a
   newline), `text delete <before> <after>`, `text select <start> <end>` (UTF-16 code units),

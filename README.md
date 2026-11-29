@@ -117,8 +117,9 @@ One server process per debugging session, driven by `tools/dine dbg …`. It own
 async mode), the app's syslog capture and UI access, and logs everything with sequence numbers to
 `/tmp/dine-dbg/sessions/<time>/` (`events.jsonl`, plus `syslog.log`, `event.log`, `lldb.log`,
 `cmd.log`). Nothing starts implicitly, every command is bounded, and waits are explicit. Its target
-is the iOS app on the phone (the default, below) or ATL's gtk build ([gtk target](#gtk-target)); one
-server runs at a time, so switching is `stop-server`, then `start-server --target …`.
+is the iOS app on the phone (the default, below), ATL's gtk build ([gtk target](#gtk-target)) or
+its headless build ([headless target](#headless-target)); one server runs at a time, so switching
+is `stop-server`, then `start-server --target …`.
 
 ```sh
 tools/dine ios tunnel status
@@ -169,7 +170,7 @@ tools/dine dbg stop-server                        # detaches; with --kill-app it
   `HelloView.swift:23` (`body`/`onAppear`) fire. At launch the UI agent's constructor
   `UidriveLoaded`, then `DineMain.init` and `AppLibrary.init` (`AppLibrary.swift:31`) run.
 - Claude Code: the `dine-peek` (narrow reads) and `dine-debugger` subagents (`.claude/agents/`,
-  gitignored) know this contract, for both targets.
+  gitignored) know this contract, for every target.
 - Tests: `tools/dine test unit` runs the server against a scripted fake target
   (`dbg start-server --target fake`).
 
@@ -182,7 +183,7 @@ in ATL's test hooks (`dine-atl/src/backends/ui/gtk/agent.c`): uidrive's protocol
 differences uidrive's `PROTOCOL.md` lists.
 
 ```sh
-# the test APKs come from tools/dine linux smoke (here: linux smoke widgets) or ios run
+# the gtk test APKs come from tools/dine linux smoke (here: linux smoke text-gtk) or ios run
 tools/dine dbg start-server --target gtk --app out/tests/apks/widgets.apk
 tools/dine dbg fresh --activity dev/dine/widgets/TextActivity   # default: the APK's launcher activity
 tools/dine dbg ui insert name hi                  # an EditText's label is its hint, then "hint: text"
@@ -202,6 +203,33 @@ tools/dine dbg attach                             # local, about 1 s; bp, step, 
 - The app's data dir lives in the session dir and survives `fresh`.
 - lldb on gtk has no guard for threads waiting in the kernel and passes signals with lldb's
   defaults: under `-Xint` ART raises no SIGSEGV of its own (`notes/art-findings.md`, Signals).
+
+### headless target
+
+`--target headless` debugs ATL's headless build (`out/linux/build/dine-atl-headless`, from
+`tools/dine linux build atl-headless`): no display. The server runs ATL under the cli host's `-c`
+through the interpreter suite's driver (`tools/py/dine/headless.py`); ATL's output is the log, and
+`ui` commands are `-c` lines placed by the view-tree dump.
+
+```sh
+tools/dine test interpreter -f '^widgets:'        # builds out/tests/interpreter/apks/widgets.apk
+tools/dine dbg start-server --target headless --app out/tests/interpreter/apks/widgets.apk
+tools/dine dbg fresh --activity dev/dine/widgets/MainActivity
+tools/dine dbg ui tap tap                         # `tap <text>`: tapped 'tap' at 480,205, or "off screen"
+tools/dine dbg ui drag one tap --ms 300           # touch down, a move every 16 ms, up
+tools/dine dbg attach                             # local, as on gtk
+```
+
+- `ui ls` lists every text view of the dump, dialogs included: `#N text`, an empty one as
+  `(empty EditText)`, its states after it (`(gone)`, `(disabled)`).
+- `ui tap` and `activate` by label send `tap <text>`, so ATL says whether the view is on screen;
+  a text that several views share, or none, is tapped by its point (`@X,Y`, window px, as the error
+  says). `ui insert` is the toolkit's own tap on the field (`text tap`), then `text commit`; `ui
+  press` takes uidrive's key names; `ui back` sends Back and prints the host's `host: task` lines.
+  Each action ends with the screen once two dumps 0.1 s apart agree (3 s at most).
+- `ui windows`, `action`, `appearance`, `screenshot` and `dbg smoke` aren't on headless (its checks:
+  `tools/dine test interpreter`).
+- The app's data dir lives in the session dir and survives `fresh`.
 
 ## Interactive lldb
 

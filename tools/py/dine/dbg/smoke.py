@@ -160,7 +160,7 @@ def _surface_size(since: int) -> str | None:
 _LOOPER_WAIT = re.compile(r"looper (timed|untimed) wait (\d+) ms cpu (\d+) ms")
 
 
-# The looper APK's two 50 ms waits, as run-looper.sh grades them: one that returns at once spins.
+# The looper APK's two 50 ms waits, as looper:main grades them: one that returns at once spins.
 def _looper_waits(since: int) -> str | None:
     resp = client.call("log", {"op": "grep", "pattern": "looper .* wait", "since": since, "src": ["syslog"],
                                "text": True, "n": 5})

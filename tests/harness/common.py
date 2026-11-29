@@ -12,6 +12,7 @@ from pathlib import Path
 HARNESS = Path(__file__).resolve().parent
 SHIMS = HARNESS / "shims"
 ROOT = Path(os.environ.get("DINE_ROOT") or HARNESS.parents[1])
+sys.path.insert(1, str(HARNESS.parents[1] / "tools/py"))   # dine.headless, dine.viewtree: run without tools/dine too
 RUNTIME = ROOT / "dine-art/tests/runtime"   # the suite: corpus.toml, expectations/, authored/
 AUTHORED = RUNTIME / "authored"
 D8 = ROOT / "tools/bin/d8"                  # build-tools d8 on its own JDK

@@ -19,7 +19,7 @@ Back and Home are implemented with M2, insets, exclusion and immersive mode by M
 
 **Built:** stage 1 without insets and exclusion: `loop_main_post` returning bool, task state,
 `nav.h` (`atl_nav_back`, `atl_nav_home`, `atl_nav_front`), `host.h` in the three hosts, the Java
-Back and `moveTaskToBack`, cli `-c` (`back`, `home`, `front`), the nav APK (lifecycle only) and
+Back and `moveTaskToBack`, cli `-c` (`back`, `minimize`, `restore`), the nav APK (lifecycle only) and
 its headless checks (Linux steps 3 to 7). Stage 2 without settings, insets and process management: the
 listener (`task_moved`, `exited`), artbridge, `AppContainerController`, the edge recognizers with
 the default bindings, the launcher's `NavigationStack(path:)`, the placeholder list, the
@@ -405,11 +405,11 @@ for a result; a tap on S's "answer" sets it and finishes, and R logs `nav: R res
 
 - **cli host option `-c`:** a reader thread takes commands on stdin for the app it runs and calls
   `atl_nav_*`: `back`,
-  `home`, `front`, `insets` with 12 or 20 dp (system gestures, mandatory gestures, navigation bars,
+  `minimize`, `restore`, `insets` with 12 or 20 dp (system gestures, mandatory gestures, navigation bars,
   then status bars and the IME, each left top right bottom), `size W H` (dp) and `night 0|1`; M4a's
   `touch` and `key` lines go to the headless backend. The loop
-  slot has no fd watch, hence the thread. It is opt-in, so `run-looper.sh` and other runs that
-  inherit a terminal's stdin are unaffected.
+  slot has no fd watch, hence the thread. It is opt-in, so runs without it that inherit a
+  terminal's stdin are unaffected.
 - **The interpreter suite's `nav` scenarios** (`dine-atl/tests/interpreter/nav.py`) drive the APK through `-c` and check in order. A
   command that must do nothing is checked by the next command's lines arriving with nothing between.
   1. B shown: `nav: B insets 0 0 0 0 0 0 0 0 0 0 0 0` (Linux sets no insets at start)
@@ -418,9 +418,9 @@ for a result; a tap on S's "answer" sets it and finishes, and R logs `nav: R res
      to the bottom-most 200 dp
   3. `back`: B finishes, A resumes and logs its insets line
   4. `back` on A: `host: task back app`, A's `onPause` and `onStop`
-  5. `back` (nothing), then `front`: `host: task front host`, A's `onRestart`, `onStart`, `onResume`
-  6. `front` (nothing), then `home`: `host: task back host`, A's `onPause` and `onStop`
-  7. `home` and `front` with A's list shown in the back, then `back`: the list cancels and closes
+  5. `back` (nothing), then `restore`: `host: task front host`, A's `onRestart`, `onStart`, `onResume`
+  6. `restore` (nothing), then `minimize`: `host: task back host`, A's `onPause` and `onStop`
+  7. `minimize` and `restore` with A's list shown in the back, then `back`: the list cancels and closes
   8. `insets` with a status bar and an IME edge: A's edges line; `size 200 300`: A's size line
   9. a second run with `ImmersiveActivity` (I): its frame line's flags, the flags its views hear,
      its navigation-bar inset 0 while hidden, the status inset, a size that grows it

@@ -1222,7 +1222,7 @@ per frame.
 
 **On uikit a scroll node's pan can't be refused, and a child's `requestDisallowInterceptTouchEvent`
 never reaches it.** headless and Android's rules are carried (`ui_scroll_disallow_intercept`,
-`linux smoke pan`); uikit's `ATLScrollView` is a `UIScrollView` whose pan takes a drag past the
+`pan:main`); uikit's `ATLScrollView` is a `UIScrollView` whose pan takes a drag past the
 slop from a child that asked for the whole gesture. `alwaysBounceVertical` is off for a vertical
 node, so one whose content fits starts no pan (UIScrollView leaves a fitting drag to the child:
 unverified on the phone); a horizontal node keeps `alwaysBounceHorizontal`, as
@@ -1360,7 +1360,7 @@ against the old one, or not at all. The C targets depend on `hax.jar` order-only
 hides first, `windows_state_changed` sends the activity's value, and the end of the task resets it a
 step later.
 - State: open; found 2026-11-21 (overhaul A7, `run-windows.sh` StateActivity), not fixed.
-- Repro: headless `run-windows.sh` StateActivity: `home` gives `host: brightness 0.60` and then
+- Repro: headless `run-windows.sh` StateActivity: `minimize` gives `host: brightness 0.60` and then
   `host: brightness -1.00` (the script pins both lines).
 - Where: `dine-atl/src/shared/activity.c` (`activity_update_current`, `atl_window_state_reset` after the
   step-down's `windows_update`), `src/shared/windows.c` (`windows_state_changed`).
@@ -1374,7 +1374,7 @@ before the pan, and the pan changes no scroll that would align it again (AOSP's 
 dispatch one either). Where AOSP puts it is not settled here.
 - State: open; found 2026-11-21 (overhaul A7, the `PopupKeyboardActivity` golden), unchecked on the phone.
 - Repro: `keyboard-popup.viewtree` (`window panel 0,417`) and `keyboard-popup-pan.viewtree` (`window
-  panel 0,300`, the field at 323), `dine-atl/tests/headless/run-keyboard.sh`.
+  panel 0,300`, the field at 323), `dine-atl/tests/interpreter/keyboard.py` (`keyboard:popupkeyboard`).
 - Where: `dine-atl/src/api-impl/android/widget/PopupWindow.java` (`alignToAnchor`),
   `src/api-impl/android/view/Window.java` (`updatePan`).
 
@@ -1418,7 +1418,7 @@ overlap the new frame (and the window a pan for the old one) until the `requestI
 `atlSetFrame` settles it. An `OnApplyWindowInsetsListener` or a global layout listener of a dialog
 reads the stale value; the window line of the dump is right after the next pass.
 - State: open; found 2026-11-21 (overhaul A7 correction round 1), not fixed.
-- Repro: `dine-atl/tests/headless/run-keyboard.sh`, the lines marked ATL-165 (`dialogpan ime 65 ... top -45`,
+- Repro: `dine-atl/tests/interpreter/keyboard.py`, the rows after the comment naming ATL-165 (`dialogpan ime 65 ... top -45`,
   then `ime 0 ... top 20`; the same for `dialogbottom`, `dialogtall`, `dialogover`, `dialogresize`).
 - Fix: clip the insets after the placement, in the pass that places the window, or place before dispatching.
 - Where: `dine-atl/src/api-impl/android/view/Window.java` (`dispatchInsets`, `atlSetFrame`),
@@ -1559,14 +1559,17 @@ and `WrapTogetherSpan`, and api-impl has no `WrapTogetherSpan` either (`current-
 - Where: `dine-atl/src/api-impl/android/text/style/LeadingMarginSpan.java`.
 - Fix: add both interfaces; whether Layout applies a LeadingMarginSpan2's line count is unchecked.
 
-### ATL-186
+### ATL-191
 
-**The cli host's `tap <text>` taps a text node outside the window and reports it as tapped.** In
-Gravity Defied's Help and Options pages, `tap Back` printed `tap: Back 489,721` in a 540 px tall
-window and nothing happened; after two drags scrolled it into view, `tap: Back 489,313` worked.
-- State: open; found 2026-11-26 (M6c, headless).
-- Where: `dine-atl/src/backends/ui/headless/input.c` (`find_text`).
-- Fix: say `tap: off screen <text>`, or scroll the node into view first.
+**A headless view-tree dump came with a node whose parent line was missing.** One plain
+`tools/dine test interpreter` run of about 30 in TS2a (2026-11-29) stopped in `Tree.parse`; the row
+and its log were pruned before they were read. Now such a dump fails its row (`a node at depth N
+under no parent in the dump: '<line>'`) and the `dbg` command (`dump is broken`), quoting the line.
+- State: open; found 2026-11-29 (TS2a), cause not checked. A guess, unverified: `ui_window_dump`
+  writes to the fully buffered stdout and flushes at its end, so a dump over the buffer's size goes
+  out in pieces, and a line another thread writes to stderr meanwhile can land inside a node line.
+- Where: `dine-atl/src/backends/ui/records/dump.c` (`ui_window_dump`), the cli host's stdout.
+- Repro: none yet; the quoted line in the next failure shows which.
 
 ## DINE
 
@@ -1783,6 +1786,30 @@ key.** A usbmux connect that times out (TOOL-13), or an lldb stop that makes the
 - Workaround: `python tests/harness/<runner>.py --help` (after `source env.sh`).
 
 ## Fixed
+
+### ATL-190
+
+**A window's soft-input state, applied in a posted message, hid the keyboard a tap had brought up
+meanwhile; AOSP applies it before input reaches the window, so a later show request now keeps its
+keyboard.** 2026-11-29, TS2a (`notes/new-test-suite.md`), dine-atl 2b56c3a0.
+
+### ATL-189
+
+**The cli host's `dump` could run between two Java messages and show a press that a posted
+`UnsetPressedState` was about to clear; it waits until no Java message is due (1 s at most).**
+2026-11-29, TS2a (`notes/new-test-suite.md`), dine-atl 2b56c3a0.
+
+### ATL-188
+
+**Under `-c`, an app that exited while the cli host waited for its next line hung: `exit()`'s
+flush waited for stdin's lock, which `getline` held.** 2026-11-29, TS2a (`notes/new-test-suite.md`),
+dine-atl 2b56c3a0.
+
+### ATL-186
+
+**The cli host's `tap <text>` tapped a text node cut off by an ancestor's bounds (a scrolled
+parent) and reported it as tapped; it says `tap: off screen <text>` now.** 2026-11-29, TS2a
+(`notes/new-test-suite.md`), dine-atl 2b56c3a0.
 
 ### ATL-187
 

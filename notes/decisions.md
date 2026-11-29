@@ -8,6 +8,14 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Upstream isn't merged: read its commits since the last merge and reimplement the wanted ones
   by hand.
 - Last merge: upstream d658957d (2026-10-20); hand ports start there.
+- The cli host's `-c` (ours): `back`, `minimize`, `restore` and the input lines, read with read(2),
+  since stdio's stdin lock held by `getline` hung an app that exited between lines
+  ([ATL-188](bug-tracker.md#atl-188)); `tap <text>` skips a node whose middle an ancestor's bounds cut
+  off and says `tap: off screen` ([ATL-186](bug-tracker.md#atl-186)); with test hooks,
+  `ATL_DBG_ATTACH` lets a sibling lldb attach (`PR_SET_PTRACER_ANY`). Its `dump` waits until no Java
+  message is due (`atl_upcall_looper_message_due`, test hooks; [ATL-189](bug-tracker.md#atl-189)).
+- `Window.atlSoftInputState` (ours) posts the window's soft-input state; it skips its hide when the
+  IMM got a show request after the post ([ATL-190](bug-tracker.md#atl-190)).
 - Touch input follows AOSP's input stack where upstream's toolkit-driven input doesn't. A gesture
   goes to the window its DOWN went to (records: `ui_window.touched`, an activity's root or a window
   over it); a window that is removed or hidden (`ui_window_remove_activity`,

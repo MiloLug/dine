@@ -15,18 +15,19 @@ import sys
 import threading
 import time
 from pathlib import Path
+from typing import Callable
 
 import apk
+import common
 import expect
 import scenario
-from common import ROOT, end, new_run_dir, parallel, spawn, stop_on_signals
-from scenario import HEADLESS, HEADLESS_TESTS, TARGETS, Apk, Failed, Scenario, Start, Stream, TimedOut
+from common import ROOT, new_run_dir, parallel, stop_on_signals
+from dine import headless
+from scenario import HEADLESS, HEADLESS_TESTS, TARGETS, Apk, Command, Failed, Scenario, Start, Stream, TimedOut
 
 SUITE = ROOT / "dine-atl/tests/interpreter"
 OUT = ROOT / "out/tests/interpreter"
 BUILD = ROOT / "out/linux/build/dine-atl-headless"
-# set by the caller's shell, they would change or hide the lines a scenario reads
-UNSET = ("ANDROID_LOG_TAGS", "ATL_DIALOG_ANSWERS", "DISPLAY", "WAYLAND_DISPLAY")
 
 
 def load(suite: Path) -> dict[str, Scenario]:
@@ -47,9 +48,51 @@ def load(suite: Path) -> dict[str, Scenario]:
 
 
 def command(start: Start, apk_file: Path) -> list[str]:
-    return ["./android-translation-layer", "-c", *(["-d", str(start.dpi)] if start.dpi else []),
-            *(["-b"] if start.back else []), str(apk_file), "-l", start.activity, "-X", "-Xint",
-            *(a for arg in start.vm_args for a in ("-X", arg))]
+    return headless.command(apk_file, start.activity, start.dpi, start.back, start.vm_args)
+
+
+class HeadlessSession:
+    """A row's ATL under the cli host's -c; its output and the sent commands (`> <line>`) in `log`."""
+
+    def __init__(self, sc: Scenario, work: Path, apk_file: Path, build: Path):
+        self.stream = Stream()
+        self.lines: list[str] = []
+        self._lock = threading.Lock()
+        self._log = open(work / "log", "wb")
+
+        def on_line(text: str | None, t: float) -> None:
+            if text is None:
+                self.stream.close()
+                return
+            with self._lock:
+                self._log.write(text.encode(errors="surrogateescape") + b"\n")
+                self.lines.append(text)
+            self.stream.feed(text)
+
+        self.atl = headless.Atl(command(sc.start, apk_file), build, headless.env(os.environ, work / "data",
+                                                                                sc.start.env),
+                                on_line, spawn=common.spawn, end=common.end)
+
+    def send(self, cmd: Command) -> None:
+        line = headless.wire(cmd.verb, cmd.args)
+        with self._lock:
+            self._log.write(f"> {line}\n".encode(errors="surrogateescape"))
+        try:
+            self.atl.send(line)
+        except headless.Gone as e:
+            raise Failed(str(e)) from None
+
+    def wait(self, timeout: float) -> int | None:
+        return self.atl.wait(timeout)
+
+    def stop(self) -> int | None:
+        """The status ATL had ended with by itself, else None."""
+        status = self.atl.stop()
+        self._log.close()
+        return status
+
+
+SESSIONS = {HEADLESS.name: HeadlessSession}
 
 
 def run_row(name: str, sc: Scenario, work: Path, apk_file: Path, build: Path,
@@ -60,59 +103,31 @@ def run_row(name: str, sc: Scenario, work: Path, apk_file: Path, build: Path,
         return name, "fail", reason
     work.mkdir(parents=True)
     (work / "data").mkdir()
-    env = {k: v for k, v in os.environ.items() if k not in UNSET}
-    env.update(ANDROID_PRINTF_LOG="brief", RUN_FROM_BUILDDIR="1", DINE_PREFIX=str(work / "data"), **sc.start.env)
-    log_path = work / "log"
-    stream, lines, lock = Stream(), [], threading.Lock()
-    with open(log_path, "wb") as log:
-        # one pipe for both: app Log lines go to stderr, the host's to stdout
-        proc = spawn(command(sc.start, apk_file), cwd=build, env=env, stdin=subprocess.PIPE,
-                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    session = SESSIONS[HEADLESS.name](sc, work, apk_file, build)
+    status, problem = "pass", None
+    try:
+        scenario.play(sc, session, HEADLESS_TESTS, build, time.monotonic() + scenario.TIMEOUT, update_goldens)
+    except Failed as e:
+        status, problem = "fail", str(e)
+    except TimedOut as e:
+        status, problem = "timeout", str(e)
+    finally:
+        rc = session.stop()
+    if status == "pass" and rc is not None and not scenario.ends_by_itself(sc):
+        status, problem = "fail", f"ATL ended by itself, exit status {rc}"
+    if status == "pass":
+        fault = scenario.faults(session.lines, sc.forbid, sc.allow)
+        if fault:
+            status, problem = "fail", f"in the log: {fault}"
+    return name, status, problem and f"{problem} (log: {work / 'log'})"
 
-        def reader():
-            for raw in iter(proc.stdout.readline, b""):
-                line = scenario.decode(raw)
-                with lock:
-                    log.write(raw)
-                    lines.append(line)
-                stream.feed(line)
-            stream.close()
 
-        def send(line: str) -> None:
-            with lock:
-                log.write(f"> {line}\n".encode())
-            try:
-                proc.stdin.write(f"{line}\n".encode())
-                proc.stdin.flush()
-            except BrokenPipeError:
-                raise Failed(f'ATL exited before "{line}"') from None
-
-        thread = threading.Thread(target=reader, daemon=True)
-        thread.start()
-        status, problem = "pass", None
-        try:
-            scenario.play(sc, HEADLESS, stream, send, HEADLESS_TESTS, build, time.monotonic() + scenario.TIMEOUT,
-                          update_goldens)
-            rc = proc.poll()
-            if rc is not None:
-                status, problem = "fail", f"ATL ended by itself, exit status {rc}"
-        except Failed as e:
-            status, problem = "fail", str(e)
-        except TimedOut as e:
-            status, problem = "timeout", str(e)
-        finally:
-            end(proc)
-            thread.join(5)
-            for pipe in (proc.stdin, proc.stdout):
-                try:
-                    pipe.close()
-                except BrokenPipeError:
-                    pass
-        if status == "pass":
-            fault = scenario.faults(lines)
-            if fault:
-                status, problem = "fail", f"in the log: {fault}"
-    return name, status, problem and f"{problem} (log: {log_path})"
+def run_rows(rows: dict[str, Scenario], run: Callable[[str], tuple], jobs: int) -> list[tuple]:
+    """`serial` rows one at a time after the others: a row whose checks read a clock runs alone."""
+    names = sorted(rows)
+    together, alone = [n for n in names if not rows[n].serial], [n for n in names if rows[n].serial]
+    return ((parallel(run, together, jobs, "interpreter") if together else [])
+            + (parallel(run, alone, 1, "interpreter (serial)") if alone else []))
 
 
 def apk_file(a: Apk) -> Path:
@@ -146,9 +161,8 @@ def main() -> int:
         elif not a_.file.exists():
             sys.exit(f"missing {a_.file}: docs/first-run.md lists the APKs")
     runs = new_run_dir(OUT / "runs")
-    done = parallel(lambda n: run_row(n, rows[n], runs / n.replace(":", "-"), apk_file(rows[n].start.apk), BUILD,
-                                      a.update_goldens),
-                    sorted(rows), os.cpu_count() or 4, "interpreter")
+    done = run_rows(rows, lambda n: run_row(n, rows[n], runs / n.replace(":", "-"), apk_file(rows[n].start.apk), BUILD,
+                                            a.update_goldens), os.cpu_count() or 4)
 
     results = {}
     for name, status, problem in sorted(done):

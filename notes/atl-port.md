@@ -549,8 +549,8 @@ Natives that layouts and app setup reach before any input, moved behind the slot
   translations, and the by-hand check of an excluded span (`notes/nav-gestures.md` Status, Risks).
 - Shared Java: one floating ViewTreeObserver per view without a window; the View constructor
   reads `keepScreenOn`.
-- Input for tests: the cli host's `-c` stdin takes touch and key lines next to `back`, `home` and
-  `front`, and M4c's text lines. The gtk agent feeds pointer and key events through the
+- Input for tests: the cli host's `-c` stdin takes touch and key lines next to `back`, `minimize`
+  and `restore`, and M4c's text lines. The gtk agent feeds pointer and key events through the
   functions GTK's own events reach (`input_pointer`, `input_key`: `touch`, `key`, `at`;
   `linux smoke input-gtk`); what stays by hand on gtk is the GdkEvent reading (`on_pointer_event`'s
   event-type switch, `native_point`). On iOS `dbg ui activate` is `accessibilityActivate` into
@@ -646,8 +646,8 @@ Gravity Defied stops at `NinePatchDrawable.nativeCreate` (M5d). As built:
   the next-focus ids. EditText gets `editTextStyle`'s `focusable` and `focusableInTouchMode`, each
   overridden by its own attribute (ATL's EditText doesn't take that style).
 - Tests: framework suite `input` (dispatch, focus, keys, scroll, observer; it prints the cost of a
-  MOVE through ten levels), `run-widgets.sh` (`linux smoke widgets`; a canceled Enter clicks
-  nothing), `run-pan.sh` (`linux smoke pan`: the scroll node's interception), Back on a shown
+  MOVE through ten levels), the interpreter suite's `widgets:main` (a canceled Enter clicks
+  nothing) and `pan:main` (the scroll node's interception), Back on a shown
   list and gestures that outlive their activity in the interpreter suite's `nav` scenarios, `tests/loop/pointers_test.c` (in
   `linux smoke loop`), and `linux smoke input-gtk` (pointers and keys fed through the gtk agent).
 - AOSP provenance: `dine-atl/doc/AOSP.md`.
@@ -712,7 +712,7 @@ pass. Not checked by hand: the controls' look on gtk, and the hover styling `can
   the alert as a model and builds the controller when it presents, so `onShow`'s changes are in the
   first one; `enabled` changes in place, a label or visibility change rebuilds the alert without
   animation.
-- Tests: `run-controls.sh` (`linux smoke controls`, the widgets APK's `ControlsActivity`),
+- Tests: the interpreter suite's `controls` scenarios (the widgets APK's `ControlsActivity`),
   `run-dialog.sh`'s `KeepActivity` runs, the framework suite `controls`, smoke `atl-controls` and
   `atl-dialog-keep` (`Step.declined`: an activation that must be declined).
 - Open: a Switch's thumb can't be dragged on iOS (a tap toggles it; it won't be done: [ATL-87](bug-tracker.md#atl-87));
@@ -814,7 +814,7 @@ keyboard, the keyboard after Home and front ([ATL-144](general-todo.md#atl-144))
 - UI agent: `ui insert <label> <text>` (`insertText:`; no marked text, and no delegate call: it
   doesn't prove an edit refused); `ui ls` lists a field's text as `#N hint = text` (the elements'
   `accessibilityValue`).
-- Tests: `run-text.sh` (`linux smoke text`, the widgets APK's `TextActivity`: it reads each field's
+- Tests: the interpreter suite's `text:main` (the widgets APK's `TextActivity`: it reads each field's
   config from the `keyboard:` line), `linux smoke text-gtk` (text put through the gtk agent's
   `insert`, a key behind a character), the framework suite `text`, smoke `atl-text` (the fields'
   text, Java moving the keyboard, a field with no keyboard, Return in a field).
@@ -973,7 +973,7 @@ pass. As built:
   lazily), StateListState's `newDrawable`, ColorDrawable's and BitmapDrawable's states, a null base
   `getConstantState`, LayerState sharing a child without a state (`dine-atl/doc/AOSP.md`).
 - Tests: `tests/harness/apk.py` compiles an optional `res/` (`aapt2 compile`, `link --java`); the
-  widgets APK's resources, shared rows (`run-widgets.sh`) and DrawActivity's clips, bitmap and
+  widgets APK's resources, shared rows (`widgets:main`) and DrawActivity's clips, bitmap and
   scrolled background (`draw.displaylist`); `run-draw.sh` fails gtk on unbalanced snapshot pushes;
   smoke `atl-draw`; the graphics suite's `res/` and tests. A view's own replay is read back through
   `ATLTestHooks.drawViewCanvas` (`gfx_test_render_view`): gsk's renderer on the main thread on
@@ -1095,7 +1095,7 @@ shows its last lines with the cursor. As built:
   `InkBoundsTest` (expected to fail on headless) and `BlendModeTest#testStrokedText`, `text`
   `KeyListenerTest`, `LineLimitTest` and `TextViewTest` (a label's width against a Paint's on the
   main thread and another one, a digit string, line counts); `TextTest` (a line separator stays in
-  one line); DrawActivity's text and Layout ops in `draw.displaylist`; `run-text.sh`'s pin letter and
+  one line); DrawActivity's text and Layout ops in `draw.displaylist`; `text:main`'s pin letter and
   capped field; `atl-draw`'s `widgets metrics ok` (DrawStayActivity compares its own numbers).
 - Open: line separators besides `\n` ([ATL-10](bug-tracker.md#atl-10)); a capped field in a scroll
   view on iOS ([ATL-14](bug-tracker.md#atl-14)); TextView's font family
@@ -1254,7 +1254,7 @@ As built:
   default prints it and exits 10 (libcore's `hacky_uncaught_exception_handler`); it ends the process
   when an app's handler returns. It runs in place inside the natives that start, finish or resume
   an activity too: Android runs those lifecycle calls after the Java caller returns. A native whose
-  Java caller should see its exception returns it pending. `linux smoke crash` throws in
+  Java caller should see its exception returns it pending. The `crash` scenarios throw in
   `onCreate`, `onResume`, a posted Runnable and a started activity's `onCreate`; the apps harness
   counts the handler's line as fatal and reports the exception under it.
 - Region: `src/shared/region.c` on every build, y-bands of x-spans; `setPath` takes the pixels
@@ -1404,7 +1404,7 @@ As built:
 - Tests: framework `ActionBarTest`, `PermissionTest`, `SystemResTest`, `LifecycleCallbacksTest`,
   `ThemedColorTest`, `BitmapTest`, `VectorDrawableTest`, `BitmapShaderTest`, `PictureTest`,
   `XmlDrawableTest`, `ColorFilterTest`, `RegionTest`, `ListScrollTest`, `HtmlTest`, `SpanTest`;
-  `run-lists.sh` (`linux smoke lists`, `dbg smoke atl-lists`); `run-controls.sh` checks the bold run;
+  `lists:main` (`dbg smoke atl-lists`); `controls:main` checks the bold run;
   `draw.displaylist` has the masked icon and a greyscale bitmap; `atl-draw` reads a bitmap pixel and
   redraws an ImageView's bitmap 50 times.
 - AOSP provenance: `dine-atl/doc/AOSP.md`.
@@ -1671,8 +1671,8 @@ unchanged; both builds build; the hand checks are listed in the Status block.
 - Tests: framework `windows` `SoftInputTest`, `SystemUiTest` (also the frame's background),
   `ConfigTest`; windows APK
   `PanActivity`, `ResizeActivity`, `UnspecifiedActivity`, `ConfigActivity`, `PlainConfigActivity`
-  (`run-keyboard.sh` with `keyboard-pan.viewtree` and `keyboard-resize.viewtree`, `run-config.sh`;
-  `linux smoke keyboard config`); nav APK `ImmersiveActivity` (orange and teal bands at its top
+  (the interpreter suite's `keyboard` scenarios with `keyboard-pan.viewtree` and
+  `keyboard-resize.viewtree`, and its `config` scenarios); nav APK `ImmersiveActivity` (orange and teal bands at its top
   and bottom) and the `nav:main` and `nav:immersive` scenarios' edges, size and immersive steps; `dbg smoke` `atl-keyboard`, `atl-config` and `atl-immersive` (the extended
   `atl-nav`: a second nav tile would only bring the running nav app to the front); `atl-keyboard`
   and `atl-nav` also fail when a container's show resizes a window below the status bar. Each new
@@ -1743,7 +1743,7 @@ Defied's Play Menu only.
 | flower_finder | the detail screen's "Remove this flower" is missing on gtk (9 px tall on headless) | gtk, headless | [ATL-84](bug-tracker.md#atl-84) |
 | AdaptiveIconDemo | a v2-only signature: installs as unsigned | headless | [ATL-35](bug-tracker.md#atl-35) |
 | (layer) | `Build.MODEL` and most other `Build` fields say "unknown" | code | [ATL-185](general-todo.md#atl-185) |
-| (input) | `-c`'s `tap` reports a tap on a text node outside the window | headless | [ATL-186](bug-tracker.md#atl-186) |
+| (input) | `-c`'s `tap` reports a tap on a text node outside the window | headless | [ATL-186](bug-tracker.md#atl-186), fixed in TS2a |
 | (input) | gtk's `dbg ui` has no point tap or drag; `activate` misses a row out of view | gtk | [TOOL-28](general-todo.md#tool-28) |
 
 demo_app and AdaptiveIconDemo call no OS-feature class and run every step without a fault; so do

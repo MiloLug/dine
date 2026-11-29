@@ -377,7 +377,7 @@ row would visit only the edges a row crosses.
   parent read from the window would show it; its cost in frames is unmeasured, as is cairo's group per
   fill-and-stroke (M6b1-10, M6b2-6, A3's review);
 - `GLUtils.texImage2D`'s packing of bitmap words (M6b1-14): gtk's GL only, with M9's GL work;
-- an ImageButton's themed background in a display list (M5d-11): `run-controls.sh` dumps none; a
+- an ImageButton's themed background in a display list (M5d-11): `controls:main` dumps none; a
   `round_rect` line in the button's block would show it;
 - gsk's guard for an empty or non-finite bitmap rect on a view (code-path proof only), and stroked
   text on the phone's view path (A4);
@@ -479,7 +479,7 @@ would need a new line or agent output for.
   two fingers, `delaysContentTouches`, the scroll pan against a child
   ([ATL-142](bug-tracker.md#atl-142)).
 - A press on a selector row on the phone and on gtk (M5b); the redraw `View.invalidateDrawable` asks
-  for is graded nowhere (`run-widgets.sh` reads `getCurrent()`; display lists are dumped by
+  for is graded nowhere (`widgets:main` reads `getCurrent()`; display lists are dumped by
   `run-draw.sh` only).
 - The three cases of `ATLOutsideWatch` (M6b3b): a tap on a second field closes an open drop-down, a
   touch-modal window without a dim catches the touches outside it, a NOT_TOUCHABLE one lets them
@@ -530,9 +530,9 @@ overhaul's area A6 read and left unproven; none shows a defect. Each names the r
 it.
 - Typeface style: the dump prints no base style, so a `setTypeface(BOLD)` that stopped reaching a
   backend fails nothing (M3-8): a `textstyle:` line in `records/dump.c` and a bold TextView in
-  `run-controls.sh`. Likewise the alignment (`ui_text_set_alignment`, M4b-6): a dump word and the
+  `controls:main`. Likewise the alignment (`ui_text_set_alignment`, M4b-6): a dump word and the
   `centered` TextView.
-- `HorizontalScrollView` has no test of its scroll (PreM4-M4a-7; `linux smoke pan` drags one whose content fits):
+- `HorizontalScrollView` has no test of its scroll (PreM4-M4a-7; `pan:main` drags one whose content fits):
   a ScrollTest case (clamp, echo).
 - Inflated controls and fields (M4b-7, M4c-4, M5c-6, M5c-11): no test APK inflates a ToggleButton
   with `textOn`, a CheckBox with `checked`, an EditText with `inputType`, `maxLength`, `digits`,
@@ -590,15 +590,15 @@ claim some stage's notes make that no check would fail without; none shows a def
   framework test that keeps the Canvas, draws on it after the pass and after a second draw, under
   `MALLOC_PERTURB_`.
 - The text-measure cache's hit count (`text measures N cached M`) is read by no check, and a key
-  that loses a field fails nothing (M6b1-7): `run-lists.sh` requires cached above 0 after the
+  that loses a field fails nothing (M6b1-7): `lists:main` requires cached above 0 after the
   scroll; a framework test of two TextViews that differ only in runs or max lines.
 - The release library must hold no test line (M6b3a-14): a release-build step that greps the built
   library for the known test-line prefixes (`DEV_MARKERS` reads three names of the test hooks only).
 - The drop-down's registry entry has no gtk run (M6b3b-4): a step that opens the drop-down through
   the agent.
-- adjustPan's offset applying to touch (M6b3c-9: `run-keyboard.sh` sends `insets` and `dump` only:
+- adjustPan's offset applying to touch (M6b3c-9: the `keyboard` scenarios send `insets` and `dump` only:
   a `touch` at the field's panned y), and `getWindowVisibleDisplayFrame` leaving out the bars
-  (M6b3c-10: log the rect after the 20-number `insets`; `run-keyboard.sh` reads the keyboard half).
+  (M6b3c-10: log the rect after the 20-number `insets`; the `keyboard` scenarios read the keyboard half).
 - Two `-l` groups of one headless run, and the refusal of a package that already runs
   (`ATLInstaller`, `already runs in this process`) have no script (MA2-3): `-l A a.apk -l B b.apk`
   waiting for both apps' markers and exit 0 after the last one, and the same APK twice expecting
@@ -631,7 +631,7 @@ apps, or that no suite reads; each is a line to turn into a check when a stage n
   move to the back (M2-3), custom-content dialogs driven through the agent (M6b2-3).
 - Checks to add: a targetSdk 19 fixture's
   `window: frame none` and the light status bar flag (M3-6), layout XML attributes of the View
-  constructor (PreM4-M4a-6), `check` and `switch` control sizes in `run-controls.sh` (M4b-8), flower_finder's
+  constructor (PreM4-M4a-6), `check` and `switch` control sizes in `controls:main` (M4b-8), flower_finder's
   list scrolled by `dbg ui drag` (M6b1-2), a Fragment's permission result (M6b1-16),
   a focusable popup closed by an outside tap and a `ListPopupWindow` case (M6b3b-11), the drop-down not
   taking keys (M6b3b-12), `SystemUiTest` cases for `setDecorFitsSystemWindows(false)`,

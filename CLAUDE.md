@@ -54,7 +54,7 @@ tools/dine test apps [-f REGEX] [--gtk] [--update-expectations]       # real APK
 tools/dine test package [-f REGEX] [--update-expectations]            # install, query, removal on headless
 tools/dine test interpreter [-f REGEX] [--update-expectations] [--update-goldens]   # test APKs as scenarios on headless
 tools/dine test unit                     # harness + tools/py unit tests
-tools/dine dbg start-server [--target gtk --app <apk>] | smoke [--network] [--list] | stop-server
+tools/dine dbg start-server [--target gtk|headless --app <apk>] | smoke [--network] [--list] | stop-server
 ```
 
 **Dev and release builds:** iOS builds are dev builds unless `DINE_RELEASE=1` is set on
@@ -70,10 +70,11 @@ the natives; `ATLTestHooks` stays in the shared api-impl.jar),
 `tools/py/dine/ios.py` `DEV_MARKERS`). `dbg ui`, `dbg fresh` and `dbg smoke` need a dev build. A
 release build can't start an app until the launcher gets APK import (M8a).
 
-**On-device and gtk-build debugging go through a subagent, never raw `lldb`/`pymobiledevice3` with
-`sleep`/`grep` waits.** Both drive `tools/dine dbg` (target `ios`, or `gtk`: ATL's gtk build on a
-hidden display; the task names which) and leave the server up for the next task; continue them with
-SendMessage. Spawn neither from plan mode: it blocks every launch, attach and tap.
+**On-device and Linux-build debugging go through a subagent, never raw `lldb`/`pymobiledevice3` with
+`sleep`/`grep` waits.** Both drive `tools/dine dbg` (target `ios`, `gtk`: ATL's gtk build on a
+hidden display, or `headless`: its headless build under `-c`; the task names which) and leave the
+server up for the next task; continue them with SendMessage. Spawn neither from plan mode: it
+blocks every launch, attach and tap.
 - `dine-peek` (Sonnet, fast): a fully specified read, e.g. "value of `self.native` at
   `HelloView.swift:23` after activating hello++", a log line after given UI steps, a smoke run, a
   screenshot.

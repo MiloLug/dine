@@ -12,7 +12,7 @@ from pathlib import Path
 
 from . import display, ios, linux, paths
 from .dbg import client, session, smoke
-from .dbg.targets import TARGETS
+from .dbg.targets import LINUX_TARGETS, TARGETS
 from .paths import DineError
 
 DBG_EXIT_HELP = "exit codes: 0 ok/matched, 1 error or bad state, 2 wait timeout, " \
@@ -248,8 +248,9 @@ def _dbg(sub):
 
     t = s.add_parser("start-server", help="spawn the server (fails if one runs)")
     t.add_argument("--target", default="ios", choices=sorted(TARGETS),
-                   help="ios: the app on the phone; gtk: ATL's gtk build on a hidden display")
-    t.add_argument("--app", help="ios: the app (default Dine); gtk: the APK's path (required)")
+                   help="ios: the app on the phone; gtk: ATL's gtk build on a hidden display; headless: ATL's "
+                        "headless build under its -c lines")
+    t.add_argument("--app", help="ios: the app (default Dine); gtk, headless: the APK's path (required)")
     t.add_argument("--timeout", type=float, default=90)
     t.set_defaults(func=_start_server)
 
@@ -360,8 +361,9 @@ def _dbg(sub):
     def ui_setup(t):
         t.add_argument("op", choices=["ls", "activate", "insert", "tap", "drag", "press", "back", "action", "appearance",
                                       "windows", "screenshot"])
-        t.add_argument("arg", nargs="?", help="activate, insert: label (loose match) or #N from ls; tap, drag (ios): "
-                                              "the same, or a screen point @X,Y; press (ios): a key's name "
+        t.add_argument("arg", nargs="?", help="activate, insert: label (loose match) or #N from ls; tap, drag (ios, "
+                                              "headless), insert (headless): the same, or a screen point @X,Y "
+                                              "(headless: window px); press (ios, headless): a key's name "
                                               "(return, tab, escape, a, …); action (ios): an "
                                               "accessibility custom action's name (Back, Home, Recent apps); "
                                               "appearance (ios): light, dark or system; screenshot: path")
@@ -386,8 +388,8 @@ def _dbg(sub):
     t = s.add_parser("fresh", help="syslog on, relaunch the app (its UI agent on), wait until its UI "
                                    "answers; --attach: then attach and continue")
     t.add_argument("--attach", action="store_true")
-    t.add_argument("--activity", help="gtk: the activity to start, as ATL's -l takes it (default: the APK's "
-                                      "launcher activity)")
+    t.add_argument("--activity", help="gtk, headless: the activity to start, as ATL's -l takes it (default: the "
+                                      "APK's launcher activity)")
     t.set_defaults(func=_fresh)
 
     t = s.add_parser("smoke", help="the app's smoke checks, one line per step; --list shows them")
@@ -406,13 +408,13 @@ def _dbg(sub):
 
 
 def _relaunch(st: dict, activity: str | None = None) -> int:
-    """ios: syslog on, `ios launch`; gtk: the server kills and launches ATL. Then wait for the UI
-    agent (ios) or the gtk agent to show the UI; the pid."""
+    """ios: syslog on, `ios launch`; gtk, headless: the server kills and launches ATL. Then wait for the
+    UI agent (ios), the gtk agent or the first layout (headless) to show the UI; the pid."""
     app = st["app"]
-    if st["target"] == "gtk":
+    if target := LINUX_TARGETS.get(st["target"]):
         if (st.get("state") or {}).get("attached"):
             raise DineError("the debug server is attached, which blocks a relaunch: tools/dine dbg detach first")
-        linux.require_fresh(paths.ATL_GTK_BUILD, "tools/dine linux build atl")
+        linux.require_fresh(target.build(), target.rebuild)
         client.call("kill", timeout=30)
         _notify_server("launching", f"launching {app}", mark=True)
         resp = client.call("launch", {"activity": activity}, timeout=30)
@@ -422,7 +424,7 @@ def _relaunch(st: dict, activity: str | None = None) -> int:
         pid = client.call("status", timeout=10)["state"]["pid"]
     else:
         if activity:
-            raise DineError("--activity is for the gtk target")
+            raise DineError("--activity is for the gtk and headless targets")
         resp = client.call("syslog_start", {"debug": False, "subsystem": None})
         if resp["code"]:
             raise DineError(resp["text"])
@@ -453,6 +455,8 @@ def _smoke(a) -> int:
     st = client.call("status", timeout=10)
     if st["target"] == "gtk":
         raise DineError("dbg smoke is the iOS app's; the gtk build's: tools/dine linux smoke")
+    if st["target"] == "headless":
+        raise DineError("dbg smoke is the iOS app's; the headless build's: tools/dine test interpreter")
     if a.list:
         print(smoke.listing(st["app"]))
         return 0
@@ -485,9 +489,9 @@ def _request(a, cmd, args) -> int:
 
 
 def _start_server(a) -> int:
-    if a.target == "gtk":
+    if a.target in LINUX_TARGETS:
         if not a.app:
-            raise DineError("--target gtk needs --app <apk>")
+            raise DineError(f"--target {a.target} needs --app <apk>")
         # the server runs in the repo root
         app = str(Path(a.app).resolve())
     else:
