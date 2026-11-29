@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
-"""tools/dine test interpreter: dine-atl's test APKs as scenarios on the headless ATL build, over its -c.
+"""tools/dine test interpreter: dine-atl's test APKs as scenarios on the headless ATL build over its -c,
+or with --gtk on the gtk build through its agent.
 
 The scenarios are the modules in dine-atl/tests/interpreter/ (its README has the format); each runs
 as one ATL process, a row `<module>:<scenario>` graded pass, fail or timeout against the suite's
-expectations/.
+expectations/ for the target.
 """
 
 import argparse
 import importlib.util
+import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
@@ -22,12 +27,13 @@ import common
 import expect
 import scenario
 from common import ROOT, new_run_dir, parallel, stop_on_signals
-from dine import headless
-from scenario import HEADLESS, HEADLESS_TESTS, TARGETS, Apk, Command, Failed, Scenario, Start, Stream, TimedOut
+from dine import gtkdrive, headless
+from scenario import (GOLDENS, GTK, HEADLESS, TARGETS, Apk, At, Command, Ctx, Failed, Scenario, Start, Stream,
+                      Target, TimedOut)
 
 SUITE = ROOT / "dine-atl/tests/interpreter"
 OUT = ROOT / "out/tests/interpreter"
-BUILD = ROOT / "out/linux/build/dine-atl-headless"
+BUILDS = {"headless": ROOT / "out/linux/build/dine-atl-headless", "gtk": ROOT / "out/linux/build/dine-atl"}
 
 
 def load(suite: Path) -> dict[str, Scenario]:
@@ -48,13 +54,18 @@ def load(suite: Path) -> dict[str, Scenario]:
 
 
 def command(start: Start, apk_file: Path) -> list[str]:
-    return headless.command(apk_file, start.activity, start.dpi, start.back, start.vm_args)
+    return [*start.wrap, *headless.command(apk_file, start.activity, start.dpi, start.back, start.vm_args)]
 
 
-class HeadlessSession:
-    """A row's ATL under the cli host's -c; its output and the sent commands (`> <line>`) in `log`."""
+def gtk_command(start: Start, apk_file: Path) -> list[str]:
+    return [*start.wrap, *gtkdrive.command(apk_file, start.activity, start.vm_args)]
 
-    def __init__(self, sc: Scenario, work: Path, apk_file: Path, build: Path):
+
+class Process:
+    """A row's ATL with its output in `stream`, `lines` and the row's `log` (sent commands as
+    `> <line>`, replies as `< <json>`)."""
+
+    def __init__(self, argv: list[str], work: Path, build: Path, env: dict[str, str]):
         self.stream = Stream()
         self.lines: list[str] = []
         self._lock = threading.Lock()
@@ -64,23 +75,16 @@ class HeadlessSession:
             if text is None:
                 self.stream.close()
                 return
+            self.note(text)
             with self._lock:
-                self._log.write(text.encode(errors="surrogateescape") + b"\n")
                 self.lines.append(text)
             self.stream.feed(text)
 
-        self.atl = headless.Atl(command(sc.start, apk_file), build, headless.env(os.environ, work / "data",
-                                                                                sc.start.env),
-                                on_line, spawn=common.spawn, end=common.end)
+        self.atl = headless.Atl(argv, build, env, on_line, spawn=common.spawn, end=common.end)
 
-    def send(self, cmd: Command) -> None:
-        line = headless.wire(cmd.verb, cmd.args)
+    def note(self, text: str) -> None:
         with self._lock:
-            self._log.write(f"> {line}\n".encode(errors="surrogateescape"))
-        try:
-            self.atl.send(line)
-        except headless.Gone as e:
-            raise Failed(str(e)) from None
+            self._log.write(text.encode(errors="surrogateescape") + b"\n")
 
     def wait(self, timeout: float) -> int | None:
         return self.atl.wait(timeout)
@@ -92,21 +96,82 @@ class HeadlessSession:
         return status
 
 
-SESSIONS = {HEADLESS.name: HeadlessSession}
+class HeadlessSession(Process):
+    """A row's ATL under the cli host's -c."""
+
+    def __init__(self, sc: Scenario, work: Path, apk_file: Path, build: Path):
+        super().__init__(command(sc.start, apk_file), work, build, headless.env(os.environ, work / "data", sc.start.env))
+
+    centre = staticmethod(scenario.tree_centre)
+
+    def send(self, cmd: Command) -> None:
+        line = headless.wire(cmd.verb, cmd.args)
+        self.note(f"> {line}")
+        try:
+            self.atl.send(line)
+        except headless.Gone as e:
+            raise Failed(str(e)) from None
 
 
-def run_row(name: str, sc: Scenario, work: Path, apk_file: Path, build: Path,
+class GtkSession(Process):
+    """A row's ATL gtk build on the run's display, driven through its agent."""
+
+    def __init__(self, sc: Scenario, work: Path, apk_file: Path, build: Path):
+        self.dir = Path(tempfile.mkdtemp(prefix="dine-gtk-"))   # a run dir is too long for sun_path's 107 bytes
+        sock = self.dir / "agent.sock"
+        super().__init__(gtk_command(sc.start, apk_file), work, build,
+                         gtkdrive.env(os.environ, work / "data", sock, sc.start.env))
+        self.agent = gtkdrive.Agent(sock, self._gone)
+        a = self.agent
+        self._verbs = {
+            "back": a.back, "touch": a.touch, "activate": a.activate, "state": a.state, "settle": a.settle,
+            "gdkkey": a.key, "dump": a.dump, "ls": lambda: a.ask("ls"),
+            "insert": lambda hint, text, *key: a.insert(hint, text, tuple(key) or None),
+        }
+
+    def _gone(self) -> str | None:
+        rc = self.atl.poll()
+        return None if rc is None else f"ATL ended, exit status {rc}"
+
+    def send(self, cmd: Command) -> dict:
+        self.note(f"> {' '.join([cmd.verb, *map(str, cmd.args)])}")
+        try:
+            reply = self._verbs[cmd.verb](*cmd.args)
+        except gtkdrive.AgentError as e:
+            raise Failed(str(e)) from None
+        self.note(f"< {json.dumps(reply)}")
+        return reply
+
+    def centre(self, at: At, ctx: Ctx) -> tuple[float, float]:
+        if at.cls or at.nth is not None or at.tree:
+            raise Failed("on gtk, at() takes a label: the agent's at")
+        try:
+            return self.agent.at(at.text)
+        except gtkdrive.AgentError as e:
+            raise Failed(str(e)) from None
+
+    def stop(self) -> int | None:
+        status = super().stop()
+        shutil.rmtree(self.dir, ignore_errors=True)
+        return status
+
+
+SESSIONS = {HEADLESS.name: HeadlessSession, GTK.name: GtkSession}
+
+
+def run_row(name: str, sc: Scenario, target: Target, work: Path, apk_file: Path, build: Path,
             update_goldens: bool) -> tuple[str, str, str | None]:
     """(name, status, problem)"""
-    reason = scenario.unsupported(sc, HEADLESS)
+    reason = scenario.unsupported(sc, target)
     if reason:
         return name, "fail", reason
+    sc = sc.on(target.name)
     work.mkdir(parents=True)
     (work / "data").mkdir()
-    session = SESSIONS[HEADLESS.name](sc, work, apk_file, build)
+    session = SESSIONS[target.name](sc, work, apk_file, build)
     status, problem = "pass", None
     try:
-        scenario.play(sc, session, HEADLESS_TESTS, build, time.monotonic() + scenario.TIMEOUT, update_goldens)
+        scenario.play(sc, session, GOLDENS, build, time.monotonic() + scenario.TIMEOUT, update_goldens)
     except Failed as e:
         status, problem = "fail", str(e)
     except TimedOut as e:
@@ -130,12 +195,27 @@ def run_rows(rows: dict[str, Scenario], run: Callable[[str], tuple], jobs: int) 
             + (parallel(run, alone, 1, "interpreter (serial)") if alone else []))
 
 
-def apk_file(a: Apk) -> Path:
-    return a.file or OUT / "apks" / f"{a.name}.apk"
+@dataclass(frozen=True)
+class Setup:
+    target: Target
+    build: Path
+    apks: Path   # where the runner builds the test APKs, against the target's build
+    jobs: int
+
+
+def setup(gtk: bool) -> Setup:
+    target = GTK if gtk else HEADLESS
+    return Setup(target, BUILDS[target.name], OUT / ("apks-gtk" if gtk else "apks"), target.jobs or os.cpu_count() or 4)
+
+
+def apk_file(a: Apk, apks: Path) -> Path:
+    return a.file or apks / f"{a.name}.apk"
 
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0], allow_abbrev=False)
+    p.add_argument("--gtk", action="store_true", help="run on the gtk build (needs a display; tools/dine test "
+                                                        "interpreter --gtk gives it a hidden one)")
     p.add_argument("-f", "--filter", help="regex on row names (<module>:<scenario>)")
     p.add_argument("--update-expectations", action="store_true",
                    help="drop the entries of rows that pass now and list the rows that ran; refused while a "
@@ -144,9 +224,12 @@ def main() -> int:
                    help="write each golden a scenario compares against from this run's dump")
     a = p.parse_args()
 
-    if not (BUILD / "android-translation-layer").exists():
-        sys.exit(f"missing {BUILD / 'android-translation-layer'}: run tools/dine linux build")
-    rows = {n: sc for n, sc in load(SUITE).items() if HEADLESS.name in sc.targets}
+    s = setup(a.gtk)
+    if not (s.build / "android-translation-layer").exists():
+        sys.exit(f"missing {s.build / 'android-translation-layer'}: run tools/dine linux build")
+    if a.gtk and not os.environ.get("WAYLAND_DISPLAY"):
+        sys.exit("--gtk needs a display: run it as tools/dine test interpreter --gtk")
+    rows = {n: sc for n, sc in load(SUITE).items() if s.target.name in sc.targets}
     if a.filter:
         rows = {n: sc for n, sc in rows.items() if re.search(a.filter, n)}
     if not rows:
@@ -155,14 +238,14 @@ def main() -> int:
     for a_ in {sc.start.apk for sc in rows.values()}:
         if a_.src:
             try:
-                apk.build(a_.src, apk_file(a_), atl=BUILD)
+                apk.build(a_.src, apk_file(a_, s.apks), atl=s.build)
             except subprocess.CalledProcessError as e:
                 sys.exit(f"building {a_.src} failed: {e}")
         elif not a_.file.exists():
             sys.exit(f"missing {a_.file}: docs/first-run.md lists the APKs")
     runs = new_run_dir(OUT / "runs")
-    done = run_rows(rows, lambda n: run_row(n, rows[n], runs / n.replace(":", "-"), apk_file(rows[n].start.apk), BUILD,
-                                            a.update_goldens), os.cpu_count() or 4)
+    done = run_rows(rows, lambda n: run_row(n, rows[n], s.target, runs / n.replace(":", "-"),
+                                            apk_file(rows[n].start.apk, s.apks), s.build, a.update_goldens), s.jobs)
 
     results = {}
     for name, status, problem in sorted(done):
@@ -170,9 +253,9 @@ def main() -> int:
         if problem:
             print(f"{name}: {problem}")
     passed = sum(s == "pass" for s in results.values())
-    c, rc = expect.settle(results, SUITE / f"expectations/{HEADLESS.expectations}.json", whole=not a.filter,
+    c, rc = expect.settle(results, SUITE / f"expectations/{s.target.expectations}.json", whole=not a.filter,
                           record=a.update_expectations, new_reason="new failure")
-    print(f"interpreter ({HEADLESS.name}): {passed}/{len(results)} pass, {len(c.expected_failures)} expected "
+    print(f"interpreter ({s.target.name}): {passed}/{len(results)} pass, {len(c.expected_failures)} expected "
           f"failures → {runs}")
     return rc
 

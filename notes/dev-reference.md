@@ -37,10 +37,8 @@ touches. Commands and setup live in `tools/dine <group> --help`, `README.md` and
   `ATL_DBG_AGENT=<socket path>` (gtk) starts the gtk agent ([UI agent](#ui-agent));
   `ATL_DBG_ATTACH=1` (the cli host, set by `dbg --target headless`) lets a non-ancestor attach
   under Yama's `ptrace_scope` 1.
-- `dine-atl/tests/headless/run-{dialog,views,draw,windows}.sh` drive one APK each, on headless and
-  gtk; each script's header has its usage and what it checks, and `common.sh` beside them holds
-  what they share. `tools/dine linux smoke` runs them. The other test APKs' checks are scenarios of
-  the interpreter suite (`dine-atl/tests/interpreter/`, `tools/dine test interpreter`).
+- The test APKs' checks are scenarios of the interpreter suite (`dine-atl/tests/interpreter/`, the
+  APK sources in its `apks/`): `tools/dine test interpreter` on headless, `--gtk` on gtk.
 - The cli host's `-b` sends Home before the apps start: each starts with its task in the back.
 - The cli host's `-d DPI` sets the screen's density (default 160, where a dp is a px).
 - The cli host's `-c` reads commands on stdin: `back`, `minimize`, `restore`, `insets` (12 or 20 dp
@@ -60,7 +58,7 @@ touches. Commands and setup live in `tools/dine <group> --help`, `README.md` and
   `hidden=`, `multiline=`, `autocorrect=`, `tap_focus=`, `tap_keyboard=`, `editable=`), and a field
   with no `editable` answers an edit with `edit: refused`.
 - An authored test APK by hand:
-  `tests/harness/apk.py dine-atl/tests/headless/looper out/tests/apks/looper.apk`.
+  `tests/harness/apk.py dine-atl/tests/interpreter/apks/looper out/tests/apks/looper.apk`.
 
 ## Smoke checks by eye
 
@@ -149,7 +147,7 @@ thread on gtk.
   `"window"` (a shown window over the activity hides: a Dialog's, or another's such as a
   drop-down's), `"activity"` (the current one finishes), else null. gtk shows no keyboard, so
   there's no word for one. Back on the root activity ends ATL on gtk, so the `settle` after it may get no reply.
-  `linux smoke back-gtk` drives it (`tools/py/dine/gtkback.py`).
+  The interpreter suite's gtk `back` rows drive it.
 - `at N "LABEL"` replies the centre of element N in the app window (px). `touch down|move|up|cancel SEQ
   X Y` feeds one pointer's event at X, Y through `input_pointer`, the function GTK's own pointer
   events reach after `on_pointer_event` read them; SEQ is a made-up handle for the pointer (0: the
@@ -158,9 +156,10 @@ thread on gtk.
   the reply and reply whether Java took the event. `insert N ["LABEL", "TEXT", KEYVAL, KEYCODE]`
   also presses and releases that key in the same main-loop call as the text. `state N "LABEL"` replies
   element N's `sensitive` (`gtk_widget_is_sensitive`) and `focused` (its window's focus widget;
-  `gtk_widget_has_focus` needs an active window, which the hidden display's isn't). `linux smoke input-gtk` and `text-gtk` drive them
-  (`tools/py/dine/gtkinput.py`); the tools' own `dbg ui` has no verb for them. GTK 4 has no public
-  `GdkEvent` constructor, so the events can't be real ones.
+  `gtk_widget_has_focus` needs an active window, which the hidden display's isn't). The interpreter suite's gtk rows
+  (`input`, `text`) drive them, and `dbg ui tap`, `drag` and `press` send `at`, `touch` and `key`.
+  GTK 4 has no public `GdkEvent` constructor, so the events can't be real ones: GTK's own gestures
+  (a GtkScrolledWindow's pan) never see them.
 - The same hook calls `prctl(PR_SET_PTRACER, PR_SET_PTRACER_ANY)`: with Yama's `ptrace_scope` 1,
   lldb in the debug server, which is ATL's sibling, could not attach otherwise.
 

@@ -1,6 +1,7 @@
 """The interpreter suite's scenario format (dine-atl/tests/interpreter/README.md) and the matcher that
 plays one scenario against a target's output stream."""
 
+import dataclasses
 import difflib
 import queue
 import re
@@ -12,11 +13,14 @@ from typing import Any, Callable, Protocol, Sequence
 from common import ROOT
 from dine.viewtree import Tree
 
-HEADLESS_TESTS = ROOT / "dine-atl/tests/headless"   # the test APKs' sources and the goldens
+APKS = ROOT / "dine-atl/tests/interpreter/apks"         # the test APKs' sources
+GOLDENS = ROOT / "dine-atl/tests/interpreter/goldens"   # the files scenarios compare against
 TIMEOUT = 60        # s a row may take
 LINE_TIMEOUT = 30   # s of quiet before a wanted line fails
 FAULTS = re.compile(r"^\tat |UnsatisfiedLinkError|JNI DETECTED ERROR|Runtime aborting|hacky_uncaught_exception_handler|^dump: busy")
 LOG_PREFIX = re.compile(r"^[VDIWEFA]/[^(]*\(\s*\d+\): ")   # ANDROID_PRINTF_LOG=brief
+LOG_TAG = re.compile(r"^[VDIWEFA]/([^(]*?) *\(\s*\d+\): ")
+POLL_EVERY = 0.2    # s between a poll's queries
 DUMP_END = "viewtree: end"
 DUMP_LINES = ("viewtree:", "textcolor: ", "textruns:")
 
@@ -29,7 +33,7 @@ class Apk:
 
 
 def source(name: str) -> Apk:
-    return Apk(name, src=HEADLESS_TESTS / name)
+    return Apk(name, src=APKS / name)
 
 
 def third_party(file: str) -> Apk:
@@ -44,16 +48,20 @@ class Start:
     back: bool = False   # -b: minimized before the start
     env: dict[str, str] = field(default_factory=dict)
     vm_args: tuple[str, ...] = ()
+    wrap: tuple[str, ...] = ()   # argv before ATL's (dbus-run-session … --)
 
 
 class Ctx:
     """What a computed argument, an expected line or a check reads: the lines read so far (log prefix
     dropped), when each came, and the dumps parsed so far."""
 
-    def __init__(self, stream: "Stream"):
+    def __init__(self, stream: "Stream", session: "Session | None" = None):
         self._stream = stream
+        self.session = session
         self.tree: Tree | None = None   # the last dump's
         self.trees: dict[str, Tree] = {}
+        self.reply: dict | None = None   # the target's answer to the last command
+        self.kept: dict[str, Any] = {}
 
     @property
     def lines(self) -> list[str]:
@@ -99,8 +107,13 @@ class At:
     tree: str | None = None   # a named dump's; None: the last
 
     def __call__(self, ctx: Ctx) -> tuple[int, int]:
-        x, y = ctx.tree_named(self.tree).find(self.text, self.cls, self.nth).centre
+        x, y = ctx.session.centre(self, ctx)
         return x + self.dx, y + self.dy
+
+
+def tree_centre(at: At, ctx: Ctx) -> tuple[int, int]:
+    """A Session's centre from the dumps the scenario read."""
+    return ctx.tree_named(at.tree).find(at.text, at.cls, at.nth).centre
 
 
 def at(text: str | None = None, cls: str | None = None, nth: int | None = None, dx: int = 0, dy: int = 0,
@@ -158,11 +171,47 @@ class Ends:
 
 
 @dataclass(frozen=True)
+class Replied:
+    fields: dict
+
+
+@dataclass(frozen=True)
+class Poll:
+    cmd: Command
+    ok: Callable[[dict], bool]
+    timeout: float
+    what: str
+
+
+@dataclass(frozen=True)
+class Golden:
+    file: str
+    pattern: str
+
+
+@dataclass(frozen=True)
+class Only:
+    targets: tuple[str, ...]
+    item: Any
+
+
+@dataclass(frozen=True)
+class Tag:
+    name: str
+
+
+@dataclass(frozen=True)
 class Pause:
     seconds: float
 
 
-CHECKS = (Logged, Absent, Check)   # the steps that may follow Ends
+@dataclass(frozen=True)
+class Keep:
+    name: str
+    value: Any
+
+
+CHECKS = (Logged, Absent, Check, Golden)   # the steps that may follow Ends
 
 
 def back() -> Command:
@@ -211,10 +260,88 @@ def answer(label: str) -> Command:
     return Command("answer", (label,))
 
 
+def activate(label: str) -> Command:
+    """The agent's act on the element with that label: a view's tap, an EditText's focus, a dialog
+    button's activation."""
+    return Command("activate", (label,))
+
+
+def insert(hint: str, text: str, key: tuple[int, int] | None = None) -> Command:
+    """Text into the field with that hint (or "hint: text"); `key` (GDK keyval, keycode) pressed and
+    released after it in the same main-loop call."""
+    return Command("insert", (hint, text, *(key or ())))
+
+
+def gdkkey(action: str, keyval: int, keycode: int, state: int = 0) -> Command:
+    return Command("gdkkey", (action, keyval, keycode, state))
+
+
+def state(label: str) -> Command:
+    """Replies the toolkit's {"sensitive", "focused"} of the element with that label."""
+    return Command("state", (label,))
+
+
+def settle(ms: int) -> Command:
+    return Command("settle", (ms,))
+
+
+def keep(name: str, value: Value) -> Keep:
+    """Resolves the value now into ctx.kept[name]: a point taken before the screen changes."""
+    return Keep(name, value)
+
+
+def kept(name: str, dx: int = 0, dy: int = 0) -> Callable[[Ctx], tuple]:
+    """A kept point, moved by dx, dy."""
+    def point(ctx: Ctx) -> tuple:
+        x, y = ctx.kept[name]
+        return x + dx, y + dy
+    return point
+
+
+def only(targets: str | tuple[str, ...], item) -> Only:
+    """A step, an expected line or a class that holds on these targets only."""
+    return Only((targets,) if isinstance(targets, str) else tuple(targets), item)
+
+
+def tag(name: str) -> Tag:
+    """A class: the app's log lines with that log tag."""
+    return Tag(name)
+
+
+def replied(**fields) -> Replied:
+    """The target's reply to the last command has these fields."""
+    return Replied(fields)
+
+
+def poll(cmd: Command, ok: Callable[[dict], bool], timeout: float, what: str) -> Poll:
+    """Sends the query until ok(reply), at most `timeout` s; `what` names the failure."""
+    return Poll(cmd, ok, timeout, what)
+
+
+def _labels(reply: dict) -> list[str]:
+    return [label for _, label in reply["labels"]]
+
+
+def shows(label: str, timeout: float = 30) -> Poll:
+    return poll(Command("ls"), lambda r: label in _labels(r), timeout, f"no {label!r} shown")
+
+
+def field(hint: str, text: str, timeout: float = 5) -> Poll:
+    """The field with that hint reads `text`: the agent words one with text "hint: text"."""
+    want = [f"{hint}: {text}" if text else hint]
+    return poll(Command("ls"), lambda r: [l for l in _labels(r) if l == hint or l.startswith(hint + ": ")] == want,
+                timeout, f"the field {hint!r} doesn't read {text!r}")
+
+
+def golden(file: str, pattern: str) -> Golden:
+    """Each raw line's first match of `pattern`, over the lines read so far, equals the golden file's lines."""
+    return Golden(file, pattern)
+
+
 def dump(golden: str | None = None, check: Callable[[Ctx], str | None] | None = None,
          name: str | None = None) -> Dump:
     """Sends `dump` and reads it: parsed into ctx.tree (and ctx.trees[name]), compared with the golden
-    in HEADLESS_TESTS, checked; a line of the scenario's classes inside it fails."""
+    in GOLDENS, checked; a line of the scenario's classes inside it fails."""
     return Dump(True, name, golden, check)
 
 
@@ -257,8 +384,9 @@ def check(fn: Callable[[Ctx], str | None]) -> Check:
 
 
 def ends(status: int) -> Ends:
-    """ATL ends by itself with this exit status: read to the end of its output, then wait for it. No
-    closing barrier; only logged, absent and check may follow."""
+    """ATL ends by itself with this exit status: read to the end of its output, then wait for it; a line
+    of the classes read after the steps fails. No closing barrier; only logged, absent, check and golden
+    may follow."""
     return Ends(status)
 
 
@@ -278,9 +406,30 @@ class Scenario:
     allow: tuple[str, ...] = ()    # lines of FAULTS' kinds that this row's checks need
     serial: bool = False   # timing-bound: runs alone, after the other rows
 
-    def of_class(self, text: str) -> bool:
-        return text == DUMP_END or any(text.startswith(c) if isinstance(c, str) else c.search(text)
-                                       for c in self.lines)
+    def of_class(self, raw: str) -> bool:
+        text = strip(raw)
+        return text == DUMP_END or any(_is_of(c, raw, text) for c in self.lines)
+
+    def on(self, target: str) -> "Scenario":
+        """The scenario as it runs on the target: its only() items kept or dropped."""
+        def keep(items):
+            return tuple(i.item if isinstance(i, Only) else i
+                         for i in items if not isinstance(i, Only) or target in i.targets)
+        steps = [Expect(keep(s.lines)) if isinstance(s, Expect) else s for s in keep(self.steps)]
+        return dataclasses.replace(self, steps=steps, lines=keep(self.lines))
+
+
+def _is_of(c, raw: str, text: str) -> bool:
+    if isinstance(c, Tag):
+        m = LOG_TAG.match(raw)
+        return bool(m) and m[1] == c.name
+    return text.startswith(c) if isinstance(c, str) else bool(c.search(text))
+
+
+def _onlys(sc: Scenario):
+    for item in (*sc.steps, *sc.lines, *(i for s in sc.steps if isinstance(s, Expect) for i in s.lines)):
+        if isinstance(item, Only):
+            yield item
 
 
 def ends_by_itself(sc: Scenario) -> bool:
@@ -292,33 +441,52 @@ class Target:
     name: str
     expectations: str
     verbs: frozenset[str]
+    jobs: int | None = None   # rows at once; None: one per CPU
+    options: frozenset[str] = frozenset()   # the START_OPTIONS it takes
 
 
+START_OPTIONS = ("dpi", "back")   # Start fields a target's command line may not have
 HEADLESS = Target("headless", "linux-x86_64-headless",
                   frozenset({"back", "minimize", "restore", "insets", "size", "tap", "touch", "key", "text", "night",
-                             "answer", "dump"}))
-TARGETS = {t.name: t for t in (HEADLESS,)}
+                             "answer", "dump"}), options=frozenset(START_OPTIONS))
+# one at a time: the rows' windows share a display, and a new window takes its focus
+GTK = Target("gtk", "linux-x86_64-gtk",
+             frozenset({"back", "touch", "activate", "insert", "gdkkey", "state", "settle", "ls", "dump"}), jobs=1)
+TARGETS = {t.name: t for t in (HEADLESS, GTK)}
 
 
 class Session(Protocol):
     """One row's running app on a target, as `play` drives it."""
     stream: "Stream"
 
-    def send(self, cmd: Command) -> None: ...
+    def send(self, cmd: Command) -> dict | None: ...   # the target's reply, if it gives one
+
+    def centre(self, at: At, ctx: Ctx) -> tuple[int, int]: ...
 
     def wait(self, timeout: float) -> int | None: ...
 
 
 def unsupported(sc: Scenario, target: Target) -> str | None:
     """Why the scenario can't load on the target, or None."""
+    for item in _onlys(sc):
+        if missing := next((t for t in item.targets if t not in sc.targets), None):
+            return f"only() names target {missing}, which the scenario doesn't list"
+    for option in START_OPTIONS:
+        if getattr(sc.start, option) and option not in target.options:
+            return f"Start({option}=…) isn't on target {target.name}"
+    sc = sc.on(target.name)
     ended = False
     for step in sc.steps:
-        verb = step.verb if isinstance(step, Command) else "dump" if isinstance(step, Dump) and step.send else None
+        verb = (step.verb if isinstance(step, Command) else step.cmd.verb if isinstance(step, Poll)
+                else "dump" if isinstance(step, Dump) and step.send else None)
         if verb and verb not in target.verbs:
             return f"{verb} isn't on target {target.name}"
         if ended and not isinstance(step, CHECKS):
-            return f"{verb or type(step).__name__.lower()} after ends: only logged, absent and check may follow it"
+            return (f"{verb or type(step).__name__.lower()} after ends: only logged, absent, check and golden may "
+                    f"follow it")
         ended = ended or isinstance(step, Ends)
+    if not ended and "dump" not in target.verbs:
+        return f"the closing dump isn't on target {target.name}"
     return None
 
 
@@ -396,7 +564,7 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
     """Runs the steps, then, unless the scenario ends by itself, the closing barrier: a dump, whose end
     must be the next line of the classes. Raises Failed or TimedOut."""
     stream = session.stream
-    ctx = Ctx(stream)
+    ctx = Ctx(stream, session)
 
     def take(wait_s: float) -> str | None:
         """The next line, or None: none came in wait_s, the stream ended, or the deadline passed."""
@@ -421,7 +589,7 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
     def next_of_class(want: str) -> str:
         while True:
             text = read(want)
-            if sc.of_class(text):
+            if sc.of_class(stream.last):
                 return text
 
     def read_dump(step: Dump) -> None:
@@ -433,7 +601,7 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
                 break
             if text.startswith(DUMP_LINES):
                 kept.append(text)
-            elif step.send and sc.of_class(text):   # the first layout's comes amid the app's own lines
+            elif step.send and sc.of_class(stream.last):   # the first layout's comes amid the app's own lines
                 raise Failed(f'got "{text}" in a view-tree dump')
         ctx.tree = call(lambda _: Tree.parse(raw), ctx)
         if step.name:
@@ -459,7 +627,7 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
                 args.extend(v)
             else:
                 args.append(v)
-        session.send(Command(cmd.verb, tuple(args)))
+        ctx.reply = session.send(Command(cmd.verb, tuple(args)))
 
     for step in sc.steps:
         if isinstance(step, Command):
@@ -480,7 +648,7 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
                 pass
         elif isinstance(step, Seek):
             while not re.search(step.pattern, got := read(f"a line matching {step.pattern!r}")):
-                if sc.of_class(got):
+                if sc.of_class(stream.last):
                     raise Failed(f'got "{got}", want a line matching {step.pattern!r}')
         elif isinstance(step, Logged):
             seen = ctx.lines
@@ -495,10 +663,33 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
         elif isinstance(step, Check):
             if problem := call(step.fn, ctx):
                 raise Failed(problem)
+        elif isinstance(step, Replied):
+            if not isinstance(ctx.reply, dict) or any(ctx.reply.get(k, ...) != v for k, v in step.fields.items()):
+                raise Failed(f"the reply is {ctx.reply}, want {step.fields}")
+        elif isinstance(step, Poll):
+            until = min(time.monotonic() + step.timeout, deadline)
+            while True:
+                send(step.cmd)
+                if call(lambda _: step.ok(ctx.reply), ctx):
+                    break
+                if time.monotonic() >= until:
+                    raise Failed(f"{step.what} within {step.timeout:g} s; the last reply: {ctx.reply}")
+                time.sleep(POLL_EVERY)
+        elif isinstance(step, Golden):
+            pattern = re.compile(step.pattern)
+            got = [m[0] for line in stream.consumed() if (m := pattern.search(line))]
+            path = goldens / step.file
+            if update_goldens:
+                path.write_text("".join(line + "\n" for line in got))
+            elif got != (want := path.read_text().splitlines()):
+                diff = "\n".join(difflib.unified_diff(want, got, str(path), "got", lineterm=""))
+                raise Failed(f"{path} differs from the run's lines:\n{diff}")
         elif isinstance(step, Dump):
             if step.send:
                 send(Command("dump"))
             read_dump(step)
+        elif isinstance(step, Keep):
+            ctx.kept[step.name] = resolve(step.value, ctx)
         elif isinstance(step, Pause):
             until = time.monotonic() + step.seconds
             while (left := until - time.monotonic()) > 0:
@@ -509,7 +700,9 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
                         raise Failed(f"ATL ended during the {step.seconds} s pause")
         elif isinstance(step, Ends):
             while True:
-                if take(LINE_TIMEOUT) is not None:
+                if (text := take(LINE_TIMEOUT)) is not None:
+                    if text != DUMP_END and sc.of_class(stream.last):   # a first layout's dump ends amid them
+                        raise Failed(f'got "{text}" after the last step')
                     continue
                 if stream.ended:
                     break

@@ -57,12 +57,12 @@ symbols, ATL build, and a verification checklist.
 | `tools/dine ios lldb-offline [App] <bp> [-- lldb args]` | same lldb setup on a synthetic core, no phone |
 | `tools/dine dbg …` | the debug server: see [Debug server](#debug-server) |
 | `tools/dine linux build [stage…]` | bionic_translation → dine-art → libopensles → dine-atl → `out/linux/prefix`, then headless dine-atl in `out/linux/build/dine-atl-headless` |
-| `tools/dine linux smoke [check…] [--list]` | checks of ATL's gtk build (on a hidden display) and its headless build on test APKs (after `linux build`); `--list` has every check |
 | `tools/dine test runtime [fetch\|build\|run\|all] [-f REGEX] [--update-expectations]` | ART run-tests on the local `dalvikvm -Xint` (suite `dine-art/tests/runtime`, engine `tests/harness`); `tools/dine test runtime -- --help` lists every option |
 | `tools/dine test framework [-f REGEX] [--gtk \| --one-vm] [--update-expectations]` | `android.*` JUnit suites in-VM on the headless ATL build, the gtk one with `--gtk`, or side by side as apps of one headless VM with `--one-vm` (suite `dine-atl/tests/framework`, after `linux build`) |
 | `tools/dine test apps [-f REGEX] [--gtk] [--update-expectations]` | real APKs (`tests/android-compat/apps/apps.toml` lists them) to their log markers on the headless ATL build, or the gtk one with `--gtk` (after `linux build`) |
 | `tools/dine test package [-f REGEX] [--update-expectations]` | package install, query and removal on the headless ATL build: CLI installs graded on the registry's rows, a JUnit suite of `PackageManager` queries, and an installer app's sessions and intents with scripted dialog answers (suite `dine-atl/tests/package`, after `linux build`) |
-| `tools/dine test interpreter [-f REGEX] [--update-expectations] [--update-goldens]` | test APKs as scenarios on the headless ATL build through its `-c`: system verbs, input, lines checked in order, view-tree goldens (suite and format `dine-atl/tests/interpreter`, after `linux build`) |
+| `tools/dine test interpreter [-f REGEX] [--gtk] [--update-expectations] [--update-goldens]` | test APKs as scenarios on the headless ATL build through its `-c`, or on the gtk one through its debug agent with `--gtk` (on a hidden display): system verbs, input, lines checked in order, view-tree goldens (suite and format `dine-atl/tests/interpreter`, after `linux build`) |
+| `tools/dine test native [-f REGEX] [--gtk] [--update-expectations]` | the headless ATL build's meson tests (the loop slot, the pointer tracker), the gtk one's with `--gtk` (suite `dine-atl/tests/native`, after `linux build`) |
 | `tools/dine test unit` | unit tests of `tests/harness` and `tools/py`, and the edge classifier's (`tests/launcher`, built with swiftc) |
 
 ## Device connection
@@ -183,8 +183,8 @@ in ATL's test hooks (`dine-atl/src/backends/ui/gtk/agent.c`): uidrive's protocol
 differences uidrive's `PROTOCOL.md` lists.
 
 ```sh
-# the gtk test APKs come from tools/dine linux smoke (here: linux smoke text-gtk) or ios run
-tools/dine dbg start-server --target gtk --app out/tests/apks/widgets.apk
+# the gtk test APKs come from tools/dine test interpreter --gtk
+tools/dine dbg start-server --target gtk --app out/tests/interpreter/apks-gtk/widgets.apk
 tools/dine dbg fresh --activity dev/dine/widgets/TextActivity   # default: the APK's launcher activity
 tools/dine dbg ui insert name hi                  # an EditText's label is its hint, then "hint: text"
 tools/dine dbg ui activate fill                   # prints the screen it led to
@@ -195,11 +195,17 @@ tools/dine dbg attach                             # local, about 1 s; bp, step, 
 - `ui ls` lists the shown text of ATL's windows, dialogs included. `ui activate` gives a view one
   touch at its centre through Java's dispatch, so GTK's own gesture handling doesn't run; an
   EditText takes GTK's focus, a GTK dialog's buttons and list rows get activated. A touch Java
-  doesn't take reports "declined".
+  doesn't take reports "declined". A view whose centre a parent's bounds cut off (a row scrolled
+  out of its list) is "off screen": nothing is tapped, and the gtk target can't scroll it in
+  ([TOOL-30](notes/general-todo.md#tool-30)).
 - `ui back` sends Android's Back and says what it closed: the menu, the dialog, a popup window, the
   activity, or none of them; when it closes the last activity, ATL exits and `fresh` starts it
-  again. `ui tap`, `drag`, `press`, `windows`, `action`, `appearance` and `dbg smoke` are iOS only
-  (the gtk checks: `tools/dine linux smoke`).
+  again.
+- `ui tap <label|#N|@X,Y>`, `ui drag <from> <to>` and `ui press <key>` send touches and keys
+  through the agent to Java's dispatch, at a label's centre (the agent's `at`) or a point in the
+  app window's px, the space of `ui screenshot` (the header bar included). A drag reaches Java,
+  not GTK: it doesn't scroll a ScrollView, which GTK pans. `windows`, `action`, `appearance` and
+  `dbg smoke` are iOS only (the gtk checks: `tools/dine test interpreter --gtk`).
 - The app's data dir lives in the session dir and survives `fresh`.
 - lldb on gtk has no guard for threads waiting in the kernel and passes signals with lldb's
   defaults: under `-Xint` ART raises no SIGSEGV of its own (`notes/art-findings.md`, Signals).
@@ -292,7 +298,7 @@ apps/<App>/xtool/<App>.app/<App>` (local Mach-O + debug info) → `target.sdk-pa
 
 ```sh
 tools/dine linux build                  # all stages; or: bionic art opensles atl atl-headless
-tools/dine linux smoke                  # one line per check; --list names them
+tools/dine test native                  # the build's meson tests; --gtk for the gtk build
 source env.sh                           # PATH + LD_LIBRARY_PATH for out/linux/prefix
 DINE_PREFIX=$PWD/out/linux/appdata \
   android-translation-layer third_party/apks/org.happysanta.gd_29.apk \
@@ -301,13 +307,13 @@ DINE_PREFIX=$PWD/out/linux/appdata \
 
 Third-party test APKs: `third_party/apks`, never committed (`docs/first-run.md` lists them).
 
-`linux build` holds a lock on the Linux builds; `test framework|apps|package|interpreter`, `linux smoke` and
+`linux build` holds a lock on the Linux builds; `test framework|apps|package|interpreter|native` and
 `ios build-atl` share it, so a build never runs beside them. Those runs, `ios run` and `dbg smoke`
 stop when a build dir is behind its sources (`ninja -n`) and name the build command to run.
 
 Run by hand, ATL's gtk build opens its window on WSLg (Wayland). On WSL `env.sh` sets
 `GALLIUM_DRIVER=llvmpipe`: with Mesa's d3d12 driver, a first frame with many textures (Flower
-Finder) hangs and the window never shows. `linux smoke`, `test framework
+Finder) hangs and the window never shows. `test interpreter|framework|apps
 --gtk` and the [gtk debug target](#gtk-target) run it on a hidden display instead: a headless sway
 of their own (1920x1080, windows floating at ATL's size, no input devices) that nothing on the
 Windows desktop shows, closed when they finish. ART here builds with gcc for x86_64;

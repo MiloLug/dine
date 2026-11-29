@@ -48,12 +48,12 @@ Native paths below are under `dine-atl/src/api-impl-jni/`.
 
 ## 1. Base: the OS features test APK and the slot
 
-- The APK: `dine-atl/tests/headless/os-features/`, built by `tests/harness/apk.py`. One activity
+- The APK: `dine-atl/tests/interpreter/apks/os-features/`, built by `tests/harness/apk.py`. One activity
   runs each feature's section in order, logs `os-features: <feature> <step> <result>` and ends with
   `os-features done`.
-- Runners: `run-os-features.sh` (graded on headless, run by hand on gtk), `linux smoke
-  os-features`, the APK in `out/tests/apks` from `build-ios-dev.sh` (its list), an AtlView tile,
-  `dbg smoke atl-os-features`.
+- Runners: an interpreter suite module (`dine-atl/tests/interpreter/os_features.py`) on headless,
+  gtk and, from TS3, the phone (`notes/new-test-suite.md`); the APK in `out/tests/apks` from
+  `build-ios-dev.sh` (its list), an AtlView tile.
 - The slot: the meson option from the slot table (one backend per feature: `desktop-linux`, `ios`
   or `none`), `src/slots/os.h`, `src/backends/os/{desktop-linux,none,ios}/`, and the
   `none` log line.

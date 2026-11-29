@@ -4,10 +4,12 @@ to it locally."""
 
 from __future__ import annotations
 
+import json
 import signal
 import socket
 import subprocess
 import threading
+import time
 from pathlib import Path
 
 from ... import display, paths
@@ -21,6 +23,12 @@ from .lldbcmds import without_lldb_env
 # the agent's `back` result: what Back closed
 BACK_CLOSED = {"menu": "the menu closed", "dialog": "the dialog closed", "window": "the popup window closed",
                "activity": "the activity finished", None: "no menu, dialog, window or activity closed"}
+DRAG_STEP = 0.016   # s between a drag's moves, as headless's
+
+
+def _off_screen(what: str) -> CmdError:
+    return CmdError(f"{what} is off screen (cut off by a parent's bounds): bring it in with the app's own "
+                    "controls; the gtk target can't scroll a ScrollView (TOOL-30)")
 
 
 class GtkTarget(AgentUi, LinuxAtl, Target):
@@ -130,6 +138,84 @@ class GtkTarget(AgentUi, LinuxAtl, Target):
             # Back closed the last activity
             return f"went back; ATL exited ({self._exit_text()})"
         return "went back" + (f"; {BACK_CLOSED[r['result']]}" if r.get("ran") else "") + tail
+
+    def _point(self, arg: str) -> tuple[str, tuple[float, float]]:
+        """What `arg` names in replies, and its point in the app window's px: `@X,Y` as given, an
+        element's centre from the agent's `at`."""
+        if (point := agent.parse_point(arg)) is not None:
+            return arg, point
+        i = self._pick(arg)
+        label = self._ui[i][1]
+        try:
+            r = self._agent(f"at {i} {json.dumps(label)}")
+        except CmdError as e:
+            raise self._refusal(label, e) from None
+        if "stopped" in r:
+            raise CmdError(f"the app is stopped at {r['stopped']}: tools/dine dbg continue")
+        return repr(label), (r["x"], r["y"])
+
+    def _touch(self, what: str, x: float, y: float) -> str | None:
+        """Where the app stopped during the event, or None."""
+        return self._agent(f"touch {what} 0 {x:.2f} {y:.2f}").get("stopped")
+
+    def _settle_input(self, stopped: str | None) -> str:
+        """The screen once two walks 0.1 s apart are the same, for at most 3 s: the agent's `settle`
+        waits only for an activate, insert or back."""
+        if stopped:
+            return f"; stopped at {stopped}"
+        deadline = time.monotonic() + 3
+        last = None
+        while True:
+            try:
+                r = self._request("ls", 8)
+            except agent.AgentDown:
+                raise CmdError(self._went_away()) from None
+            if "stopped" in r:
+                return f"; stopped at {r['stopped']}"
+            now = r.get("labels")
+            if now == last or time.monotonic() > deadline:
+                break
+            last = now
+            time.sleep(0.1)
+        self._ui = agent.labels_of(r)
+        self._values = agent.values_of(r)
+        return "\nscreen: " + agent.screen(self._ui) + ("" if now == last else " (still changing after 3 s)")
+
+    def _refusal(self, label: str, e: CmdError) -> CmdError:
+        return _off_screen(repr(label)) if str(e).startswith("off screen") else e
+
+    def do_ui_tap(self, arg=None, window=None, timeout=60):
+        if not arg or window is not None:
+            raise CmdError("usage: tools/dine dbg ui tap <label|#N|@X,Y> (the gtk target drives the app window)")
+        what, (x, y) = self._point(arg)
+        stopped = self._touch("down", x, y) or self._touch("up", x, y)
+        at = "" if arg.startswith("@") else f" at {x:g},{y:g}"
+        return f"tapped {what}{at}" + self._settle_input(stopped)
+
+    def do_ui_drag(self, arg=None, text=None, ms=300, window=None, timeout=60):
+        if not arg or not text or not 1 <= ms <= 10000 or window is not None:
+            raise CmdError("usage: tools/dine dbg ui drag <from> <to> [--ms 1..10000]")
+        a, (x1, y1) = self._point(arg)
+        b, (x2, y2) = self._point(text)
+        steps = max(1, ms // round(DRAG_STEP * 1000))
+        stopped = self._touch("down", x1, y1)
+        for i in range(1, steps + 1):
+            if stopped:
+                break
+            time.sleep(DRAG_STEP)
+            stopped = self._touch("move", x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps)
+        stopped = stopped or self._touch("up", x2, y2)
+        return f"dragged {a} to {b} in {ms} ms" + self._settle_input(stopped)
+
+    def do_ui_press(self, arg=None, timeout=60):
+        from ... import gtkdrive   # not at the top: it imports dbg.agent, which imports the targets
+        key = gtkdrive.KEYS.get(arg.lower() if arg else arg)
+        if key is None:
+            raise CmdError("usage: tools/dine dbg ui press <key>: " + ", ".join(sorted(gtkdrive.KEYS)))
+        keyval, keycode = key
+        stopped = (self._agent(f"key down {keyval} {keycode}").get("stopped")
+                   or self._agent(f"key up {keyval} {keycode}").get("stopped"))
+        return f"pressed {arg}" + self._settle_input(stopped)
 
     def do_ui_screenshot(self, arg=None):
         d = self.store.dir / "screenshots"

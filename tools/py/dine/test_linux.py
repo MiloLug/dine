@@ -8,63 +8,6 @@ from dine import linux
 from dine.paths import DineError
 
 
-class LinuxSmokeTest(unittest.TestCase):
-    def test_select(self):
-        self.assertEqual([c.name for c in linux.select([])], ["gd", "gd-package", "loop", "dialog", "dialog-gtk", "views", "views-gtk", "draw", "draw-gtk", "windows", "windows-gtk", "input-gtk", "back-gtk", "text-gtk"])
-        self.assertEqual([c.name for c in linux.select(["loop", "gd"])], ["loop", "gd"])
-        with self.assertRaisesRegex(DineError, "no smoke check gtk, x; there are: gd, gd-package, loop, dialog, dialog-gtk, views, views-gtk, draw, draw-gtk, windows, windows-gtk, input-gtk, back-gtk, text-gtk$"):
-            linux.select(["gtk", "loop", "x"])
-
-    def test_listing_names_every_check(self):
-        self.assertEqual([line.split(":")[0] for line in linux.listing().splitlines()],
-                         ["gd", "gd-package", "loop", "dialog", "dialog-gtk", "views", "views-gtk", "draw", "draw-gtk", "windows", "windows-gtk", "input-gtk", "back-gtk", "text-gtk"])
-
-    def test_smoke_stops_at_the_first_failure(self):
-        ran, lines = [], []
-        checks = [linux.Check(n, n, lambda n=n, p=p: ran.append(n) or p)
-                  for n, p in (("a", None), ("b", "run.sh: exit status 1\nFAIL: x\nlog: y"), ("c", None))]
-        with mock.patch.object(linux, "CHECKS", checks):
-            self.assertEqual(linux.smoke([], out=lines.append), 1)
-        self.assertEqual(ran, ["a", "b"])
-        self.assertTrue(lines[0].startswith("a: ok ("))
-        self.assertEqual(lines[1], "b: FAILED (run.sh: exit status 1)\nFAIL: x\nlog: y")
-
-    def test_smoke_closes_the_display_a_check_started(self):
-        closed = []
-        started = mock.Mock(close=lambda: closed.append(True))
-
-        def check():
-            linux._display = started
-            return "x: exit status 1"
-        with mock.patch.object(linux, "CHECKS", [linux.Check("a", "a", check)]):
-            self.assertEqual(linux.smoke([], out=lambda _: None), 1)
-        self.assertEqual(closed, [True])
-        self.assertIsNone(linux._display)
-
-    def test_smoke_passed_line(self):
-        lines = []
-        with mock.patch.object(linux, "CHECKS", [linux.Check("a", "a", lambda: None)]):
-            self.assertEqual(linux.smoke([], out=lines.append), 0)
-        self.assertTrue(lines[-1].startswith("smoke passed: a ("))
-
-
-class GtkEnvTest(unittest.TestCase):
-    def tearDown(self):
-        linux._display = None
-
-    def test_a_display_that_ended_is_not_handed_out(self):
-        ended = subprocess.Popen(["sh", "-c", "exit 1"])
-        ended.wait()
-        log = Path(tempfile.mkdtemp(prefix="dinet-")) / "sway.log"
-        self.addCleanup(log.parent.rmdir)
-        self.addCleanup(log.unlink)
-        log.write_text("no output\n")
-        linux._display = linux.display.Display.__new__(linux.display.Display)
-        linux._display.proc, linux._display.log, linux._display.socket = ended, log, Path("/tmp/dine-wl-x/wayland-1")
-        with self.assertRaisesRegex(DineError, "sway exited with 1:\nno output"):
-            linux._gtk_env()
-
-
 class BuildsLockTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

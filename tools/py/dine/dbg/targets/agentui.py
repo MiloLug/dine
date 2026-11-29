@@ -53,6 +53,10 @@ class AgentUi:
             return i
         return agent.pick(self._ls(), arg)
 
+    def _refusal(self, label: str, e: CmdError) -> CmdError:
+        """What to raise when the agent refuses an action on `label`."""
+        return e
+
     def do_ui_ls(self):
         return agent.listing(self._ls(), self._values)
 
@@ -72,7 +76,10 @@ class AgentUi:
             raise CmdError("usage: tools/dine dbg ui activate <label|#N>")
         i = self._pick(arg)
         label = self._ui[i][1]
-        self._agent(f"activate {i} {json.dumps(label)}")
+        try:
+            self._agent(f"activate {i} {json.dumps(label)}")
+        except CmdError as e:
+            raise self._refusal(label, e) from None
         tail, r = self._settle()
         if r.get("ran") and r.get("result") is False:
             raise CmdError(f"{label!r} declined the activation (back navigation: tools/dine dbg ui back)")

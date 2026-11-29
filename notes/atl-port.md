@@ -192,7 +192,7 @@ has its own main loop instance; the glib backend has one per process (gtk runs o
 A dispatch is one `Looper.loop()` call, which returns when no message is due, and also after a
 message when the loop has other work waiting (`loop_main_yield`): layout passes, frames and input
 reach the main thread as posts, and they run between dispatches. `tests/loop/loop_test.c` checks
-the slot's rules on the poll and glib backends alone (`linux smoke loop`).
+the slot's rules on the poll and glib backends alone (`tools/dine test native`, `--gtk`).
 
 - `glib`: the GSource for the main thread; workers keep ALooper, because app native code under
   `native=bionic` can attach file descriptors to a Java thread's ALooper.

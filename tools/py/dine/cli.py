@@ -150,14 +150,6 @@ def _linux_build(a):
         return ios.run_libexec("build-linux-stack.sh", *a.stages)
 
 
-def _linux_smoke(a):
-    if a.list:
-        print(linux.listing())
-        return 0
-    with linux.builds(exclusive=False):
-        return linux.smoke(a.names)
-
-
 def _linux(sub):
     p = sub.add_parser("linux", help="Linux ATL/ART stack")
     s = p.add_subparsers(dest="action", required=True)
@@ -166,11 +158,6 @@ def _linux(sub):
     t.add_argument("stages", nargs="*", choices=[[], "bionic", "art", "opensles", "atl", "atl-headless"],
                    metavar="stage")
     t.set_defaults(func=_linux_build)
-    t = s.add_parser("smoke", help="checks of the gtk build (on a hidden display) and the headless one "
-                                   "(after linux build; --list for the checks)")
-    t.add_argument("names", nargs="*", metavar="check")
-    t.add_argument("--list", action="store_true", help="print the checks")
-    t.set_defaults(func=_linux_smoke)
 
 
 def _test(sub):
@@ -191,8 +178,13 @@ def _test(sub):
                                      "build); args go to tests/harness/package.py")
     t.set_defaults(func=lambda a: _test_harness("package.py", a), passthrough="all")
     t = s.add_parser("interpreter", help="the interpreter suite: dine-atl's test APKs as scenarios on the headless "
-                                         "build (after linux build); args go to tests/harness/interpreter.py")
+                                         "build, --gtk on the gtk one on a hidden display (after linux build); args "
+                                         "go to tests/harness/interpreter.py")
     t.set_defaults(func=lambda a: _test_harness("interpreter.py", a), passthrough="all")
+    t = s.add_parser("native", help="an ATL build's meson tests (the loop slot, the pointer tracker) on the headless "
+                                    "build, --gtk on the gtk one (after linux build); args go to "
+                                    "tests/harness/native.py")
+    t.set_defaults(func=lambda a: _test_harness("native.py", a, needs_display=False), passthrough="all")
     t = s.add_parser("unit", help="unit tests: tests/harness and tools/py")
     t.set_defaults(func=_test_unit)
 
@@ -214,8 +206,9 @@ def _harness(cmd, env=None) -> int:
             signal.signal(sig, handler)
 
 
-def _test_harness(script, a):
-    """A suite on an ATL build: the headless one, or the gtk one on a hidden display."""
+def _test_harness(script, a, needs_display=True):
+    """A suite on an ATL build: the headless one, or the gtk one (on a hidden display unless
+    `needs_display` is off)."""
     gtk = "--gtk" in a.extra
     build, stage = (paths.ATL_GTK_BUILD, "atl") if gtk else (paths.ATL_HEADLESS_BUILD, "atl-headless")
     cmd = [sys.executable, str(paths.ROOT / "tests/harness" / script), *a.extra]
@@ -224,7 +217,7 @@ def _test_harness(script, a):
     with linux.builds(exclusive=False):
         linux.require_fresh(build, f"tools/dine linux build {stage}",
                             *(("test_runner.jar",) if script in ("framework.py", "package.py") else ()))
-        if not gtk:
+        if not (gtk and needs_display):
             return _harness(cmd)
         with display.headless() as d:
             return _harness(cmd, d.env())
@@ -454,7 +447,7 @@ def _fresh(a) -> int:
 def _smoke(a) -> int:
     st = client.call("status", timeout=10)
     if st["target"] == "gtk":
-        raise DineError("dbg smoke is the iOS app's; the gtk build's: tools/dine linux smoke")
+        raise DineError("dbg smoke is the iOS app's; the gtk build's: tools/dine test interpreter --gtk")
     if st["target"] == "headless":
         raise DineError("dbg smoke is the iOS app's; the headless build's: tools/dine test interpreter")
     if a.list:

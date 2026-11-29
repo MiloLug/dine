@@ -111,7 +111,7 @@ def viewtree_problem(log: str, golden: str) -> str | None:
 def _demo_viewtree(since: int) -> str | None:
     resp = client.call("log", {"op": "grep", "pattern": "viewtree:", "since": since, "src": ["syslog"],
                                "text": True, "n": 500})
-    return viewtree_problem(resp["text"], (paths.ROOT / "dine-atl/tests/headless/demo_app.viewtree").read_text())
+    return viewtree_problem(resp["text"], (paths.ROOT / "dine-atl/tests/interpreter/goldens/demo_app.viewtree").read_text())
 
 
 _LONG_CONTENT = re.compile(r"text long content (\d+) of (\d+)")

@@ -272,8 +272,8 @@ bytecode and, if it has native methods, in its JNI header.
 
 **gtk startup prints `gdk_monitor_get_geometry: assertion 'GDK_IS_MONITOR (monitor)' failed`.**
 - State: open, seen on views-gtk runs on WSLg; cause not traced. A views-gtk run on the hidden
-  sway display doesn't print it; WSLg not rechecked. The smoke's script checks (views-gtk) drop
-  ATL's output on a pass, so `tools/dine linux smoke` can't show it.
+  sway display doesn't print it; WSLg not rechecked. The interpreter suite's gtk rows keep ATL's
+  output in their logs (`out/tests/interpreter/runs/`); none of 2026-11-29's has it.
 
 ### ATL-3
 
@@ -834,7 +834,7 @@ that mixes the two in a dialog is off by the window's origin.
 - A `setView` toast draws under a presented plain alert.
 - A text toast whose app comes back to the front mid-toast stays hidden.
 - A toast made while the app is in the back shows once the app is in front, at its turn in the queue
-  (`android_widget_Toast.c`), and `run-windows.sh`'s absence check of it cannot fail.
+  (`android_widget_Toast.c`), and `windows:toast`'s absence check of it cannot fail.
 - On gtk a toast's label goes above an application overlay (AOSP keeps toasts under them).
 - A popup that goes with its removed dialog keeps its tree observers on the app window.
 - State: open; from M6b3b's Open line in `notes/atl-port.md`, not checked in code.
@@ -1571,6 +1571,22 @@ under no parent in the dump: '<line>'`) and the `dbg` command (`dump is broken`)
 - Where: `dine-atl/src/backends/ui/records/dump.c` (`ui_window_dump`), the cli host's stdout.
 - Repro: none yet; the quoted line in the next failure shows which.
 
+### ATL-192
+
+**gtk: a ScrollView's scroll offset and its drawn rows can disagree, and a tap then reaches another
+row.** In Gravity Defied's Options (gtk), after the list scrolled with the app's keypad, the
+GtkScrolledWindow's vertical adjustment read 92 (lldb) after leaving Confirm Clear with No, and 105
+after reopening Options, while the rows' GTK positions and the screenshots showed the list at offset 0.
+In that state `dbg ui activate "Perspective: "` toggled Bike sprite, and `activate "Input: "`
+opened Confirm Clear: Java's hit test fits an offset near the adjustment's (Java's own scroll value
+was not read). One keypad move put them back in step.
+- State: open; found 2026-11-29 (TS2b, TOOL-28's recheck through dine-debugger), cause not checked,
+  nor whether a real pointer hits the same wrong row.
+- Where: `dine-atl/src/backends/ui/gtk/widgets.c` (`ui_scroll_new`, `scroll_apply`, `on_scrolled`).
+- Repro: `tools/dine dbg start-server --target gtk --app third_party/apks/org.happysanta.gd_29.apk`,
+  Options, `ui activate "8"` until the list scrolls to its end, `ui activate "Clear highscore>"`,
+  then `ui activate "No"`; read the adjustment and a row's position, or activate a row.
+
 ## DINE
 
 ### DINE-1
@@ -1700,17 +1716,6 @@ afterwards.
   reached the agent; not in the 8 `atl-installer` runs after it.
 - Where: the saved lines are in `out/handoff/overhaul/a0/phone/art-fail-syslog.txt` (gitignored).
 
-### TOOL-19
-
-**A signal during a `linux smoke` check may leave ATL and its work dir behind (smoke-a-r1-14).**
-- State: unchecked: suspected, never tested. `linux.py` turns SIGTERM and SIGHUP into an exit, so
-  its finally blocks close the display, and `subprocess.run` kills the check's script with SIGKILL,
-  so the script's own cleanup does not run; whether ATL's `timeout` and the work dir stay is
-  unknown. Found by the overhaul's A0 audit.
-- Where: `tools/py/dine/linux.py` (`smoke`, `_script`), `dine-atl/tests/headless/run-*.sh`.
-- Fix: if it shows, run each check's children in a session that the handler ends, as the test
-  harness's `spawn` does (`tests/harness/common.py`).
-
 ### TOOL-20
 
 **`dbg smoke` fails a step on every reply that starts with the server's stale-code warning.**
@@ -1786,6 +1791,12 @@ key.** A usbmux connect that times out (TOOL-13), or an lldb stop that makes the
 - Workaround: `python tests/harness/<runner>.py --help` (after `source env.sh`).
 
 ## Fixed
+
+### TOOL-19
+
+**A signal during a `linux smoke` check may leave ATL and its work dir behind; gone with `linux
+smoke` and its scripts, whose checks now run in the test harness's `spawn` sessions.** 2026-11-29,
+TS2b (`notes/new-test-suite.md`).
 
 ### ATL-190
 

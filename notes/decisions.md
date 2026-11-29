@@ -168,7 +168,9 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   the headers of classes it compiles, and a header holds inherited constants. Its gap:
   [ATL-1](bug-tracker.md#atl-1).
 - Ours, no upstream counterpart: the gtk agent (`src/backends/ui/gtk/agent.c`, test hooks,
-  `ATL_DBG_AGENT`, started from `main.c`'s window-ready poll) and `input_tap` in gtk `input.c`.
+  `ATL_DBG_AGENT`, started from `main.c`'s window-ready poll) and `input_tap` in gtk `input.c`. Its
+  `dump` prints `ui_window_dump` from a DEFAULT_IDLE idle reposted while
+  `g_main_context_pending`, at most 1 s: the interpreter suite's barrier on gtk.
 - Upstream's `android.atl.GskCanvas` is `android.atl.ATLCanvas`; its `snapshot` field is `handle`,
   a `struct gfx_canvas` (gsk: the GtkSnapshot). Save, restore, the transforms, rect, round rect and
   lines, `drawBitmap` and `clipRect` are shared natives behind `gfx_canvas_*`
@@ -542,7 +544,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   would refuse a jar the cached build doesn't rewrite. A release `ios run` takes no lock.
 - Min iOS 17.4 (os_sync): `env.sh` for scripts and CMake, `apps/Dine/Package.swift` for Swift.
   Never equal to the SDK version (compatibility mode).
-- Linux gate after an upstream port: `tools/dine linux smoke` (every check in `tools/py/dine/linux.py`) +
+- Linux gate after an upstream port: `tools/dine test interpreter` and `tools/dine test native` (headless, `--gtk`) +
   `tools/dine test runtime` + `tools/dine test framework` (headless, `--gtk`, `--one-vm`) +
   `tools/dine test apps` (headless, `--gtk`) + `tools/dine test package`; iOS gate:
   `tools/dine dbg smoke`.

@@ -28,7 +28,7 @@ done
 apks=()
 for name in looper dialog nav views widgets windows; do
   apk="$ROOT/out/tests/apks/$name.apk"
-  python3 "$HARNESS/apk.py" "$ROOT/dine-atl/tests/headless/$name" "$apk" --atl "$ROOT/out/linux/build/dine-atl"
+  python3 "$HARNESS/apk.py" "$ROOT/dine-atl/tests/interpreter/apks/$name" "$apk" --atl "$ROOT/out/linux/build/dine-atl"
   apks+=("$apk")
 done
 shopt -s nullglob

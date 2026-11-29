@@ -317,8 +317,8 @@ def install_fingerprint(app: str) -> str:
     roots = [paths.OUT / "ios/lib", paths.OUT / "ios/share", paths.OUT / "ios/dev", paths.OUT / "ios/assets" / app,
              paths.APPS / app / "Sources", paths.APPS / app / "Resources", paths.APPS / app / "Package.swift",
              paths.APPS / app / "xtool.yml", paths.ROOT / "native",
-             # the dev payload's; only the dirs of tests/headless, whose files are scripts and goldens
-             *sorted(d for d in (atl_tests / "headless").glob("*") if d.is_dir()),
+             # the dev payload's; the goldens beside them aren't bundled
+             atl_tests / "interpreter/apks",
              atl_tests / "package/fixtures", atl_tests / "package/keys",
              paths.ROOT / "dine-art/tests/runtime/authored", agent_src()]
     h = hashlib.sha1()

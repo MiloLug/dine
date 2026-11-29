@@ -87,11 +87,11 @@ paru -S --needed swift-bin ipsw-bin wolfssl-jni bsd-compat-headers android-sdk-b
   (`archlinux-java status`; `sudo archlinux-java set java-8-openjdk` if a JDK install changed it).
   The package also puts `aapt` on `PATH`; ATL ignores it (see step 8).
 - `smali` and `jasmin` only build the runtime tests (`tools/dine test runtime`).
-- `sway` and `grim` give the gtk build a hidden display: `linux smoke`, `test framework --gtk` and
+- `sway` and `grim` give the gtk build a hidden display: `test interpreter|framework|apps --gtk` and
   `dbg start-server --target gtk` run ATL in a headless sway, and `grim` takes the debug server's
   screenshots there.
-- `dbus` gives `linux smoke windows-gtk` `dbus-run-session`: its keyboard-dialog launch runs on a
-  private session bus (`dine-atl/tests/headless/private-bus.conf`), since the keyboard dialog's
+- `dbus` gives `test interpreter --gtk` `dbus-run-session`: its `windows:keyboard-dialog` row runs on a
+  private session bus (`dine-atl/tests/interpreter/goldens/private-bus.conf`), since the keyboard dialog's
   natives take the D-Bus name `sm.puri.OSK0`.
 - The desktop ATL build needs gtk4 4.22 or later (its blend modes use GSK's composite, copy and paste
   nodes); Arch ships it.
@@ -255,7 +255,7 @@ are never committed. The tools look for exactly these files:
 | File | Used by | From |
 |---|---|---|
 | `demo_app.apk` | `test interpreter` (`demo:main`, `demo:main-480`), the iOS dev payload | atl_test_apks |
-| `org.happysanta.gd_29.apk` | `test apps` (and so `linux smoke gd`), the iOS dev payload | atl_test_apks |
+| `org.happysanta.gd_29.apk` | `test apps` (also `--gtk`), the iOS dev payload | atl_test_apks |
 | `AdaptiveIconDemo.apk` | `test apps`, the iOS dev payload | atl_test_apks |
 | `views_widgets_samples_flower_finder.apk` | `test apps`, the iOS dev payload | atl_test_apks |
 | `com.leocardz.multitouch.test_19.apk` | `test apps`, the iOS dev payload | atl_test_apks |
@@ -355,12 +355,13 @@ tools/dine dbg start-server && tools/dine dbg smoke  # every step "ok", then "sm
 tools/dine ios lldb -- -b -o "expr -l c++ -- (void *)dine::Log()" -o "process detach"
 tools/dine ios lldb --suspended -- -b -o "b AppLibrary.swift:31" -o c -o "po self" -o "process detach"
 tools/dine test unit                                 # harness + tools unit tests (debug server on a fake target)
-tools/dine linux smoke                               # no window opens on Windows: "smoke passed: …"
+tools/dine test native                               # the ATL build's meson tests: exits 0 (no regressions)
 tools/dine test runtime                              # ART run-tests: exits 0 (no regressions)
 tools/dine test framework                            # android.* JUnit suites: exits 0 (no regressions)
 tools/dine test apps                                 # the real APKs of section 8's table: exits 0 (no regressions)
 tools/dine test package                              # install, query, removal: exits 0 (no regressions)
 tools/dine test interpreter                          # test APKs as scenarios on headless: exits 0 (no regressions)
+tools/dine test interpreter --gtk                    # no window opens on Windows: exits 0 (no regressions)
 tools/dine ios build-art                             # ART as arm64-apple-ios archives in out/ios/lib
 tools/dine ios build-atl                             # dine-atl's uikit build as an archive in out/ios/lib
 ```

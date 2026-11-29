@@ -390,7 +390,7 @@ struct atl_embedded_listener {
 
 ### Test APK
 
-`dine-atl/tests/headless/nav/`, built with `tests/harness/apk.py`: package `dev.dine.nav`, minSdk
+`dine-atl/tests/interpreter/apks/nav/`, built with `tests/harness/apk.py`: package `dev.dine.nav`, minSdk
 29; its manifest lists the activities, among them `MainActivity` (A), `SecondActivity` (B),
 `ImmersiveActivity` (I, whose "windowed" button leaves `cover_top`), `ResultActivity` (R) and
 `AnswerActivity` (S). A starts B once, guarded by a static flag, from its first `onResume`.

@@ -88,7 +88,7 @@ class InstalledTest(unittest.TestCase):
             ios.check_installed("App")
 
     def test_install_covers_resources_and_the_payloads_sources(self):
-        for name in ("apps/App/Resources/Assets.xcassets/Contents.json", "dine-atl/tests/headless/nav/src/A.java",
+        for name in ("apps/App/Resources/Assets.xcassets/Contents.json", "dine-atl/tests/interpreter/apks/nav/src/A.java",
                      "dine-atl/tests/package/fixtures/driver/src/Main.java", "dine-atl/tests/package/keys/a.p12",
                      "dine-art/tests/runtime/authored/dine-0002-jni-args/src/Main.java"):
             with self.subTest(name):
@@ -108,9 +108,10 @@ class InstalledTest(unittest.TestCase):
             self.assertNotEqual(ios.install_fingerprint("App"), first)
 
     def test_a_golden_edit_needs_no_install(self):
-        (self.tmp / "dine-atl/tests/headless/nav").mkdir(parents=True)
+        (self.tmp / "dine-atl/tests/interpreter/apks/nav").mkdir(parents=True)
         (self.tmp / "out/ios/App.installed").write_text(ios.install_fingerprint("App"))
-        (self.tmp / "dine-atl/tests/headless/views.viewtree").write_text("viewtree: end")
+        (self.tmp / "dine-atl/tests/interpreter/goldens").mkdir(parents=True)
+        (self.tmp / "dine-atl/tests/interpreter/goldens/views.viewtree").write_text("viewtree: end")
         ios.check_installed("App")
 
 

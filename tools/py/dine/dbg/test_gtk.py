@@ -130,6 +130,86 @@ class GtkTargetTest(unittest.TestCase):
                          "went back; the app's main thread hasn't run it yet after 3 s (busy?)")
         self.assertEqual(self.back({"stopped": "main.c:1"}), "went back; stopped at main.c:1")
 
+    def drive(self, replies: dict[str, list[dict]] | None = None) -> list[str]:
+        """Stubs the agent: each request's verb takes the next reply of its list (the last one again
+        when it runs out); returns the lines sent."""
+        sent = []
+        replies = {"ls": [{"labels": [[True, "go"], [False, "x"]]}], "at": [{"x": 10.5, "y": 20}],
+                   "touch": [{"ok": True, "claimed": True}], "key": [{"ok": True, "handled": True}],
+                   **(replies or {})}
+
+        def request(line, timeout):
+            sent.append(line)
+            got = replies[line.split(" ", 1)[0]]
+            reply = got.pop(0) if len(got) > 1 else got[0]
+            if "error" in reply:
+                raise CmdError(reply["error"])
+            return reply
+        self.target._stopped_at = lambda: None
+        self.target._request = request
+        return sent
+
+    def test_tap_a_label_touches_its_centre(self):
+        sent = self.drive()
+        self.assertEqual(self.target.do_ui_tap("go"), "tapped 'go' at 10.5,20\nscreen: go | x")
+        self.assertEqual(sent, ["ls", 'at 0 "go"', "touch down 0 10.50 20.00", "touch up 0 10.50 20.00", "ls", "ls"])
+
+    def test_tap_a_point(self):
+        sent = self.drive()
+        self.assertEqual(self.target.do_ui_tap("@3,4.25").splitlines()[0], "tapped @3,4.25")
+        self.assertEqual(sent[:2], ["touch down 0 3.00 4.25", "touch up 0 3.00 4.25"])
+
+    def test_tap_refuses_a_window_and_no_target(self):
+        self.drive()
+        for args in ((None,), ("go", 1)):
+            with self.assertRaisesRegex(CmdError, "^usage: tools/dine dbg ui tap <label|#N|@X,Y>"):
+                self.target.do_ui_tap(*args)
+
+    def test_tap_off_screen_points_to_the_app(self):
+        sent = self.drive({"at": [{"error": "off screen: its centre is outside a parent's bounds"}]})
+        with self.assertRaisesRegex(CmdError, "^'go' is off screen .*the app's own controls.*TOOL-30\\)$"):
+            self.target.do_ui_tap("go")
+        self.assertFalse([l for l in sent if l.startswith("touch")])
+
+    def test_activate_off_screen_points_to_the_app(self):
+        self.drive({"activate": [{"error": "off screen: its centre is outside a parent's bounds"}]})
+        with self.assertRaisesRegex(CmdError, "^'go' is off screen .*TOOL-30\\)$"):
+            self.target.do_ui_activate("go")
+        self.target._ls()
+        with self.assertRaisesRegex(CmdError, "^'go' is off screen "):
+            self.target.do_ui_activate("#0")
+
+    def test_tap_stopped_by_a_breakpoint_sends_no_up(self):
+        sent = self.drive({"touch": [{"stopped": "View.java:1"}]})
+        self.assertEqual(self.target.do_ui_tap("@1,2"), "tapped @1,2; stopped at View.java:1")
+        self.assertEqual(sent, ["touch down 0 1.00 2.00"])
+
+    def test_settle_waits_for_two_same_walks(self):
+        sent = self.drive({"ls": [{"labels": [[True, "a"]]}, {"labels": [[True, "b"]]}, {"labels": [[True, "b"]]}]})
+        self.assertEqual(self.target.do_ui_tap("@1,2"), "tapped @1,2\nscreen: b")
+        self.assertEqual(sent.count("ls"), 3)
+
+    def test_drag_moves_every_16_ms(self):
+        sent = self.drive()
+        self.assertEqual(self.target.do_ui_drag("@0,0", "@0,100", ms=64).splitlines()[0],
+                         "dragged @0,0 to @0,100 in 64 ms")
+        touches = [l for l in sent if l.startswith("touch")]
+        self.assertEqual(touches, ["touch down 0 0.00 0.00", "touch move 0 0.00 25.00", "touch move 0 0.00 50.00",
+                                   "touch move 0 0.00 75.00", "touch move 0 0.00 100.00", "touch up 0 0.00 100.00"])
+
+    def test_drag_usage(self):
+        self.drive()
+        for kw in ({"text": None}, {"text": "@1,1", "ms": 0}, {"text": "@1,1", "window": 2}):
+            with self.assertRaisesRegex(CmdError, "^usage: tools/dine dbg ui drag"):
+                self.target.do_ui_drag("@0,0", **kw)
+
+    def test_press(self):
+        sent = self.drive()
+        self.assertEqual(self.target.do_ui_press("Tab").splitlines()[0], "pressed Tab")
+        self.assertEqual(sent[:2], ["key down 65289 23", "key up 65289 23"])
+        with self.assertRaisesRegex(CmdError, "^usage: tools/dine dbg ui press <key>: 0, 1, .*, tab, .*, z$"):
+            self.target.do_ui_press("f13")
+
     def test_preflight(self):
         with self.assertRaisesRegex(DineError, "no APK"):
             gtk.GtkTarget.preflight(str(self.tmp / "app.apk"))

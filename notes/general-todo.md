@@ -449,9 +449,9 @@ hop (unverified on iOS 27).
 ### ATL-141
 
 **gtk prints no `viewfreed:` line.** `ATL_DUMP_VIEWTREE` makes the records backends print a
-`viewfreed:` line for each view freed, which `run-views.sh --headless` checks; gtk's `ui_view_free`
+`viewfreed:` line for each view freed, which `views:main` checks on headless; gtk's `ui_view_free`
 prints nothing, so a wrapper that is never unreffed fails no check.
-- Where: `dine-atl/src/backends/ui/gtk/view.c`, `tests/headless/run-views.sh`.
+- Where: `dine-atl/src/backends/ui/gtk/view.c`, `dine-atl/tests/interpreter/views.py`.
 - Found 2026-11-20 (overhaul A5a, audit A5-17's last clause).
 
 ### ATL-144
@@ -480,7 +480,7 @@ would need a new line or agent output for.
   ([ATL-142](bug-tracker.md#atl-142)).
 - A press on a selector row on the phone and on gtk (M5b); the redraw `View.invalidateDrawable` asks
   for is graded nowhere (`widgets:main` reads `getCurrent()`; display lists are dumped by
-  `run-draw.sh` only).
+  `draw:main` only).
 - The three cases of `ATLOutsideWatch` (M6b3b): a tap on a second field closes an open drop-down, a
   touch-modal window without a dim catches the touches outside it, a NOT_TOUCHABLE one lets them
   through. `dbg ui activate` never passes through UIKit's hit test; `dbg ui tap` does.
@@ -573,8 +573,8 @@ the exception; MA3's first item names only `ThreadGroup.uncaughtException`.
 
 **Gaps a Linux run could close, found in the stage claims of the input and view code.** Each is a
 claim some stage's notes make that no check would fail without; none shows a defect.
-- gtk's view-tree dump (`ATL_DUMP_VIEWTREE`) is read by no gtk run: `run-views.sh` diffs the tree
-  under `--headless` only, so a broken gtk dump or a gtk layout that drifts from the headless shape
+- gtk's view-tree dump (`ATL_DUMP_VIEWTREE`) is read by no gtk run: `views:main` diffs the tree
+  on headless only, so a broken gtk dump or a gtk layout that drifts from the headless shape
   fails nothing (M0-4). Compare its shape with the headless golden, as `smoke.py`'s
   `viewtree_problem` does for the phone. The gtk dump also prints an EditText as `GtkText` without its
   text, an ImageView as `GtkPicture`, a ProgressBar as a fixed name, and skips a scroll node's
@@ -609,7 +609,8 @@ claim some stage's notes make that no check would fail without; none shows a def
   (smoke-c-r2-8).
 - gtk's hover exit after a delivery (A5b: code-path proof only, no feed makes GTK's pointer motion)
   and GtkScrolledWindow's own pan against a child's refusal (never read or run).
-- gtk's keypad Enter reaching Java as 160 (M6a-9): `input-gtk` can feed `GDK_KEY_KP_Enter`.
+- gtk's keypad Enter reaching Java as 160 (M6a-9): the interpreter suite's `input` rows can feed
+  `GDK_KEY_KP_Enter` (`gdkkey`).
 - A `touch` line before headless's first shown layout is dropped (A5b): the scripts sync with a
   `dump` first.
 - State: open; found 2026-11-21 (overhaul A5b round 1, stage rows M0-4, nav-9, PreM4-M4a-16,
@@ -680,9 +681,9 @@ uid. Recorded in `notes/decisions.md`.
 **No run drives the gtk-only paths MA2a moved to the app's handle or Context:** D-Bus actions
 (`src/main-executable/actions.c`), `intent_deserialize` (`src/api-impl-jni/gtk_util.c`), notifications
 (`src/api-impl-jni/app/android_app_NotificationManager.c`), UnifiedPush (`Context.exportUnifiedPush`)
-and MPRIS. A check: one D-Bus action and one notification on the gtk build, in `linux smoke` (hidden
-display).
-- Where: as named; `tools/py/dine/linux.py`.
+and MPRIS. A check: one D-Bus action and one notification on the gtk build, as an interpreter suite row on
+gtk (hidden display).
+- Where: as named; `dine-atl/tests/interpreter/`.
 
 ### ATL-175
 
@@ -938,7 +939,7 @@ broken (found 2026-11-14 to 2026-11-21: the instruments audit, the A9 review, th
 - Code-path proof only (overhaul A9): the session's sync, the two-process races of an uninstall's
   put-back against an install, a second `Session.commit`.
 - Where: `tests/harness/package.py`, `tests/harness/test_package.py`, `dine-atl/tests/package/`,
-  `dine-atl/tests/framework/*/AndroidManifest.xml`, `dine-atl/tests/headless/` (DrawActivity).
+  `dine-atl/tests/framework/*/AndroidManifest.xml`, `dine-atl/tests/interpreter/apks/` (DrawActivity).
 
 ### TOOL-17
 
@@ -976,27 +977,27 @@ a product defect; the audit's id is in brackets.
   build is one of them (grading-r1-7); a test that expects a non-zero exit can't pass, and the 14
   custom-run-script tests never run (grading-r3-1).
 - Apps suite: nothing pins the third-party APKs' content, only their file names (framework-r2-6).
-- `linux smoke`: `_script` and `_gd`'s verdicts and the scripts' judges have no failing control in
-  `test unit` (smoke-a-r2-7); the gtk checks inherit the desktop's session bus (all but
-  `windows-gtk`'s keyboard-dialog launch), portal night and GTK settings (critic 3); it and `dbg
-  smoke` stop at the first failure, with no option to go on (critic 10); the looper APK never runs on glib, whose worker-thread poll only `loop_test`'s stubs
-  stand in for (smoke-a-r2-6).
+- The interpreter suite's gtk rows: found for `linux smoke`'s gtk checks and not rechecked since
+  their port, they inherit the desktop's session bus (all but `windows:keyboard-dialog`), portal
+  night and GTK settings (critic 3); the looper APK never runs on glib, whose worker-thread poll
+  only `loop_test`'s stubs stand in for (smoke-a-r2-6). `dbg smoke` stops at the first failure,
+  with no option to go on (critic 10).
 - `dbg smoke`: a step's `ok` lines pass in any order (critic 4); `atl-demo` and `art` don't check
   that the app still runs afterwards (phone-r2-5); Java's `nav: I size` is compared with nothing,
   only the surface with Dine's size (phone-r3-5); value lines beside the markers are unread
   (`run hello`'s `map size 2`, `views createFromPath missing`, the art probe's) (phone-r2-1); a run
   leaves no scenario, pattern or verdict in the session log (phone-r3-7).
 - gtk's debug target: the unit tests stub ATL and the agent, so `dbg ui` against a real ATL
-  (`insert`, `back`) runs in no check; `linux smoke input-gtk`, `text-gtk` and `back-gtk` drive the
-  agent directly (phone-r2-3, app-tools-4).
+  (`insert`, `back`) runs in no check; the interpreter suite's gtk rows drive the agent directly
+  (phone-r2-3, app-tools-4).
 - CLI: no test runs `cli.main` for `test` or `linux`, and it turns a handler's non-int result into
   exit 0 (dispatch-r1-4); `test_server.py` takes 0.5 s for "the server is busy" (phone-r1-14).
 - No Linux build compiles the side without `test_hooks`; only the iOS release build does
   (critic 5).
 - `DispatchCostTest#testMoveCost` asserts nothing (critic 7).
-- gtk checks: only `run-draw.sh` fails on a GLib critical, and only a Gtk or Gsk one
+- gtk rows: only `draw:main` fails on a GLib critical, and only a Gtk or Gsk one
   (smoke-a-r2-2).
-- Headless scripts: `run-windows.sh` skips a stray "menu item" or "popup row" line (smoke-c-r1-4); no
+- Headless rows: `windows:*` skip a stray "menu item" or "popup row" line (smoke-c-r1-4); no
   run shows a light panel alert's show line (smoke-b-r2-4); the dialog chrome's dp at another density
   has no check (smoke-b-r3-2).
 - A0's fixes that no run proved: children ended on a signal, test APKs renamed into place, markers
@@ -1012,19 +1013,26 @@ Foundation without error, with the same load commands; executables weren't tried
 - Where: `tools/cmake/ios.toolchain.cmake`, `env.sh`, `notes/dev-reference.md`, `docs/first-run.md`.
 - Then: link Dine and artbridge with the system LLD; restate the reason, or drop the `-B` flags.
 
-### TOOL-28
+### TOOL-30
 
-**The gtk target's `dbg ui` can't drive a canvas, and `activate` misses a row out of view.** Its
-verbs are `ls`, `activate`, `insert`, `back` and `screenshot`, so on gtk a canvas app (Gravity
-Defied's keypad and game, multitouch) and an unlabelled view can't be driven, and M6c's gtk runs
-stopped there; the cli host's `-c` `touch` and `key` lines do these on headless, and the ios
-target's `ui tap @X,Y`, `drag` and `press` on the phone. In Gravity Defied's Options, `ui activate "Clear
-highscore>"` with the row scrolled out of view opened nothing, and after it `Perspective` read Off;
-the cause is unchecked.
-- Found 2026-11-26 (M6c).
-- Where: `tools/py/dine/dbg/targets/agentui.py`, dine-atl's gtk agent.
+**The gtk target's `dbg ui` can't scroll a ScrollView.** gtk's ScrollView is a GtkScrolledWindow,
+which GTK pans from its own gestures; the agent's `touch` reaches Java's dispatch only
+(`input_pointer`), and GTK 4 has no public `GdkEvent` constructor. `ui drag` on a list and `ui
+press down|tab` moved nothing in Gravity Defied's Options; only the app's own keypad (`ui activate
+"8"`) brought a row in. A row out of view answers `off screen` to `ui activate` and `ui tap`.
+- Found 2026-11-29 (TS2b, TOOL-28's repro).
+- Where: dine-atl's gtk agent (`src/backends/ui/gtk/agent.c`), `src/backends/ui/gtk/widgets.c`
+  (`ui_scroll_new`), `tools/py/dine/dbg/targets/gtk.py`.
+- Fix: an agent verb that moves the adjustments of the GtkScrolledWindow under a point, as a
+  wheel does (its `value-changed` reports to Java), behind a `dbg ui` verb.
 
 ## Done
+
+### TOOL-28
+
+**The gtk target's `dbg ui` can't drive a canvas, and `activate` misses a row out of view.**
+2026-11-29, TS2b (`notes/new-test-suite.md`): `ui tap`, `drag`, `press` on gtk; `activate` and `at`
+answer `off screen` for a centre an ancestor cuts off; scrolling it in is TOOL-30.
 
 ### TOOL-5
 

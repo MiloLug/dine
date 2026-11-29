@@ -47,12 +47,12 @@ tools/dine ios build-art | build-atl     # dine-art, dine-atl for iOS (not run b
 tools/dine ios run [App]                 # native libs, dev payload (built from its sources), asset catalogs, xtool dev, launch
 tools/dine ios icons                     # Icons.xcassets from its sources.txt
 tools/dine linux build [bionic|art|opensles|atl|atl-headless ...]   # default: all, in that order
-tools/dine linux smoke [check...] [--list]
 tools/dine test runtime [fetch|build|run|all] [-f REGEX] [--network] [--update-expectations]
 tools/dine test framework [-f REGEX] [--gtk | --one-vm] [--update-expectations]
 tools/dine test apps [-f REGEX] [--gtk] [--update-expectations]       # real APKs to their log markers
 tools/dine test package [-f REGEX] [--update-expectations]            # install, query, removal on headless
-tools/dine test interpreter [-f REGEX] [--update-expectations] [--update-goldens]   # test APKs as scenarios on headless
+tools/dine test interpreter [-f REGEX] [--gtk] [--update-expectations] [--update-goldens]   # test APKs as scenarios
+tools/dine test native [-f REGEX] [--gtk] [--update-expectations]    # an ATL build's meson tests (loop, pointers)
 tools/dine test unit                     # harness + tools/py unit tests
 tools/dine dbg start-server [--target gtk|headless --app <apk>] | smoke [--network] [--list] | stop-server
 ```
@@ -86,7 +86,8 @@ blocks every launch, attach and tap.
 Test suites live in the repo that owns the code (`tests/README.md` has the map); the engine is
 `tests/harness/`. The runtime suite (`dine-art/tests/runtime/`, AOSP ART run-tests), the framework
 suite (`dine-atl/tests/framework/`, JUnit 3 APKs for `android.*`), the interpreter suite
-(`dine-atl/tests/interpreter/`, scenarios over the headless build's `-c`), apps and package are
+(`dine-atl/tests/interpreter/`, scenarios over the headless build's `-c` or the gtk agent), the
+native suite (`dine-atl/tests/native/`, a build's meson tests), apps and package are
 graded against their `expectations/` (exit 1 = a regression, a listed test that didn't run, or a stale entry).
 After a fix makes tests pass, or after adding tests, rerun with `--update-expectations`; it writes
 nothing while a regression stands, and the files change inside the fork that owns the suite
@@ -96,10 +97,9 @@ nothing while a regression stands, and the files change inside the fork that own
 `third_party/apks/` under the names in `docs/first-run.md` §8, and a new one gets a row there.
 
 Smoke tests: iOS `tools/dine dbg smoke` (dev build, after `dbg start-server`; `--network` adds
-**run https**), Linux `tools/dine linux smoke` (after `linux build`; the gtk and headless builds on
-test APKs and Gravity Defied, the gtk checks on a hidden display, README "Linux ATL / ART").
-`--list` prints every check; the tables are `tools/py/dine/dbg/smoke.py` and
-`tools/py/dine/linux.py`.
+**run https**; `--list` prints every check; the table is `tools/py/dine/dbg/smoke.py`). On Linux the
+graded suites stand in for a smoke: `test interpreter` and `test native`, each also `--gtk`
+(`test interpreter --gtk` on a hidden display), and `test apps --gtk` for Gravity Defied.
 
 ## Forks and builds
 
