@@ -268,7 +268,10 @@ class CliTest(unittest.TestCase):
         call.assert_not_called()
         self.assertEqual(fresh.call_args.args[1], "tools/dine linux build atl-headless")
 
-    def test_smoke_is_the_ios_apps(self):
-        with mock.patch.object(cli.client, "call", return_value={"target": "headless", "text": ""}):
-            with self.assertRaisesRegex(DineError, "tools/dine test interpreter"):
-                cli._smoke(mock.Mock(list=False))
+    def test_smoke_refuses_a_linux_server(self):
+        with mock.patch.object(cli, "_on_phone"), \
+                mock.patch.object(cli.iosdrive.client, "call", return_value={"target": "headless", "app": "x.apk", "text": ""}), \
+                mock.patch.object(cli.smoke, "run") as run:
+            with self.assertRaisesRegex(DineError, "runs target headless"):
+                cli._test_smoke(mock.Mock(list=False, names=[]))
+        run.assert_not_called()

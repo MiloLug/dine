@@ -23,7 +23,7 @@ Task markers:
 | [TS1](#ts1-format-runner-split) | the scenario format, the runner, the split | headless | done; the display-list compare is TS2's |
 | [TS2](#ts2-headless-and-gtk) | headless and gtk targets, headless `dbg` target; the `run-*.sh` scripts and `linux smoke`'s gtk checks ported | headless, gtk | done (TS2a headless, TS2b gtk and `test native`) |
 | [TS3](#ts3-dines-control-and-the-ios-target) | Dine's compiled-in control, the iOS target; `dbg smoke`'s `atl-*` scenarios ported | iOS | done |
-| [TS4](#ts4-the-dine-app-smoke) | the Dine-app smoke | iOS | planned |
+| [TS4](#ts4-the-dine-app-smoke) | the Dine-app smoke | iOS | done (`tools/dine test smoke`) |
 | [TS5](#ts5-tests-with-no-ui) | tests started with no UI: hello, the probe, ART | iOS | done |
 
 Order: by number; TS4 and TS5 need TS3's control. They come before M7a: M7's runners (item 1 of
@@ -99,7 +99,7 @@ Order: by number; TS4 and TS5 need TS3's control. They come before M7a: M7's run
 | interpreter | the interpreter suite's gtk rows: `dialog`, `views`, `draw`, `windows`, `input`, `back`, `text` (from `linux smoke`'s gtk checks, TS2b) | gtk | there |
 | interpreter | Gravity Defied on gtk: the apps suite (`test apps --gtk -f '^gd$'`, `--by-package`) | gtk | there |
 | interpreter | `dbg smoke`'s 30 `atl-*` scenarios; `touch`'s `lists` tap and scroll | iOS | the interpreter suite on iOS (TS3); `atl-gd` is the apps suite's Gravity Defied, `test apps --ios` (TS5) |
-| Dine app | `dbg smoke` `touch` (a finger tap on `hello++`, the back swipe), `lldb` (the debug server on Dine); no launcher test ([DINE-15](general-todo.md#dine-15)) | iOS | the Dine-app smoke (TS4) |
+| Dine app | `dbg smoke` `touch` (a finger tap on `hello++`, the back swipe), `lldb` (the debug server on Dine); no launcher test ([DINE-15](general-todo.md#dine-15)) | iOS | the Dine-app smoke, `tools/dine test smoke`: `touch`, `launcher`, `gestures`, `lldb` (TS4) |
 | no UI | `dbg smoke` `hello`, `probe`, `art` (seven authored runtime tests, [TOOL-14](general-todo.md#tool-14)) | iOS | `test runtime --ios` (the seven) and `test toolchain` (hello, the probe), through TS3's control (TS5) |
 | no UI | `tools/dine test native` (an ATL build's meson tests: `loop`, `pointers`; TS2b) | headless, gtk | there |
 
@@ -209,11 +209,26 @@ Split in two: TS2a, the headless part, done; TS2b, gtk and the scripts with a gt
 
 ## TS4: the Dine-app smoke
 
-- `[ ]` `dbg smoke` keeps Dine's own checks: `touch`'s tap and back swipe, and `lldb`. Then it gains
+- `[x]` `dbg smoke` keeps Dine's own checks: `touch`'s tap and back swipe, and `lldb`. Then it gains
   the edge gestures of `notes/nav-gestures.md`, the apps list and the launcher
-  ([DINE-15](general-todo.md#dine-15), [DINE-16](general-todo.md#dine-16)).
-- `[?]` Graded with expectations, or pass/fail.
-- Done when: `dbg smoke` holds no `atl-*` scenario, and none that starts a test needing no UI.
+  ([DINE-15](general-todo.md#dine-15), [DINE-16](general-todo.md#dine-16)). Built as two
+  scenarios that reach everything as a person does (finger taps, edge drags, the VoiceOver
+  actions):
+  - `launcher`: Add App's dialog, the launcher's own swipes, the apps list's swipe-down and its
+    "Recent apps";
+  - `gestures`, on the nav APK from its atl tile: every default binding, short swipes that cancel,
+    a swipe over B's excluded span, the apps list from the app and from the launcher, "back to
+    app", the app's tile again, Back on the task root, Home with A's alert up, and looper's exit,
+    which leaves the atl screen up.
+  - DINE-15: the dialog is opened and cancelled only (the user: "Open and cancel only"); adding an
+    app waits for M8a.
+  - DINE-16: today's behaviour (the user: "Today's behaviour"); the Back on the task root step
+    flips when DINE-16 is built.
+- `[x]` Pass/fail (the user: "1 - pass/fail"). It moved to `tools/dine test smoke` (the user:
+  "smoke is testing, not debugging"), which starts the debug server when none runs, as the phone
+  suites do; `dbg smoke` is gone.
+- Done when: `dbg smoke` holds no `atl-*` scenario, and none that starts a test needing no UI. Met:
+  `test smoke` holds `touch`, `launcher`, `gestures` and `lldb`.
 
 ## TS5: tests with no UI
 

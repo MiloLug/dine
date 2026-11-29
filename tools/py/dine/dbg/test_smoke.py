@@ -21,6 +21,15 @@ class SmokeTableTest(unittest.TestCase):
             for st in sc.steps:
                 for rx in st.ok + st.fail:
                     re.compile(rx)
+            # a forbidden line counts up to the end of the next step: it must wait for a line, and none
+            # of its own may be forbidden
+            for st, after in zip(sc.steps, [*sc.steps[1:], None]):
+                if st.fail and not (st.ok or st.ui or st.gone):
+                    self.assertTrue(after and after.ok, f"{sc.name}: {st.title}: no next step that waits for a line")
+                for ok in after.ok if after else ():
+                    for rx in st.fail:
+                        self.assertIsNone(re.search(rx, ok), f"{sc.name}: {after.title}: {ok!r} is forbidden by "
+                                                             f"{st.title!r}")
 
     def test_fail_hit_reads_the_matched_condition(self):
         fail = ("art main threw", r"atl main returned (?!0\b)")
@@ -34,23 +43,37 @@ class SmokeTableTest(unittest.TestCase):
 
 
 class FakeServer:
-    """The debug server as smoke.run uses it: an activation logs the lines scripted for its label."""
+    """The debug server as smoke.run uses it: a UI action logs the lines scripted for its argument and
+    shows the labels scripted for it."""
 
-    def __init__(self, activations: dict[str, list[str]]):
-        self.activations, self.log, self.mark = activations, ["loaded 0 apps"], 0
+    def __init__(self, activations: dict[str, list[str]], screens: dict[str, list[str]] | None = None):
+        self.activations, self.screens, self.log, self.mark = activations, screens or {}, ["loaded 0 apps"], 0
+        self.labels = self.screens.get("", ["Add App"])
+        self.late: list[str] = []   # lines that arrive at the next action, after this one's checks
 
     def call(self, cmd, args=None, timeout=None):
         args = args or {}
-        if cmd == "ui_activate":
+        if cmd.startswith("ui_") and cmd != "ui_ls":
+            what = args.get("arg") or cmd
             self.mark = len(self.log)
-            self.log += self.activations[args["arg"]]
-        elif cmd == "wait":
+            self.log += self.late
+            self.late = []
+            self.log += self.activations.get(what, [])
+            self.labels = self.screens.get(what, self.labels)
+            return {"code": 0, "text": f"ran {what!r}"}
+        if cmd == "ui_ls":
+            return {"code": 0, "text": "\n".join(f"#{i} {label}" for i, label in enumerate(self.labels))
+                    or "(no accessibility elements)"}
+        if cmd == "wait" and "ui" in args:
+            shown = any(label.startswith(args["ui"][0]) for label in self.labels)
+            return {"code": 0 if shown else 2, "text": "matched --ui" if shown else "timeout"}
+        if cmd == "wait":
             for line in self.log[self.mark:]:
                 for pattern in args["log_re"]:
                     if re.search(pattern, line):
                         return {"code": 0, "text": f"matched --log-re {pattern!r}: {line}"}
             return {"code": 2, "text": "timeout"}
-        elif cmd == "log":
+        if cmd == "log":
             hits = [line for line in self.log[args["since"]:] if re.search(args["pattern"], line, re.I)]
             return {"code": 0, "text": "\n".join([f"{len(hits)} matches", *hits[-1:], f"cursor {len(self.log)}"])}
         return {"code": 0, "text": "", "cursor": len(self.log)}
@@ -61,11 +84,17 @@ class SmokeRunTest(unittest.TestCase):
              smoke.Step("quiet", activate="quiet", fail=("bad",)),
              smoke.Step("back", back=True)]
 
-    def run_smoke(self, **activations) -> tuple[int, str]:
-        server = FakeServer({"go": ["done"], "quiet": [], **activations})
+    def run_smoke(self, steps=None, screens=None, late=None, **activations) -> tuple[int, str]:
+        server = FakeServer({"go": ["done"], "quiet": [], **activations}, screens)
         lines = []
-        with mock.patch.object(smoke.client, "call", server.call), \
-                mock.patch.dict(smoke.SCENARIOS, {"T": [smoke.Scenario("s", self.STEPS)]}), \
+
+        def call(cmd, args=None, timeout=None):
+            if late and cmd.startswith("ui_") and (args or {}).get("arg") in late:
+                server.late = late[args["arg"]]
+            return server.call(cmd, args, timeout)
+        with mock.patch.object(smoke.client, "call", call), \
+                mock.patch.object(smoke.time, "sleep"), mock.patch.object(smoke, "GONE_WAIT", 0), \
+                mock.patch.dict(smoke.SCENARIOS, {"T": [smoke.Scenario("s", steps or self.STEPS)]}), \
                 mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
             return smoke.run("T", [], lambda: 1, out=lines.append), "\n".join(lines)
 
@@ -106,6 +135,74 @@ class SmokeRunTest(unittest.TestCase):
     def test_fatal_line_fails_the_scenario(self):
         rc, text = self.run_smoke(quiet=["E/art: java.lang.UnsatisfiedLinkError: No implementation found"])
         self.assertEqual((rc, "s: FAILED: 'UnsatisfiedLinkError'" in text), (1, True))
+
+    def test_a_forbidden_line_that_comes_during_the_next_step_fails_its_step(self):
+        steps = [smoke.Step("quiet", activate="quiet", fail=("bad",)), smoke.Step("go", activate="go", ok=("done",)),
+                 smoke.Step("back", back=True)]
+        rc, text = self.run_smoke(steps, late={"go": ["bad"]})
+        self.assertEqual(rc, 1)
+        self.assertIn("s: quiet: FAILED ('bad': bad) by the end of the next step", text)
+
+    def test_a_forbidden_line_counts_only_up_to_the_next_step(self):
+        steps = [smoke.Step("quiet", activate="quiet", fail=("bad",)), smoke.Step("go", activate="go", ok=("done",)),
+                 smoke.Step("later", activate="later"), smoke.Step("back", back=True)]
+        self.assertEqual(self.run_smoke(steps, later=["bad"])[0], 0)
+
+    def test_a_label_that_leaves_the_screen_is_gone(self):
+        steps = [smoke.Step("close", activate="close", gone=("back to app",), ui=("Add App",))]
+        screens = {"": ["back to app", "Add App"], "close": ["Add App = 1"]}
+        self.assertEqual(self.run_smoke(steps, screens)[0], 0)
+
+    def test_a_label_that_stays_fails_its_step(self):
+        steps = [smoke.Step("close", activate="close", gone=("back to app",))]
+        rc, text = self.run_smoke(steps, {"": ["back to app", "Add App"]})
+        self.assertEqual(rc, 1)
+        self.assertIn("s: close: FAILED: 'back to app' is still on screen", text)
+
+    def test_gone_is_a_whole_label(self):
+        steps = [smoke.Step("close", activate="close", gone=("back to app",))]
+        self.assertEqual(self.run_smoke(steps, {"close": ["back to app now", "Add"]})[0], 0)
+        self.assertEqual(self.run_smoke(steps, {"close": ["Running apps", "back to app"]})[0], 1)
+
+    def test_an_empty_screen_is_not_gone(self):
+        steps = [smoke.Step("close", activate="close", gone=("back to app",))]
+        rc, text = self.run_smoke(steps, {"close": []})
+        self.assertEqual(rc, 1)
+        self.assertIn("no screen to read", text)
+
+    def test_listing_lines_are_whole_labels(self):
+        text = "#0 Toolbar\n#1 Running apps\nunder construction\n#2 Name = Ann = B\n#3 Add App"
+        self.assertEqual(smoke.listed(text), ["Toolbar", "Running apps\nunder construction", "Name", "Add App"])
+        self.assertEqual(smoke.listed("(no accessibility elements)"), [])
+
+    def test_a_ui_label_that_never_shows_fails(self):
+        steps = [smoke.Step("open", activate="open", ui=("back to app",))]
+        rc, text = self.run_smoke(steps, {"open": ["Add App"]})
+        self.assertEqual(rc, 1)
+        self.assertIn("s: open: FAILED waiting for 'back to app' on screen", text)
+
+    def test_an_action_step_runs_the_named_action(self):
+        sent = []
+        steps = [smoke.Step("home", action="Home", ok=("root",), ui=("Add App",))]
+        server = FakeServer({"Home": ["root"]})
+
+        def call(cmd, args=None, timeout=None):
+            sent.append((cmd, args))
+            return server.call(cmd, args, timeout)
+        with mock.patch.object(smoke.client, "call", call), \
+                mock.patch.dict(smoke.SCENARIOS, {"T": [smoke.Scenario("s", steps)]}), \
+                mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
+            self.assertEqual(smoke.run("T", [], lambda: 1, out=lambda _: None), 0)
+        self.assertIn(("ui_action", {"arg": "Home"}), sent)
+
+    def test_a_scenario_whose_app_must_stay_up_fails_when_it_is_gone(self):
+        for procs, rc in (([{"pid": 1}], 0), ([], 1)):
+            with mock.patch.object(smoke.ios, "processes", return_value=procs), \
+                    mock.patch.object(smoke, "SCENARIOS", {"T": [smoke.Scenario("s", self.STEPS, alive=True)]}):
+                server = FakeServer({"go": ["done"], "quiet": []})
+                with mock.patch.object(smoke.client, "call", server.call), \
+                        mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
+                    self.assertEqual(smoke.run("T", [], lambda: 1, out=lambda _: None), rc)
 
     def test_tap_and_drag_steps_send_real_input(self):
         server = FakeServer({})

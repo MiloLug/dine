@@ -10,12 +10,12 @@ settings. ATL shared code owns the Android semantics (Back, task to back and fro
 exclusion) and reports state changes to the host. Linux tests drive the same shared entry points
 through the cli host.
 
-## Status (2026-11-22)
+## Status (2026-11-30)
 
 Back and Home are implemented with M2, insets, exclusion and immersive mode by M6b3c
 (`notes/atl-port.md`); the running apps list is an orange
-"under construction" sheet with a "back to app" button. Linux `test interpreter -f nav` and iOS
-`dbg smoke atl-nav` pass.
+"under construction" sheet with a "back to app" button. Linux `test interpreter -f nav`, iOS
+`test interpreter --ios -f '^nav:'` and `test smoke gestures` pass.
 
 **Built:** stage 1 without insets and exclusion: `loop_main_post` returning bool, task state,
 `nav.h` (`atl_nav_back`, `atl_nav_home`, `atl_nav_front`), `host.h` in the three hosts, the Java
@@ -453,14 +453,19 @@ for a result; a tap on S's "answer" sets it and finishes, and R logs `nav: R res
   control, not the launcher's action.
   M8c adds the `defaults navigation` steps, with a `defaults` verb on the ios target: strips of
   30 pt reach the app as insets, and clearing the key brings 20 back.
+- **The smoke:** `tools/dine test smoke launcher` and `gestures` (`tools/py/dine/dbg/smoke.py`) make
+  the swipes as real touches at the iPhone 13's points, reach the nav APK from its atl tile and the
+  apps list as a person does, run the VoiceOver actions, and check the launcher after Home, Back on
+  the task root and an app's exit.
 - **The classifier:** `tests/launcher/edge_gesture_test.swift`, built and run on Linux by
   `tools/dine test unit`.
 
 ### By hand on the phone
 
-No smoke step makes these swipes, so they are checked by hand:
+`tools/dine test smoke` makes each default binding's swipe, short swipes that cancel, a swipe over
+the nav APK's excluded span and the apps list's swipe-down (its `launcher` and `gestures`
+scenarios). These stay by hand:
 
-- each default binding fires its action, and a short swipe cancels
 - a vertical scroll in the middle of the screen never fires Home
 - a swipe starting in the top-left corner opens Notification Center, not Home
 - after `tools/dine dbg ui defaults navigation '{"bindings":{"left.inward":"none"}}'`, a left-edge
@@ -477,7 +482,7 @@ No smoke step makes these swipes, so they are checked by hand:
    `tools/dine test runtime` and `tools/dine ios build-atl` pass.
 2. **iOS:** the embedded listener, artbridge, the container, settings, recognizers, the running apps
    list, the agent commands and the smoke changes.
-   Done when `tools/dine dbg smoke` and `tools/dine test interpreter --ios -f '^nav:'` pass.
+   Done when `tools/dine test smoke` and `tools/dine test interpreter --ios -f '^nav:'` pass.
 3. **By hand:** the checklist above on the phone.
 4. **Docs:** `CLAUDE.md` (`dbg ui action|defaults`, the nav checks, the smoke
    lists), `tests/README.md`, and `notes/atl-port.md` where it says the host exports no slot

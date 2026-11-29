@@ -457,7 +457,7 @@ prints nothing, so a wrapper that is never unreffed fails no check.
 ### ATL-144
 
 **Hand checks on the phone that no run makes: input, and looks and facts no step reads.** Input:
-`dbg smoke`'s `touch` makes one finger's tap and back swipe, the ios row `lists:scroll` a list
+`test smoke` makes finger taps and edge swipes on Dine's own UI, the ios row `lists:scroll` a list
 scroll, and `text:main-ios` presses Return in a field. Automatable: `dbg ui tap` and `drag` make
 real touches and `press` hardware key events (uidrive); the checks are later work. iOS's own system
 gestures (the home indicator, Control Center) stay by hand. The last bullets (looks and facts) are
@@ -752,18 +752,16 @@ apps can get JIT through StikDebug from iOS 17.4; iOS 26.4 broke it for some use
 **Navigation checks on the phone:**
 - a vertical scroll in the middle of the screen never fires Home, and a swipe from the top-left
   corner opens Notification Center, not Home (`notes/nav-gestures.md` "By hand on the phone");
-- a short swipe cancels, and a swipe over a span the app excluded reaches the app and fires
-  nothing (the nav APK's B, right edge, 200-540 px from the window's top; the classifier alone is
-  `tests/launcher/`'s test);
 - immersive (the atl screen's "nav immersive"; its window reaches the screen's top and bottom,
   screenshot 2026-11-22; a DVT screenshot shows no home indicator on any screen, so the indicator
   is a hand check): the first swipe up only reveals and the second
   leaves; the same from the top with the status bar hidden (`.top` deferred);
-- dismissing the apps list by swiping it down returns to the app it was opened from;
 - the safe-area values Dine sends on the iPhone;
 - the iOS 26+ full-content pop gesture.
 
-The settings check waits for M8c.
+The settings check waits for M8c. `test smoke` checks: a short swipe cancels on both axes, a swipe
+over the nav APK's excluded span fires nothing, the apps list's swipe-down returns to the app
+(`gestures`) and to the launcher (`launcher`).
 
 ### DINE-8
 
@@ -821,8 +819,10 @@ they allow redistribution, and no upstream licence was read (Gravity Defied's fi
 
 ### DINE-15
 
-**A launcher test.** No step opens Add App, adds an app or reads a launcher tile: `dbg smoke` waits
-for `loaded N apps`, which an empty table passes. Wanted, once M8a's launcher lists the registry's
+**A launcher test.** No step adds an app or reads a launcher tile: `test smoke launcher` opens Add
+App's dialog and cancels it (TS4, the user: "Open and cancel only"), since a row added stays in the
+phone's list and nothing deletes it; the relaunch waits for `loaded N apps`, which an empty table
+passes. Wanted, once M8a's launcher lists the registry's
 rows: a row added, shown again after a relaunch (`tests/launcher/`, which has the edge classifier's
 test only), and a 40-character name in the launcher's four columns (truncation was seen only on
 the atl screen's five, with names up to 15 characters).
@@ -854,11 +854,13 @@ android phones do this, at least samsungs".
   container covers the launcher and nothing moves, which the early reset needs, with an alert, a
   menu or the keyboard up too. Smoke `atl-dialog-late` and `atl-two-apps` showed the refusal; their
   ios rows `dialog:late-ios` and `apps:two-apps` go Home with the alert up but wait only for
-  `nav: container dismissed home` and `- onStop - yay!`. The launcher check is
-  [TS4](new-test-suite.md#ts4-the-dine-app-smoke)'s.
+  `nav: container dismissed home` and `- onStop - yay!`; `test smoke gestures` checks the launcher
+  after a Home with the nav APK's alert up and the atl screen pushed (`nav: launcher root`, `Add
+  App`). There the order before the fix (the path reset right as the dismissal starts) went
+  through as well (TS4, 2026-11-30): that alert doesn't bring the refusal back.
 - Changes with it: `notes/nav-gestures.md` "Actions" ("Back on the root activity is Home"), and
-  TS4's launcher checks after the back on the task root (`nav: launcher root`; the launcher's
-  "Recent apps" works only at its root). `nav:main-ios`'s back on the task root waits only for
+  `test smoke gestures`'s "Back on the task root" step, which waits for `nav: launcher root` and
+  `Add App` (the launcher's "Recent apps" works only at its root). `nav:main-ios`'s back on the task root waits only for
   `nav: A onStop` and `nav: container dismissed back`, and its `restore()` opens the apps list
   through Dine's dev control.
 
@@ -914,8 +916,8 @@ rule that a library outside the embedder's symbol lists doesn't load has no test
 can't activate a tile further down (seen 2026-11-21, overhaul A7: with a 29th tile before `config`
 the `atl-keyboard-dialog` step found no `keyboard dialog`). Workaround: five columns, so the iPhone
 13 shows the 36 tiles at once (seen 2026-11-22), with the tiles the scenarios use first in
-`AtlView.swift`. No scenario walks the atl screen: the interpreter and apps suites start their APKs
-through Dine's dev control, and the atl tiles are TS4's (`notes/new-test-suite.md`).
+`AtlView.swift`. `test smoke gestures` taps `nav` and `looper`; the interpreter and apps suites
+start their APKs through Dine's dev control.
 - Fix: a smoke `drag` step that scrolls the grid to the tile (untried: the grid fits the screen
   today), or a scroll action in the agent. A grid that builds every tile isn't enough: the walk
   skips what is off the screen.
@@ -994,13 +996,13 @@ a product defect; the audit's id is in brackets.
 - The interpreter suite's gtk rows: found for `linux smoke`'s gtk checks and not rechecked since
   their port, they inherit the desktop's session bus (all but `windows:keyboard-dialog`), portal
   night and GTK settings (critic 3); the looper APK never runs on glib, whose worker-thread poll
-  only `loop_test`'s stubs stand in for (smoke-a-r2-6). `dbg smoke` stops at the first failure,
+  only `loop_test`'s stubs stand in for (smoke-a-r2-6). `test smoke` stops at the first failure,
   with no option to go on (critic 10).
 - Runtime suite on the phone: a test's `art main returned` ends it with no check that Dine still
   runs (phone-r2-5; the interpreter suite fails `demo:main-ios` if its app ends by itself). No
   check reads the art probe's `art probe …` lines, which the art screen logs when it opens
   (phone-r2-1).
-- `dbg smoke`: a step's `ok` lines pass in any order (critic 4); a run leaves no scenario, pattern
+- `test smoke`: a step's `ok` lines pass in any order (critic 4); a run leaves no scenario, pattern
   or verdict in the session log (phone-r3-7). The ios rows ported from it: `nav:immersive-ios`
   compares Java's `nav: I size` with nothing, only the surface with Dine's size (phone-r3-5);
   `views:main-ios` doesn't read `views createFromPath missing` (phone-r2-1).

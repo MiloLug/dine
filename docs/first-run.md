@@ -350,7 +350,7 @@ source env.sh
 command -v pymobiledevice3 meson xtool               # all inside the repo (.venv, out/tools)
 pymobiledevice3 usbmux list                          # phone visible
 tools/dine ios run                                   # Dine shows the app grid
-tools/dine dbg start-server && tools/dine dbg smoke  # every step "ok", then "smoke passed: …"
+tools/dine test smoke                                # every step "ok", then "smoke passed: …"
 tools/dine test runtime --ios                        # the [ios] runtime tests in Dine: exits 0 (no regressions)
 tools/dine test toolchain                            # Dine's C++ library and asset catalog: exits 0 (no regressions)
 tools/dine test apps --ios                           # the real APKs in Dine on the phone: exits 0 (no regressions)

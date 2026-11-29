@@ -1694,20 +1694,19 @@ no frame hook.
 
 ### TOOL-12
 
-**Small open defects of `tools/dine dbg smoke`.**
+**Small open defects of `tools/dine test smoke`.**
 - `ios launch`, and so `ios run`, takes any attached debug server for the iOS one: a gtk session
   attached to ATL blocks the phone's launch (`tools/py/dine/cli.py` `_launch`; A10-16).
 - State: open; found 2026-11-14 (instruments audit).
 - An app that died is reported as a log timeout, after the step's whole timeout.
 - Waits read the server's one mark, which another client's action moves; a step with no action
   sets a new mark, so the line it waits for can land before it.
-- `dbg smoke --list` needs a running debug server.
 - gtk target: `log --text` cuts the first field off ATL's own lines
   (`tools/py/dine/dbg/logstore.py` `bare`).
 
 ### TOOL-13
 
-**`dbg smoke` fails now and then with `no usbmux connection to the app within 10s`.** `art: run
+**A request to the UI agent fails now and then with `no usbmux connection to the app within 10s`.** `art: run
 hello: FAILED` with it (`dbg smoke art --network`, run alone), and the server showed no process
 afterwards.
 - State: unchecked; seen in 1 of 5 runs on 2026-11-14, right after a full smoke run. The syslog of
@@ -1727,12 +1726,13 @@ afterwards.
 
 ### TOOL-20
 
-**`dbg smoke` fails a step on every reply that starts with the server's stale-code warning.**
+**`test smoke` fails a step on every reply that starts with the server's stale-code warning.**
 `logged` takes a fail pattern as found when the log query's reply doesn't start with `0 matches`;
 after an edit under `tools/py/dine` or uidrive's Python files every reply starts with `warning: the
 server runs older dbg code`, so the first fail pattern counts as found (`atl-controls: run controls:
 FAILED ('atl is still starting': 0 matches)`).
-- State: open; found 2026-11-25 (a file rewritten during a smoke run).
+- State: open; found 2026-11-25 (a file rewritten during a smoke run); `test smoke` refuses a server
+  that is stale when it starts, not one that goes stale during the run.
 - Where: `tools/py/dine/dbg/smoke.py` (`logged`).
 - Workaround: `tools/dine dbg stop-server; tools/dine dbg start-server` after such an edit.
 
@@ -1748,7 +1748,7 @@ another toolchain's or source dir's cache (CMake refuses another source dir ther
 
 ### TOOL-23
 
-**`dbg smoke lldb`'s `back` right after `detach` can leave HelloView on screen.** `lldb: back:
+**`test smoke lldb`'s `back` right after `detach` can leave HelloView on screen.** `lldb: back:
 FAILED waiting for 'Add App' on screen` / `timeout after 60s waiting for --ui 'Add App'`: the
 `ui back` reply came 0.55-0.65 s after `detach` with `went back (escape handled by
 SwiftUI.UIKitNavigationBar)` but still listed HelloView, and the launcher never showed. A `dbg ui
@@ -1798,6 +1798,17 @@ key.** A usbmux connect that times out (TOOL-13), or an lldb stop that makes the
 - Where: `tools/py/dine/cli.py`: the subparsers' own `-h` answers first, so `_test_harness`'s
   `-h`/`--help` branch is never reached; only `test runtime` is in `PASSTHROUGH`.
 - Workaround: `python tests/harness/<runner>.py --help` (after `source env.sh`).
+
+### TOOL-32
+
+**`dbg ui back` with the apps list's sheet up escapes on the screen under it.** The atl screen under
+the sheet popped (`went back (escape handled by SwiftUI.UIKitNavigationBar)`), and the list stayed
+up (2026-11-29, TS4's probe).
+- State: unchecked whether real VoiceOver does the same or only the agent's escape does: the
+  agent's walk lists the launcher's elements under the sheet. The list's view has no
+  `accessibilityPerformEscape` (`AppsListController`, unlike the container's `EscapeView`); if
+  VoiceOver's escape also lands under the sheet, it is a Dine defect and moves to a DINE code.
+- Where: `apps/Dine/Sources/Dine/Navigation.swift` (`AppsListController`); uidrive's `back`.
 
 ## Fixed
 

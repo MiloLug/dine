@@ -10,7 +10,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import display, ios, linux, paths
+from . import display, ios, iosdrive, linux, paths
 from .dbg import client, session, smoke
 from .dbg.targets import LINUX_TARGETS, TARGETS
 from .paths import DineError
@@ -166,6 +166,11 @@ def _test(sub):
     t = s.add_parser("toolchain", help="Dine's native C++ library and asset catalog, checked in Dine on the phone "
                                        "(after ios run); args go to tests/harness/toolchain.py")
     t.set_defaults(func=_test_toolchain, passthrough="all")
+    t = s.add_parser("smoke", help="Dine's own checks on the phone through its UI (after ios run; starts the debug "
+                                   "server when none runs), one line per step; --list shows them")
+    t.add_argument("names", nargs="*", metavar="scenario", help="default: all, in table order")
+    t.add_argument("--list", action="store_true")
+    t.set_defaults(func=_test_smoke)
     t = s.add_parser("unit", help="unit tests: tests/harness and tools/py")
     t.set_defaults(func=_test_unit)
 
@@ -233,6 +238,16 @@ def _test_toolchain(a):
     if not {"-h", "--help"} & set(a.extra):
         _on_phone("tools/dine test toolchain", atl=False)
     return _harness(cmd)
+
+
+def _test_smoke(a) -> int:
+    if a.list:
+        print(smoke.listing(iosdrive.APP))
+        return 0
+    _on_phone("tools/dine test smoke", atl=True)
+    iosdrive.Phone()   # the debug server's ios session; refuses one that is stale, attached or another target's
+    st = client.call("status", timeout=10)
+    return smoke.run(st["app"], a.names, lambda: _relaunch(st))
 
 
 def _test_unit(a):
@@ -397,11 +412,6 @@ def _dbg(sub):
                                       "APK's launcher activity)")
     t.set_defaults(func=_fresh)
 
-    t = s.add_parser("smoke", help="the app's smoke checks, one line per step; --list shows them")
-    t.add_argument("names", nargs="*", metavar="scenario", help="default: all, in table order")
-    t.add_argument("--list", action="store_true")
-    t.set_defaults(func=_smoke)
-
     t = s.add_parser("fake", help="test hook: make the fake target (--target fake) emit an event")
     t.add_argument("fake_action")
     t.add_argument("text", nargs="?", default="")
@@ -453,23 +463,6 @@ def _fresh(a) -> int:
             if resp["code"]:
                 return resp["code"]
     return 0
-
-
-def _smoke(a) -> int:
-    st = client.call("status", timeout=10)
-    if st["target"] == "gtk":
-        raise DineError("dbg smoke is the iOS app's; the gtk build's: tools/dine test interpreter --gtk")
-    if st["target"] == "headless":
-        raise DineError("dbg smoke is the iOS app's; the headless build's: tools/dine test interpreter")
-    if a.list:
-        print(smoke.listing(st["app"]))
-        return 0
-    if st["text"].startswith(session.STALE):
-        # its waits and matchers would judge the run, and a passing run prints no reply text
-        raise DineError(st["text"].partition("\n")[0])
-    ios.check_atl_build()
-    ios.check_installed(st["app"])
-    return smoke.run(st["app"], a.names, lambda: _relaunch(st))
 
 
 def _log_args(a):

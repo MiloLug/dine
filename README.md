@@ -64,6 +64,7 @@ symbols, ATL build, and a verification checklist.
 | `tools/dine test interpreter [-f REGEX] [--gtk \| --ios] [--update-expectations] [--update-goldens]` | test APKs as scenarios on the headless ATL build through its `-c`, on the gtk one through its debug agent with `--gtk` (on a hidden display), or in Dine on the phone with `--ios` (its dev build, after `ios run`; the APK starts through Dine's dev control, input goes through the UI agent, output is the debug server's syslog): system verbs, input, lines checked in order, view-tree goldens (suite and format `dine-atl/tests/interpreter`, after `linux build`) |
 | `tools/dine test native [-f REGEX] [--gtk] [--update-expectations]` | the headless ATL build's meson tests (the loop slot, the pointer tracker), the gtk one's with `--gtk` (suite `dine-atl/tests/native`, after `linux build`) |
 | `tools/dine test toolchain [-f REGEX] [--update-expectations]` | what Dine's iOS toolchain built, in Dine on the phone (its dev build, after `ios run`): the native C++ library and accord's asset catalog, started through Dine's dev control and graded from the syslog (suite `tests/toolchain`) |
+| `tools/dine test smoke [scenario…] [--list]` | Dine's own checks through its UI on the phone (its dev build, after `ios run`; the debug server starts when none runs): `touch`, `launcher`, `gestures`, `lldb`, pass/fail, one line per step (table `tools/py/dine/dbg/smoke.py`) |
 | `tools/dine test unit` | unit tests of `tests/harness` and `tools/py`, and the edge classifier's (`tests/launcher`, built with swiftc) |
 
 ## Device connection
@@ -125,7 +126,7 @@ is `stop-server`, then `start-server --target …`.
 ```sh
 tools/dine ios tunnel status
 tools/dine dbg start-server                       # fails if one already runs
-tools/dine dbg smoke                              # Dine's own checks (touch, lldb), one line per step; --list
+tools/dine test smoke                             # Dine's own UI checks (touch, launcher, gestures, lldb); --list
 tools/dine test interpreter --ios                 # the test APKs in Dine, graded (dine-atl/tests/interpreter)
 tools/dine test runtime --ios                     # also test apps --ios, test toolchain: graded, no UI step
 tools/dine dbg fresh                              # syslog on, relaunch, wait until the UI answers
@@ -207,8 +208,8 @@ tools/dine dbg attach                             # local, about 1 s; bp, step, 
 - `ui tap <label|#N|@X,Y>`, `ui drag <from> <to>` and `ui press <key>` send touches and keys
   through the agent to Java's dispatch, at a label's centre (the agent's `at`) or a point in the
   app window's px, the space of `ui screenshot` (the header bar included). A drag reaches Java,
-  not GTK: it doesn't scroll a ScrollView, which GTK pans. `windows`, `action`, `appearance` and
-  `dbg smoke` are iOS only (the gtk checks: `tools/dine test interpreter --gtk`).
+  not GTK: it doesn't scroll a ScrollView, which GTK pans. `windows`, `action` and `appearance`
+  are iOS only, as is `test smoke` (the gtk checks: `tools/dine test interpreter --gtk`).
 - The app's data dir lives in the session dir and survives `fresh`.
 - lldb on gtk has no guard for threads waiting in the kernel and passes signals with lldb's
   defaults: under `-Xint` ART raises no SIGSEGV of its own (`notes/art-findings.md`, Signals).
@@ -236,8 +237,8 @@ tools/dine dbg attach                             # local, as on gtk
   says). `ui insert` is the toolkit's own tap on the field (`text tap`), then `text commit`; `ui
   press` takes uidrive's key names; `ui back` sends Back and prints the host's `host: task` lines.
   Each action ends with the screen once two dumps 0.1 s apart agree (3 s at most).
-- `ui windows`, `action`, `appearance`, `screenshot` and `dbg smoke` aren't on headless (its checks:
-  `tools/dine test interpreter`).
+- `ui windows`, `action`, `appearance` and `screenshot` aren't on headless, nor is `test smoke` (its
+  checks: `tools/dine test interpreter`).
 - The app's data dir lives in the session dir and survives `fresh`.
 
 ## Interactive lldb
@@ -311,7 +312,7 @@ DINE_PREFIX=$PWD/out/linux/appdata \
 Third-party test APKs: `third_party/apks`, never committed (`docs/first-run.md` lists them).
 
 `linux build` holds a lock on the Linux builds; `test framework|apps|package|interpreter|native` and
-`ios build-atl` share it, so a build never runs beside them. Those runs, `ios run`, `dbg smoke`,
+`ios build-atl` share it, so a build never runs beside them. Those runs, `ios run`, `test smoke`,
 `test interpreter --ios` and `test apps --ios` stop when a build dir is behind its sources
 (`ninja -n`) and name the build command to run.
 

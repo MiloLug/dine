@@ -7,7 +7,7 @@ import SwiftUI
 struct AtlView: View {
     @EnvironmentObject private var navigator: Navigator
 
-    // dense: the UI agent's walk reaches only the tiles on the screen (TOOL-15)
+    // dense: the UI agent's walk reaches only the tiles on the screen, and the smoke taps nav and looper (TOOL-15)
     private let columns = Array(repeating: GridItem(.flexible()), count: 5)
 
     var body: some View {
@@ -43,7 +43,6 @@ struct AtlView: View {
                 // the package suite's installer app: installs ext through a session, confirmed from the Application context
                 tile("driver", in: "dev/package", activity: "dev/dine/pkg/driver/Main", title: "installer",
                      scenario: "session-app-context:ext")
-                // smoke's atl-gd activates it: it must stay on the screen (TOOL-15)
                 tile("org.happysanta.gd_29", activity: "org/happysanta/gd/GDActivity", title: "gravity")
                 tile("widgets", activity: "dev/dine/widgets/ScrolledActivity", title: "scrolled")
                 tile("windows", activity: "dev/dine/windows/MainActivity")

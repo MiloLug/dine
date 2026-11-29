@@ -127,7 +127,7 @@ the server reaches it through usbmux.
   it fails on the path source.
 - The install stamp of `ios run` covers the agent's sources and the server's code check uidrive's
   Python files, both by path. After an edit to the agent's sources, or a switch of source,
-  `dbg smoke` and the phone suites refuse until `ios run`; after an edit to the Python files, or a switch, every reply
+  `test smoke` and the phone suites refuse until `ios run`; after an edit to the Python files, or a switch, every reply
   starts with the stale-code warning until the server restarts.
 
 The gtk target runs headless sway with the pixman renderer, not Xvfb (GTK's X11 path, while WSLg

@@ -1,4 +1,4 @@
-"""`dine dbg smoke`: an app's smoke checks as one deterministic run through the debug server. These
+"""`tools/dine test smoke`: an app's smoke checks as one deterministic run through the debug server. These
 tables are what "smoke" means; docs point here instead of listing the steps."""
 
 import re
@@ -23,7 +23,8 @@ class Step:
     says: str | None = None     # a regex that command's reply must hold
     ok: tuple[str, ...] = ()    # regexes that must all show up in the app's syslog
     ui: tuple[str, ...] = ()    # accessibility labels that must all show up, after ok
-    fail: tuple[str, ...] = ()  # any of these ends the step as failed
+    gone: tuple[str, ...] = ()  # whole accessibility labels that must all leave the screen, after ui
+    fail: tuple[str, ...] = ()  # any of these fails this step, up to the end of the scenario's next step
     timeout: float = 60
 
 
@@ -42,15 +43,96 @@ FATAL = ("UnsatisfiedLinkError", "JNI DETECTED ERROR", "Runtime aborting", "FATA
          "hacky_uncaught_exception_handler", "atl: app exception cleared",
          r"nav: surface \d+x\d+ size constraints (?!2\b)",
          "the navigation stack will not be updated")
+GONE_WAIT = 5  # s a `gone` label may take to leave
 # the launcher's own button: a container left on the screen takes the escape and hides it
 BACK = Step("back", back=True, ui=("Add App",))
+QUICK = 15  # s; a step's lines come within 2 s on the phone
+
+# iPhone 13 points (390x844 pt; ATL's window is 390x797 from y 47), against EdgeGesture.swift's strips
+# and commit distances; the pan counts from ~10 pt in.
+LEFT, RIGHT = 5, 385
+LEFT_IN = (f"@{LEFT},400", "@100,400", 300)
+LEFT_DOWN = (f"@{LEFT},200", f"@{LEFT},330", 300)
+LEFT_DOWN_SHORT = (f"@{LEFT},300", f"@{LEFT},370", 700)
+RIGHT_IN = (f"@{RIGHT},400", "@300,400", 300)
+RIGHT_IN_SHORT = (f"@{RIGHT},400", "@350,400", 500)
+RIGHT_DOWN = (f"@{RIGHT},300", f"@{RIGHT},420", 300)
+# the nav APK's B excludes 200-540 px of its window's right edge: 114-227 pt on the screen
+RIGHT_IN_EXCLUDED = (f"@{RIGHT},170", "@300,170", 300)
+SHEET_DOWN = ("@195,67", "@195,800", 300)  # the apps list's sheet, from just under its top (47 pt)
 
 SCENARIOS = {
     "Dine": [
         Scenario("touch", [
             Step("hello++ by a finger tap", tap="hello++", ok=(r"Dine native: Hello from C\+\+",)),
+            # iOS's own pop: the launcher's swipe is off while a dev screen is pushed
             Step("back swipe", drag=("@1,420", "@300,420", 250), ui=("Add App",)),
         ]),
+        # no app runs yet; Add App's dialog is only opened: a row added stays in the phone's list (DINE-15)
+        Scenario("launcher", [
+            Step("Add App", tap="Add App", ui=("Name", "Cancel"), timeout=QUICK),
+            Step("Cancel", tap="Cancel", ui=("Add App",), gone=("Cancel",), timeout=QUICK),
+            Step("left edge down", drag=LEFT_DOWN, ok=("nav: swipe left down has no action here",), timeout=QUICK),
+            Step("right edge", drag=RIGHT_IN, fail=("nav: swipe right",), timeout=QUICK),
+            Step("apps list by the left edge", drag=LEFT_IN, ok=("nav: swipe left inward commits", "nav: apps list shown"),
+                 ui=("back to app",), timeout=QUICK),
+            # the launcher stays listed under the sheet: only its button's leaving shows the sheet gone
+            Step("swipe the list away", drag=SHEET_DOWN, ui=("Add App",), gone=("back to app",), timeout=QUICK),
+            # declined while the list's state outlives the sheet
+            Step("Recent apps", action="Recent apps", ok=("nav: apps list shown",), ui=("back to app",), timeout=QUICK),
+            Step("swipe it away again", drag=SHEET_DOWN, ui=("Add App",), gone=("back to app",), timeout=QUICK),
+        ]),
+        # The nav APK's A starts B and shows an alert at its third onStop: every move runs on B, A gets
+        # only the last Back and Home. Its statics need a fresh process.
+        Scenario("gestures", [
+            Step("atl", tap="atl", ui=("nav",), timeout=QUICK),
+            Step("nav", tap="nav", ok=("nav: container shown nav", "nav: B onResume", "nav: exclusion left 0 right 1"),
+                 timeout=QUICK),
+            Step("short Back swipe", drag=RIGHT_IN_SHORT, ok=("nav: swipe right inward cancels",),
+                 fail=("nav: B onDestroy",), timeout=QUICK),
+            Step("Back swipe over B's excluded span", drag=RIGHT_IN_EXCLUDED, fail=("nav: swipe right", "nav: B onDestroy"),
+                 timeout=QUICK),
+            Step("short Home swipe", drag=LEFT_DOWN_SHORT, ok=("nav: swipe left down cancels",),
+                 fail=("nav: container dismissed",), timeout=QUICK),
+            Step("right edge down", drag=RIGHT_DOWN, ok=("nav: swipe right down has no action here",), timeout=QUICK),
+            Step("apps list by the left edge", drag=LEFT_IN,
+                 ok=("nav: swipe left inward commits", "nav: container dismissed list", "nav: apps list shown"),
+                 ui=("back to app",), timeout=QUICK),
+            Step("swipe the list away", drag=SHEET_DOWN, ok=("nav: container shown nav", "nav: B onResume"), timeout=QUICK),
+            Step("Home by the left edge", drag=LEFT_DOWN,
+                 ok=("nav: swipe left down commits", "nav: container dismissed home", "nav: launcher root"),
+                 ui=("Add App",), timeout=QUICK),
+            Step("apps list from the launcher", drag=LEFT_IN, ok=("nav: apps list shown",), ui=("back to app",),
+                 timeout=QUICK),
+            Step("back to app", tap="back to app", ok=("nav: container shown nav", "nav: B onResume"), timeout=QUICK),
+            Step("Recent apps", action="Recent apps", ok=("nav: container dismissed list", "nav: apps list shown"),
+                 ui=("back to app",), timeout=QUICK),
+            Step("back to app again", tap="back to app", ok=("nav: container shown nav",), timeout=QUICK),
+            Step("Home", action="Home", ok=("nav: container dismissed home", "nav: launcher root"), ui=("Add App",),
+                 timeout=QUICK),
+            Step("atl again", tap="atl", ui=("nav",), timeout=QUICK),
+            Step("nav's tile again", tap="nav",
+                 ok=("nav: nav runs already: front", "nav: container shown nav", "nav: B onResume"), timeout=QUICK),
+            Step("Back by the right edge", drag=RIGHT_IN,
+                 ok=("nav: swipe right inward commits", "nav: B onDestroy", "nav: A onResume"), timeout=QUICK),
+            # resets the launcher as Home does until DINE-16 tells them apart
+            Step("Back on the task root", action="Back",
+                 ok=("nav: A onStop", "nav: container dismissed back", "nav: launcher root"), ui=("Add App",),
+                 timeout=QUICK),
+            Step("atl for looper", tap="atl", ui=("looper",), timeout=QUICK),
+            # it ends by itself, and its exit leaves the atl screen up
+            Step("looper", tap="looper", ok=("nav: container dismissed exit",), ui=("looper",), timeout=QUICK),
+            Step("nav from the atl screen", tap="nav", ok=("nav: nav runs already: front", "nav: container shown nav"),
+                 timeout=QUICK),
+            # A's third onStop: its list shows at the next front
+            Step("Home", action="Home", ok=("nav: A onStop", "nav: launcher root"), ui=("Add App",), timeout=QUICK),
+            Step("atl for A's list", tap="atl", ui=("nav",), timeout=QUICK),
+            Step("nav's tile: A's list", tap="nav",
+                 ok=("nav: nav runs already: front", "nav: container shown nav", "dialog: presented"), timeout=QUICK),
+            # DINE-16's trap: a path change during the dismissal of a container with an alert over it
+            Step("Home with the alert up", action="Home", ok=("nav: container dismissed home", "nav: launcher root"),
+                 ui=("Add App",), timeout=QUICK),
+        ], needs_clean=True),
         # last, in a process of its own: the server's lldb on the running app
         Scenario("lldb", [
             Step("attach", dbg=("attach", {}), says="attached to pid", timeout=120),
@@ -80,7 +162,9 @@ def listing(app: str) -> str:
                 f"tap {st.tap!r}" if st.tap else f"drag {st.drag[0]!r} to {st.drag[1]!r} in {st.drag[2]} ms" if st.drag else \
                 f"action {st.action!r}" if st.action else "back" if st.back else st.title
             lines.append(f"  {what}" + (f"; wait for {', '.join(st.ok)}" if st.ok else "")
-                         + (f"; shows {', '.join(map(repr, st.ui))}" if st.ui else ""))
+                         + (f"; shows {', '.join(map(repr, st.ui))}" if st.ui else "")
+                         + (f"; gone {', '.join(map(repr, st.gone))}" if st.gone else "")
+                         + (f"; never {', '.join(st.fail)}" if st.fail else ""))
     return "\n".join(lines)
 
 
@@ -88,6 +172,30 @@ def table(app: str) -> list[Scenario]:
     if app not in SCENARIOS or app not in STARTUP:
         raise DineError(f"no smoke checks for {app} in {__file__}")
     return SCENARIOS[app]
+
+
+def listed(text: str) -> list[str]:
+    """The labels of a `ui ls` reply (`#N label`, `#N label = value`; a label's further lines follow it)."""
+    labels: list[str] = []
+    for line in text.splitlines():
+        if m := re.match(r"#\d+ (.*?)(?: = .*)?$", line):
+            labels.append(m[1])
+        elif labels:
+            labels[-1] += "\n" + line
+    return labels
+
+
+def gone_problem(label: str) -> str | None:
+    """None once a listing that shows a screen lacks the label; an empty or failed listing proves nothing."""
+    deadline = time.monotonic() + GONE_WAIT
+    while True:
+        resp = client.call("ui_ls", {}, timeout=10)
+        labels = [] if resp["code"] else listed(resp["text"])
+        if labels and label not in labels:
+            return None
+        if time.monotonic() > deadline:
+            return f"{label!r} is still on screen" if labels else f"no screen to read: {resp['text']}"
+        time.sleep(0.25)
 
 
 def fail_hit(text: str, fail: tuple[str, ...]) -> str | None:
@@ -137,6 +245,7 @@ def _run(app: str, names: list[str], relaunch: Callable[[], int], out, debugged:
                 return 1
             out(f"relaunched {app} pid {pid} ({time.monotonic() - t:.1f} s)")
         start = client.call("status")["cursor"]
+        carried: tuple[Step, int] | None = None  # the last step's forbidden lines, from its start
         for st in sc.steps:
             t = time.monotonic()
             step_start = client.call("status")["cursor"]
@@ -176,11 +285,21 @@ def _run(app: str, names: list[str], relaunch: Callable[[], int], out, debugged:
                 if resp["code"]:
                     out(f"{sc.name}: {st.title}: FAILED waiting for {label!r} on screen\n{resp['text']}")
                     return 1
+            for label in st.gone:
+                if problem := gone_problem(label):
+                    out(f"{sc.name}: {st.title}: FAILED: {problem}")
+                    return 1
             # the waits end at their first match: a forbidden line after it, or in a step with no
             # `ok`, shows only here
             if hit := logged(st.fail, step_start):
                 out(f"{sc.name}: {st.title}: FAILED ({hit})")
                 return 1
+            # a forbidden line of the step before may come late: this step's line, logged after that
+            # step's touch, brings it along
+            if carried and (hit := logged(carried[0].fail, carried[1])):
+                out(f"{sc.name}: {carried[0].title}: FAILED ({hit}) by the end of the next step")
+                return 1
+            carried = (st, step_start) if st.fail else None
             out(f"{sc.name}: {st.title}: ok ({time.monotonic() - t:.1f} s)")
         problem = None
         if hit := logged(FATAL, start):

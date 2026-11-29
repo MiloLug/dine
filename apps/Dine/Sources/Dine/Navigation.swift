@@ -400,7 +400,7 @@ final class AppSurfaceView: UIView, ATLSurface {
     #if DEBUG
     private var laidOut = CGSize.zero
 
-    // for dbg smoke: UIKit logs nothing for two required sizes that conflict
+    // the phone checks fail on it: UIKit logs nothing for two required sizes that conflict
     override func layoutSubviews() {
         super.layoutSubviews()
         guard bounds.size != laidOut else { return }

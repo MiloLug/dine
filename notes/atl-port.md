@@ -1855,7 +1855,7 @@ row, its APK in `apps/<pkg>/`), and the launcher reads the registry's rows (`not
 
 **Done when:** the package suite passes on headless (the label and icon columns of the test APKs,
 launcher resolution through the cli host without `-l`); on the phone a dev
-screen imports from the dev payload through the same code (`dbg smoke`), and a release build
+screen imports from the dev payload through the same code (`test smoke`), and a release build
 imports `demo_app.apk` and shows both strings (by hand).
 
 #### M8b: iOS lifecycle

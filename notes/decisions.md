@@ -547,4 +547,4 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Linux gate after an upstream port: `tools/dine test interpreter` and `tools/dine test native` (headless, `--gtk`) +
   `tools/dine test runtime` + `tools/dine test framework` (headless, `--gtk`, `--one-vm`) +
   `tools/dine test apps` (headless, `--gtk`) + `tools/dine test package`; iOS gate:
-  `tools/dine dbg smoke`.
+  `tools/dine test smoke`.
