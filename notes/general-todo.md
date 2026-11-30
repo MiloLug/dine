@@ -795,6 +795,46 @@ and c2dm's `SEND`.
 - Found 2026-11-30 (M7a T4 review; code-checked).
 - Where: `dine-atl/src/api-impl/android/content/pm/PackageManager.java`.
 
+### ATL-200
+
+**`ConnectivityManager`'s surface beyond callbacks and network info.** M7a's AOSP 10 port leaves out
+`PendingIntent` requests and listens (`requestNetwork`, `registerNetworkCallback`,
+`releaseNetworkRequest`, `unregisterNetworkCallback(PendingIntent)`), process binding
+(`bindProcessToNetwork`, `getBoundNetworkForProcess`, `setProcessDefaultNetwork`),
+`createSocketKeepalive`, the network activity listeners (`isDefaultNetworkActive`,
+`addDefaultNetworkActiveListener`), `getMultipathPreference`, `reportNetworkConnectivity`,
+`requestBandwidthUpdate`, `getConnectionOwnerUid` and the requests' legacy types
+(`inferLegacyTypeForNetworkCapabilities`); `Network`'s sockets, DNS and URL connections
+(`bindSocket`, `getSocketFactory`, `getAllByName`, `openConnection`); `LinkProperties`' addresses,
+routes and HTTP proxy (`ProxyInfo` is an empty package-private class, `getDefaultProxy` answers
+null). No APK in `third_party/` calls them (dexdump).
+- Found 2026-11-30 (M7a T5).
+- Where: `dine-atl/src/api-impl/android/net/`.
+
+### ATL-201
+
+**Connectivity's per-app policy.** AOSP 10 blocks the traffic of an app in the background on a
+metered network while data saver is on, unless the user exempts it: `onBlockedStatusChanged`, a
+`BLOCKED` `NetworkInfo`, a null `getActiveNetwork`. ATL keeps no process state for networking, so
+`blocked` is always false. And ConnectivityService sends `CONNECTIVITY_ACTION` to the manifest
+receivers of apps that target API 23 or lower (`setMaxManifestReceiverApiLevel(M)`); ATL sends it
+to registered receivers only.
+- Found 2026-11-30 (M7a T5; read at android-security-10.0.0_r75).
+- Where: `dine-atl/src/api-impl/android/net/ConnectivityManager.java`.
+
+### ATL-202
+
+**Android's network takeover.** The device slot reports one network: each new id is the old
+network's disconnect, so every callback hears onLost(old), then onAvailable(new), and
+`CONNECTIVITY_ACTION` says DISCONNECTED then CONNECTED. AOSP 10 does that only when the old network
+disconnects; when a better one takes over while the old stays up (Wi-Fi joining while on
+cellular), default requests get onAvailable(new) only and the old network lingers for its listens.
+The slot would need a `struct device_network` field saying whether the old network went away, which
+the ios backend fills from its path's interfaces.
+- Found 2026-11-30 (M7a T5 review; the user chose the one-network model for M7a).
+- Where: `dine-atl/src/slots/device.h`, `dine-atl/src/backends/device/ios/connectivity.m`,
+  `ConnectivityManager.java` `rematchRequests`.
+
 ## DINE
 
 ### DINE-6

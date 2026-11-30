@@ -1553,7 +1553,8 @@ the field; whether it reaches the view's `pressesBegan:` is unmeasured. Keys tag
 loading the class in `LevelsMenuScreen$AsyncAddElements.doInBackground` throws
 `NoClassDefFoundError: Failed resolution of: Landroid/text/style/LeadingMarginSpan$LeadingMarginSpan2;`
 on an AsyncTask thread, and the uncaught handler exits 10. "Open installed" after installing a
-levels pack takes the same path. API 29 declares the interface as extending `LeadingMarginSpan`
+levels pack takes the same path, and so does "Download mods" once its network check passes (M7a
+T5, headless: `device: none connectivity get`, then this exit). API 29 declares the interface as extending `LeadingMarginSpan`
 and `WrapTogetherSpan`, and api-impl has no `WrapTogetherSpan` either (`current-10.txt`).
 - State: open; found 2026-11-26 (M6c, headless and gtk).
 - Repro: headless, `-c`, `-l org/happysanta/gd/GDActivity`; `tap Mods>`, `tap Installed mods>`.
@@ -1587,6 +1588,19 @@ was not read). One keypad move put them back in step.
 - Repro: `tools/dine dbg start-server --target gtk --app third_party/apks/org.happysanta.gd_29.apk`,
   Options, `ui activate "8"` until the list scrolls to its end, `ui activate "Clear highscore>"`,
   then `ui activate "No"`; read the adjustment and a row's position, or activate a row.
+
+### ATL-199
+
+**`registerReceiver` answers an empty `Intent` and delivers no sticky broadcast.** AOSP returns the
+last sticky intent the filter matches, or null, and delivers it to the new receiver
+(`isInitialStickyBroadcast`). `Context.registerReceiver` returns `new Intent()` for every filter
+and keeps no sticky intents: a receiver of `CONNECTIVITY_ACTION` hears only the changes after its
+registration, and code that reads a sticky answer (`registerReceiver(null, ACTION_BATTERY_CHANGED)`)
+reads an empty intent.
+- State: open (code-checked).
+- Where: `dine-atl/src/api-impl/android/content/Context.java` `registerReceiver`; the senders of
+  sticky broadcasts (`ConnectivityManager`'s `CONNECTIVITY_ACTION`).
+- Found 2026-11-30 (M7a T5, the plan's open question on sticky `CONNECTIVITY_ACTION`).
 
 ## DINE
 
