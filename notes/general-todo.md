@@ -741,6 +741,39 @@ unchosen.
   ro.product.model, default unknown`; code-checked).
 - Where: `dine-atl/src/api-impl/android/os/SystemProperties.java`, `src/api-impl/android/os/Build.java`.
 
+### ATL-193
+
+**iOS's uncalibrated sensors.** `TYPE_ACCELEROMETER_UNCALIBRATED`, `TYPE_GYROSCOPE_UNCALIBRATED`
+and `TYPE_MAGNETIC_FIELD_UNCALIBRATED` are absent from the `ios` device backend's list. CoreMotion's
+raw streams (`startGyroUpdates`, `startMagnetometerUpdates`, the accelerometer's) need no usage
+prompt (M7a's plan); Android's values 3-5 carry the bias the calibrated sensor removed.
+- Found 2026-11-30 (M7a T3; the plan left them out of the iPhone set).
+- Where: `dine-atl/src/backends/device/ios/sensors.m`.
+
+### ATL-194
+
+**iOS's proximity sensor.** `TYPE_PROXIMITY` is absent on iOS: `UIDevice.proximityMonitoringEnabled`
+blanks the screen while something is near, which an Android app reading the sensor doesn't expect.
+- Found 2026-11-30 (M7a T3).
+- Where: `dine-atl/src/backends/device/ios/sensors.m`.
+
+### ATL-195
+
+**No `android.hardware.HardwareBuffer`.** ATL has no `HardwareBuffer` class, so
+`SensorManager.createDirectChannel(HardwareBuffer)` is left out of the AOSP 10 port (a device with
+no direct channels would throw `UncheckedIOException` from it, as the `MemoryFile` one does).
+- Found 2026-11-30 (M7a T3).
+- Where: `dine-atl/src/api-impl/android/hardware/SensorManager.java`.
+
+### ATL-196
+
+**`Display.getRotation` answers `ROTATION_0`.** No backend reports the display's rotation, so
+`LegacySensorManager`, which reads it at each event in place of `IWindowManager.watchRotation`,
+never remaps the deprecated `SensorListener`'s values, and apps that turn sensor axes by the
+display's rotation (`remapCoordinateSystem` after `getRotation`) keep the natural orientation's.
+- Found 2026-11-30 (M7a T3; code-checked, `dine-atl/src/api-impl/android/view/Display.java`).
+- Where: `Display.java`; `dine-atl/src/api-impl/android/hardware/LegacySensorManager.java`.
+
 ## DINE
 
 ### DINE-6
