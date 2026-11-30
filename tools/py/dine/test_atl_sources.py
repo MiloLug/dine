@@ -2,8 +2,7 @@
 
 import unittest
 
-from dine import paths
-from dine.dbg import smoke
+from dine import paths, smoke
 
 SRC = paths.ROOT / "dine-atl/src"
 

@@ -921,7 +921,7 @@ start their APKs through Dine's dev control.
 - Fix: a smoke `drag` step that scrolls the grid to the tile (untried: the grid fits the screen
   today), or a scroll action in the agent. A grid that builds every tile isn't enough: the walk
   skips what is off the screen.
-- Where: `apps/Dine/Sources/Dine/Dev/AtlView.swift`, `tools/py/dine/dbg/smoke.py`.
+- Where: `apps/Dine/Sources/Dine/Dev/AtlView.swift`, `tools/py/dine/smoke.py`.
 
 ### TOOL-16
 
@@ -971,7 +971,7 @@ broken (found 2026-11-14 to 2026-11-21: the instruments audit, the A9 review, th
   never run (MA0-MA1-14).
 - The parts of `tools/dine ios` that need no phone have no test: `sync-ios-icons.sh` with a
   missing icon, `cmd_lldb`'s arguments, `tunnel_status`'s text (app-tools-17).
-- `smoke.run` (`tools/py/dine/dbg/smoke.py`): the relaunch rule, a declined activation and the
+- `smoke.run` (`tools/py/dine/smoke.py`): the relaunch rule, a declined activation and the
   still-alive check have no unit test (app-tools-8).
 - gtk's debug target: no check attaches lldb, sets a breakpoint and reads an expression
   (app-tools-3).
@@ -1055,6 +1055,21 @@ jars and `framework-res.apk` only).
 - Where: `dine-atl/src/backends/host/embedded/atl_embedded.h` (`atl_embedded_config`),
   `tools/libexec/build-ios-atl.sh` (the jars of `out/ios/share/atl`).
 - Owner: none yet; [TOOL-14](#tool-14)'s phone runner could carry it.
+
+### TOOL-33
+
+**Build the interpreter suite's `IosSession` on `iosdrive.Run`.** Both launch a fresh Dine, send it
+one control request and relaunch once when nothing answers (`Abort` after the second miss), follow
+the capture with a reader thread over `iosdrive.read`, write a row log, and check the process list:
+`IosSession` once in `stop()`, `END_GRACE` 1.5 s after the row's last app ended; `Run` in `wait()`,
+every `ALIVE_EVERY` 2 s while it finds nothing, with `GONE_GRACE` 1 s for a dead Dine's last lines.
+`IosSession` adds the row's stream and its close at an app's end, the started apps' titles, an
+error reply that fails the row (`Run` keeps it in `error`), the dumps and the agent's input.
+- Found 2026-11-30 (the final review of `notes/new-test-suite.md`'s run).
+- Where: `tests/harness/interpreter.py` (`IosSession._launch`, `_read`, `_take`, `note`, `stop`),
+  `tools/py/dine/iosdrive.py` (`Run`).
+- Then: `IosSession` takes `Run`'s launch, reader and log and keeps its stream and end rules;
+  whether one grace serves both waits is unchecked.
 
 ## Done
 

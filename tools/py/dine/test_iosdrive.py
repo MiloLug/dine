@@ -178,6 +178,20 @@ class RunTest(unittest.TestCase):
                 iosdrive.Run(phone, "art {}", Path(d) / "log")
         self.assertEqual(phone.launches, 2)
 
+    def test_a_failed_launch_closes_the_log(self):
+        class NoLaunch(FakePhone):
+            def launch(self, control):
+                raise iosdrive.Abort("two launches failed")
+        made = []
+
+        class Kept(iosdrive.Run):   # held here, the log can't close by collection
+            def __init__(self, *args):
+                made.append(self)
+                super().__init__(*args)
+        with tempfile.TemporaryDirectory() as d, self.assertRaisesRegex(iosdrive.Abort, "two launches failed"):
+            Kept(NoLaunch(Path(d) / "events.jsonl"), "art {}", Path(d) / "log")
+        self.assertTrue(made[0]._log.closed)
+
     def test_a_dead_dine_ends_the_wait(self):
         with mock.patch.object(iosdrive.Run, "ALIVE_EVERY", 0.05):
             run, _ = self.run_with("", alive=False)

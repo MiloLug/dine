@@ -91,7 +91,7 @@ paru -S --needed swift-bin ipsw-bin wolfssl-jni bsd-compat-headers android-sdk-b
   `dbg start-server --target gtk` run ATL in a headless sway, and `grim` takes the debug server's
   screenshots there.
 - `dbus` gives `test interpreter --gtk` `dbus-run-session`: its `windows:keyboard-dialog` row runs on a
-  private session bus (`dine-atl/tests/interpreter/goldens/private-bus.conf`), since the keyboard dialog's
+  private session bus (`dine-atl/tests/interpreter/private-bus.conf`), since the keyboard dialog's
   natives take the D-Bus name `sm.puri.OSK0`.
 - The desktop ATL build needs gtk4 4.22 or later (its blend modes use GSK's composite, copy and paste
   nodes); Arch ships it.

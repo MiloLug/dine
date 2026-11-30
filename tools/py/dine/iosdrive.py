@@ -156,22 +156,29 @@ class Run:
         self._stopped = False
         self.lost: str | None = None   # the capture ended: nothing can be read
         self.error: str | None = None
+        try:
+            after = self._launch(line)
+        except BaseException:
+            self._log.close()
+            raise
+        self._reader = threading.Thread(target=self._read, args=(after,), daemon=True)
+        self._reader.start()
+
+    def _launch(self, line: str) -> int:
+        """The seq the request's Dine logs after."""
         for attempt in (1, 2):
-            self.pid, after = phone.launch(self.control)
+            self.pid, after = self.phone.launch(self.control)
             self.note(f"# Dine pid {self.pid}\n> control {line}")
             try:
                 self.control(line)
-                break
+                return after
             except CmdError as e:
                 self.error = str(e)
-                break
+                return after
             except Down as e:
                 self.note(f"# {e}")
                 if attempt == 2:
-                    self._log.close()
                     raise Abort(f"Dine pid {self.pid} took no `{line.split(' ', 1)[0]}` twice: {e}") from None
-        self._reader = threading.Thread(target=self._read, args=(after,), daemon=True)
-        self._reader.start()
 
     def note(self, text: str) -> None:
         with self._cond:

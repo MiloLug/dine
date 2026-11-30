@@ -1,5 +1,5 @@
 """ATL's headless build under its cli host's `-c` (dine-atl src/backends/host/cli/main.c), for the
-interpreter suite and the dbg target `headless`. Stdlib only: the harness imports it too."""
+interpreter suite and the dbg target `headless`."""
 
 import subprocess
 import threading

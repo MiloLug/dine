@@ -89,10 +89,10 @@ blocks every launch, attach and tap.
 Test suites live in the repo that owns the code (`tests/README.md` has the map); the engine is
 `tests/harness/`. The runtime suite (`dine-art/tests/runtime/`, AOSP ART run-tests), the framework
 suite (`dine-atl/tests/framework/`, JUnit 3 APKs for `android.*`), the interpreter suite
-(`dine-atl/tests/interpreter/`, scenarios over the headless build's `-c` or the gtk agent), the
-native suite (`dine-atl/tests/native/`, a build's meson tests), the toolchain suite
-(`tests/toolchain/`, on the phone), apps and package are graded against their `expectations/`
-(exit 1 = a regression, a listed test that didn't run, or a stale entry).
+(`dine-atl/tests/interpreter/`, scenarios over the headless build's `-c`, the gtk agent or, on the
+phone, Dine's dev control), the native suite (`dine-atl/tests/native/`, a build's meson tests),
+the toolchain suite (`tests/toolchain/`, on the phone), apps and package are graded against their
+`expectations/` (exit 1 = a regression, a listed test that didn't run, or a stale entry).
 After a fix makes tests pass, or after adding tests, rerun with `--update-expectations`; it writes
 nothing while a regression stands, and the files change inside the fork that owns the suite
 (`tests/harness/README.md` "Baselines"). No linters yet.
@@ -102,7 +102,7 @@ nothing while a regression stands, and the files change inside the fork that own
 
 Smoke tests: iOS `tools/dine test smoke` for Dine's own checks through its UI, `touch`, `launcher`,
 `gestures` and `lldb` (dev build; pass/fail, it stops at the first failed step; `--list` prints
-every check; the table is `tools/py/dine/dbg/smoke.py`). It and the phone's graded suites start
+every check; the table is `tools/py/dine/smoke.py`). It and the phone's graded suites start
 the debug server when none runs: `tools/dine test interpreter
 --ios` for the test APKs in Dine, `test runtime --ios` (`--network` adds https) and `test
 toolchain` for the tests with no UI, `test apps --ios` for Gravity Defied. On Linux the

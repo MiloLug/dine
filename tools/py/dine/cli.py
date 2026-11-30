@@ -10,8 +10,8 @@ import sys
 import time
 from pathlib import Path
 
-from . import display, ios, iosdrive, linux, paths
-from .dbg import client, session, smoke
+from . import display, ios, iosdrive, linux, paths, smoke
+from .dbg import client, session
 from .dbg.targets import LINUX_TARGETS, TARGETS
 from .paths import DineError
 

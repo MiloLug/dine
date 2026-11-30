@@ -17,7 +17,7 @@ checks in its docstring and its suite's README, and keeps each run's outputs in
 ART run-tests on the local `dalvikvm -Xint`.
 
 ```sh
-python3 -m unittest discover -s tests/harness   # harness unit tests (pure parts)
+.venv/bin/python -m unittest discover -s tests/harness   # harness unit tests (pure parts)
 ```
 
 ## Stages

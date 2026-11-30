@@ -2,7 +2,7 @@ import re
 import unittest
 from unittest import mock
 
-from dine.dbg import smoke
+from dine import smoke
 from dine.dbg.targets.ios import parked_in_kernel
 
 class SmokeTableTest(unittest.TestCase):

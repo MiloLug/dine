@@ -6,9 +6,9 @@ import time
 from dataclasses import dataclass
 from typing import Callable
 
-from .. import ios
-from ..paths import DineError
-from . import client
+from . import ios
+from .dbg import client
+from .paths import DineError
 
 
 @dataclass

@@ -26,8 +26,8 @@ Task markers:
 | [TS4](#ts4-the-dine-app-smoke) | the Dine-app smoke | iOS | done (`tools/dine test smoke`) |
 | [TS5](#ts5-tests-with-no-ui) | tests started with no UI: hello, the probe, ART | iOS | done |
 
-Order: by number; TS4 and TS5 need TS3's control. They come before M7a: M7's runners (item 1 of
-`notes/os-features.md`) are written in this suite.
+Order: TS1, TS2, TS3, TS5, TS4; TS4 and TS5 need TS3's control. They come before M7a: M7's
+runners (item 1 of `notes/os-features.md`) are written in this suite.
 
 ## Why
 

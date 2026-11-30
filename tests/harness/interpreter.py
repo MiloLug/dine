@@ -85,7 +85,11 @@ class Process:
                 self.lines.append(text)
             self.stream.feed(text)
 
-        self.atl = headless.Atl(argv, build, env, on_line, spawn=common.spawn, end=common.end)
+        try:
+            self.atl = headless.Atl(argv, build, env, on_line, spawn=common.spawn, end=common.end)
+        except BaseException:
+            self._log.close()
+            raise
 
     def note(self, text: str) -> None:
         with self._lock:
@@ -124,8 +128,12 @@ class GtkSession(Process):
     def __init__(self, sc: Scenario, work: Path, apk_file: Path, build: Path):
         self.dir = Path(tempfile.mkdtemp(prefix="dine-gtk-"))   # a run dir is too long for sun_path's 107 bytes
         sock = self.dir / "agent.sock"
-        super().__init__(gtk_command(sc.start, apk_file), work, build,
-                         gtkdrive.env(os.environ, work / "data", sock, sc.start.env))
+        try:
+            super().__init__(gtk_command(sc.start, apk_file), work, build,
+                             gtkdrive.env(os.environ, work / "data", sock, sc.start.env))
+        except BaseException:
+            shutil.rmtree(self.dir, ignore_errors=True)
+            raise
         self.agent = gtkdrive.Agent(sock, self._gone)
         a = self.agent
         self._verbs = {

@@ -852,6 +852,22 @@ class IosSessionTest(unittest.TestCase):
         self.assertTrue(made[0]._log.closed)
 
 
+class SpawnFailTest(unittest.TestCase):
+    def test_a_failed_spawn_leaves_no_open_log_and_no_socket_dir(self):
+        made = []
+
+        class Kept(interpreter.GtkSession):   # held here, the log can't close by collection
+            def __init__(self, *args):
+                made.append(self)
+                super().__init__(*args)
+        with (tempfile.TemporaryDirectory() as d,
+              mock.patch.object(interpreter.common, "spawn", side_effect=OSError("no binary")),
+              self.assertRaisesRegex(OSError, "no binary")):
+            Kept(Scenario("s", SC, [], targets=("gtk",)), Path(d), Path(d) / "x.apk", Path(d))
+        self.assertTrue(made[0]._log.closed)
+        self.assertFalse(made[0].dir.exists())
+
+
 class SuiteTest(unittest.TestCase):
     def test_every_row_loads_on_each_of_its_targets(self):
         rows = interpreter.load(interpreter.SUITE)

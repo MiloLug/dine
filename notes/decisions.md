@@ -147,9 +147,10 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - An app exception that reaches C where Android's main loop would see it goes to
   `exit_on_exception` (`src/api-impl-jni/util.c`), the thread's uncaught handler; the upcalls that
   print and clear (measure, draw, input, click, dialog result) keep doing so, through
-  `clear_app_exception`, whose `atl: app exception cleared:` line fails a framework run and a phone
-  smoke scenario. On gtk a view's draw ends the app instead (WrapperWidget's snapshot). In ported
-  upstream code that describes an exception and goes on, call `exit_on_exception` instead.
+  `clear_app_exception`, whose `atl: app exception cleared:` line fails a framework run and a run on
+  the phone (`test interpreter --ios`, `test apps --ios`, `test smoke`). On gtk a view's draw ends
+  the app instead (WrapperWidget's snapshot). In ported upstream code that describes an exception
+  and goes on, call `exit_on_exception` instead.
 - Rotations from degrees go through `matrix_init_rotate` (`src/shared/matrix.h`), Skia's snap of a
   sin or cos near 0; upstream's graphene rotate calls in Matrix and the record canvas are gone.
 - Vibrator: upstream's gudev natives build only with gtk; headless and uikit take no-op natives

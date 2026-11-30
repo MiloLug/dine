@@ -59,8 +59,8 @@ its row here changes when that block does.
   today's Linux desktop one, a headless one, and the iOS one.
 - The iOS build contains no glib.
 - The main-thread loop sits behind the loop slot; only its `glib` backend uses glib.
-- The Linux GTK build keeps building and passing at every step (`tools/dine linux build`, the
-  Gravity Defied smoke test, `tools/dine test runtime`).
+- The Linux GTK build keeps building and passing at every step (`tools/dine linux build`,
+  `tools/dine test apps --gtk -f '^gd$'`, `tools/dine test runtime`).
 - No pristine copy of ATL in the tree. `git diff upstream/master...dine` shows our delta (the local
   `master` branch lags upstream).
 - The first visible results come step by step: headless boot, then a dialog, then a real APK on
@@ -261,8 +261,8 @@ is extracted:
 
 ## Milestones
 
-Every milestone also requires: the gtk build passes the Gravity Defied smoke test, and the
-runtime suite shows no regressions.
+Every milestone also requires: the gtk build passes Gravity Defied's row of the apps suite
+(`tools/dine test apps --gtk -f '^gd$'`), and the runtime suite shows no regressions.
 
 From M5 on, a stage has one target graded on headless, plus a check on the phone where the target
 shows there. A milestone too big for that splits into lettered stages (M4a, M5a) before its work

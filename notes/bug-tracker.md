@@ -1733,7 +1733,7 @@ server runs older dbg code`, so the first fail pattern counts as found (`atl-con
 FAILED ('atl is still starting': 0 matches)`).
 - State: open; found 2026-11-25 (a file rewritten during a smoke run); `test smoke` refuses a server
   that is stale when it starts, not one that goes stale during the run.
-- Where: `tools/py/dine/dbg/smoke.py` (`logged`).
+- Where: `tools/py/dine/smoke.py` (`logged`).
 - Workaround: `tools/dine dbg stop-server; tools/dine dbg start-server` after such an edit.
 
 ### TOOL-21
@@ -1757,7 +1757,7 @@ back` afterwards went to the launcher.
   injected (2026-11-25), both on a fresh server whose first `expression` took 2.66 s and 2.8 s
   (three fresh-server runs that passed: 1.8-1.9 s). A run without the UI agent injected gave the
   same early reply once, and its navigation finished.
-- Where: `tools/py/dine/dbg/smoke.py` (the `lldb` scenario), Dine's navigation after a detach.
+- Where: `tools/py/dine/smoke.py` (the `lldb` scenario), Dine's navigation after a detach.
 - Workaround: rerun.
 
 ### TOOL-24

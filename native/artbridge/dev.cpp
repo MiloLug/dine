@@ -241,7 +241,7 @@ void DevAtlThreadStarted() {
     gAtlStackLow = gAtlStackTop - pthread_get_stacksize_np(pthread_self());
   }
   AtlProbe("before vm");
-  // the smoke check compares the dump with the Linux golden
+  // the first layout's dump and the freed lines, for the phone's rows (demo:main-ios, views:main-ios)
   setenv("ATL_DUMP_VIEWTREE", "1", 1);
 }
 

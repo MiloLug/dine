@@ -23,7 +23,8 @@ Back and `moveTaskToBack`, cli `-c` (`back`, `minimize`, `restore`), the nav APK
 its headless checks (Linux steps 3 to 7). Stage 2 without settings, insets and process management: the
 listener (`task_moved`, `exited`), artbridge, `AppContainerController`, the edge recognizers with
 the default bindings, the launcher's `NavigationStack(path:)`, the placeholder list, the
-accessibility actions, agent `ui action`, smoke `atl-nav`, `atl-demo` ending with Home and `atl-looper` waiting for the exit dismissal.
+accessibility actions, agent `ui action`, the phone's rows `nav:main-ios`, `demo:main-ios` ending
+with Home and `looper:main-ios` waiting for the exit dismissal.
 Dialogs follow the task: the app's window registry shows a dialog only while its task is in front
 and its activity is shown, so it hides on back and shows again on front; one shown in the back
 waits for the front, and backend results count only while it is drawn. The nav APK's A shows a list on its third
@@ -453,7 +454,7 @@ for a result; a tap on S's "answer" sets it and finishes, and R logs `nav: R res
   control, not the launcher's action.
   M8c adds the `defaults navigation` steps, with a `defaults` verb on the ios target: strips of
   30 pt reach the app as insets, and clearing the key brings 20 back.
-- **The smoke:** `tools/dine test smoke launcher` and `gestures` (`tools/py/dine/dbg/smoke.py`) make
+- **The smoke:** `tools/dine test smoke launcher` and `gestures` (`tools/py/dine/smoke.py`) make
   the swipes as real touches at the iPhone 13's points, reach the nav APK from its atl tile and the
   apps list as a person does, run the VoiceOver actions, and check the launcher after Home, Back on
   the task root and an app's exit.
@@ -478,8 +479,8 @@ scenarios). These stay by hand:
    its headless checks. Read upstream's edits to those files first and port the wanted ones by hand:
    the Java edits land in upstream files (`View.java`, `ViewGroup.java`, `WindowInsets.java`,
    `Activity.java`).
-   Done when `tools/dine linux build`, `tools/dine linux smoke` (gd, looper), `tools/dine test interpreter`,
-   `tools/dine test runtime` and `tools/dine ios build-atl` pass.
+   Done when `tools/dine linux build`, `tools/dine test apps --gtk -f '^gd$'`, `tools/dine test
+   interpreter`, `tools/dine test runtime` and `tools/dine ios build-atl` pass.
 2. **iOS:** the embedded listener, artbridge, the container, settings, recognizers, the running apps
    list, the agent commands and the smoke changes.
    Done when `tools/dine test smoke` and `tools/dine test interpreter --ios -f '^nav:'` pass.
