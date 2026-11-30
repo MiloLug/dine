@@ -1217,9 +1217,9 @@ suites and the runtime suite pass. As built:
 - Gravity Defied builds a View on its own `game_thread`: uikit's queue (`uikit_enqueue`) takes any
   thread under a lock; the rest of the records off the main thread is
   [ATL-28](bug-tracker.md#atl-28).
-- Its keypad's touch listener calls `View.performHapticFeedback`, which makes a Vibrator: the
-  headless and iOS builds have no-op Vibrator natives (`src/shared/android_os_Vibrator.c`) until
-  M7's Vibrator item.
+- Its keypad's touch listener calls `View.performHapticFeedback(VIRTUAL_KEY,
+  FLAG_IGNORE_GLOBAL_SETTING)`: AOSP 10's path, which needs no VIBRATE and answers false on a
+  machine without a vibrator.
 - Open: resource density ([ATL-24](bug-tracker.md#atl-24)); the black bar across the top of
   Gravity Defied's screen on the phone, not looked into ([ATL-99](bug-tracker.md#atl-99)).
 

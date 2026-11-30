@@ -153,9 +153,13 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   and goes on, call `exit_on_exception` instead.
 - Rotations from degrees go through `matrix_init_rotate` (`src/shared/matrix.h`), Skia's snap of a
   sin or cos near 0; upstream's graphene rotate calls in Matrix and the record canvas are gone.
-- Vibrator: upstream's gudev natives build only with gtk; headless and uikit take no-op natives
-  (`src/shared/android_os_Vibrator.c`) until M7a's `device` slot. Port upstream Vibrator edits into
-  the gtk file.
+- Vibrator: AOSP 10's `Vibrator`, `SystemVibrator` and `VibrationEffect` over the shared vibrator
+  service (`src/shared/vibrator_service.c`, after AOSP's VibratorService); upstream's gudev natives
+  are the `device` slot's `src/backends/device/desktop-linux/vibrator.c`. Port upstream's evdev
+  edits there; its Java edits don't apply.
+- Permissions: `PackageManager.checkPermission` grants AOSP 10's normal permissions to a package
+  that requests them (`PlatformPermissions`, generated); upstream's grants for storage, location,
+  microphone and c2dm stay.
 - Path is ours: a `struct gfx_path` of verbs and points (`src/shared/path.c`, arcs and round
   rects as cubics) behind `android.graphics.Path`'s one handle; upstream's GskPath natives and
   `getGskPath()` are gone (gsk builds a GskPath per draw, `gsk_path_from_gfx`). Port upstream Path

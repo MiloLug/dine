@@ -774,6 +774,27 @@ display's rotation (`remapCoordinateSystem` after `getRotation`) keep the natura
 - Found 2026-11-30 (M7a T3; code-checked, `dine-atl/src/api-impl/android/view/Display.java`).
 - Where: `Display.java`; `dine-atl/src/api-impl/android/hardware/LegacySensorManager.java`.
 
+### ATL-197
+
+**The vibrator's policies ATL has no input for.** AOSP 10's VibratorService also ignores a
+vibration from an app in the background (its process state), mutes all but ringtones, alarms and
+accessibility in battery saver, plays a ringtone's only as the ringer mode says
+(`shouldVibrateForRingtone`), checks the `OP_VIBRATE` app op, and scales by the user's intensity
+settings. ATL's port (`SystemVibrator`, `src/shared/vibrator_service.c`) has none of them: no
+process states, battery saver, ringer mode, app ops or intensity settings exist yet.
+- Found 2026-11-30 (M7a T4; read at android-security-10.0.0_r75).
+- Where: `dine-atl/src/api-impl/android/os/SystemVibrator.java`.
+
+### ATL-198
+
+**Signature permissions aren't granted.** AOSP 10 grants a signature permission to a package
+signed with the certificate of the package that declares it, the declaring package itself
+included (an app's own `C2D_MESSAGE`, for one). `PackageManager.checkPermission` grants AOSP 10's
+normal permissions only; the signature ones it denies but for `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`
+and c2dm's `SEND`.
+- Found 2026-11-30 (M7a T4 review; code-checked).
+- Where: `dine-atl/src/api-impl/android/content/pm/PackageManager.java`.
+
 ## DINE
 
 ### DINE-6
