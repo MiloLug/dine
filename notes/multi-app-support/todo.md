@@ -391,7 +391,7 @@ while each VM still runs one app; MA2b runs several apps in one VM. The record m
 - `[ ]` iOS background wake-ups (a finished background `URLSession`, a `BGProcessingTask`, a
   notification tap after Dine was killed) load only the owning app's record, without UI; the
   wake-ups themselves are M8d and the downloads, notifications and jobs items of
-  `notes/os-features.md`.
+  `notes/platform-features.md`.
 - `[ ]` App lifecycle around iOS background and foreground for every app (M8b's calls per app).
 
 ## MA9: scenario apps

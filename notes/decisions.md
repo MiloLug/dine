@@ -154,7 +154,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Rotations from degrees go through `matrix_init_rotate` (`src/shared/matrix.h`), Skia's snap of a
   sin or cos near 0; upstream's graphene rotate calls in Matrix and the record canvas are gone.
 - Vibrator: upstream's gudev natives build only with gtk; headless and uikit take no-op natives
-  (`src/shared/android_os_Vibrator.c`) until M7's `os` slot. Port upstream Vibrator edits into
+  (`src/shared/android_os_Vibrator.c`) until M7a's `device` slot. Port upstream Vibrator edits into
   the gtk file.
 - Path is ours: a `struct gfx_path` of verbs and points (`src/shared/path.c`, arcs and round
   rects as cubics) behind `android.graphics.Path`'s one handle; upstream's GskPath natives and

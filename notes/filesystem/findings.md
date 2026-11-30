@@ -55,8 +55,8 @@ tools set `DINE_PREFIX`, not `ANDROID_APP_DATA_DIR`. The rows below stay as the 
 - `apps/Dine/xtool.yml`'s `infoPath` is accord's generated plist; it has neither
   `UIFileSharingEnabled` nor `LSSupportsOpeningDocumentsInPlace`, the two keys that show an app's
   Documents in the Files app as "On My iPhone > Dine" and let other apps open files there in place
-  (the keys: U, iOS knowledge). Merging extra keys is an open point of `notes/os-features.md` item
-  1. C
+  (the keys: U, iOS knowledge). Merging extra keys comes with the location item of
+  `notes/platform-features.md` (M7c). C
 - Whether an app's data container path (`/var/mobile/Containers/Data/Application/<UUID>/`) stays
   the same across a reinstall or an update by xtool: U. Apple's guidance is to never store
   absolute container paths (iOS knowledge). A free account's profile expires after 7 days (iOS

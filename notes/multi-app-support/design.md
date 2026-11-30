@@ -44,7 +44,7 @@ start at boot, notifications, on-demand start): an iOS alarm where iOS has one, 
 where Linux has a standard one. Where the OS has none, the feature is off and nothing breaks.
 A separate Linux service for what systemd and D-Bus lack is optional, planned on its own at the
 lowest priority ([ATL-29](../general-todo.md#atl-29)). The per-feature mappings are
-`notes/os-features.md` and `notes/background-tasks.md`.
+`notes/platform-features.md` and `notes/background-tasks.md`.
 
 Starting apps at login or when Dine starts, and enabling or stopping them as services, is service
 management: a separate proposal, `notes/service-management/proposal.md`

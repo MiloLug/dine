@@ -2,8 +2,8 @@
 
 How Android apps expect to run when they are not on screen, what iOS offers instead, and what Dine
 can map between the two. Why Dine has one process and what limits that brings is in
-`notes/meta.md`; the OS features plan (M7, M8f) is in `notes/os-features.md`; tool commands are in
-`README.md`.
+`notes/meta.md`; the platform features plan (M7, M8f) is in `notes/platform-features.md`; tool
+commands are in `README.md`.
 
 Marks used below:
 - **Checked**: read in this repo.
@@ -21,8 +21,8 @@ Marks used below:
 - `android.app.Service` (ATL) logs its lifecycle calls; `startForeground` logs and keeps the id.
 - Dine has no background code: no `UIBackgroundModes`, `beginBackgroundTask`, `URLSession` or
   `BGTaskScheduler` in `apps/Dine/Sources`.
-- `notes/os-features.md` plans notifications on `UNUserNotificationCenter` (its notifications
-  item).
+- `notes/platform-features.md` plans notifications on `UNUserNotificationCenter` (its
+  notifications item).
 - With no keep-alive, iOS suspends Dine within seconds of leaving the foreground. The VM and every
   Android app in it stop (same process, `notes/meta.md`).
 
@@ -75,7 +75,7 @@ These points are iOS-knowledge-level for Android as well; none was verified agai
 
 | Android | iOS | Fit |
 |---|---|---|
-| `NotificationManager.notify` | `UNUserNotificationCenter` local notification | good; needs the notifications OS feature's `ios` backend and a permission prompt |
+| `NotificationManager.notify` | `UNUserNotificationCenter` local notification | good; needs the notifications item's `ios` backend (the `system` slot) and a permission prompt |
 | `PendingIntent` on a notification tap | notification response delegate, then the Activity | needs a route from the delegate to the VM |
 | `DownloadManager` | background `URLSession` | good; the API is already "request it, the system does it". The completion broadcast (`ACTION_DOWNLOAD_COMPLETE`) fires on the relaunch wake-up |
 | `WorkManager` / `JobScheduler` | `BGProcessingTask` | deferred, constrained, system-timed on both; iOS runs it later and less often |
@@ -136,5 +136,5 @@ download freezes until Dine is in front again.
    exists.
 
 Order: M8d in `notes/atl-port.md` answers the open questions above on the phone first; the
-notifications, media session, downloads and jobs items of `notes/os-features.md` build on its
+notifications, media session, downloads and jobs items of `notes/platform-features.md` build on its
 answers.

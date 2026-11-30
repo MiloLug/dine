@@ -5,7 +5,8 @@ platform. State: the path model, the hidden app-specific dirs and the picker's p
 (the user's words below); the rest is proposed, nothing built. The facts it rests on are
 `findings.md`. The prefix and the one shared storage are decided in
 `notes/multi-app-support/design.md` ("Prefix"); isolation between apps and from the host is
-[ATL-32](../general-todo.md#atl-32); the OS features it touches are in `notes/os-features.md`.
+[ATL-32](../general-todo.md#atl-32); the platform features it touches are in
+`notes/platform-features.md`.
 
 ## The user's words
 
@@ -40,9 +41,10 @@ Owns:
 - later, platform things: iOS backup exclusion, coordinating with other iOS apps that edit files in
   Documents, change notifications for `FileObserver` and a MediaStore scan.
 
-Doesn't own anything that goes through the host OS's own services: the file picker (item 9), MIME
-lookup (item 6), opening a file in another app and share (items 7 and 8), downloads (item 20,
-which writes into `Download/`). They reach the prefix as files on the host. Isolation is ATL-32.
+Doesn't own anything that goes through the host OS's own services, the platform features of
+`notes/platform-features.md`: the file picker, MIME lookup, opening a file in another app and share
+(the `shell` slot), downloads (the `system` slot; they write into `Download/`). They reach the
+prefix as files on the host. Isolation is ATL-32.
 
 Backends: `linux` (desktop and headless builds; tests set a temporary prefix) and `ios`. A mount
 namespace backend for Linux comes in the later stage (see "Later stage").
@@ -91,7 +93,8 @@ tmp/                                    java.io.tmpdir
 
 Private data leaves Caches, which iOS may purge; an app's cache dirs go there, since Android may
 clear them as well. Documents holds only the shared storage. Info.plist gets `UIFileSharingEnabled`
-and `LSSupportsOpeningDocumentsInPlace`; adding keys depends on `notes/os-features.md` item 1.
+and `LSSupportsOpeningDocumentsInPlace`; adding keys depends on the Info.plist merge, which comes
+with the location item of `notes/platform-features.md` (M7c).
 
 Existing data under `~/.local/share/android_translation_layer` and Caches is not migrated.
 
@@ -137,12 +140,12 @@ our own libraries (both U). Which of the two ways: decided when the stage is pla
 - iOS: Documents shows in the Files app and in other apps' pickers as "Dine"; its subdirs are the
   shared dirs. Whether the Files app hides dot files (`.nomedia`, `.thumbnails`): U.
 
-## Picker (decided: the `os` slot)
+## Picker (decided: the `shell` slot)
 
-The picker is `notes/os-features.md` item 9. It reaches the shared storage through the host OS:
-the Linux dialog opens `~/.dine/shared`, the iOS picker shows "Dine". The facts item 9 starts from
-are in `findings.md` "Picker and URIs" (the gtk dialog hands apps a `file://` host path; tree URIs
-have no provider behind them).
+The picker is the file picker item of `notes/platform-features.md`. It reaches the shared storage
+through the host OS: the Linux dialog opens `~/.dine/shared`, the iOS picker shows "Dine". The
+facts the item starts from are in `findings.md` "Picker and URIs" (the gtk dialog hands apps a
+`file://` host path; tree URIs have no provider behind them). MIME lookup is the same slot's.
 
 ## Later stage
 
@@ -164,13 +167,12 @@ Until then nothing stops code from opening any host path by absolute path.
 - Multi-app: `design.md` "Prefix" points to this layout (approved with the design, 2026-11-02). MA1 built the prefix's root (`DINE_PREFIX`,
   `~/.dine`) with `registry.sqlite`, `apps/<pkg>/` and `data/<pkg>/`, the app's dirs set after VM
   start from its registry row; the rest of this layout and the `fs` slot are still to build.
-- `notes/os-features.md` items 1 (Info.plist keys), 7 and 8 (files handed to other apps), 9 (the
-  picker), 20 (`Download/`); [ART-11](../bug-tracker.md#art-11) (`java.nio.file` on iOS), one of
-  the entry points.
+- `notes/platform-features.md`: location (the Info.plist merge), open links and files and share
+  (files handed to other apps), the file picker, downloads (`Download/`);
+  [ART-11](../bug-tracker.md#art-11) (`java.nio.file` on iOS), one of the entry points.
 - Notes to update once the stage is planned: the slot table and build table in
   `notes/atl-port.md` (the `host` row, a new `fs` row), `findings-hosting.md` "Storage on iOS", and the env var's readers listed in `findings.md`.
 
 My calls, not asked: the slot name `fs`; `DINE_PREFIX` in place of `ANDROID_APP_DATA_DIR`, since it
 names the whole prefix; `~/.dine` as the default; the shared dirs created with the prefix;
-`shared-android/` as the hidden dir's name; each app's cache dirs in Caches on iOS; no migration;
-MIME lookup (item 6) stays in the `os` slot, by the picker's reasoning.
+`shared-android/` as the hidden dir's name; each app's cache dirs in Caches on iOS; no migration.

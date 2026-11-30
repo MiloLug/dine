@@ -147,7 +147,7 @@ iOS. Very low priority. The mapping and its open question are in `notes/backgrou
   after a force-quit). Critical alerts ring through mute but need an entitlement Apple grants on
   request.
 - `AlarmManager` wake-ups that run app code have no iOS equivalent besides a keep-alive; they stay
-  in the jobs item of `notes/os-features.md`.
+  in the jobs item of `notes/platform-features.md`.
 
 ### ATL-32
 
@@ -294,8 +294,8 @@ from `notes/filesystem/findings.md`, not rechecked.
 ### ATL-104
 
 **A camera bridge.** `notes/meta.md` lists camera among the platform bridges and says it has no item
-yet. No stage, `notes/os-features.md` item or entry covers it: a search of `notes/` for "camera"
-finds that one line. What ATL does for `android.hardware.Camera` today: unchecked.
+yet. No stage, `notes/platform-features.md` item or entry covers it: a search of `notes/` for
+"camera" finds that one line. What ATL does for `android.hardware.Camera` today: unchecked.
 
 ### ATL-105
 
@@ -717,13 +717,15 @@ reflection doesn't. Wanted: a compare of api-impl's public and protected API aga
 
 ### ATL-184
 
-**Wake locks: an OS feature with no `notes/os-features.md` item.** `PowerManager.WakeLock` keeps a
-held flag in Java and calls no OS. Gravity Defied takes one for a level download
-(`DownloadFile$AsyncDownloadTask.onPreExecute`, reached from `LevelMenuElement.handleAction` through
-`LevelsManager.downloadLevel`; a static chain, not run, since the download list sits behind the
-connectivity item's stop). flower_finder's AppCompat calls `PowerManager.isPowerSaveMode` only in
-night mode AUTO_BATTERY, which the app doesn't set. What a wake lock maps to on iOS (the idle timer,
-background time in `notes/background-tasks.md`) is open; the item would join M7 or M8f.
+**Wake locks: a platform feature with no `notes/platform-features.md` item.**
+`PowerManager.WakeLock` keeps a held flag in Java and calls no OS. Gravity Defied takes one for a
+level download (`DownloadFile$AsyncDownloadTask.onPreExecute`, reached from
+`LevelMenuElement.handleAction` through `LevelsManager.downloadLevel`; a static chain, not run,
+since the download list sits behind the connectivity item's stop). flower_finder's AppCompat calls
+`PowerManager.isPowerSaveMode` only in night mode AUTO_BATTERY, which the app doesn't set. What a
+wake lock maps to on iOS (the idle timer, background time in `notes/background-tasks.md`) is open,
+and with it the slot: the host's idle timer or the `system` slot's background time, not `device`;
+the item would join M7 or M8f.
 - Found 2026-11-26 (M6c). Repro: `dexdump -d org.happysanta.gd_29.apk | grep -n 'PowerManager'`.
 - Where: `dine-atl/src/api-impl/android/os/PowerManager.java`.
 

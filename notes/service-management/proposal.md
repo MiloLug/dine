@@ -23,7 +23,8 @@ every app starts disabled, and microG is enabled the way any other app is.
 
 A new slot in dine-atl (`src/slots/`, next to `gfx`, `host`, `loop`, `ui`). Its proposed name is
 `supervisor`, since "service manager" is already Android's binder registry (`ServiceManager`).
-OS features such as the vibrator have their own slot, `os` (`notes/os-features.md`).
+Platform features have their own slots, one per kind (`notes/platform-features.md`); the vibrator
+is the `device` slot's.
 
 | Backend | Where | Enabling an app | Start, stop, state |
 |---|---|---|---|

@@ -921,8 +921,8 @@ display's frame clock.
 
 **`JobScheduler.enqueue` returns `RESULT_SUCCESS` and schedules nothing.** `schedule` posts to the
 app's main Looper; `enqueue(JobInfo, JobWorkItem)` is `return 1`.
-- State: open; the body is code-checked. `notes/os-features.md` item 21 names the stub under
-  "Today", and no line of its `none` or `ios` text replaces it.
+- State: open; the body is code-checked. The jobs item of `notes/platform-features.md` names the
+  stub under "Today", and no line of its `none` or `ios` text replaces it.
 - Where: `dine-atl/src/api-impl/android/app/job/JobScheduler.java` `enqueue`.
 
 ### ATL-101
@@ -933,8 +933,8 @@ warning.** `play` passes the sound id to `nativePlay` and drops its other argume
 `WARNING: … not implemented yet`. `Builder.setAudioAttributes` and `setMaxStreams` store nothing.
 - State: open; code-checked.
 - Where: `dine-atl/src/api-impl/android/media/SoundPool.java`.
-- Also in: `notes/os-features.md` item 12 describes a silent, fixed-volume pool on `none` and
-  AVAudioEngine on `ios`, and names none of these calls.
+- Also in: the audio output item of `notes/platform-features.md` describes a silent, fixed-volume
+  pool on `none` and AVAudioEngine on `ios`, and names none of these calls.
 
 ### ATL-102
 

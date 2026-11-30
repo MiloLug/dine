@@ -34,24 +34,24 @@ its row here changes when that block does.
 | [M6b3b](#m6b3b-window-state-and-popups) | window state and popups | done |
 | [M6b3c](#m6b3c-keyboard-screen-edges-config) | keyboard, screen edges, config | done |
 | [M6c](#m6c-search-ahead-of-m7) | search ahead of M7 | done |
-| [M7](#m7-os-features) | OS features in `notes/os-features.md`, except M8f's | planned |
-| [M7a](#m7-os-features) | base, sensors, vibrator, connectivity | planned |
-| [M7b](#m7-os-features) | clipboard, MIME lookup, open links and files, share, file picker | planned |
-| [M7c](#m7-os-features) | keystore, location with runtime permissions, wallpaper and push stubs | planned |
-| [M7d](#m7-os-features) | audio output, microphone | planned |
-| [M7e](#m7-os-features) | media playback, media codecs | planned |
+| [M7](#m7-platform-features) | platform features in `notes/platform-features.md`, except M8f's | planned |
+| [M7a](#m7-platform-features) | `device` slot, sensors, vibrator, connectivity: `notes/M7-base.md` | planned |
+| [M7b](#m7-platform-features) | `shell` slot: open links and files, share, file picker, MIME lookup; `system` slot: clipboard | planned |
+| [M7c](#m7-platform-features) | `system`: keystore, wallpaper and push stubs; `device`: location with runtime permissions and the Info.plist merge | planned |
+| [M7d](#m7-platform-features) | `media` slot: audio output, microphone | planned |
+| [M7e](#m7-platform-features) | `media`: media playback, media codecs | planned |
 | [M8a](#m8a-apk-import-and-launch) | APK import and launch | planned |
 | [M8b](#m8b-ios-lifecycle) | iOS lifecycle | planned |
 | [M8c](#m8c-navigation-settings-store) | navigation settings store | planned |
 | [M8d](#m8d-background-probes) | background probes | planned |
 | [M8e](#m8e-several-apps) | several apps | replaced by the multi-app stages |
-| [M8f](#m8f-background-os-features) | OS features that need M8: notifications, media session, downloads, jobs | planned |
+| [M8f](#m8f-background-platform-features) | platform features that need M8: notifications, media session, downloads, jobs | planned |
 | [M9](#m9-heavy) | Compose, GL, WebView | planned |
 
 ## Decisions
 
 - api-impl stays the one Java implementation of `android.*`, shared by every build.
-- Everything that touches a UI toolkit, an OS feature or a native-code loader sits behind a
+- Everything that touches a UI toolkit, a platform feature or a native-code loader sits behind a
   backend slot. Code outside the backends, Java and C alike, depends only on JNI, ART/libcore,
   androidfw, sqlite, graphene and libc: no GTK, no glib. graphene is built without GObject (a
   meson wrap) everywhere but the desktop build, which links the system one gtk4 uses.
@@ -124,14 +124,21 @@ A build selects one backend per slot with a meson option.
 | `loop` | the Android main thread's integration with the platform loop, worker-thread loops, delayed and cross-thread posts to the main thread | `glib`, `cfrunloop`, `poll` |
 | `ui` | windows (Activity, Dialog, PopupWindow, WindowManager views), view nodes (children, frame, visibility, background, padding), toolkit widgets, focus, IME, touch and key input | `gtk`, `uikit`, `headless` |
 | `gfx` | Canvas, Paint, Path, Bitmap, image decoding, text measurement and layout, fonts, NinePatch, RenderNode | `gsk` (GSK, Pango, GdkPixbuf), `coregraphics` (CoreGraphics, CoreText, ImageIO), `record` (a display list), later possibly `skia` |
-| `os` | one sub-slot per OS feature, listed in `notes/os-features.md` | `desktop-linux`, `ios`, `none`, selectable per feature |
+| `device` | the machine itself: what it senses, what it actuates, its links, its power; the same for every app: sensors, vibrator and haptics, connectivity, location; later battery. The slot comes with M7a | `desktop-linux`, `ios`, `none` |
+| `media` | sound and video pipelines sharing one audio session: audio output, microphone, media playback, media codecs, media session. The slot comes with M7d | `desktop-linux`, `ios`, `none` |
+| `system` | what the OS keeps or runs on an app's behalf: clipboard, keystore, notifications, wallpaper; jobs, alarms, foreground services, downloads, push. The slot comes with M7b | `desktop-linux`, `ios`, `none` |
+| `shell` | the host's other apps and its file-type registry: open links and files, share, file picker, MIME lookup. The slot comes with M7b | `desktop-linux`, `ios`, `none` |
 | `native` | loading the app's own `.so` files: bionic linker, libandroid (NDK), EGL and Vulkan surface shims | `bionic`, `none` |
 
-| Build | host | loop | ui | gfx | os | native |
+| Build | host | loop | ui | gfx | device | native |
 |---|---|---|---|---|---|---|
 | Linux desktop | `gtk` | `glib` | `gtk` | `gsk` | `desktop-linux` | `bionic` |
 | Linux headless (tests) | `cli` | `poll` | `headless` | `record` | `none` | `none` |
 | iOS | `embedded` | `cfrunloop` | `uikit` | `coregraphics` | `ios` | `none` |
+
+`device`, `media`, `system` and `shell` are the platform-feature slots
+(`notes/platform-features.md`); `media`, `system` and `shell` select the backend `device` does in
+each build.
 
 A gfx backend draws into what the ui backend hands it: `gsk` goes with `gtk` and `coregraphics`
 with `uikit`, which provides the CGContext; `record` goes with `headless`. meson rejects other
@@ -208,14 +215,14 @@ thread.
 
 - `util.h` and `util.c` split: JNI helpers, logging and NIO buffer helpers stay shared; the
   `atl_safe_gtk_*` helpers go to the gtk backend; intent serialization to GVariant goes to the
-  `os` slot's `desktop-linux` backend (it exists for D-Bus and desktop notifications).
+  `shell` slot's `desktop-linux` backend (it exists for D-Bus and desktop notifications).
 - `native_window.h` moves to the `native` slot, which isn't built ([ATL-175](general-todo.md#atl-175)).
 - AssetManager: its few glib string helpers become libc.
 - MemoryFile: GHashTable becomes a small map; `memfd_create` becomes a platform helper.
 - SystemClock: `CLOCK_BOOTTIME` has no Darwin equivalent under that name; a platform helper picks
   the clock.
-- ContentResolver's content-type lookup and ConnectivityManager's network monitor go to the `os`
-  slot (MIME lookup, connectivity).
+- ContentResolver's content-type lookup goes to the `shell` slot (MIME lookup),
+  ConnectivityManager's network monitor to the `device` slot (connectivity).
 - The GInputStream wrapper (`AssetInputStream.c`) serves only the gtk WebView native and stays with
   it until M9's WebView work.
 - Matrix uses graphene (`src/shared/android_graphics_Matrix.c`; decided 2026-10-21); it
@@ -236,10 +243,10 @@ is extracted:
 | CSS classes for `setAllCaps`, `setTextAlignment`, Button's `ATL-no-border` | all caps in Java (AOSP's transformation), `ui_text_set_alignment`, the border from the view's background (done) | M4b |
 | `Paint.measureText` width estimate | text measurement from the gfx slot (done) | M5c |
 | AlertDialog's three toolkit-bound Buttons | dialog content as data (see M2) | M2 |
-| `GTK_FILE_CHOOSER_ACTION_*` ints in Activity | file-picker request kinds of the `os` slot | M7 (file picker) |
+| `GTK_FILE_CHOOSER_ACTION_*` ints in Activity | file-picker request kinds of the `shell` slot | M7 (file picker) |
 | Toast sent as a desktop notification | a ui-slot toast (done) | M6b3b |
-| `"xdgportal"` location provider name | provider name from the `os` slot's location | M7 (location) |
-| external intents sent over D-Bus from ContextImpl | the `os` slot's open links and files | M7 (open links and files) |
+| `"xdgportal"` location provider name | provider name from the `device` slot's location | M7 (location) |
+| external intents sent over D-Bus from ContextImpl | the `shell` slot's open links and files | M7 (open links and files) |
 
 ## Build
 
@@ -267,7 +274,7 @@ Every milestone also requires: the gtk build passes Gravity Defied's row of the 
 From M5 on, a stage has one target graded on headless, plus a check on the phone where the target
 shows there. A milestone too big for that splits into lettered stages (M4a, M5a) before its work
 starts; a bare number means the whole milestone. M7's stages, M7a to M7e, group the numbered
-items of `notes/os-features.md`; M8f's stages are its items.
+items of `notes/platform-features.md`; M8f's stages are its items.
 
 A triage stage (M6a, M6c) is graded by its table, a design choice (M5a's renderer, multi-app's design)
 by the decision and its reason written into its section. The Dine-only stages M8b to M8d have no
@@ -1707,13 +1714,13 @@ unchanged; both builds build; the hand checks are listed in the Status block.
 
 ### M6c: search ahead of M7
 
-A search that fixes nothing: it finds what M7 and later stages will hit. The triage APKs outside
-M9 run past their M6 stops on headless, with `-c` input where a stop needs it, and a dexdump read
-of each APK lists the OS features it calls and the methods that call them. Each finding goes, with
-how to reproduce it, to the stage that needs it fixed (an item of `notes/os-features.md`, an M8
-stage, M9); one that blocks nothing gets a code in `notes/bug-tracker.md` (a defect) or
-`notes/general-todo.md`. An OS feature's findings also go into its item in
-`notes/os-features.md`.
+A search that fixes nothing: it finds what M7 and later stages will hit. The triage APKs outside M9
+run past their M6 stops on headless, with `-c` input where a stop needs it, and a dexdump read of
+each APK lists the platform features it calls and the methods that call them. Each finding goes,
+with how to reproduce it, to the stage that needs it fixed (an item of `notes/platform-features.md`,
+an M8 stage, M9); one that blocks nothing gets a code in `notes/bug-tracker.md` (a defect) or
+`notes/general-todo.md`. A platform feature's findings also go into its item in
+`notes/platform-features.md`.
 
 **Done when:** the table (APK, what it hits, owner) is in this section, and each entry is named in
 a later stage or coded in `notes/bug-tracker.md` or `notes/general-todo.md`.
@@ -1723,21 +1730,21 @@ a later stage or coded in `notes/bug-tracker.md` or `notes/general-todo.md`.
 included. Gravity Defied ran in a network namespace with only `lo`, since its menus reach
 `http://gdtr.net/`. Where headless stopped, gtk ran the same steps through `tools/dine dbg` on a
 hidden display, Gravity Defied in the same kind of namespace. A dexdump read listed each APK's calls
-into the OS-feature classes and walked their callers back to a manifest component's methods. Each
-screen's text nodes were tapped once, apart from Gravity Defied's toggles, its difficulty, track and
-league pickers, Go to Main, the in-game Options and Help and the Clear highscore answers, and some
-of flower_finder's rows. The MENU key was pressed on each app that reached a screen, on Gravity
-Defied's Play Menu only.
+into the platform-feature classes and walked their callers back to a manifest component's methods.
+Each screen's text nodes were tapped once, apart from Gravity Defied's toggles, its difficulty,
+track and league pickers, Go to Main, the in-game Options and Help and the Clear highscore answers,
+and some of flower_finder's rows. The MENU key was pressed on each app that reached a screen, on
+Gravity Defied's Play Menu only.
 
 | APK | What it hits | Found by | Owner |
 |---|---|---|---|
-| accelerometerdemo | `MainActivity.initViews` (from `onCreate`): `SensorManager.registerListener` throws `UnsatisfiedLinkError` for `register_accelerometer_listener_native`, exit 10 | headless; gtk reaches `onResume` with no IIO device | [sensors](os-features.md#2-sensors) (M7a) |
-| multitouch | `MultiTouch.onTouchEvent`: `Vibrator.vibrate` | headless | [vibrator](os-features.md#3-vibrator) (M7a) |
-| Gravity Defied | keypad, `KeyboardController.press`: `View.performHapticFeedback` | headless | [vibrator](os-features.md#3-vibrator) (M7a) |
-| Gravity Defied | `Mods>`, `Download mods>`: `Helpers.isOnline` throws `UnsatisfiedLinkError` for `ConnectivityManager.nativeGetNetworkAvailable`, cleared by the touch listener's caller | headless; gtk shows `Waiting for network connection…` | [connectivity](os-features.md#4-connectivity) (M7a) |
-| Gravity Defied | past `isOnline`: `API.getLevels` (apache `DefaultHttpClient`) and a level's `DownloadFile` (`URL.openConnection`); neither HTTP stack has run on ATL | static | [connectivity](os-features.md#4-connectivity) (M7a) unblocks it |
+| accelerometerdemo | `MainActivity.initViews` (from `onCreate`): `SensorManager.registerListener` throws `UnsatisfiedLinkError` for `register_accelerometer_listener_native`, exit 10 | headless; gtk reaches `onResume` with no IIO device | [sensors](platform-features.md#2-sensors) (M7a) |
+| multitouch | `MultiTouch.onTouchEvent`: `Vibrator.vibrate` | headless | [vibrator](platform-features.md#3-vibrator) (M7a) |
+| Gravity Defied | keypad, `KeyboardController.press`: `View.performHapticFeedback` | headless | [vibrator](platform-features.md#3-vibrator) (M7a) |
+| Gravity Defied | `Mods>`, `Download mods>`: `Helpers.isOnline` throws `UnsatisfiedLinkError` for `ConnectivityManager.nativeGetNetworkAvailable`, cleared by the touch listener's caller | headless; gtk shows `Waiting for network connection…` | [connectivity](platform-features.md#4-connectivity) (M7a) |
+| Gravity Defied | past `isOnline`: `API.getLevels` (apache `DefaultHttpClient`) and a level's `DownloadFile` (`URL.openConnection`); neither HTTP stack has run on ATL | static | [connectivity](platform-features.md#4-connectivity) (M7a) unblocks it |
 | Gravity Defied | a level download, `DownloadFile$AsyncDownloadTask.onPreExecute`: `PowerManager.newWakeLock` | static | [ATL-184](general-todo.md#atl-184) |
-| Gravity Defied | Full Reset, `finish()`, then `GDActivity.doRestartApp`'s `AlarmManager.set`; ATL exits and the alarm with it, so the app doesn't come back | headless, gtk | [jobs](os-features.md#21-jobs-and-foreground-services-jobscheduler-workmanager-alarmmanager-service) (M8f) |
+| Gravity Defied | Full Reset, `finish()`, then `GDActivity.doRestartApp`'s `AlarmManager.set`; ATL exits and the alarm with it, so the app doesn't come back | headless, gtk | [jobs](platform-features.md#15-jobs-and-foreground-services-jobscheduler-workmanager-alarmmanager-service) (M8f) |
 | Gravity Defied | `Mods>`, `Installed mods>`: `NoClassDefFoundError` for `LeadingMarginSpan$LeadingMarginSpan2`, exit 10 | headless, gtk | [ATL-183](bug-tracker.md#atl-183) |
 | Gravity Defied | its file browser (`Install levels.mrg`) over `Environment.getExternalStorageDirectory()`, the app's data dir, goes up to the prefix's `data/` | headless | [ATL-103](general-todo.md#atl-103), [ATL-32](general-todo.md#atl-32) |
 | Gravity Defied, multitouch | the options menu never shows; MENU opens nothing | headless | [ATL-42](general-todo.md#atl-42) |
@@ -1747,8 +1754,8 @@ Defied's Play Menu only.
 | (input) | `-c`'s `tap` reports a tap on a text node outside the window | headless | [ATL-186](bug-tracker.md#atl-186), fixed in TS2a |
 | (input) | gtk's `dbg ui` has no point tap or drag; `activate` misses a row out of view | gtk | [TOOL-28](general-todo.md#tool-28) |
 
-demo_app and AdaptiveIconDemo call no OS-feature class and run every step without a fault; so do
-flower_finder's list, detail, remove, Add Flower and scrolling.
+demo_app and AdaptiveIconDemo call no platform-feature class and run every step without a fault;
+so do flower_finder's list, detail, remove, Add Flower and scrolling.
 
 No owner, since no app path reaches them:
 - Behind a setting the app doesn't make: AppCompat's `TwilightManager` → `LocationManager` (night
@@ -1790,20 +1797,23 @@ Repro:
 - Static: `dexdump -d <apk> | grep -n '<class descriptor>'`, then the callers by the enclosing
   method header.
 
-### M7: OS features
+### M7: platform features
 
-The `os` slot, one item per OS feature, each with `desktop-linux`, `none` and `ios` backends
-and a section in the OS features test APK: `notes/os-features.md`. Its notifications, media
-session, downloads and jobs items need parts of M8: they are stage
-[M8f](#m8f-background-os-features).
+Four slots by kind, `device`, `media`, `system` and `shell`, and one item per platform feature, each
+with `desktop-linux`, `none` and `ios` backends and a section in a test APK:
+`notes/platform-features.md`. Its notifications, media session, downloads and jobs items need parts
+of M8: they are stage [M8f](#m8f-background-platform-features).
 
 The other items form five stages, grouped by reach and by the iOS work they share. A stage's target is its
-items' sections of the OS features APK on headless and their phone checks.
-- **M7a:** base, sensors, vibrator, connectivity: what the triage APKs reach.
-- **M7b:** clipboard, MIME lookup, open links and files, share, file picker: the pasteboard,
-  types, and the sheets and pickers shown from UIKit's thread.
-- **M7c:** keystore, location with runtime permissions, and the wallpaper and push stubs.
-- **M7d:** audio output, microphone: AVAudioSession and AVAudioEngine.
+items' test APK sections on headless and their phone checks.
+- **M7a:** the `device` slot, sensors, vibrator, connectivity: what the triage APKs reach. Plan:
+  `notes/M7-base.md`.
+- **M7b:** the `shell` slot (open links and files, share, file picker, MIME lookup) and the
+  `system` slot with the clipboard: the pasteboard, types, and the sheets and pickers shown from
+  UIKit's thread.
+- **M7c:** keystore (`system`), location with runtime permissions and the Info.plist merge
+  (`device`), and the wallpaper and push stubs (`system`).
+- **M7d:** the `media` slot with audio output and microphone: AVAudioSession and AVAudioEngine.
 - **M7e:** media playback, media codecs: AVPlayer, AudioToolbox, VideoToolbox.
 
 ### M8: inside Dine
@@ -1819,9 +1829,9 @@ Runs after multi-app MA1 and MA3 and builds on MA1's registry: an import install
 row, its APK in `apps/<pkg>/`), and the launcher reads the registry's rows (`notes/multi-app-support/design.md` "Registry",
 `notes/filesystem/proposal.md` "Layout").
 
-- Import from Files, with document types through the Info.plist merge (M7's base item). From the
-  PC an APK reaches Files by a Safari download over the LAN (untried), or `pymobiledevice3 apps
-  push --documents` puts it in Dine's Documents (needs `UIFileSharingEnabled`; unverified for a
+- Import from Files, with document types through the Info.plist merge (M7c's location item).
+  From the PC an APK reaches Files by a Safari download over the LAN (untried), or `pymobiledevice3
+  apps push --documents` puts it in Dine's Documents (needs `UIFileSharingEnabled`; unverified for a
   development-signed app on iOS 27).
 - The APK goes to `apps/<pkg>/` and the app's data to `data/<pkg>/`, both in the prefix
   `Application Support/dine` that MA1's dev-screen runs already use (`dine_atl_run`'s
@@ -1886,8 +1896,9 @@ A dev screen answers the open questions in `notes/background-tasks.md` on the ph
 3 and question 2's "exists and submits" take one log line each, question 5 one tap on the prompt;
 question 1 needs days of runs, question 4 the user's hands (another app playing audio); questions
 6 to 8 are code reads or the user's decisions. The task identifiers and background modes come
-through the Info.plist merge. The answers go into `notes/background-tasks.md` and set the iOS
-design of [M8f](#m8f-background-os-features)'s items.
+through the Info.plist merge (M7c's location item). The answers go into
+`notes/background-tasks.md` and set the iOS design of
+[M8f](#m8f-background-platform-features)'s items.
 
 #### M8e: several apps
 
@@ -1896,11 +1907,11 @@ design (approved 2026-11-02) and findings sit next to it, and `notes/steps.md` o
 against this file's. Its stages replace this one; M8a's import builds on its registry (stage
 MA1).
 
-#### M8f: background OS features
+#### M8f: background platform features
 
-The notifications, media session, downloads and jobs items of `notes/os-features.md`, one stage
-each under that file's rules. Each needs parts of M8a, M8b or M8d (its item says which), so they
-run after M8d, whose answers set their iOS design.
+The notifications, media session, downloads and jobs items of `notes/platform-features.md`, one
+stage each under that file's rules. Each needs parts of M8a, M8b or M8d (its item says which), so
+they run after M8d, whose answers set their iOS design.
 
 ### M9: heavy
 

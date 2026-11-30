@@ -118,7 +118,7 @@ drop doesn't reset.
 | `atl-port.md` | M8b, M8c | `atl_nav_home` and `atl_nav_front` for "the app"; one insets set |
 | `atl-port.md` | M8e, Tests | the globals; one VM per process, Dine restarts every N tests |
 | `nav-gestures.md` | Behaviour, host API, events, `RunningApps`, Insets | one run per process, no close action; `atl_nav_*` and events without an app id; one `Navigator.sendInsets`. |
-| `os-features.md` | items 7, 10, 17, 18, 19, 21 | another app's service is `none` on iOS; keystore keys live per process (U); UnifiedPush and MPRIS own one bus name per process; a tap goes to "the running app"; alarms and jobs go through the one main Looper |
+| `platform-features.md` | open links and files, keystore, push, notifications, media session, jobs | another app's service is `none` on iOS; keystore keys live per process (U); UnifiedPush and MPRIS own one bus name per process; a tap goes to "the running app"; alarms and jobs go through the one main Looper |
 | `decisions.md` | window config, dialogs, `moveTaskToBack`, base JNI frame | one window per VM, one task, one Android thread |
 | `bug-tracker.md` | DINE-1 | `Navigator.home()` handles one container |
 | `general-todo.md` | DINE-9 | "ATL runs once per process: relaunch Dine" |
