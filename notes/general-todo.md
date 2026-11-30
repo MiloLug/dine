@@ -1013,8 +1013,9 @@ can't activate a tile further down (seen 2026-11-21, overhaul A7: with a 29th ti
 the `atl-keyboard-dialog` step found no `keyboard dialog`). Workaround: five columns, so the iPhone
 13 shows the 36 tiles at once (seen 2026-11-22), with the tiles the scenarios use first in
 `AtlView.swift`. `test smoke gestures` taps `nav` and `looper`; the interpreter and apps suites
-start their APKs through Dine's dev control. M7a's `device` tile is the 37th, last (2026-11-30): still
-eight rows of five, but whether it shows at once is unchecked on the phone.
+start their APKs through Dine's dev control. M7a's `device` and `device by hand` tiles are the 37th
+and 38th, last: eight rows of five, and `dbg ui` reached `device by hand` without a scroll
+(2026-11-30, M7a T6).
 - Fix: a smoke `drag` step that scrolls the grid to the tile (untried: the grid fits the screen
   today), or a scroll action in the agent. A grid that builds every tile isn't enough: the walk
   skips what is off the screen.

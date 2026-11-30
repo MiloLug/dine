@@ -111,10 +111,10 @@ Native paths below are under `dine-atl/src/api-impl-jni/`.
 - `ios`: CoreMotion. Orientation comes from the device attitude, so sensors don't wait for the
   location item; whether `desktop-linux` keeps the bearing route is decided here.
 - Reach: accelerometerdemo's `MainActivity.initViews`, from `onCreate`, calls `getDefaultSensor`
-  and the 3-argument `registerListener` for TYPE_ACCELEROMETER. On headless it stops there at
-  `SensorManager.register_accelerometer_listener_native` and exits 10; on gtk it logs `cannot
-  register accelerometer listener: cannot open /sys/bus/iio/devices` on this PC and reaches
-  `onResume` (M6c).
+  and the 3-argument `registerListener` for TYPE_ACCELEROMETER. On headless (`none`) and on gtk
+  on a PC without an IIO accelerometer, `getDefaultSensor` is null and Kotlin's null check in
+  `initViews` throws: the apps row `accelerometer` is an expected fail on both; a machine with one
+  should pass on gtk (untested).
 - Done when: headless logs no sensors; the phone logs accelerometer readings.
 
 ### 3. Vibrator

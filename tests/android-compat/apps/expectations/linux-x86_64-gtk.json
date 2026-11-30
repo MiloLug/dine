@@ -1,1 +1,6 @@
-{}
+{
+  "accelerometer": {
+    "expect": "fail",
+    "reason": "this PC has no IIO accelerometer: getDefaultSensor is null and initViews' Kotlin null check throws; a machine with one should pass (untested)"
+  }
+}

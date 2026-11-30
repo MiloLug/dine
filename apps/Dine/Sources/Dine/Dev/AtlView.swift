@@ -52,6 +52,7 @@ struct AtlView: View {
                 tile("com.leocardz.multitouch.test_19", activity: "com/leocardz/multitouch/test/MultitouchTest", title: "multitouch")
                 tile("com.ashwin.example.accelerometerdemo", activity: "com/ashwin/example/accelerometerdemo/MainActivity", title: "accelerometer")
                 tile("device", activity: "dev/dine/device/MainActivity")
+                tile("device", activity: "dev/dine/device/ByHandActivity", title: "device by hand")
             }
             .padding()
         }

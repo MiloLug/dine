@@ -1602,6 +1602,24 @@ reads an empty intent.
   sticky broadcasts (`ConnectivityManager`'s `CONNECTIVITY_ACTION`).
 - Found 2026-11-30 (M7a T5, the plan's open question on sticky `CONNECTIVITY_ACTION`).
 
+### ATL-203
+
+**iOS: the same Wi-Fi network reads metered for a few seconds at a time.** The `ios` device
+backend's `metered` is `nw_path_is_expensive` of the default path. On a home Wi-Fi (not a hotspot,
+per the user), network 100 lost `NOT_METERED` and got it back four times in 8 minutes while the
+phone was being handled (0.5 s to 10 s each), and the first read of `device:main-ios` run 1 was
+`metered true`. With the phone at rest for 12 minutes, and as cellular data went off (the log ends
+there), every path read `expensive 0`, `uses-cell 0`, interfaces `en0 en0 pdp_ip0` (the Wi-Fi first;
+without `pdp_ip0` once cellular was off).
+- State: open; found 2026-11-30 (M7a T6). Not reproduced, so what the path held at a flip
+  (`nw_path_uses_interface_type` cellular, the interface list) is unchecked.
+- Where: `dine-atl/src/backends/device/ios/connectivity.m` `update`.
+- Repro: the "device by hand" tile (`ByHandActivity`) open while the phone is handled; its log
+  shows each `network capabilities` change.
+- Fix: depends on the path at a flip; if the cellular interface is in use beside the Wi-Fi, take
+  `metered` from the network's own interface (a Wi-Fi-typed path monitor's `expensive`), as Android
+  marks a network, not a route set.
+
 ## DINE
 
 ### DINE-1
@@ -1770,7 +1788,8 @@ back` afterwards went to the launcher.
 - State: open, cause unknown; seen in 2 of 14 runs of the `lldb` scenario with the UI agent
   injected (2026-11-25), both on a fresh server whose first `expression` took 2.66 s and 2.8 s
   (three fresh-server runs that passed: 1.8-1.9 s). A run without the UI agent injected gave the
-  same early reply once, and its navigation finished.
+  same early reply once, and its navigation finished. 2026-11-30 (M7a T6): 2 of 4 `test smoke` runs,
+  `expression` 2.2-2.3 s.
 - Where: `tools/py/dine/smoke.py` (the `lldb` scenario), Dine's navigation after a detach.
 - Workaround: rerun.
 
@@ -1832,6 +1851,29 @@ before "dump"`, not `ATL ended by itself, exit status 0`. It passed on a rerun a
 - State: open; seen once.
 - Where: `tests/harness/test_interpreter.py` (`RunnerTest`): its shell exits at once and its child
   prints the barrier line 0.3 s later. Cause unverified: a timing race in `run_row` is suspected.
+
+### TOOL-35
+
+**The debug server's phone syslog capture can stop silently.** In session
+`/tmp/dine-dbg/sessions/20261130-202939` (ios), `syslog.log` stopped at 20:51:57 and at 21:43:33
+while Dine kept running and a person went on toggling Wi-Fi and cellular data: the callbacks they
+read on screen never reached the log, and nothing said the stream ended. It came back only when a
+suite restarted the capture. Both stops came right after the phone's cellular data went off (the
+app's `lost 103`; the path losing `pdp_ip0`).
+- State: open; seen twice (2026-11-30, M7a T6's by-hand rounds). The cause is unchecked.
+- Where: `tools/py/dine/dbg/targets/ios.py` (the syslog stream).
+
+### TOOL-36
+
+**`windows:popup-ios` can find the launcher instead of the app.** In a full `tools/dine test
+interpreter --ios` run (2026-11-30, M7a T6, `out/tests/interpreter/runs/20261130-215035-742648`)
+the row logged `nav: container shown windows` and `popup activity created`, then its `activate
+anchor` failed: `no 'anchor' on screen; labels: Toolbar | Add App | atl | art | probe | hello++ |
+Apps | …`, Dine's launcher. The row passed alone right after, and in the next full run.
+- State: open; seen once. Cause unchecked: the agent's `ls` may run before the container's views
+  reach the screen (`activate` reads the screen once).
+- Where: `dine-atl/tests/interpreter/windows.py` (`popup-ios`), `tests/harness/scenario.py`
+  (`activate`).
 
 ## Fixed
 

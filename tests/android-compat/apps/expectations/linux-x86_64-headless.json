@@ -1,6 +1,6 @@
 {
   "accelerometer": {
     "expect": "fail",
-    "reason": "SensorManager.register_accelerometer_listener_native: no sensors on headless (M7 sensors)"
+    "reason": "the none backend has no sensors: getDefaultSensor is null and initViews' Kotlin null check throws"
   }
 }
