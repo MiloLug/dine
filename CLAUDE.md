@@ -52,7 +52,7 @@ tools/dine test framework [-f REGEX] [--gtk | --one-vm] [--update-expectations]
 tools/dine test apps [-f REGEX] [--gtk | --ios] [--update-expectations]   # real APKs to their log markers
 tools/dine test package [-f REGEX] [--update-expectations]            # install, query, removal on headless
 tools/dine test interpreter [-f REGEX] [--gtk | --ios] [--update-expectations] [--update-goldens]   # test APKs as scenarios
-tools/dine test native [-f REGEX] [--gtk] [--update-expectations]    # an ATL build's meson tests (loop, pointers)
+tools/dine test native [-f REGEX] [--gtk] [--update-expectations]    # an ATL build's meson tests (loop, pointers, device)
 tools/dine test toolchain [-f REGEX] [--update-expectations]         # phone only: Dine's C++ library, asset catalog
 tools/dine test smoke [scenario…] [--list]   # phone only: Dine's own UI (launcher, gestures, apps list), lldb
 tools/dine test unit                     # harness + tools/py unit tests

@@ -1810,6 +1810,15 @@ up (2026-11-29, TS4's probe).
   VoiceOver's escape also lands under the sheet, it is a Dine defect and moves to a DINE code.
 - Where: `apps/Dine/Sources/Dine/Navigation.swift` (`AppsListController`); uidrive's `back`.
 
+### TOOL-34
+
+**`test_run_row_fails_when_atl_ends_itself` fails under load.** It failed once in `tools/dine test
+unit` while other suites ran beside it (2026-11-30, M7a T2's baseline): the problem read `ATL exited
+before "dump"`, not `ATL ended by itself, exit status 0`. It passed on a rerun alone.
+- State: open; seen once.
+- Where: `tests/harness/test_interpreter.py` (`RunnerTest`): its shell exits at once and its child
+  prints the barrier line 0.3 s later. Cause unverified: a timing race in `run_row` is suspected.
+
 ## Fixed
 
 ### TOOL-19

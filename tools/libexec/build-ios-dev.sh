@@ -26,7 +26,7 @@ for f in "${real[@]}"; do
   [[ -f $f ]] || { echo "missing $f: docs/first-run.md lists the APKs" >&2; exit 1; }
 done
 apks=()
-for name in looper dialog nav views widgets windows; do
+for name in looper dialog nav views widgets windows device; do
   apk="$ROOT/out/tests/apks/$name.apk"
   python3 "$HARNESS/apk.py" "$ROOT/dine-atl/tests/interpreter/apks/$name" "$apk" --atl "$ROOT/out/linux/build/dine-atl"
   apks+=("$apk")

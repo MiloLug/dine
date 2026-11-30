@@ -42,10 +42,14 @@ meson_stage() {
 # it: both builds write dine-atl/src/api-impl-jni/generated_headers.
 atl_headless_stage() {
   local dir="$BUILD/dine-atl-headless"
+  # every run: an option added since the dir's setup would take its default, the desktop build's
+  local options=(-Dhost=cli -Dloop=poll -Dui=headless -Dgfx=record -Ddevice=none)
   echo "==> dine-atl-headless"
   if [[ ! -f "$dir/build.ninja" ]]; then
     meson setup "$dir" "$ROOT/dine-atl" --prefix="$PREFIX" --libdir=lib --buildtype=debugoptimized \
-      -Dhost=cli -Dloop=poll -Dui=headless -Dgfx=record
+      "${options[@]}"
+  else
+    meson configure "$dir" "${options[@]}"
   fi
   meson compile -C "$dir" -j "$JOBS"
   # not built by default: the framework tests' --instrument runner
