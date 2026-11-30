@@ -8,3 +8,4 @@ xtool/
 .venv/
 __pycache__/
 .diamond
+.orchestrator
