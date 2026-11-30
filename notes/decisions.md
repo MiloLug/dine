@@ -8,6 +8,22 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Upstream isn't merged: read its commits since the last merge and reimplement the wanted ones
   by hand.
 - Last merge: upstream d658957d (2026-10-20); hand ports start there.
+- Connectivity: AOSP 10's `ConnectivityManager` and `android.net` value classes, a manager per app
+  over the shared connectivity service (`src/shared/connectivity_service.c`); upstream's
+  GNetworkMonitor native is `src/backends/device/desktop-linux/connectivity.c`, which runs its own
+  monitor on its own thread. Port upstream's monitor edits there; its Java edits don't apply.
+- Vibrator: AOSP 10's `Vibrator`, `SystemVibrator` and `VibrationEffect` over the shared vibrator
+  service (`src/shared/vibrator_service.c`, after AOSP's VibratorService); upstream's gudev natives
+  are the `device` slot's `src/backends/device/desktop-linux/vibrator.c`. Port upstream's evdev
+  edits there; its Java edits don't apply.
+- Permissions: `PackageManager.checkPermission` grants AOSP 10's normal permissions to a package
+  that requests them (`PlatformPermissions`, generated); upstream's grants for storage, location,
+  microphone and c2dm stay.
+- Sensors: AOSP 10's `android.hardware` sensor classes, a `SystemSensorManager` per app over the
+  shared sensor service (`src/shared/sensor_service.c`); upstream's IIO native is the `device`
+  slot's `src/backends/device/desktop-linux/sensors.c`. Port upstream's IIO edits there; its
+  `SensorManager` Java edits don't apply, and its TYPE_ORIENTATION from the location bearing has no
+  counterpart (a machine without IIO lists no sensors).
 - The cli host's `-c` (ours): `back`, `minimize`, `restore` and the input lines, read with read(2),
   since stdio's stdin lock held by `getline` hung an app that exited between lines
   ([ATL-188](bug-tracker.md#atl-188)); `tap <text>` skips a node whose middle an ancestor's bounds cut
@@ -153,13 +169,6 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   and goes on, call `exit_on_exception` instead.
 - Rotations from degrees go through `matrix_init_rotate` (`src/shared/matrix.h`), Skia's snap of a
   sin or cos near 0; upstream's graphene rotate calls in Matrix and the record canvas are gone.
-- Vibrator: AOSP 10's `Vibrator`, `SystemVibrator` and `VibrationEffect` over the shared vibrator
-  service (`src/shared/vibrator_service.c`, after AOSP's VibratorService); upstream's gudev natives
-  are the `device` slot's `src/backends/device/desktop-linux/vibrator.c`. Port upstream's evdev
-  edits there; its Java edits don't apply.
-- Permissions: `PackageManager.checkPermission` grants AOSP 10's normal permissions to a package
-  that requests them (`PlatformPermissions`, generated); upstream's grants for storage, location,
-  microphone and c2dm stay.
 - Path is ours: a `struct gfx_path` of verbs and points (`src/shared/path.c`, arcs and round
   rects as cubics) behind `android.graphics.Path`'s one handle; upstream's GskPath natives and
   `getGskPath()` are gone (gsk builds a GskPath per draw, `gsk_path_from_gfx`). Port upstream Path

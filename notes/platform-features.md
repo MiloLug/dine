@@ -9,15 +9,15 @@ share. Android's `Service` components, the code an app runs in the background, a
 features: the jobs item maps foreground services to iOS, and starting apps as services is
 `notes/service-management/proposal.md`.
 
-ATL implements platform features with Linux desktop code (GTK, D-Bus portals, ALSA, libsecret,
-sysfs) that only the gtk build has; headless and iOS builds throw `UnsatisfiedLinkError` when an
-app reaches it. Each feature moves behind its slot in an item of its own; `notes/atl-port.md` M7
-groups the items into stages M7a to M7e. Item 1 builds the `device` slot and its test APK, and
-every later `device` item adds its feature's section to that APK. The first item of each other slot
-builds that slot and settles which test APK and runners its items use. Slot rules
-and the milestone rule are in `notes/atl-port.md`; what iOS runs while Dine is in the background is
-in `notes/background-tasks.md`; M7a's plan (the `device` interface, the shared services, the
-backends and the tests) is `notes/M7-base.md`.
+Outside sensors, the vibrator and connectivity, ATL implements platform features with Linux desktop
+code (GTK, D-Bus portals, ALSA, libsecret) that only the gtk build has; headless and iOS builds
+throw `UnsatisfiedLinkError` when an app reaches it. Each feature moves behind its slot in an item
+of its own; `notes/atl-port.md` M7 groups the items into stages M7a to M7e. Item 1 builds the
+`device` slot and its test APK, and every later `device` item adds its feature's section to that
+APK. The first item of each other slot builds that slot and settles which test APK and runners its
+items use. Slot rules and the milestone rule are in `notes/atl-port.md`; what iOS runs while Dine is
+in the background is in `notes/background-tasks.md`; M7a's plan (the `device` interface, the shared
+services, the backends and the tests) is `notes/M7-base.md`.
 
 ## Slots
 
@@ -62,13 +62,13 @@ HALs and system apps, with one slot per kind:
     GTK.
 - `none` answers what Android answers when the hardware or feature is absent, where Android has
   such an answer. It logs `<slot>: none <feature> <call>` once per process for each feature and
-  call, so a triage still sees what an app asked for.
+  call, so a triage still sees what an app asked for (per app: [ATL-205](general-todo.md#atl-205)).
 - `ios`: a call that must return at once (`hasVibrator`, `getActiveNetworkInfo`, `hasPrimaryClip`)
   reads a mirror the backend keeps current, or waits for UIKit's thread with `dispatch_sync`, as
   text measurement does. UIKit's thread never waits for an Android one. Results reach the Android
   main thread through `loop_main_post`, except `device`'s events, which its delivery thread sends to
-  the listener's Handler, else the app's main looper (`notes/M7-base.md`). Which thread each
-  framework needs is checked in its item.
+  the listener's Handler, else the app's main looper for sensors and a per-app `ConnectivityThread`
+  for network callbacks (the base item). Which thread each framework needs is checked in its item.
 - Target: the item's section of a test APK (the `device` APK for `device`'s items), graded on
   headless against `none`'s answers and checked on the phone with `ios`: an ios row of the
   interpreter suite (`tools/dine test interpreter --ios`) where the UI agent sees the result, by
@@ -88,67 +88,269 @@ Native paths below are under `dine-atl/src/api-impl-jni/`.
 
 ### 1. Base: the `device` slot, its test APK and runners
 
-- The slot: the meson option `device`, `dine-atl/src/slots/device.h`,
-  `dine-atl/src/backends/device/{desktop-linux,none,ios}/`, the shared services in front of it
-  (event delivery and the sensor, vibrator and connectivity services, Android's system_server
-  role), and the `none` log line, `device: none <feature> <call>`.
-- The APK: `dine-atl/tests/interpreter/apks/device/` (package `dev.dine.device`), built by
-  `tests/harness/apk.py`. One activity runs each feature's section in order, logs
-  `device: <feature> <step> <result>` and ends with `device done`.
-- Runners: an interpreter suite module (`dine-atl/tests/interpreter/device.py`; rows
-  `device:main` on headless and gtk, `device:main-ios` on the phone); the APK in `out/tests/apks`
-  from `build-ios-dev.sh` (its list), an AtlView tile.
-- Done when: the APK logs `device done` on headless, gtk and the phone, with no feature sections
-  yet.
+**Status: done (2026-11-30), [M7a](atl-port.md#m7a-the-device-slot-sensors-vibrator-and-connectivity).**
+As built:
+- The slot: the meson option `device` (`desktop-linux` needs `ui=gtk`, `ios` needs `ui=uikit`,
+  `none` builds anywhere and is the headless build's) and `dine-atl/src/slots/device.h`. Its calls
+  carry no app handle, since every app gets the same answers: the sensor list and a sensor's start
+  and stop; the vibrator as AOSP's vibrator HAL (present, amplitude control, on, off, amplitude, a
+  predefined effect); the default network. Two upcalls come back from any thread,
+  `atl_upcall_sensor_event` and `atl_upcall_network_changed`. Backends hold no JNI.
+- Shared code in `dine-atl/src/shared/` takes Android's system_server role, one copy per process:
+  - Delivery (`device_delivery.c`): one daemon thread attached to the VM, the only place device
+    events reach Java. Backend threads signal it; signals that come before a job's run starts (a
+    sensor queue's drain, a manager's network notice) share that one run. It attaches in
+    `ThreadGroup.mainThreadGroup`, which belongs to no app: a group-less attach joins the host app's
+    group on gtk and cli (`atl_app_take_attaches`).
+  - The sensor, vibrator and connectivity services: items 2 to 4. An app's end (`atl_app_end`)
+    ends its sensor queues, its vibrations and its network watches.
+  - Each app has one manager of each kind on its `ATLLoadedApp`, the same from
+    `getSystemService(String)` and `getSystemService(Class)`.
+- `none`: a machine with no sensors, no vibrator and one connected, validated, unmetered Wi-Fi
+  network (id 100, AOSP 10's first network id). Each call prints `device: none <feature> <call>` on
+  stdout once per process ([ATL-205](general-todo.md#atl-205)).
+- Permissions: `PackageManager.checkPermission` grants a normal permission iff the package requests
+  it. The level comes from AOSP 10's platform table (`PlatformPermissions`, generated by the command
+  in `dine-atl/doc/AOSP.md`), else from the package's own `<permission>` (`PackageParser` keeps its
+  level, normal by default, as AOSP's; `VibratorTest#testRequestedNormalPermissionsAreGranted` fails
+  without it), else from another installed package's. VIBRATE and ACCESS_NETWORK_STATE are enforced
+  as AOSP 10 does (the user's choice): an app that reads the network without declaring it gets a
+  `SecurityException`, as on Android 10 (sample_unity_app's undeclared reads, if reached). Signature
+  permissions: [ATL-198](general-todo.md#atl-198); dangerous ones stay with the location item.
+- Test hooks (`ATL_TEST_HOOKS`, in shared code in front of the backend, reached through
+  `ATLTestHooks`): test sensors and their events, a test vibrator with a log, a test network and
+  its changes. They are process-wide, so a suite under `--one-vm` takes the vibrator and the
+  network and releases them in `tearDown`'s `finally`.
+- The APK: `dine-atl/tests/interpreter/apks/device/` (`dev.dine.device`, declares VIBRATE and
+  ACCESS_NETWORK_STATE). `MainActivity` runs the sensors, vibrator and connectivity sections, logs
+  `device: <feature> <step> <result>`, ends with `device done` and finishes. `ByHandActivity` stays
+  open for a person: live sensor values and headings, "vibrate 100 ms" and "key haptic" buttons, a
+  default network callback, log lines `device: by-hand …`. No row starts it.
+- Runners: `dine-atl/tests/interpreter/device.py` has `device:main` on headless (every `none`
+  answer) and gtk (no fault, `device done`, the first reads and the default callback agree on the
+  network), and `device:main-ios` on the phone lying still, face up. The phone gets the APK from
+  `build-ios-dev.sh`'s list and two AtlView tiles, "device" and "device by hand". Framework suites:
+  `device` (declares VIBRATE, ACCESS_NETWORK_STATE and CHANGE_NETWORK_STATE) and `device-noperm`
+  (declares none). Native tests (`tools/dine test native`): `device-none`, `device-delivery`,
+  `device-hooks`, `device-sensors`, `device-vibrator` and `device-connectivity` on both Linux
+  builds, `device-iio` on gtk.
+- Differs from M7a's plan (`notes/M7-base.md`): the delivery thread's group (above), four native
+  tests it didn't list (`device-delivery`, `device-hooks`, `device-iio`, `device-connectivity`),
+  and `ByHandActivity` with its tile.
+- Done when: the APK logs `device done` on headless, gtk and the phone.
 
 ### 2. Sensors
 
-- Today: `sensors/android_hardware_SensorManager.c` polls sysfs IIO from a glib timeout. In Java,
-  `getDefaultSensor` always returns a Sensor, the 4-argument `registerListener` returns true and
-  never calls back, and the 3-argument one serves TYPE_ORIENTATION from
-  `LocationManager.requestLocationUpdates` (the bearing).
-- `none`: `getDefaultSensor` null and an empty sensor list, as on a device without sensors.
-- `ios`: CoreMotion. Orientation comes from the device attitude, so sensors don't wait for the
-  location item; whether `desktop-linux` keeps the bearing route is decided here.
+**Status: done (2026-11-30), M7a.** As built:
+- Java: AOSP 10's `android.hardware` sensor classes (`dine-atl/doc/AOSP.md`). `SensorManager` has
+  every public method of AOSP 10's API (each `registerListener`, `unregisterListener`, `flush`, the
+  static math such as `getRotationMatrix` and `getOrientation`) but
+  `createDirectChannel(HardwareBuffer)` ([ATL-195](general-todo.md#atl-195)). `SensorEvent` carries
+  accuracy and timestamp; listeners get `onAccuracyChanged` and `onFlushCompleted`; the deprecated
+  `SensorListener` goes through `LegacySensorManager`; a trigger sensor fires once. Dynamic sensors,
+  data injection and direct channels answer as a device with none of them.
+- The sensor service (`dine-atl/src/shared/sensor_service.c`, no JNI) runs one hardware stream per
+  sensor at the shortest period any queue of any app asks, clamped to the sensor's delays as AOSP's
+  SensorService does; events may come faster than asked, as on Android. Each queue keeps a ring of
+  40 events per sensor that drops the oldest (AOSP's BitTube drops too). The delivery thread posts
+  one drain at a time per queue to the listener's Handler, else to the app's main looper, as AOSP's
+  `SystemSensorManager`. Stamps are on `SystemClock.elapsedRealtimeNanos`'s clock.
+- `none`: no sensors. `getDefaultSensor` is null, the list empty, and `registerListener` with a
+  null sensor returns false.
+- `desktop-linux`: an IIO accelerometer when `/sys/bus/iio/devices/` has one
+  (`in_accel_{x,y,z}_raw`, `in_accel_scale`, `in_mount_matrix`), named from sysfs, polled at the
+  asked period (10 ms at the shortest), its values negated and turned by the mount matrix. A PC
+  without IIO lists no sensors, and TYPE_ORIENTATION doesn't come from the location bearing (the
+  user's choice: Linux lists the sensors the machine has).
+- `ios`: one `CMMotionManager`. TYPE_ACCELEROMETER comes from the raw accelerometer stream; the
+  gyroscope, magnetic field, gravity, linear acceleration, rotation vector, game rotation vector
+  and orientation come from one device-motion stream, in the `xMagneticNorthZVertical` frame while
+  the rotation vector, orientation or magnetic field runs, else `xArbitraryCorrectedZVertical`.
+  Ranges are Android 10's CDD minimums (4 g, 1000 °/s, 900 µT). TYPE_ORIENTATION follows AOSP 10's
+  virtual orientation sensor (frameworks/native `OrientationSensor.cpp`), whose pitch and roll
+  differ from `SensorManager.getOrientation`'s, as on Android 10. CoreMotion's stamps are mach
+  absolute time (the SDK's `CMLogItem.h`): read against `CLOCK_UPTIME_RAW` and moved onto
+  `elapsedRealtimeNanos` at receipt.
+- Left out on iOS: the uncalibrated sensors ([ATL-193](general-todo.md#atl-193)) and proximity
+  ([ATL-194](general-todo.md#atl-194)); light, temperature and humidity, which iOS has no API for;
+  pressure, step counter and detector and significant motion, which go with the location item. The
+  NDK's `ASensorManager` lists no sensors: [ATL-204](general-todo.md#atl-204).
+- Measured on the iPhone 13 (iOS 27.2.1, during M7a):
+  - The accelerometer reports the reaction, as Android: z +9.78 m/s² face up; +3.5 on x with the
+    right edge raised and on y with the top edge raised; x -9.7 standing on its right edge.
+  - The gyroscope's z is positive turning counterclockwise. The magnetic field's z is negative face
+    up at 39° N (-38 to -40 µT, |B| 45 to 46 µT in a spot clear of the desk's field).
+  - TYPE_ORIENTATION's pitch reads -22° with the top edge raised, its roll +20° with the right edge
+    raised. The attitude matrix maps the reference frame to the device's.
+  - The median stamp lags its receipt by 1 to 4 ms; values settle within 1 s of registering.
+  - The heading was checked by hand once against the Compass app: the rotation vector and
+    TYPE_ORIENTATION read 240° and 331° where Compass did, the field's own azimuth 235-240° and
+    329-331°. Indoors the room's field bent the field heading 5° to 60° from CoreMotion's attitude
+    (91 to 178 µT on a desk).
+  - Unchecked: [ATL-207](general-todo.md#atl-207).
+- Tests:
+  - Framework `device`: the static math against AOSP 10's own code run on OpenJDK; through test
+    sensors, two sensors on one listener, unregistering one, a listener's worker looper, an
+    accuracy change, flush, a full ring dropping its oldest, a trigger sensor firing once. Under
+    `--one-vm`, `SensorFanOutTest` (in both suites): two apps on one sensor both get its events.
+  - Native `device-sensors` (periods over queues and apps, restarts, the last unregister, app end,
+    the ring) and `device-iio` (on a fake sysfs tree).
+  - `device:main-ios` grades the list (types 1, 4, 2, 9, 10, 11, 15, 3), events from six sensors at
+    once, |gravity| 9.81 ± 0.5 m/s², the rotation vector's norm 1 ± 0.01, accelerometer = gravity +
+    linear acceleration within 1 m/s² per axis, the accelerometer's z 9.81 ± 1.5 face up, the
+    rotation vector's up axis against gravity (within 0.05), TYPE_ORIENTATION against the rotation
+    vector's own matrix (within 1°), the median stamp lag (100 ms at most), and no event 500 ms
+    after unregistering. It grades no magnetic field, which a room bends: a field, heading-frame or
+    tilt-sign error passes the row, and the by-hand check above covered those once.
+- Differs from M7a's plan: TYPE_ORIENTATION's formula (above); `Display.getRotation` answers 0,
+  where the plan took ATL to track the display's rotation, so `LegacySensorManager` never remaps
+  ([ATL-196](general-todo.md#atl-196)); a trigger sensor's queue disables the sensor after it fires,
+  where AOSP's SensorService does; the phone row's checks.
 - Reach: accelerometerdemo's `MainActivity.initViews`, from `onCreate`, calls `getDefaultSensor`
   and the 3-argument `registerListener` for TYPE_ACCELEROMETER. On headless (`none`) and on gtk
   on a PC without an IIO accelerometer, `getDefaultSensor` is null and Kotlin's null check in
-  `initViews` throws: the apps row `accelerometer` is an expected fail on both; a machine with one
-  should pass on gtk (untested).
+  `initViews` throws: the apps row `accelerometer` is an expected fail on both and passes on the
+  phone; a machine with one should pass on gtk (untested).
 - Done when: headless logs no sensors; the phone logs accelerometer readings.
 
 ### 3. Vibrator
 
-- Today: on gtk `src/api-impl-jni/android_os_Vibrator.c` finds a vibra device through gudev
-  (feedbackd's `FEEDBACKD_TYPE=vibra`) and plays evdev force feedback; the headless and iOS
-  builds take a no-op stub, `src/shared/android_os_Vibrator.c` (Gravity Defied's keypad calls
-  `View.performHapticFeedback`, which creates a Vibrator; a missing native threw out of its touch
-  listener). `Vibrator.hasVibrator` is hardcoded true.
-- Rework both completely if needed: the stub goes, and where `View.performHapticFeedback` goes
-  (today `vibrate(10)`) is decided here; it draws nothing, so not the ui slot.
-- `none`: `hasVibrator` false; `vibrate` does nothing.
-- `ios`: haptics, Core Haptics for durations and patterns.
-- Reach (M6c, headless): multitouch's `MultiTouch.onTouchEvent` calls `Vibrator.vibrate`, and
-  Gravity Defied's keypad (`KeyboardController.press`) calls `View.performHapticFeedback` with
-  "Vibrate on touch" on, its default (`tap 8` on the keypad). A first touch in either resolves
-  `Vibrator.native_constructor`, which multitouch builds only in the branch that calls `vibrate`
-  next; the stub's -1 sends `vibrate` to a `Slog.v` line, which the log doesn't show.
+**Status: done (2026-11-30), M7a.** As built:
+- Java: AOSP 10's `Vibrator`, `VibrationEffect` (one-shot, waveform, predefined, repeat,
+  `DEFAULT_AMPLITUDE`, validation) and `HapticFeedbackConstants`; `SystemVibrator`, one per app,
+  with VibratorService's and PhoneWindowManager's Java parts (`dine-atl/doc/AOSP.md`). `vibrate`
+  and `cancel` without VIBRATE throw `SecurityException`, as on Android 10.
+- Haptics take AOSP 10's path. `View.performHapticFeedback` checks that the view is attached, its
+  `hapticFeedbackEnabled` flag, the global setting unless `FLAG_IGNORE_GLOBAL_SETTING`
+  (`Settings.System.HAPTIC_FEEDBACK_ENABLED` answers 1, AOSP 10's default) and `hasVibrator`. It
+  maps the constant to a predefined effect as PhoneWindowManager does and plays it under the
+  system's token: it needs no VIBRATE, and an app's `cancel` or end leaves it playing. A long click
+  plays LONG_PRESS. Where the machine has no predefined effect, the fallback waveform comes from
+  framework-res's `config_*VibePattern` arrays through `Resources.getSystem()` (the framework
+  `device` suite's haptic cases see their values), and those values aren't AOSP 10's
+  ([ATL-206](bug-tracker.md#atl-206)); double click is hardcoded, as in AOSP.
+- The vibrator service (`dine-atl/src/shared/vibrator_service.c`, on its own thread, not attached
+  to the VM) is the one hardware timeline for every app, after AOSP 10's VibratorService:
+  - The last vibration wins, but for AOSP's two keep rules (a longer one-shot of the same
+    amplitude plays on, and so does a repeating one); every start cancels first; predefined
+    effects are tried in turn, then the fallback waveform; waveforms keep `VibrateThread`'s timing.
+  - Each step is timed from the device call's return, as AOSP's: Core Haptics' first `on` after a
+    launch takes 79 to 126 ms.
+  - `cancel` stops its caller's vibration only (by token). An app's end stops every vibration it
+    started, stricter than AOSP 10, where only waveforms die with their caller.
+  - An `on` over 30 s plays in pieces (evdev effects last at most 32767 ms).
+  - The intensities are AOSP 10's defaults, so nothing is scaled; VibratorService's other policies
+    (background apps, battery saver, ringer mode, app ops): [ATL-197](general-todo.md#atl-197).
+- `none`: `hasVibrator` false, no amplitude control; `vibrate` plays nothing and a haptic returns
+  false.
+- `desktop-linux`: gudev finds feedbackd's `FEEDBACKD_TYPE=vibra` input device, and evdev force
+  feedback plays a periodic sine at 80 % gain; no amplitude control and no predefined effects. On a
+  PC without a vibra device `hasVibrator` is false, and Gravity Defied's haptic stops there.
+- `ios`: Core Haptics (`CHHapticEngine`). One continuous event with an intensity parameter gives on,
+  off and amplitude from any thread (amplitude control true); the engine restarts from its stopped
+  and reset handlers, and its auto shutdown is on. Predefined effects go to UIKit's feedback
+  generators on the main queue, without waiting for it: CLICK, THUD and POP to
+  `UIImpactFeedbackGenerator` light, medium or heavy by strength (HEAVY_CLICK one style heavier),
+  TICK and TEXTURE_TICK to `UISelectionFeedbackGenerator`, DOUBLE_CLICK to
+  `UINotificationFeedbackGenerator`'s success; each counts as 30 ms. `hasVibrator` is the engine's
+  `supportsHaptics`.
+- Measured on the iPhone 13 by hand (during M7a): a 100 ms vibrate and the keypad haptic are felt,
+  the first vibrate after a launch as long as the later ones. iOS's System Haptics switch silences
+  `performHapticFeedback` (the feedback generators) and not `vibrate` (Core Haptics), which matches
+  Android's split between the haptic setting and `vibrate`. After Dine comes back from Settings,
+  Core Haptics plays with no relaunch. Unchecked: [ATL-207](general-todo.md#atl-207).
+- Tests:
+  - Framework `device` and `device-noperm`: `VibrationEffect`'s validation; the keep and cancel
+    rules and the haptic mapping, through a test vibrator's log; the setting and the view flag;
+    `checkPermission` for a requested and an unrequested normal permission; `vibrate` and `cancel`
+    throwing without VIBRATE; a haptic without VIBRATE.
+  - Native `device-vibrator`: waveform timing, repeat, the last vibration winning, cancel by token,
+    app end, the timing from the call's return.
+  - `device:main-ios` grades `hasVibrator` and amplitude control true, a one-shot, and an attached
+    view's VIRTUAL_KEY haptic returning true. `TouchTest#testHapticFeedbackWithoutAVibrator`
+    passes: its view is unattached, where AOSP's path returns false first.
+- Differs from M7a's plan: the pieces of a long `on`; the calendar date's pattern as a constant,
+  since ATL's framework-res lacks the array (ATL-206).
+- Reach (M6c, headless): multitouch's `MultiTouch.onTouchEvent` calls `vibrate(25)` and declares
+  VIBRATE. Gravity Defied's keypad (`KeyboardController.press`) calls
+  `performHapticFeedback(VIRTUAL_KEY, FLAG_IGNORE_GLOBAL_SETTING)` with "Vibrate on touch" on, its
+  default (`tap 8` on the keypad); it declares no VIBRATE, which the haptic path doesn't need.
 - Done when: headless logs `hasVibrator` false; on the phone a 100 ms vibrate is felt (by hand).
 
 ### 4. Connectivity
 
-- Today: `net/android_net_ConnectivityManager.c` answers from GNetworkMonitor: network available,
-  metered, and `registerNetworkCallback`.
-- `none`: a connected, unmetered network, so apps don't refuse to load.
-- `ios`: NWPathMonitor, mirrored for the synchronous calls.
-- Reach: Gravity Defied calls it only in `Helpers.isOnline`, whose callers are its level-download
-  paths (`LevelsManager.downloadLevel`, `DownloadLevelsMenuScreen`, `WaitForNetworkConnection`);
-  compose_demo's image loader references it (static reads). On headless `Mods>`, `Download mods>`
-  throws `UnsatisfiedLinkError` for `nativeGetNetworkAvailable` from `getActiveNetworkInfo` in
-  `DownloadLevelsMenuScreen.checkNetwork`; the touch listener's caller clears it and the screen
-  stays empty. On gtk in a network namespace with no network, the same step shows `Waiting for
-  network connection…` (M6c). Past it come `API.getLevels` (apache `DefaultHttpClient`) and a
-  level's `DownloadFile` (`URL.openConnection`) to `http://gdtr.net/`, not run.
+**Status: done (2026-11-30), M7a.** As built:
+- Java: AOSP 10's `android.net` value classes (`NetworkCapabilities`, `NetworkRequest`,
+  `NetworkInfo`, `Network`, `LinkProperties` with the interface name) and `ConnectivityManager`,
+  one per app, which holds ConnectivityService's per-app half (`dine-atl/doc/AOSP.md`):
+  - static `NetworkCallback` with every callback, static `NetworkRequest.Builder`;
+  - `registerNetworkCallback`, `registerDefaultNetworkCallback` (the first `onAvailable` on
+    registering), `requestNetwork` with its timeout (`onUnavailable`), `unregisterNetworkCallback`,
+    with AOSP 10's rules: a second register registers again, an unknown unregister throws
+    `IllegalArgumentException`;
+  - `getActiveNetwork`, `getActiveNetworkInfo` (null offline), `getNetworkInfo(type)`,
+    `getAllNetworks`, `getNetworkCapabilities`, `getLinkProperties`, `isActiveNetworkMetered`,
+    `getRestrictBackgroundStatus` (ENABLED while the network is restricted);
+  - `CONNECTIVITY_ACTION` to registered receivers.
+- Callbacks run on the callback's Handler, else on a `ConnectivityThread` per app (AOSP has one
+  per process), which the app's end quits. ACCESS_NETWORK_STATE guards reads and callbacks,
+  CHANGE_NETWORK_STATE guards `requestNetwork`, as ConnectivityService checks them (the
+  `WRITE_SETTINGS` app op, AOSP's alternative to CHANGE_NETWORK_STATE, is never granted in ATL).
+- One network: the slot reports the default network only, and a new id is the old network's
+  disconnect. Every callback hears `onLost(old)`, then `onAvailable(new)`, and
+  `CONNECTIVITY_ACTION` says DISCONNECTED (with `EXTRA_NO_CONNECTIVITY`), then CONNECTED. Android's
+  takeover, where the old network lingers, is [ATL-202](general-todo.md#atl-202) (the user chose
+  the one-network model for M7a).
+- The connectivity service (`dine-atl/src/shared/connectivity_service.c`, no JNI) keeps the
+  watching managers; a manager watches from its first callback, receiver or default thread to its
+  app's end. On a change the delivery thread tells each of them, and the manager reads the network
+  again and diffs each request in ConnectivityService's order: losses, changes, new networks.
+- `none`: a connected, validated, unmetered, unrestricted Wi-Fi network, id 100, that never
+  changes.
+- `desktop-linux`: its own `GNetworkMonitor` on its own thread and main context, since the
+  default monitor reads "unavailable" until its first idle runs on the main context (Gravity
+  Defied's first `isOnline` would read offline). Connected is the network's availability,
+  validated is full connectivity, metered is the monitor's; restricted is false, the transport
+  Wi-Fi, the interface name empty; the id changes each time the network turns available. The
+  first read waits up to 2 s for the monitor's first answer, and answers from its state at 1 s
+  when it emitted nothing.
+- `ios`: `nw_path_monitor` on its own queue, started by the first read, which waits up to 2 s for
+  the first path and then answers disconnected. Connected and validated come from the path's
+  satisfied status, metered from `nw_path_is_expensive`, restricted from `nw_path_is_constrained`
+  (Low Data Mode), the interface name from the path's first interface and the transport from its
+  first Wi-Fi, cellular or wired one; the id changes when the network connects or its first
+  interface's name changes.
+- Measured on the iPhone 13 by hand (during M7a): turning Wi-Fi or cellular off and on gives
+  `onLost(old)`, then `onAvailable(new)` on every switch; cellular data turned on while Wi-Fi is up
+  changes nothing; a home Wi-Fi network read metered for seconds at a time
+  ([ATL-203](bug-tracker.md#atl-203)). Low Data Mode's restrict-background status is unchecked
+  ([ATL-207](general-todo.md#atl-207)).
+- Tests: framework `device`, through a test network (the default callback's first sequence, a
+  disconnect, a replaced network, capability and link changes, a listen that stops matching, a
+  Handler's looper, request timeouts, `CONNECTIVITY_ACTION`, legacy types, the offline answers,
+  double register and unknown unregister), and `device-noperm` (reads, callbacks and requests
+  throw); native `device-connectivity`; `device:main` and `device:main-ios` check that the first
+  reads and the default callback agree on the network.
+- Differs from M7a's plan:
+  - `desktop-linux`'s own monitor (above).
+  - Offline, `getNetworkInfo(type)` of a supported type answers a DISCONNECTED `NetworkInfo`, as
+    ConnectivityService's `getFilteredNetworkState`, and null only for an unsupported type; the plan
+    said null.
+  - CHANGE_NETWORK_STATE on `requestNetwork`.
+  - No sticky `CONNECTIVITY_ACTION` ([ATL-199](bug-tracker.md#atl-199)); `blocked` is always false,
+    and manifest receivers get no `CONNECTIVITY_ACTION` ([ATL-201](general-todo.md#atl-201)).
+  - PendingIntent requests, process binding, sockets, addresses and routes are left out
+    ([ATL-200](general-todo.md#atl-200)).
+- Reach: Gravity Defied calls it only in `Helpers.isOnline` (`getActiveNetworkInfo`,
+  `isConnectedOrConnecting`; it declares ACCESS_NETWORK_STATE), whose callers are its
+  level-download paths (`LevelsManager.downloadLevel`, `DownloadLevelsMenuScreen`,
+  `WaitForNetworkConnection`). On headless `Mods>`, `Download mods>` reads the `none` network and
+  goes on to load levels, where the app ends on [ATL-183](bug-tracker.md#atl-183). Past it come
+  `API.getLevels` (apache `DefaultHttpClient`) and a level's `DownloadFile` (`URL.openConnection`)
+  to `http://gdtr.net/`, not run. compose_demo constructs `NetworkCallback` and
+  `NetworkRequest.Builder` (static classes, as AOSP's; not run); sample_unity_app's
+  `registerDefaultNetworkCallback` reads without declaring ACCESS_NETWORK_STATE, which throws, as on
+  Android 10.
 - Done when: headless logs a connected network and a callback; on the phone the network state
   follows Wi-Fi going off and on (by hand).
 
@@ -157,7 +359,6 @@ Native paths below are under `dine-atl/src/api-impl-jni/`.
 - Today: `location/android_location_LocationManager.c` uses libportal's location portal, off
   unless `ATL_UGLY_ENABLE_LOCATION` is set. `LocationManager` names its provider `"xdgportal"`;
   the name comes from the `device` slot instead (the Java table's row in `notes/atl-port.md`).
-  Sensors' TYPE_ORIENTATION uses location today.
 - `none`: no providers, `getLastKnownLocation` null, every provider disabled.
 - `ios`: CoreLocation, with the iOS permission prompt and a usage string in Info.plist (the merge
   below).
@@ -166,6 +367,11 @@ Native paths below are under `dine-atl/src/api-impl-jni/`.
   and task identifiers (jobs, M8d) and document types (M8a) need keys merged into it. The merge
   comes with this item, its first user: no M7a feature needs a key (`CMMotionManager` has no
   authorization API).
+- The motion sensors behind iOS's motion-usage prompt join the merge: pressure (`CMAltimeter`), step
+  counter and step detector (`CMPedometer`); both classes have an authorization API, and whether
+  `CMAltimeter`'s readings wait for the prompt is unverified. Significant motion has no iOS source
+  chosen (`CMMotionActivityManager`, which also has an authorization API, is a candidate;
+  unverified).
 - Runtime permissions: `PackageManager.checkPermission` grants `ACCESS_FINE_LOCATION`,
   `ACCESS_COARSE_LOCATION` and `RECORD_AUDIO` only when `ATL_UGLY_ENABLE_LOCATION` or
   `ATL_UGLY_ENABLE_MICROPHONE` is set, and `Activity.requestPermissions` answers from it with no

@@ -1620,6 +1620,21 @@ without `pdp_ip0` once cellular was off).
   `metered` from the network's own interface (a Wi-Fi-typed path monitor's `expensive`), as Android
   marks a network, not a route set.
 
+### ATL-206
+
+**framework-res's haptic fallback patterns aren't AOSP 10's.** On a machine with no predefined
+effect (`desktop-linux`), `View.performHapticFeedback` plays the fallback waveform VibratorService
+reads from framework-res (the calendar date's: PhoneWindowManager's), and ATL's `res/framework-res`
+holds other values than AOSP 10's `core/res/res/values/config.xml` at android-security-10.0.0_r75:
+`config_virtualKeyVibePattern` {0, 20} (AOSP {0, 10, 20, 30}), `config_longPressVibePattern` {0, 30}
+({0, 1, 20, 21}), `config_clockTickVibePattern` {0, 10} ({125, 30}); it has no
+`config_calendarDateVibePattern`, so `SystemVibrator` holds AOSP's {125, 30} as a constant.
+- State: open (code-checked against the tag's file).
+- Where: `dine-atl/res/framework-res/res/values/config.xml`;
+  `dine-atl/src/api-impl/android/os/SystemVibrator.java` (the calendar-date constant).
+- Fix: AOSP 10's four arrays in framework-res (and `R.java`), and the constant goes.
+- Found 2026-11-30 (M7a T4).
+
 ## DINE
 
 ### DINE-1

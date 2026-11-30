@@ -282,7 +282,13 @@ while each VM still runs one app; MA2b runs several apps in one VM. The record m
 
 ## MA4: freeze, drop, memory ledger
 
-- `[ ]` Freeze: stop delivery, then `SuspendThreadByPeer` per thread; resume.
+- `[ ]` Freeze: stop delivery, then `SuspendThreadByPeer` per thread; resume. Delivery includes the
+  `device` slot's: a frozen app's sensor queues still get events (each ring keeps the newest 40 per
+  sensor, one drain pending), its sensor streams keep running, and its network callbacks queue on
+  its Handlers ([device base item](../platform-features.md#1-base-the-device-slot-its-test-apk-and-runners)).
+  The one delivery thread enters the app's Java (a Handler post,
+  `ConnectivityManager.networkChanged` under the manager's lock), so an app frozen holding one of
+  those locks would stall delivery for every app (unchecked).
 - `[ ]` Drop: async exception through artbridge (the JVMTI closure plus `Unpark`, since an
   interrupt doesn't wake a park whose thread is already interrupted), frozen threads resumed after
   the injection, interrupts, descriptor ledger shutdown, windows closed. MA0's Linux results:

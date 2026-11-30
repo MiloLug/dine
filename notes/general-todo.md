@@ -835,6 +835,45 @@ the ios backend fills from its path's interfaces.
 - Where: `dine-atl/src/slots/device.h`, `dine-atl/src/backends/device/ios/connectivity.m`,
   `ConnectivityManager.java` `rematchRequests`.
 
+### ATL-204
+
+**The NDK's `ASensorManager` answers no sensors.** `libandroid`'s sensor calls are stubs: every
+`ASensorManager_getDefaultSensor` is NULL and `ASensorManager_getSensorList` counts 0, so an app's
+native code sees no sensors on a machine whose Java `SensorManager` lists some. Routing them
+through the `device` slot's sensor service (an `ASensorEventQueue` as one more queue, its events
+through the app's `ALooper`) would give native code the same sensors.
+- Found 2026-11-30 (M7a T7; code-checked).
+- Where: `dine-atl/src/libandroid/sensor.c` (built only in the desktop build, with libandroid);
+  `dine-atl/src/shared/sensor_service.c`.
+
+### ATL-205
+
+**`none` logs each call once per process, not once per app.** `device: none <feature> <call>` is
+printed at the first call in the process; when several apps share one VM (the headless build's cli
+host, a framework run under `--one-vm` for one), a later app's first call of the same feature prints
+nothing, so a triage of that app doesn't see what it asked for.
+- Found 2026-11-30 (M7a T7; the base item's rule, `notes/platform-features.md`).
+- Where: `dine-atl/src/backends/device/none/log.c` `device_none_log_once`; its callers in
+  `dine-atl/src/backends/device/none/`.
+
+### ATL-207
+
+**Device checks nobody ran.** What M7a's suites and its phone round left unchecked:
+- On the iPhone: the gyroscope's x and y signs (only z was turned); CoreMotion's clock across a
+  phone sleep (stamps read on `CLOCK_UPTIME_RAW`, which a sleep stops); Low Data Mode reaching
+  `getRestrictBackgroundStatus` as 3 (`RESTRICT_BACKGROUND_STATUS_ENABLED`); Core Haptics' restart
+  through its stopped and reset handlers (no log showed one) and its longest continuous event (the
+  vibrator service plays an `on` of over 30 s in pieces).
+- `desktop-linux`, on a machine that has the hardware: an IIO accelerometer (the gtk
+  `accelerometer` apps row should then pass), a feedbackd vibra device, a network change, and
+  whether NetworkManager's or the portal's `GNetworkMonitor` emits at start.
+- Tests: nothing fails when `ConnectivityManager.appEnded` (quits the app's `ConnectivityThread`,
+  drops its requests) or `releaseNetworkRequest` does nothing; no test covers the backends' network
+  id rules.
+- Found 2026-11-30 (M7a T3 to T6, their result files' unverified lists).
+- Where: `dine-atl/src/backends/device/`;
+  `dine-atl/src/api-impl/android/net/ConnectivityManager.java`.
+
 ## DINE
 
 ### DINE-6

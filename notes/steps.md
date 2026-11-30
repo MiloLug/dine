@@ -22,8 +22,8 @@
 - new-test-suite::TS3 - done
 - new-test-suite::TS5 - done
 - new-test-suite::TS4 - done
-- atl-port::M7a (`notes/M7-base.md`) - next
-- atl-port::M7b - planned
+- atl-port::M7a (`notes/M7-base.md`) - done
+- atl-port::M7b - next
 - atl-port::M7c - planned
 - atl-port::M7d - planned
 - atl-port::M7e - planned

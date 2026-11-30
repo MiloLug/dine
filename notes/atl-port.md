@@ -34,8 +34,8 @@ its row here changes when that block does.
 | [M6b3b](#m6b3b-window-state-and-popups) | window state and popups | done |
 | [M6b3c](#m6b3c-keyboard-screen-edges-config) | keyboard, screen edges, config | done |
 | [M6c](#m6c-search-ahead-of-m7) | search ahead of M7 | done |
-| [M7](#m7-platform-features) | platform features in `notes/platform-features.md`, except M8f's | planned |
-| [M7a](#m7-platform-features) | `device` slot, sensors, vibrator, connectivity: `notes/M7-base.md` | planned |
+| [M7](#m7-platform-features) | platform features in `notes/platform-features.md`, except M8f's | M7a done |
+| [M7a](#m7a-the-device-slot-sensors-vibrator-and-connectivity) | `device` slot, sensors, vibrator, connectivity: `notes/M7-base.md` | done |
 | [M7b](#m7-platform-features) | `shell` slot: open links and files, share, file picker, MIME lookup; `system` slot: clipboard | planned |
 | [M7c](#m7-platform-features) | `system`: keystore, wallpaper and push stubs; `device`: location with runtime permissions and the Info.plist merge | planned |
 | [M7d](#m7-platform-features) | `media` slot: audio output, microphone | planned |
@@ -124,7 +124,7 @@ A build selects one backend per slot with a meson option.
 | `loop` | the Android main thread's integration with the platform loop, worker-thread loops, delayed and cross-thread posts to the main thread | `glib`, `cfrunloop`, `poll` |
 | `ui` | windows (Activity, Dialog, PopupWindow, WindowManager views), view nodes (children, frame, visibility, background, padding), toolkit widgets, focus, IME, touch and key input | `gtk`, `uikit`, `headless` |
 | `gfx` | Canvas, Paint, Path, Bitmap, image decoding, text measurement and layout, fonts, NinePatch, RenderNode | `gsk` (GSK, Pango, GdkPixbuf), `coregraphics` (CoreGraphics, CoreText, ImageIO), `record` (a display list), later possibly `skia` |
-| `device` | the machine itself: what it senses, what it actuates, its links, its power; the same for every app: sensors, vibrator and haptics, connectivity, location; later battery. The slot comes with M7a | `desktop-linux`, `ios`, `none` |
+| `device` | the machine itself: what it senses, what it actuates, its links, its power; the same for every app: sensors, vibrator and haptics, connectivity, location; later battery. Built in M7a | `desktop-linux`, `ios`, `none` |
 | `media` | sound and video pipelines sharing one audio session: audio output, microphone, media playback, media codecs, media session. The slot comes with M7d | `desktop-linux`, `ios`, `none` |
 | `system` | what the OS keeps or runs on an app's behalf: clipboard, keystore, notifications, wallpaper; jobs, alarms, foreground services, downloads, push. The slot comes with M7b | `desktop-linux`, `ios`, `none` |
 | `shell` | the host's other apps and its file-type registry: open links and files, share, file picker, MIME lookup. The slot comes with M7b | `desktop-linux`, `ios`, `none` |
@@ -219,10 +219,10 @@ thread.
 - `native_window.h` moves to the `native` slot, which isn't built ([ATL-175](general-todo.md#atl-175)).
 - AssetManager: its few glib string helpers become libc.
 - MemoryFile: GHashTable becomes a small map; `memfd_create` becomes a platform helper.
-- SystemClock: `CLOCK_BOOTTIME` has no Darwin equivalent under that name; a platform helper picks
-  the clock.
-- ContentResolver's content-type lookup goes to the `shell` slot (MIME lookup),
-  ConnectivityManager's network monitor to the `device` slot (connectivity).
+- SystemClock: `elapsedRealtime` runs on `CLOCK_BOOTTIME` on Linux and `CLOCK_MONOTONIC` on Darwin
+  (both count sleep); `atl_elapsed_ns` gives shared C that clock (the `device` events' stamps).
+- ContentResolver's content-type lookup goes to the `shell` slot (MIME lookup).
+  ConnectivityManager's network monitor is the `device` slot's `desktop-linux` backend.
 - The GInputStream wrapper (`AssetInputStream.c`) serves only the gtk WebView native and stays with
   it until M9's WebView work.
 - Matrix uses graphene (`src/shared/android_graphics_Matrix.c`; decided 2026-10-21); it
@@ -1738,10 +1738,10 @@ Gravity Defied's Play Menu only.
 
 | APK | What it hits | Found by | Owner |
 |---|---|---|---|
-| accelerometerdemo | `MainActivity.initViews` (from `onCreate`): `SensorManager.registerListener` throws `UnsatisfiedLinkError` for `register_accelerometer_listener_native`, exit 10 | headless; gtk reaches `onResume` with no IIO device | [sensors](platform-features.md#2-sensors) (M7a) |
-| multitouch | `MultiTouch.onTouchEvent`: `Vibrator.vibrate` | headless | [vibrator](platform-features.md#3-vibrator) (M7a) |
-| Gravity Defied | keypad, `KeyboardController.press`: `View.performHapticFeedback` | headless | [vibrator](platform-features.md#3-vibrator) (M7a) |
-| Gravity Defied | `Mods>`, `Download mods>`: `Helpers.isOnline` throws `UnsatisfiedLinkError` for `ConnectivityManager.nativeGetNetworkAvailable`, cleared by the touch listener's caller | headless; gtk shows `Waiting for network connection…` | [connectivity](platform-features.md#4-connectivity) (M7a) |
+| accelerometerdemo | `MainActivity.initViews` (from `onCreate`): `SensorManager.registerListener` throws `UnsatisfiedLinkError` for `register_accelerometer_listener_native`, exit 10 | headless; gtk reaches `onResume` with no IIO device | [sensors](platform-features.md#2-sensors) (M7a), done: an expected fail where no sensor exists |
+| multitouch | `MultiTouch.onTouchEvent`: `Vibrator.vibrate` | headless | [vibrator](platform-features.md#3-vibrator) (M7a), done |
+| Gravity Defied | keypad, `KeyboardController.press`: `View.performHapticFeedback` | headless | [vibrator](platform-features.md#3-vibrator) (M7a), done |
+| Gravity Defied | `Mods>`, `Download mods>`: `Helpers.isOnline` throws `UnsatisfiedLinkError` for `ConnectivityManager.nativeGetNetworkAvailable`, cleared by the touch listener's caller | headless; gtk shows `Waiting for network connection…` | [connectivity](platform-features.md#4-connectivity) (M7a), done; the next stop is [ATL-183](bug-tracker.md#atl-183) |
 | Gravity Defied | past `isOnline`: `API.getLevels` (apache `DefaultHttpClient`) and a level's `DownloadFile` (`URL.openConnection`); neither HTTP stack has run on ATL | static | [connectivity](platform-features.md#4-connectivity) (M7a) unblocks it |
 | Gravity Defied | a level download, `DownloadFile$AsyncDownloadTask.onPreExecute`: `PowerManager.newWakeLock` | static | [ATL-184](general-todo.md#atl-184) |
 | Gravity Defied | Full Reset, `finish()`, then `GDActivity.doRestartApp`'s `AlarmManager.set`; ATL exits and the alarm with it, so the app doesn't come back | headless, gtk | [jobs](platform-features.md#15-jobs-and-foreground-services-jobscheduler-workmanager-alarmmanager-service) (M8f) |
@@ -1806,8 +1806,8 @@ of M8: they are stage [M8f](#m8f-background-platform-features).
 
 The other items form five stages, grouped by reach and by the iOS work they share. A stage's target is its
 items' test APK sections on headless and their phone checks.
-- **M7a:** the `device` slot, sensors, vibrator, connectivity: what the triage APKs reach. Plan:
-  `notes/M7-base.md`.
+- **M7a:** the `device` slot, sensors, vibrator, connectivity: what the triage APKs reach. Done:
+  [below](#m7a-the-device-slot-sensors-vibrator-and-connectivity).
 - **M7b:** the `shell` slot (open links and files, share, file picker, MIME lookup) and the
   `system` slot with the clipboard: the pasteboard, types, and the sheets and pickers shown from
   UIKit's thread.
@@ -1815,6 +1815,53 @@ items' test APK sections on headless and their phone checks.
   (`device`), and the wallpaper and push stubs (`system`).
 - **M7d:** the `media` slot with audio output and microphone: AVAudioSession and AVAudioEngine.
 - **M7e:** media playback, media codecs: AVPlayer, AudioToolbox, VideoToolbox.
+
+#### M7a: the `device` slot, sensors, vibrator and connectivity
+
+Plan: `notes/M7-base.md`. Each item of `notes/platform-features.md` holds what it built and how that
+differs from the plan: [base](platform-features.md#1-base-the-device-slot-its-test-apk-and-runners),
+[sensors](platform-features.md#2-sensors), [vibrator](platform-features.md#3-vibrator),
+[connectivity](platform-features.md#4-connectivity).
+
+**Status: done (2026-11-30).** Built:
+- The `device` slot (`dine-atl/src/slots/device.h`; backends `desktop-linux`, `none`, `ios`) and the
+  shared code in front of it, Android's system_server role for every app in the VM: one delivery
+  thread and the sensor, vibrator and connectivity services. Headless and iOS answer sensors, the
+  vibrator and connectivity through `none` and `ios`; none of the three has a gtk-only native.
+- AOSP 10 ports (`dine-atl/doc/AOSP.md`): `android.hardware`'s sensor classes; `Vibrator`,
+  `SystemVibrator`, `VibrationEffect` and haptics on PhoneWindowManager's path;
+  `ConnectivityManager` and `android.net`'s value classes. Each app has one manager of each kind.
+- Permissions: a normal permission is granted when the package requests it (AOSP 10's table,
+  generated); VIBRATE, ACCESS_NETWORK_STATE and CHANGE_NETWORK_STATE are enforced as AOSP 10 does.
+- Dine links CoreMotion, CoreHaptics and Network (`apps/Dine/Sources/CArtBridge/module.modulemap`);
+  no M7a feature needs an Info.plist key.
+- Tests: the `device` APK with the interpreter rows `device:main` (headless, gtk) and
+  `device:main-ios`, plus `ByHandActivity` behind the "device by hand" tile; the framework suites
+  `device` and `device-noperm`; seven native tests. Each new check failed once on its mutation, on
+  the phone too (the accelerometer's sign, the quaternion's z, a 180° turn of the world frame).
+- Checks (2026-11-30): framework 624/627 on headless and one VM (the known three:
+  [ATL-46](bug-tracker.md#atl-46), ink bounds, [ATL-114](bug-tracker.md#atl-114)), 626/627 on gtk
+  ([ATL-128](bug-tracker.md#atl-128)); interpreter 94/94, gtk 34/34; native 8/8, gtk 9/9; apps 4/5
+  on headless and gtk (`accelerometer` expected: no sensors there), 5/5 on the phone; package 72/72;
+  runtime 586 pass with the 20 expected failures; `apps --gtk -f '^gd$'` 1/1; `test unit`
+  OK. On the iPhone 13: `test interpreter --ios` 31/31, `test smoke` (on a rerun,
+  [TOOL-23](bug-tracker.md#tool-23)), `test runtime --ios` 6 pass and 1 skip; the release build
+  installs and passes its bundle check.
+- Hand checks (iPhone 13, once): the sensors' signs and the heading against the Compass app, the
+  vibrate and the keypad haptic, iOS's System Haptics switch, Wi-Fi and cellular switches; their
+  results are in the items.
+- Open: the sensors' [ATL-193](general-todo.md#atl-193), [ATL-194](general-todo.md#atl-194),
+  [ATL-195](general-todo.md#atl-195), [ATL-196](general-todo.md#atl-196) and
+  [ATL-204](general-todo.md#atl-204); the vibrator's [ATL-197](general-todo.md#atl-197),
+  [ATL-198](general-todo.md#atl-198) and [ATL-206](bug-tracker.md#atl-206); connectivity's
+  [ATL-199](bug-tracker.md#atl-199), [ATL-200](general-todo.md#atl-200),
+  [ATL-201](general-todo.md#atl-201), [ATL-202](general-todo.md#atl-202) and
+  [ATL-203](bug-tracker.md#atl-203); `none`'s log per app, [ATL-205](general-todo.md#atl-205); the
+  checks nobody ran, [ATL-207](general-todo.md#atl-207); on the phone, the log capture's
+  [TOOL-35](bug-tracker.md#tool-35) and the `windows:popup-ios` flake,
+  [TOOL-36](bug-tracker.md#tool-36). A frozen app's device events are
+  [MA4](multi-app-support/todo.md#ma4-freeze-drop-memory-ledger)'s. Gravity Defied's `Download
+  mods>` passes its network check and ends on [ATL-183](bug-tracker.md#atl-183).
 
 ### M8: inside Dine
 
