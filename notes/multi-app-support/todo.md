@@ -371,6 +371,9 @@ while each VM still runs one app; MA2b runs several apps in one VM. The record m
   `getApplicationContext()` is null). Options: that never-started object (today), null, or that
   package's start path (Application, providers, `onCreate`) run once on the caller's main thread
   before the service's `onCreate`, as Android starts a package's Application before its services.
+  Today that Application's context belongs to a record no host runs (`native_app` 0), so its device
+  managers answer for no app: the connectivity watch and its `ConnectivityThread` never end, sensor
+  queues have no app, vibrations play under no owner (traced in the code, not run).
 - `[ ]` A bound service app that dies is started again with a backoff for `BIND_AUTO_CREATE`
   clients, which reconnect.
 - `[ ]` `unix`: a second launch of a running app forwards its intent to it and exits.

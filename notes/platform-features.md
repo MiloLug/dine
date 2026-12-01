@@ -247,11 +247,11 @@ As built:
   feedback plays a periodic sine at 80 % gain; no amplitude control and no predefined effects. On a
   PC without a vibra device `hasVibrator` is false, and Gravity Defied's haptic stops there.
 - `ios`: Core Haptics (`CHHapticEngine`). One continuous event with an intensity parameter gives on,
-  off and amplitude from any thread (amplitude control true); the engine restarts from its stopped
-  and reset handlers, and its auto shutdown is on. Predefined effects go to UIKit's feedback
-  generators on the main queue, without waiting for it: CLICK, THUD and POP to
-  `UIImpactFeedbackGenerator` light, medium or heavy by strength (HEAVY_CLICK one style heavier),
-  TICK and TEXTURE_TICK to `UISelectionFeedbackGenerator`, DOUBLE_CLICK to
+  off and amplitude from any thread (amplitude control true); its stopped and reset handlers only
+  mark the engine stopped, and the next `on` starts it again; its auto shutdown is on. Predefined
+  effects go to UIKit's feedback generators on the main queue, without waiting for it: CLICK, THUD
+  and POP to `UIImpactFeedbackGenerator` light, medium or heavy by strength (HEAVY_CLICK one style
+  heavier), TICK and TEXTURE_TICK to `UISelectionFeedbackGenerator`, DOUBLE_CLICK to
   `UINotificationFeedbackGenerator`'s success; each counts as 30 ms. `hasVibrator` is the engine's
   `supportsHaptics`.
 - Measured on the iPhone 13 by hand (during M7a): a 100 ms vibrate and the keypad haptic are felt,

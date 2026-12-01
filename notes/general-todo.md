@@ -862,8 +862,8 @@ nothing, so a triage of that app doesn't see what it asked for.
 - On the iPhone: the gyroscope's x and y signs (only z was turned); CoreMotion's clock across a
   phone sleep (stamps read on `CLOCK_UPTIME_RAW`, which a sleep stops); Low Data Mode reaching
   `getRestrictBackgroundStatus` as 3 (`RESTRICT_BACKGROUND_STATUS_ENABLED`); Core Haptics' restart
-  through its stopped and reset handlers (no log showed one) and its longest continuous event (the
-  vibrator service plays an `on` of over 30 s in pieces).
+  at the next `on` after its stopped or reset handler (no log showed one) and its longest
+  continuous event (the vibrator service plays an `on` of over 30 s in pieces).
 - `desktop-linux`, on a machine that has the hardware: an IIO accelerometer (the gtk
   `accelerometer` apps row should then pass), a feedbackd vibra device, a network change, and
   whether NetworkManager's or the portal's `GNetworkMonitor` emits at start.
