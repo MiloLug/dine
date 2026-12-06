@@ -524,7 +524,8 @@ Repos: superproject only (notes). No build.
    rows; the build table's `os` column (`:129-133`) becomes `device` (gtk `desktop-linux`,
    headless `none`, iOS `ios`) with the planned slots named; the Java table's three `os` cells
    (`:239-242`: file picker and open links -> `shell`, location's provider name -> `device`);
-   `:211` (GVariant intent helpers -> `shell`'s `desktop-linux`) and `:217` (content-type lookup
+   `:211` (GVariant intent helpers -> `shell`'s `desktop-linux`; their M7b home:
+   `notes/M7b-shell-system.md`) and `:217` (content-type lookup
    -> `shell`, the network monitor -> `device`); the M7 section (`:1793-1807`).
 3. Every other reader of `os-features`, `` `os` `` (the slot), "os slot", "OS feature(s)": grep
    both repos excluding `out/`, `.git`, `third_party`; at writing 14 files: `notes/meta.md`,

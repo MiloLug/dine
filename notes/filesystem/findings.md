@@ -108,7 +108,7 @@ marked.
 ## Picker and URIs
 
 - `ACTION_OPEN_DOCUMENT`, `CREATE_DOCUMENT`, `OPEN_DOCUMENT_TREE` and `GET_CONTENT` call
-  `Activity.nativeFileChooser` with GtkFileChooserAction ints (`Activity.java:296-328`). The gtk
+  `Activity.nativeFileChooser` with GtkFileChooserAction ints (`Activity.java:428-466`). The gtk
   dialog returns `g_file_get_uri()` (`api-impl-jni/app/android_app_Activity.c:53`): a `file://` URI
   of the host path. Apps get host paths. C
 - No `DocumentsProvider` exists. `DocumentsContract`'s tree helpers build `content://` tree URIs
@@ -118,7 +118,7 @@ marked.
 - `ContentResolver` opens `file://` URIs directly and asks `native_query_file_info` (GIO) for
   `_display_name` and `mime_type`; `content://` goes to an in-process provider by authority, else
   null (`ContentResolver.java:36-110`). C
-- `ATLMediaContentProvider` opens a GtkFileDialog to pick a media folder
+- `ATLMediaContentProvider` opens a GtkFileDialog titled "Open Media Folder" that picks one file
   (`api-impl-jni/content/android_atl_ATLMediaContentProvider.c:24-26`). C
 
 ## Permissions

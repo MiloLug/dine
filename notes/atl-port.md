@@ -36,7 +36,7 @@ its row here changes when that block does.
 | [M6c](#m6c-search-ahead-of-m7) | search ahead of M7 | done |
 | [M7](#m7-platform-features) | platform features in `notes/platform-features.md`, except M8f's | M7a done |
 | [M7a](#m7a-the-device-slot-sensors-vibrator-and-connectivity) | `device` slot, sensors, vibrator, connectivity: `notes/M7-base.md` | done |
-| [M7b](#m7-platform-features) | `shell` slot: open links and files, share, file picker, MIME lookup; `system` slot: clipboard | planned |
+| [M7b](#m7-platform-features) | `shell` slot: open links and files, share, file picker, MIME lookup; `system` slot: clipboard: `notes/M7b-shell-system.md` | planned |
 | [M7c](#m7-platform-features) | `system`: keystore, wallpaper and push stubs; `device`: location with runtime permissions and the Info.plist merge | planned |
 | [M7d](#m7-platform-features) | `media` slot: audio output, microphone | planned |
 | [M7e](#m7-platform-features) | `media`: media playback, media codecs | planned |
@@ -214,14 +214,17 @@ thread.
 ### Shared C without glib
 
 - `util.h` and `util.c` split: JNI helpers, logging and NIO buffer helpers stay shared; the
-  `atl_safe_gtk_*` helpers go to the gtk backend; intent serialization to GVariant goes to the
-  `shell` slot's `desktop-linux` backend (it exists for D-Bus and desktop notifications).
+  `atl_safe_gtk_*` helpers go to the gtk backend; intent serialization to GVariant and the
+  GVariant parcel natives go to the gtk host backend (they exist for D-Bus and desktop
+  notifications, and only a host backend holds JNI).
 - `native_window.h` moves to the `native` slot, which isn't built ([ATL-175](general-todo.md#atl-175)).
 - AssetManager: its few glib string helpers become libc.
 - MemoryFile: GHashTable becomes a small map; `memfd_create` becomes a platform helper.
 - SystemClock: `elapsedRealtime` runs on `CLOCK_BOOTTIME` on Linux and `CLOCK_MONOTONIC` on Darwin
   (both count sleep); `atl_elapsed_ns` gives shared C that clock (the `device` events' stamps).
-- ContentResolver's content-type lookup goes to the `shell` slot (MIME lookup).
+- ContentResolver's `file://` query (`native_query_file_info`) goes: AOSP 10 answers null for a
+  `file` URI. The content-type lookup becomes the `shell` slot's MIME lookup, which Dine's provider
+  for picked files answers with.
   ConnectivityManager's network monitor is the `device` slot's `desktop-linux` backend.
 - The GInputStream wrapper (`AssetInputStream.c`) serves only the gtk WebView native and stays with
   it until M9's WebView work.
@@ -243,10 +246,10 @@ is extracted:
 | CSS classes for `setAllCaps`, `setTextAlignment`, Button's `ATL-no-border` | all caps in Java (AOSP's transformation), `ui_text_set_alignment`, the border from the view's background (done) | M4b |
 | `Paint.measureText` width estimate | text measurement from the gfx slot (done) | M5c |
 | AlertDialog's three toolkit-bound Buttons | dialog content as data (see M2) | M2 |
-| `GTK_FILE_CHOOSER_ACTION_*` ints in Activity | file-picker request kinds of the `shell` slot | M7 (file picker) |
+| `GTK_FILE_CHOOSER_ACTION_*` ints in Activity | the `shell` slot's pick kinds OPEN and CREATE; OPEN_DOCUMENT_TREE answers `RESULT_CANCELED` until [ATL-103](general-todo.md#atl-103) | M7b (file picker) |
 | Toast sent as a desktop notification | a ui-slot toast (done) | M6b3b |
 | `"xdgportal"` location provider name | provider name from the `device` slot's location | M7 (location) |
-| external intents sent over D-Bus from ContextImpl | the `shell` slot's open links and files | M7 (open links and files) |
+| external intents sent over D-Bus from ContextImpl | links and files: the `shell` slot's open calls; another app's service: the host call `host_start_external_service` (gtk: D-Bus) | M7b (open links and files) |
 
 ## Build
 
@@ -312,8 +315,8 @@ repeats it or compares the headless build's natives with gtk's: unverified). As 
 - `record` holds plain paint and drawable records; the display list comes with the first
   extracted draw native (nothing on demo_app's path draws).
 - gtk+record is rejected: legacy GTK draw code is GSK-bound. No stage plans that build.
-- The GVariant intent helpers sit in legacy `gtk_util.c` until M7's open-links-and-files item moves
-  them into `desktop-linux`.
+- The GVariant intent helpers sit in legacy `gtk_util.c` until M7b moves them into the gtk host
+  backend.
 - dine-art's `libandroidfw` links libpng itself; the GTK build only got it through gdk-pixbuf.
 
 ### M1: headless on the iPhone
@@ -1810,7 +1813,10 @@ items' test APK sections on headless and their phone checks.
   [below](#m7a-the-device-slot-sensors-vibrator-and-connectivity).
 - **M7b:** the `shell` slot (open links and files, share, file picker, MIME lookup) and the
   `system` slot with the clipboard: the pasteboard, types, and the sheets and pickers shown from
-  UIKit's thread.
+  UIKit's thread; with them AOSP 10's intent-filter matching
+  ([ATL-34](bug-tracker.md#atl-34)), one resolution answer for `resolveActivity` and
+  `startActivity`, and the D-Bus intent helpers in the gtk host backend. Plan:
+  `notes/M7b-shell-system.md`.
 - **M7c:** keystore (`system`), location with runtime permissions and the Info.plist merge
   (`device`), and the wallpaper and push stubs (`system`).
 - **M7d:** the `media` slot with audio output and microphone: AVAudioSession and AVAudioEngine.

@@ -86,14 +86,14 @@ theme, running services, `:38-45`); `ContextImpl.atl_loaded_app` (`app/ContextIm
 ## Cross-package calls
 
 - Explicit `startActivity` into another package uses only the class name (`ContextImpl.java:
-  319-320`); `internalCreateActivity` loads it from the primary's loader and rewrites the
+  359-360`); `internalCreateActivity` loads it from the primary's loader and rewrites the
   component's package (`Activity.java:66`, `ATLLoadedApp.java:222`), so the start fails with a
   printed exception (U for the exception type). A guest starting its own activity fails the same
   way. C
 - Implicit without data matches only the caller's own activities by action (`ContextImpl.java:
-  368-375`); with data it goes to `nativeOpenURI` or `nativeOpenFile`, gtk-only natives (headless
+  408-415`); with data it goes to `nativeOpenURI` or `nativeOpenFile`, gtk-only natives (headless
   and iOS throw `UnsatisfiedLinkError`, U). C
-- Of the start flags only `FLAG_ACTIVITY_CLEAR_TOP` is read (`ContextImpl.java:387`). NEW_TASK,
+- Of the start flags only `FLAG_ACTIVITY_CLEAR_TOP` is read (`ContextImpl.java:427`). NEW_TASK,
   NEW_DOCUMENT, MULTIPLE_TASK, `launchMode` and `taskAffinity` are ignored. C
 - Services: `startOrBindService` (`ATLLoadedApp.java:234-283`) matches the target package's services
   by action, creates the service on the main looper and hands the `onBind` object to the client
