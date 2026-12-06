@@ -343,7 +343,7 @@ Shared limits raised (the user: "can't we also increase global cap?"):
 
 The user's words: "we need a prefix for all of the android data, like wine does, so we don't
 spread it all over the host and can make it simpler in iOS too". The registry, the installed APKs,
-every app's data, caches (today `/tmp/atl_cache/<pkg>`) and shared storage live under it.
+every app's data, caches and shared storage live under it.
 - Layout (decided): `notes/filesystem/proposal.md` "Layout" (`~/.dine` or `$DINE_PREFIX` on
   Linux, Application Support and Documents on iOS), with Android's paths mapped onto it; it replaces
   this design's earlier layout (the user, 2026-11-02).

@@ -8,6 +8,8 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Upstream isn't merged: read its commits since the last merge and reimplement the wanted ones
   by hand.
 - Last merge: upstream d658957d (2026-10-20); hand ports start there.
+- Cache dir: `Context.getCacheDir` is AOSP 10's `<data dir>/cache`, made on every call; upstream's
+  `/tmp/atl_cache/<pkg>` (the iOS sandbox can't create it) and its edits there don't apply.
 - Connectivity: AOSP 10's `ConnectivityManager` and `android.net` value classes, a manager per app
   over the shared connectivity service (`src/shared/connectivity_service.c`); upstream's
   GNetworkMonitor native is `src/backends/device/desktop-linux/connectivity.c`, which runs its own

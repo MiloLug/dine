@@ -38,7 +38,7 @@ tools set `DINE_PREFIX`, not `ANDROID_APP_DATA_DIR`. The rows below stay as the 
 - `getExternalFilesDir(type)` returns `getFilesDir()` and ignores the type; `getExternalCacheDir`
   returns `getCacheDir()` (`Context.java:257-308`). `openFileOutput` builds its path from
   `getExternalStorageDirectory()` directly instead of `getFilesDir()` (`:393`). C
-- `getCacheDir` is `/tmp/atl_cache/<pkg>` on every build (`Context.java:286-296`). C
+- `getCacheDir` is `<data dir>/cache` on every build, as AOSP 10 (`Context.java:264-272`). C
 - `Environment.getDataDirectory()` is `$ANDROID_DATA`, else `/data` (`Environment.java:255`);
   `/data/media` and `/data/secure` are hardcoded defaults (`:62,260`). C
 - `android_app_NotificationManager.c:125` builds an icon path from `get_app_data_dir()`. C
@@ -62,7 +62,6 @@ tools set `DINE_PREFIX`, not `ANDROID_APP_DATA_DIR`. The rows below stay as the 
   absolute container paths (iOS knowledge). A free account's profile expires after 7 days (iOS
   knowledge, U). Whether `tools/dine ios run` or a re-sign moves the data container is what the
   probe answers: log `NSHomeDirectory()`, run `tools/dine ios run`, compare.
-- Whether `/tmp` is writable for `getCacheDir`: U.
 - The iOS build loads no APK `.so` files (`notes/meta.md`, code signing), so guest native code
   doesn't touch files there. C
 

@@ -1683,6 +1683,18 @@ runs and answers on the app's main thread: called there, the wait never ends.
   null on the main thread instead of waiting.
 - Found 2026-12-06 (M7b T8).
 
+### ATL-214
+
+**On gtk a Button of an app with the dark default theme has near-white text on a near-white
+background.** The test APKs' `ByHandActivity` windows (`shell`, `system`) show a dark window, light
+GTK buttons and labels in the theme's light text colour: the labels can't be read. The window's
+plain TextViews and GTK's own dialogs read fine.
+- State: open, seen 2026-12-06 on WSLg and in a hidden-sway screenshot (M7b T6, T9); cause
+  unchecked: the dark theme is [ATL-45](#atl-45)'s; the button background looks like GTK's light
+  Adwaita.
+- Where: `dine-atl/src/backends/ui/gtk/` (Button), `src/api-impl/android/content/res/Resources.java`.
+- Workaround: tap the buttons by their order.
+
 ## DINE
 
 ### DINE-1

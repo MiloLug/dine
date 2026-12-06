@@ -41,7 +41,7 @@ shared copy, `receiverMap`, `sharedPrefs`, `Environment.app_data_dir_file`, `atl
 
 Already per app: the `ATLLoadedApp` instance fields (resources, class loader, package, application,
 theme, running services, `:38-45`); `ContextImpl.atl_loaded_app` (`app/ContextImpl.java:49`);
-`getPackageCodePath`; `getCacheDir` (`/tmp/atl_cache/<pkg>`, `Context.java:288`), `getObbDir`,
+`getPackageCodePath`; `getCacheDir` (`<data dir>/cache`, `Context.java:264`), `getObbDir`,
 `getNoBackupFilesDir`; `Service.getApplication`. C
 
 ## Loading and discovery

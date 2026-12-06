@@ -100,8 +100,8 @@ All C.
 - Application Support holds only `dine.sqlite`, table `apps(id, name)` (`AppLibrary.swift:24-31`).
   Documents is unused. C
 - APKs come from the app bundle, `dev/<name>.apk`, dev builds only; there is no import. C
-- `getCacheDir` is `/tmp/atl_cache/<pkg>` on every build; whether `/tmp` is writable in the iOS
-  sandbox is U. On failure it logs and returns null (`Context.java:290-296`). C
+- `getCacheDir` is `<data dir>/cache` on every build, as AOSP 10 (`Context.java:264-272`); the iOS
+  sandbox can't create a dir under `/tmp` (phone, 2026-12-06). C
 
 ## Notes that assume one app per process
 

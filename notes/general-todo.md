@@ -277,7 +277,8 @@ built:
 - the mapping between Android paths and host paths: `/sdcard`, `/data/data/<pkg>` and the like have
   none, and Java file I/O, the headless build and iOS never see the gtk executable's libc override;
 - Context's dirs: `getExternalFilesDir(type)` returns `getFilesDir()` and ignores the type, and
-  `getCacheDir()` is `/tmp/atl_cache/<pkg>` on every build (both code-checked);
+  `getCacheDir()` is AOSP's `<data dir>/cache` on every build, on iOS under the prefix, not in
+  Library/Caches (both code-checked);
 - shared storage with Android's public dirs, and the hidden `Android/data`, `Android/obb` and
   `Android/media`: `Environment.getExternalStorageDirectory()` returns the app's data dir, so
   Gravity Defied's own file browser (`Mods>`, `Install levels.mrg`) opens there (M6c, headless);
