@@ -853,8 +853,8 @@ printed at the first call in the process; when several apps share one VM (the he
 host, a framework run under `--one-vm` for one), a later app's first call of the same feature prints
 nothing, so a triage of that app doesn't see what it asked for.
 - Found 2026-11-30 (M7a T7; the base item's rule, `notes/platform-features.md`).
-- Where: `dine-atl/src/backends/device/none/log.c` `device_none_log_once`; its callers in
-  `dine-atl/src/backends/device/none/`.
+- Where: `dine-atl/src/backends/none_log.c` `none_log_once`; its callers in
+  `dine-atl/src/backends/device/none/` and `dine-atl/src/backends/system/none/`.
 
 ### ATL-207
 

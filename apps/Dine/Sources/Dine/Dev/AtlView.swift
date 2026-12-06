@@ -53,6 +53,8 @@ struct AtlView: View {
                 tile("com.ashwin.example.accelerometerdemo", activity: "com/ashwin/example/accelerometerdemo/MainActivity", title: "accelerometer")
                 tile("device", activity: "dev/dine/device/MainActivity")
                 tile("device", activity: "dev/dine/device/ByHandActivity", title: "device by hand")
+                tile("system", activity: "dev/dine/system/MainActivity")
+                tile("system", activity: "dev/dine/system/ByHandActivity", title: "system by hand")
             }
             .padding()
         }

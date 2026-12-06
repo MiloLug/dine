@@ -1635,6 +1635,18 @@ holds other values than AOSP 10's `core/res/res/values/config.xml` at android-se
 - Fix: AOSP 10's four arrays in framework-res (and `R.java`), and the constant goes.
 - Found 2026-11-30 (M7a T4).
 
+### ATL-208
+
+**glib's `loop_main_post` callbacks were seen out of posting order.** In the gtk `system:main` row,
+four deliveries posted from one main-thread callback (two for one count, then two for the next)
+ran as the first, the third, the fourth, then the second. `loop_main_post` adds a `g_idle_add`
+each; why they reorder was not looked into. A poster that assumes FIFO (one service's notices in
+the order sent) may see an older notice last.
+- State: unchecked (seen once in a trace; no repro of its own).
+- Where: `dine-atl/src/backends/loop/glib/` `loop_main_post`.
+- Workaround: the clipboard service carries a growing count, so its managers skip an older one.
+- Found 2026-12-06 (M7b T2).
+
 ## DINE
 
 ### DINE-1
