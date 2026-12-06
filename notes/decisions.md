@@ -10,6 +10,25 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Last merge: upstream d658957d (2026-10-20); hand ports start there.
 - Cache dir: `Context.getCacheDir` is AOSP 10's `<data dir>/cache`, made on every call; upstream's
   `/tmp/atl_cache/<pkg>` (the iOS sandbox can't create it) and its edits there don't apply.
+- Shell: upstream's `nativeOpenURI`, `nativeOpenFile`, `nativeShareFile` (the share dialog),
+  `nativeFileChooser` and `ATLMediaContentProvider`'s `native_open_media_folder` are the `shell`
+  slot's `src/backends/shell/desktop-linux/` (`open.c`, `share.c`, `pick.c`); port upstream's GTK and
+  portal edits there. Starts go through `ContextImpl.atlStartActivity` with AOSP 10's resolution and
+  the host's entries (`ATLShell`): upstream's routing edits in `ContextImpl.startActivity` and
+  `Activity.startActivityForResult` don't apply. Picks hand apps `content://atl.picked` URIs, never
+  `file://` paths.
+- MIME: `MimeTypeMap` is AOSP 10's on libcore's `MimeUtils`, and a `file://` query answers null, as
+  AOSP 10; upstream's table edits and its `native_query_file_info` (GIO) don't apply. GIO's content
+  type is `src/backends/shell/desktop-linux/mime.c`.
+- Clipboard: AOSP 10's `ClipData`, `ClipDescription` and both `ClipboardManager`s, a manager per app
+  over `ATLClipboard` and the `system` slot; upstream's GdkClipboard native is
+  `src/backends/system/desktop-linux/clipboard.c`. Port its GTK edits there; its Java edits don't
+  apply.
+- D-Bus intents: upstream's `intent_serialize`, `intent_deserialize` and
+  `intent_actionname_from_type` (`gtk_util.c`) and the GVariant parcel natives are the gtk host
+  backend's (`src/backends/host/gtk/intents.c` and the parcel files); `nativeStartExternalService`
+  is the host calls `host_starts_external_services` and `host_start_external_service`. Port
+  upstream's edits there.
 - Connectivity: AOSP 10's `ConnectivityManager` and `android.net` value classes, a manager per app
   over the shared connectivity service (`src/shared/connectivity_service.c`); upstream's
   GNetworkMonitor native is `src/backends/device/desktop-linux/connectivity.c`, which runs its own

@@ -85,15 +85,14 @@ theme, running services, `:38-45`); `ContextImpl.atl_loaded_app` (`app/ContextIm
 
 ## Cross-package calls
 
-- Explicit `startActivity` into another package uses only the class name (`ContextImpl.java:
-  359-360`); `internalCreateActivity` loads it from the primary's loader and rewrites the
-  component's package (`Activity.java:66`, `ATLLoadedApp.java:222`), so the start fails with a
-  printed exception (U for the exception type). A guest starting its own activity fails the same
-  way. C
-- Implicit without data matches only the caller's own activities by action (`ContextImpl.java:
-  408-415`); with data it goes to `nativeOpenURI` or `nativeOpenFile`, gtk-only natives (headless
-  and iOS throw `UnsatisfiedLinkError`, U). C
-- Of the start flags only `FLAG_ACTIVITY_CLEAR_TOP` is read (`ContextImpl.java:427`). NEW_TASK,
+- Explicit `startActivity` into another package (`ContextImpl.atlStartActivity`) passes the check
+  against that package's declared activities, then fails to load the class in the caller's loader:
+  a printed exception, nothing starts ([ATL-217](../bug-tracker.md#atl-217)). C
+- Implicit starts resolve as AOSP 10 over every installed package (`PackageManager.query`) and
+  start the first entry of the caller's own package or of the host (`atl.browser`, `atl.viewer`,
+  `atl.share`, `atl.picker`); another package's entry is skipped. Nothing startable throws
+  `ActivityNotFoundException`. C
+- Of the start flags only `FLAG_ACTIVITY_CLEAR_TOP` is read (`ContextImpl.java:392`). NEW_TASK,
   NEW_DOCUMENT, MULTIPLE_TASK, `launchMode` and `taskAffinity` are ignored. C
 - Services: `startOrBindService` (`ATLLoadedApp.java:234-283`) matches the target package's services
   by action, creates the service on the main looper and hands the `onBind` object to the client

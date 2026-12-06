@@ -302,9 +302,10 @@ stay in api-impl.jar: `S/api-impl-jni/handle_cache.c:172-176` looks them up in e
 `Context.nativeStartExternalService` (`android_content_Context.c:222-236`) becomes shared glue
 calling `bool host_start_external_service(struct atl_app *app, struct atl_ref *intent)` (host.h
 stays C-typed: the intent travels as an opaque `atl_ref`, `S/shared/upcall.h:16-17`; the gtk host
-backend may call JNI). Unlike the rest of host.h ("Called on the app's Android main thread",
-`S/slots/host.h:6`), it is called on any thread: its callers are `ContextImpl.startService`
-(`ContextImpl.java:296-302`) and `bindService` (`:336`). `cli` and `embedded` return false and
+backend may call JNI); as built, the query `host_starts_external_services` and a send that returns
+nothing (item 18 of `notes/platform-features.md`). Unlike the rest of host.h ("Called on the
+app's Android main thread", `S/slots/host.h:6`), both are called on any thread: their callers are
+`ContextImpl.startService` (`ContextImpl.java:296-302`) and `bindService` (`:336`). `cli` and `embedded` return false and
 both callers return what Android returns when no app has the service (`startService` null; the
 task fetches `bindService`'s answer at the tag). `atl_host_gtk` (`meson.build:315-316`) gains
 `jni_dep` and `jni_headers_dep` for the moved natives. Item 18's notes are corrected (they put the helpers in

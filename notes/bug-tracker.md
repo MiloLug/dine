@@ -1676,7 +1676,8 @@ read them from the intent; the host's take a `mailto:` URI's `subject` and `body
 
 **A `content://media` query on the app's main thread never returns.** `ATLMediaContentProvider`'s
 `query` asks the host's picker for a file and waits for it on the calling thread, while the pick
-runs and answers on the app's main thread: called there, the wait never ends.
+runs and answers on the app's main thread: called there, the wait never ends. Called on another
+thread, it never ends either when the main looper quits before the posted pick runs.
 - State: open, read from the code; the old GTK dialog's wait was the same.
 - Where: `dine-atl/src/api-impl/android/atl/ATLMediaContentProvider.java` `openFileChooser`.
 - Fix: a MediaStore provider over the app's own media (ATL-103's DocumentsProvider work), or answer
@@ -1694,6 +1695,86 @@ plain TextViews and GTK's own dialogs read fine.
   Adwaita.
 - Where: `dine-atl/src/backends/ui/gtk/` (Button), `src/api-impl/android/content/res/Resources.java`.
 - Workaround: tap the buttons by their order.
+
+### ATL-217
+
+**An explicit start of another installed package's activity passes resolution and fails to load.**
+`ContextImpl.atlStartActivity` checks an explicit component against the package's declared
+activities, finds another installed package's, posts the start, and the class then fails to load
+in the caller's class loader: the exception is printed and nothing starts. AOSP starts the other
+package's activity; implicit starts skip other packages until then.
+- State: open, read from the code (M7b T4 review).
+- Where: `dine-atl/src/api-impl/android/app/ContextImpl.java` `atlStartActivity`.
+- Owner: multi-app [MA7](multi-app-support/todo.md#ma7-calls-between-apps) (starts into another
+  package).
+- Found 2026-12-06 (M7b T4).
+
+### ATL-219
+
+**A copy for the host in `<cache dir>/atl-shell/<display name>` is replaced while the host may hold
+it.** Open-file and share copy a stream with no file behind it (a pipe) under its display name; a
+later share or open of another stream with the same name replaces the file while the gtk
+clipboard's file list or an open iOS sheet may still name the old one.
+- State: open, read from the code.
+- Where: `dine-atl/src/api-impl/android/atl/ATLShell.java` (`hostFiles`, the copy).
+- Fix: a directory per share or open.
+- Found 2026-12-06 (M7b T6 review).
+
+### ATL-220
+
+**`intent_serialize` and `intent_deserialize` leave local refs.** Inside a native call they go with
+the call's frame; run from the gtk executable's actions (`actions.c`) or a notification's action,
+which run in the main thread's base JNI frame, they leak for the process's life.
+- State: open, read from the code; the helpers predate M7b, which moved them unchanged.
+- Where: `dine-atl/src/backends/host/gtk/intents.c`.
+- Found 2026-12-06 (M7b T5 review).
+
+### ATL-221
+
+**On gtk the `system` APK's `ByHandActivity` heard a clipboard change at its start with no copy.**
+`system: by-hand listener 1` showed once at the start of a WSLg run before any copy. The
+desktop-linux backend's first fill moves the count but calls no upcall: a delivery that reads the
+count after it, for another refresh's upcall, may count it as a change (a lead, unchecked).
+- State: unchecked, seen once.
+- Found 2026-12-06 (M7b T9).
+- Where: `dine-atl/src/backends/system/desktop-linux/clipboard.c`.
+
+### ATL-224
+
+**On gtk a shared file's Copy pastes only its path, as text.** The share dialog's Copy puts a
+GdkFileList and the text on the GdkClipboard; on WSLg Notepad pasted the file's path as text and
+Explorer and Thunar pasted nothing. Whether the file list reaches other apps as `text/uri-list` or
+WSLg's clipboard bridge carries only text is unchecked.
+- State: unchecked; seen by hand on WSLg.
+- Where: `dine-atl/src/backends/shell/desktop-linux/share.c`.
+- Found 2026-12-06 (M7b T9).
+
+### ATL-225
+
+**`ContentProvider.openFile` is abstract in ATL.** AOSP 10's default throws
+`FileNotFoundException`. An app's provider built against the SDK may leave it out; a call on it
+then reaches an abstract method in ATL, where Android answers the exception.
+- State: open, read from the code; no run, and what apps meet it is unchecked.
+- Where: `dine-atl/src/api-impl/android/content/ContentProvider.java`.
+- Found 2026-12-06 (M7b T3 review).
+
+### ATL-226
+
+**`PathPermission` is not in `PackageCodec.CLASSES`.** It rides in stored `ProviderInfo` rows, but a
+change to its fields doesn't move `FIELDS_HASH`, so `CodecTest#testFieldsHash` doesn't ask for a
+new parse version and stored rows keep the old layout.
+- State: open, read from the code.
+- Where: `dine-atl/src/api-impl/android/content/pm/PackageCodec.java`.
+- Found 2026-12-06 (M7b T3 review).
+
+### ATL-227
+
+**The iOS share sheet names a file by its base name, not the provider's display name.** The sheet
+gets the file's URL, so it shows the base name of the shared file or of its copy where the
+provider's `_display_name` differs.
+- State: open, read from the code.
+- Where: `dine-atl/src/backends/shell/ios/share.m`.
+- Found 2026-12-06 (M7b T6).
 
 ## DINE
 
@@ -1735,6 +1816,19 @@ requires.** Its `licenses` folder (`out/ios/assets/Dine/licenses`) holds only th
 - Fix: a combined notice file generated at build time into that folder, with dine-atl's two files;
   what goes in it and how to show it: `notes/licensing-future.md` "Notices in a packaged app".
 - Also in: `dine-atl/doc/AOSP.md` ("Open:").
+
+### DINE-17
+
+**The iOS share sheet and picker show in English on a Spanish phone.** Dine's bundle has no
+`.lproj` and its Info.plist only `CFBundleDevelopmentRegion` en, so system UI shown in Dine's
+process takes Dine's language; iOS's paste prompt, drawn outside the app, showed in Spanish. That
+in-process UI follows the app's language is iOS knowledge, unchecked on the phone.
+- State: open, seen by the user (M7b T6, T9).
+- Where: `apps/Dine/xtool.yml` (the partial Info.plist).
+- Fix: in M7c's Info.plist merge, `CFBundleLocalizations` with Dine's languages or
+  `CFBundleAllowMixedLocalizations`; checked on the phone with the share sheet in Spanish.
+- Owner: M7c (the Info.plist merge, `notes/atl-port.md`).
+- Found 2026-12-06 (M7b T6).
 
 ## TOOL
 
@@ -1949,6 +2043,14 @@ Apps | …`, Dine's launcher. The row passed alone right after, and in the next 
   reach the screen (`activate` reads the screen once).
 - Where: `dine-atl/tests/interpreter/windows.py` (`popup-ios`), `tests/harness/scenario.py`
   (`activate`).
+
+### TOOL-37
+
+**`test smoke` failed at its lldb attach while `test runtime` ran on Linux.** `lldb: attach: FAILED
+server closed the connection without answering`, after every touch, launcher and gestures step
+passed; the rerun passed. Whether the Linux run's load caused it is unchecked.
+- State: unchecked, seen once (M7b T9).
+- Where: `tools/py/dine/smoke.py` (the `lldb` steps), `tools/dine dbg`.
 
 ## Fixed
 

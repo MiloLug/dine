@@ -283,8 +283,8 @@ built:
   `Android/media`: `Environment.getExternalStorageDirectory()` returns the app's data dir, so
   Gravity Defied's own file browser (`Mods>`, `Install levels.mrg`) opens there (M6c, headless);
 - install-time storage permissions in place of today's grant to every app;
-- a `DocumentsProvider`: `createDocument` and `copyDocument` throw, and a tree URI from the picker
-  has no provider behind it;
+- a `DocumentsProvider`: `createDocument` and `copyDocument` throw, and a folder pick
+  (`ACTION_OPEN_DOCUMENT_TREE`) answers `RESULT_CANCELED` on every build until one exists;
 - later, platform things: `FileObserver` notifications, a MediaStore scan, iOS backup exclusion.
 
 Linux mounts and isolation between apps are [ATL-32](#atl-32). Items not marked code-checked are
@@ -874,6 +874,64 @@ nothing, so a triage of that app doesn't see what it asked for.
 - Found 2026-11-30 (M7a T3 to T6, their result files' unverified lists).
 - Where: `dine-atl/src/backends/device/`;
   `dine-atl/src/api-impl/android/net/ConnectivityManager.java`.
+
+### ATL-215
+
+**Picked files' grants across a relaunch.** A `content://atl.picked` grant, persisted or not, lasts
+for its app's life; AOSP keeps a persisted one across restarts. On iOS that needs a
+security-scoped bookmark per grant, stored with the app's data, and an answer for a stale one.
+- Where: `dine-atl/src/api-impl/android/atl/ATLPickedFiles.java`,
+  `src/shared/picked_files.c`, `src/backends/shell/ios/pick.m`.
+
+### ATL-216
+
+**Host sheets in AOSP's activity order.** AOSP's DocumentsUI and chooser are activities: the
+caller pauses, gets its result, then resumes. ATL's host sheets and pickers leave the caller
+resumed and post the result to it, a smaller lifecycle risk; revisit when an app needs the order.
+- Where: `dine-atl/src/api-impl/android/atl/ATLShell.java` (`pick`).
+
+### ATL-218
+
+**Save Image in the iOS share sheet.** The sheet leaves out `UIActivityTypeSaveToCameraRoll`: iOS
+ends an app that saves to Photos without `NSPhotoLibraryAddUsageDescription` (iOS knowledge).
+Assign to Contact runs without a privacy key (checked on the phone) and is offered.
+- Owner: M7c (the Info.plist merge, `notes/atl-port.md`): the key, then the exclusion goes.
+- Where: `dine-atl/src/backends/shell/ios/share.m`; `apps/Dine/xtool.yml`.
+
+### ATL-222
+
+**One helper for the services' ended apps.** The clipboard service, the sensor service and the
+picked files each keep their own list of ended apps, so a grant, a watch or a queue made after an
+app's end is dropped at once.
+- Where: `dine-atl/src/shared/clipboard_service.c`, `sensor_service.c`, `picked_files.c`.
+
+### ATL-223
+
+**URI grants between apps.** An app that hands a `content://atl.picked` URI to another with
+`FLAG_GRANT_READ_URI_PERMISSION` gives it nothing: grants belong to one app, so the other gets
+`SecurityException`.
+- Owner: multi-app [MA7](multi-app-support/todo.md#ma7-calls-between-apps) (calls between apps).
+- Where: `dine-atl/src/shared/picked_files.c`, `src/api-impl/android/atl/ATLPickedFiles.java`.
+
+### ATL-228
+
+**Shell and system checks nobody ran.** What M7b's suites and its by-hand rounds left unchecked:
+- On the iPhone: the UTF-16 text read of another app's copy; whether `changeCount` on UIKit's
+  thread at Dine's return can block while an Android thread waits in a read for the paste prompt;
+  a `system: by-hand listener 7` with no copy step before it (after a visit to Settings); the share
+  sheet's popover on an iPad and a second share while a sheet is up; the right-edge Back with a
+  sheet up (a synthesized drag cancelled at 0 pt; a finger's routing unknown); the
+  `share machine atl/atl.share` line of `shell:main-ios` failing on a mutation (it fails on gtk);
+  `system:main-ios` failing on a mutation (its lines are `system:main`'s, which failed on theirs);
+  the re-read of stored package rows (no `parsed <pkg> again for parse version 2` line showed);
+  the share sheet's AirDrop, Messages, Mail, Print and New Quick Note, which no one tapped.
+- gtk: a clipboard read while Dine's window is unfocused; the repair of another client's HTML to
+  valid UTF-8; a composed mail through the Email portal (on this machine the portal starts Firefox
+  with no display).
+- Tests: nothing fails when `ATLShell.appEnded` (an app ending while a pick waits) does nothing.
+- Found 2026-12-06 (M7b T2 to T9, their result files' unverified lists).
+- Where: `dine-atl/src/backends/system/`, `src/backends/shell/`,
+  `src/api-impl/android/atl/ATLShell.java`.
 
 ## DINE
 

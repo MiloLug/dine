@@ -106,19 +106,19 @@ marked.
 
 ## Picker and URIs
 
-- `ACTION_OPEN_DOCUMENT`, `CREATE_DOCUMENT`, `OPEN_DOCUMENT_TREE` and `GET_CONTENT` call
-  `Activity.nativeFileChooser` with GtkFileChooserAction ints (`Activity.java:428-466`). The gtk
-  dialog returns `g_file_get_uri()` (`api-impl-jni/app/android_app_Activity.c:53`): a `file://` URI
-  of the host path. Apps get host paths. C
+- `ACTION_OPEN_DOCUMENT`, `GET_CONTENT`, `CREATE_DOCUMENT` and `OPEN_DOCUMENT_TREE` resolve to the
+  host's `atl.picker` and reach the `shell` slot's `shell_pick` (`ATLShell.pick`); the app gets
+  `content://atl.picked/<grant>/<display name>` URIs that `ATLPickedFiles` opens for that app only,
+  on the host path the picker gave (`src/shared/picked_files.c`). Apps get no host paths. C
 - No `DocumentsProvider` exists. `DocumentsContract`'s tree helpers build `content://` tree URIs
-  from the tree URI's authority (`DocumentsContract.java:101-121`); with a `file://` tree from the
-  picker that has no provider behind it (what apps then get: U). `createDocument` and
+  from the tree URI's authority (`DocumentsContract.java:101-121`); `OPEN_DOCUMENT_TREE` answers
+  `RESULT_CANCELED` on every build, so no tree URI reaches an app. `createDocument` and
   `copyDocument` throw. C
-- `ContentResolver` opens `file://` URIs directly and asks `native_query_file_info` (GIO) for
-  `_display_name` and `mime_type`; `content://` goes to an in-process provider by authority, else
-  null (`ContentResolver.java:36-110`). C
-- `ATLMediaContentProvider` opens a GtkFileDialog titled "Open Media Folder" that picks one file
-  (`api-impl-jni/content/android_atl_ATLMediaContentProvider.c:24-26`). C
+- `ContentResolver` opens `file://` URIs directly; their `query` answers null, as AOSP 10's.
+  `content://` goes to an in-process provider by authority, else null. C
+- `ATLMediaContentProvider` picks one file through the same `shell_pick` and answers a null cursor
+  when the pick is cancelled; it waits for the pick on the calling thread
+  ([ATL-213](../bug-tracker.md#atl-213)). C
 
 ## Permissions
 

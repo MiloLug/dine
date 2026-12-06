@@ -361,10 +361,11 @@ while each VM still runs one app; MA2b runs several apps in one VM. The record m
 - `[ ]` `unix`: runtime dir, lock files, spawn lock, `SO_PEERCRED` identity, object exports with
   reference counts, loop-slot descriptor watches for poll and glib.
 - `[ ]` `getCallingUid`, `getCallingPid`, `getRunningAppProcesses` from the transport.
-- `[ ]` `startActivity` and `startActivityForResult` into another package; `bindService`,
-  `unbindService`, `onServiceDisconnected`; providers across apps (CursorWindow over shared
-  memory); broadcasts across apps (implicit ones only to running apps; an explicit one starts its
-  target).
+- `[ ]` `startActivity` and `startActivityForResult` into another package (today an explicit
+  start fails to load: [ATL-217](../bug-tracker.md#atl-217)); `bindService`, `unbindService`,
+  `onServiceDisconnected`; providers across apps (CursorWindow over shared memory) and URI grants
+  between apps ([ATL-223](../general-todo.md#atl-223)); broadcasts across apps (implicit ones only
+  to running apps; an explicit one starts its target).
 - `[ ]` `ParcelFileDescriptor` in Parcels: descriptors passed with `SCM_RIGHTS` on `unix`.
 - `[?]` A service of another package runs in its caller's app, but its `getApplication()` is that
   package's Application, which no host started (no `onCreate`, no main Looper; its

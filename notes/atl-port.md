@@ -34,9 +34,9 @@ its row here changes when that block does.
 | [M6b3b](#m6b3b-window-state-and-popups) | window state and popups | done |
 | [M6b3c](#m6b3c-keyboard-screen-edges-config) | keyboard, screen edges, config | done |
 | [M6c](#m6c-search-ahead-of-m7) | search ahead of M7 | done |
-| [M7](#m7-platform-features) | platform features in `notes/platform-features.md`, except M8f's | M7a done |
+| [M7](#m7-platform-features) | platform features in `notes/platform-features.md`, except M8f's | M7a, M7b done |
 | [M7a](#m7a-the-device-slot-sensors-vibrator-and-connectivity) | `device` slot, sensors, vibrator, connectivity: `notes/M7-base.md` | done |
-| [M7b](#m7-platform-features) | `shell` slot: open links and files, share, file picker, MIME lookup; `system` slot: clipboard: `notes/M7b-shell-system.md` | planned |
+| [M7b](#m7b-the-shell-and-system-slots) | `shell` slot: open links and files, share, file picker, MIME lookup; `system` slot: clipboard: `notes/M7b-shell-system.md` | done |
 | [M7c](#m7-platform-features) | `system`: keystore, wallpaper and push stubs; `device`: location with runtime permissions and the Info.plist merge | planned |
 | [M7d](#m7-platform-features) | `media` slot: audio output, microphone | planned |
 | [M7e](#m7-platform-features) | `media`: media playback, media codecs | planned |
@@ -126,18 +126,18 @@ A build selects one backend per slot with a meson option.
 | `gfx` | Canvas, Paint, Path, Bitmap, image decoding, text measurement and layout, fonts, NinePatch, RenderNode | `gsk` (GSK, Pango, GdkPixbuf), `coregraphics` (CoreGraphics, CoreText, ImageIO), `record` (a display list), later possibly `skia` |
 | `device` | the machine itself: what it senses, what it actuates, its links, its power; the same for every app: sensors, vibrator and haptics, connectivity, location; later battery. Built in M7a | `desktop-linux`, `ios`, `none` |
 | `media` | sound and video pipelines sharing one audio session: audio output, microphone, media playback, media codecs, media session. The slot comes with M7d | `desktop-linux`, `ios`, `none` |
-| `system` | what the OS keeps or runs on an app's behalf: clipboard, keystore, notifications, wallpaper; jobs, alarms, foreground services, downloads, push. The slot comes with M7b | `desktop-linux`, `ios`, `none` |
-| `shell` | the host's other apps and its file-type registry: open links and files, share, file picker, MIME lookup. The slot comes with M7b | `desktop-linux`, `ios`, `none` |
+| `system` | what the OS keeps or runs on an app's behalf: clipboard, keystore, notifications, wallpaper; jobs, alarms, foreground services, downloads, push. Built in M7b with the clipboard | `desktop-linux`, `ios`, `none` |
+| `shell` | the host's other apps and its file-type registry: open links and files, share, file picker, MIME lookup. Built in M7b | `desktop-linux`, `ios`, `none` |
 | `native` | loading the app's own `.so` files: bionic linker, libandroid (NDK), EGL and Vulkan surface shims | `bionic`, `none` |
 
-| Build | host | loop | ui | gfx | device | native |
-|---|---|---|---|---|---|---|
-| Linux desktop | `gtk` | `glib` | `gtk` | `gsk` | `desktop-linux` | `bionic` |
-| Linux headless (tests) | `cli` | `poll` | `headless` | `record` | `none` | `none` |
-| iOS | `embedded` | `cfrunloop` | `uikit` | `coregraphics` | `ios` | `none` |
+| Build | host | loop | ui | gfx | device | system | shell | native |
+|---|---|---|---|---|---|---|---|---|
+| Linux desktop | `gtk` | `glib` | `gtk` | `gsk` | `desktop-linux` | `desktop-linux` | `desktop-linux` | `bionic` |
+| Linux headless (tests) | `cli` | `poll` | `headless` | `record` | `none` | `none` | `none` | `none` |
+| iOS | `embedded` | `cfrunloop` | `uikit` | `coregraphics` | `ios` | `ios` | `ios` | `none` |
 
 `device`, `media`, `system` and `shell` are the platform-feature slots
-(`notes/platform-features.md`); `media`, `system` and `shell` select the backend `device` does in
+(`notes/platform-features.md`); `media` comes with M7d and takes the backend the others take in
 each build.
 
 A gfx backend draws into what the ui backend hands it: `gsk` goes with `gtk` and `coregraphics`
@@ -215,16 +215,15 @@ thread.
 
 - `util.h` and `util.c` split: JNI helpers, logging and NIO buffer helpers stay shared; the
   `atl_safe_gtk_*` helpers go to the gtk backend; intent serialization to GVariant and the
-  GVariant parcel natives go to the gtk host backend (they exist for D-Bus and desktop
-  notifications, and only a host backend holds JNI).
+  GVariant parcel natives sit in the gtk host backend (`src/backends/host/gtk/`: they exist for
+  D-Bus and desktop notifications, and only a host backend holds JNI).
 - `native_window.h` moves to the `native` slot, which isn't built ([ATL-175](general-todo.md#atl-175)).
 - AssetManager: its few glib string helpers become libc.
 - MemoryFile: GHashTable becomes a small map; `memfd_create` becomes a platform helper.
 - SystemClock: `elapsedRealtime` runs on `CLOCK_BOOTTIME` on Linux and `CLOCK_MONOTONIC` on Darwin
   (both count sleep); `atl_elapsed_ns` gives shared C that clock (the `device` events' stamps).
-- ContentResolver's `file://` query (`native_query_file_info`) goes: AOSP 10 answers null for a
-  `file` URI. The content-type lookup becomes the `shell` slot's MIME lookup, which Dine's provider
-  for picked files answers with.
+- ContentResolver's `file://` query answers null, as AOSP 10's; the content-type lookup is the
+  `shell` slot's MIME lookup, which Dine's provider for picked files answers with.
   ConnectivityManager's network monitor is the `device` slot's `desktop-linux` backend.
 - The GInputStream wrapper (`AssetInputStream.c`) serves only the gtk WebView native and stays with
   it until M9's WebView work.
@@ -246,10 +245,10 @@ is extracted:
 | CSS classes for `setAllCaps`, `setTextAlignment`, Button's `ATL-no-border` | all caps in Java (AOSP's transformation), `ui_text_set_alignment`, the border from the view's background (done) | M4b |
 | `Paint.measureText` width estimate | text measurement from the gfx slot (done) | M5c |
 | AlertDialog's three toolkit-bound Buttons | dialog content as data (see M2) | M2 |
-| `GTK_FILE_CHOOSER_ACTION_*` ints in Activity | the `shell` slot's pick kinds OPEN and CREATE; OPEN_DOCUMENT_TREE answers `RESULT_CANCELED` until [ATL-103](general-todo.md#atl-103) | M7b (file picker) |
+| `GTK_FILE_CHOOSER_ACTION_*` ints in Activity | the `shell` slot's pick kinds OPEN and CREATE (done); OPEN_DOCUMENT_TREE answers `RESULT_CANCELED` until [ATL-103](general-todo.md#atl-103) | M7b (file picker) |
 | Toast sent as a desktop notification | a ui-slot toast (done) | M6b3b |
 | `"xdgportal"` location provider name | provider name from the `device` slot's location | M7 (location) |
-| external intents sent over D-Bus from ContextImpl | links and files: the `shell` slot's open calls; another app's service: the host call `host_start_external_service` (gtk: D-Bus) (done) | M7b (open links and files) |
+| external intents sent over D-Bus from ContextImpl | links and files: the `shell` slot's open calls; another app's service: the host calls `host_starts_external_services` and `host_start_external_service` (gtk: D-Bus) (done) | M7b (open links and files) |
 
 ## Build
 
@@ -1815,10 +1814,12 @@ items' test APK sections on headless and their phone checks.
   `system` slot with the clipboard: the pasteboard, types, and the sheets and pickers shown from
   UIKit's thread; with them AOSP 10's intent-filter matching
   ([ATL-34](bug-tracker.md#atl-34)), one resolution answer for `resolveActivity` and
-  `startActivity`, and the D-Bus intent helpers in the gtk host backend. Plan:
-  `notes/M7b-shell-system.md`.
+  `startActivity`, and the D-Bus intent helpers in the gtk host backend. Done:
+  [below](#m7b-the-shell-and-system-slots).
 - **M7c:** keystore (`system`), location with runtime permissions and the Info.plist merge
-  (`device`), and the wallpaper and push stubs (`system`).
+  (`device`; with it Save Image in the share sheet, [ATL-218](general-todo.md#atl-218), and the
+  bundle's languages, [DINE-17](bug-tracker.md#dine-17)), and the wallpaper and push stubs
+  (`system`).
 - **M7d:** the `media` slot with audio output and microphone: AVAudioSession and AVAudioEngine.
 - **M7e:** media playback, media codecs: AVPlayer, AudioToolbox, VideoToolbox.
 
@@ -1868,6 +1869,67 @@ differs from the plan: [base](platform-features.md#1-base-the-device-slot-its-te
   [TOOL-36](bug-tracker.md#tool-36). A frozen app's device events are
   [MA4](multi-app-support/todo.md#ma4-freeze-drop-memory-ledger)'s. Gravity Defied's `Download
   mods>` passes its network check and ends on [ATL-183](bug-tracker.md#atl-183).
+
+#### M7b: the `shell` and `system` slots
+
+Plan: `notes/M7b-shell-system.md`. Each item of `notes/platform-features.md` holds what it built and
+how that differs from the plan: [clipboard](platform-features.md#11-clipboard),
+[open links and files](platform-features.md#18-open-links-and-files),
+[share](platform-features.md#19-share), [file picker](platform-features.md#20-file-picker),
+[MIME lookup](platform-features.md#21-mime-lookup).
+
+**Status: done (2026-12-06).** Built:
+- The `system` slot with the clipboard and the `shell` slot with links, files, the share sheet, the
+  file picker and MIME types (`dine-atl/src/slots/system.h`, `shell.h`; backends `desktop-linux`,
+  `none`, `ios`), and the ui slot's `ui_window_host_view`, over which the shell shows. Headless and
+  iOS answer every M7b feature through `none` and `ios`; the gtk-only natives that served them are
+  gone, and another app's service is a host call.
+- One answer for `resolveActivity` and `startActivity`: AOSP 10's intent-filter matching
+  ([ATL-34](bug-tracker.md#atl-34)), the host's entries `atl.browser`, `atl.viewer`, `atl.share`
+  and `atl.picker` among the packages' own, `ActivityNotFoundException` and
+  `PendingIntent.CanceledException` as AOSP 10.
+- AOSP 10 ports (`dine-atl/doc/AOSP.md`): `ClipData`, `ClipDescription`, both `ClipboardManager`s
+  and ClipboardService's rules; `IntentFilter`, `PatternMatcher`, `Intent.toUri` and
+  `resolveType`, `parseIntent`'s `<data>`; DocumentsUI's filters and result; `UriPermission` and
+  the persistable permission calls; `MimeTypeMap` on libcore's `MimeUtils`.
+- Picked files as per-app `content://atl.picked` grants, in place on iOS; `getCacheDir()` as AOSP
+  10's `<data dir>/cache` on every build (the iOS sandbox can't create `/tmp/atl_cache`). The
+  GVariant intent helpers sit in the gtk host backend.
+- Dine links UniformTypeIdentifiers (`apps/Dine/Sources/CArtBridge/module.modulemap`); no M7b
+  feature needs an Info.plist key: Save Image stays out of the share sheet until M7c's merge.
+- Tests: the `system` and `shell` APKs with the interpreter rows `system:main`, `system:main-ios`,
+  `shell:main`, `shell:main-ios`, `shell:sheet-ios`, `shell:picker-ios`, `shell:service` and
+  `shell:service-gtk`, plus their "by hand" tiles; the framework suites `system`, `intents` and
+  `shell`; the native tests `system-none`, `system-hooks`, `shell-none`, `shell-hooks`,
+  `shell-fd-path` and `shell-picked-files`; package `QueryTest#testDataParts` and
+  `PackageContextTest#testCacheDirIsThePackages`. Each new check failed once on its mutation (https
+  left out of the iOS schemes, no type registry, no completion handler on the share sheet, no answer
+  from a deallocated picker, no tokens given back at an app's end), on the phone too, except the two
+  phone checks in [ATL-228](general-todo.md#atl-228).
+- Checks (2026-12-06): framework 712/716 on headless and one VM (the known three and
+  [ATL-209](bug-tracker.md#atl-209)), 714/716 on gtk ([ATL-128](bug-tracker.md#atl-128),
+  ATL-209); interpreter 97/97, gtk 37/37; native 14/14, gtk 15/15; apps 4/5 on headless and gtk
+  (`accelerometer` expected); package 74/74; runtime 586 pass with the 20 expected failures;
+  `apps --gtk -f '^gd$'` 1/1; `test unit` OK. On the iPhone 13: `test interpreter --ios` 35/35,
+  `test apps --ios` 5/5, `test smoke` (on a rerun, [TOOL-37](bug-tracker.md#tool-37)),
+  `test runtime --ios` 6 pass and 1 skip; the release build installs and passes its bundle check.
+- Hand checks (2026-12-06, the iPhone 13 and gtk on WSLg): the clipboard both ways with Notes and
+  Notepad, iOS's paste prompt and its Settings row; links and files opened by the host; the share
+  sheet's and dialog's Copy, Save to Files and the sheet's list; picks and creates in iCloud Drive,
+  On My iPhone and GtkFileDialog. Their results are in the items.
+- Open: the clipboard's [ATL-208](bug-tracker.md#atl-208) and [ATL-221](bug-tracker.md#atl-221);
+  resolution's [ATL-209](bug-tracker.md#atl-209), [ATL-210](bug-tracker.md#atl-210),
+  [ATL-211](bug-tracker.md#atl-211), [ATL-212](bug-tracker.md#atl-212) and
+  [ATL-217](bug-tracker.md#atl-217); files' [ATL-213](bug-tracker.md#atl-213),
+  [ATL-215](general-todo.md#atl-215), [ATL-219](bug-tracker.md#atl-219),
+  [ATL-223](general-todo.md#atl-223), [ATL-225](bug-tracker.md#atl-225) and
+  [ATL-226](bug-tracker.md#atl-226); folder picks wait for [ATL-103](general-todo.md#atl-103);
+  the share sheet's [ATL-218](general-todo.md#atl-218), [ATL-224](bug-tracker.md#atl-224),
+  [ATL-227](bug-tracker.md#atl-227) and [DINE-17](bug-tracker.md#dine-17); D-Bus's
+  [ATL-173](general-todo.md#atl-173) and [ATL-220](bug-tracker.md#atl-220); the host sheets'
+  order, [ATL-216](general-todo.md#atl-216); one helper for ended apps,
+  [ATL-222](general-todo.md#atl-222); the checks nobody ran, [ATL-228](general-todo.md#atl-228);
+  gtk's unreadable Button labels, [ATL-214](bug-tracker.md#atl-214).
 
 ### M8: inside Dine
 

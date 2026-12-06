@@ -9,15 +9,17 @@ share. Android's `Service` components, the code an app runs in the background, a
 features: the jobs item maps foreground services to iOS, and starting apps as services is
 `notes/service-management/proposal.md`.
 
-Outside sensors, the vibrator and connectivity, ATL implements platform features with Linux desktop
-code (GTK, D-Bus portals, ALSA, libsecret) that only the gtk build has; headless and iOS builds
-throw `UnsatisfiedLinkError` when an app reaches it. Each feature moves behind its slot in an item
-of its own; `notes/atl-port.md` M7 groups the items into stages M7a to M7e. Item 1 builds the
-`device` slot and its test APK, and every later `device` item adds its feature's section to that
-APK. The first item of each other slot builds that slot and settles which test APK and runners its
-items use. Slot rules and the milestone rule are in `notes/atl-port.md`; what iOS runs while Dine is
-in the background is in `notes/background-tasks.md`; M7a's plan (the `device` interface, the shared
-services, the backends and the tests) is `notes/M7-base.md`.
+Outside the items done (sensors, the vibrator, connectivity, the clipboard and the `shell` slot's),
+ATL implements platform features with Linux desktop code (GTK, D-Bus portals, ALSA, libsecret) that
+only the gtk build has; headless and iOS builds throw `UnsatisfiedLinkError` when an app reaches it.
+Each feature moves behind its slot in an item of its own; `notes/atl-port.md` M7 groups the items
+into stages M7a to M7e. Item 1 builds the `device` slot and its test APK, and every later `device`
+item adds its feature's section to that APK. The first item of each other slot builds that slot and
+settles which test APK and runners its items use. Slot rules and the milestone rule are in
+`notes/atl-port.md`; what iOS runs while Dine is in the background is in
+`notes/background-tasks.md`; M7a's plan (the `device` interface, the shared services, the backends
+and the tests) is `notes/M7-base.md`, M7b's (the `shell` and `system` slots) is
+`notes/M7b-shell-system.md`.
 
 ## Slots
 
@@ -64,12 +66,13 @@ HALs and system apps, with one slot per kind:
 - `none` answers what Android answers when the hardware or feature is absent, where Android has
   such an answer. It logs `<slot>: none <feature> <call>` once per process for each feature and
   call, so a triage still sees what an app asked for (per app: [ATL-205](general-todo.md#atl-205)).
-- `ios`: a call that must return at once (`hasVibrator`, `getActiveNetworkInfo`, `hasPrimaryClip`)
-  reads a mirror the backend keeps current, or waits for UIKit's thread with `dispatch_sync`, as
-  text measurement does. UIKit's thread never waits for an Android one. Results reach the Android
-  main thread through `loop_main_post`, except `device`'s events, which its delivery thread sends to
-  the listener's Handler, else the app's main looper for sensors and a per-app `ConnectivityThread`
-  for network callbacks (the base item). Which thread each framework needs is checked in its item.
+- `ios`: a call that must return at once (`hasVibrator`, `getActiveNetworkInfo`) reads a mirror the
+  backend keeps current, or waits for UIKit's thread with `dispatch_sync`, as text measurement does,
+  unless the framework answers on any thread (UIPasteboard, item 11). UIKit's thread
+  never waits for an Android one. Results reach the Android main thread through `loop_main_post`,
+  except `device`'s events, which its delivery thread sends to the listener's Handler, else the
+  app's main looper for sensors and a per-app `ConnectivityThread` for network callbacks (the base
+  item). Which thread each framework needs is checked in its item.
 - Target: the item's section of a test APK (the `device` APK for `device`'s items), graded on
   headless against `none`'s answers and checked on the phone with `ios`: an ios row of the
   interpreter suite (`tools/dine test interpreter --ios`) where the UI agent sees the result, by
@@ -443,35 +446,67 @@ As built:
 
 ### 11. Clipboard
 
-- Today: `content/android_content_ClipboardManager.c` writes the GdkClipboard and reads nothing. In
-  Java `getPrimaryClip` returns null, `hasPrimaryClip` false, and the change listeners do nothing;
-  `ClipData` and `ClipDescription` are stubs.
-- Plan (M7b, `notes/M7b-shell-system.md`): `ClipData`, `ClipDescription` and both
-  `ClipboardManager`s ported from AOSP 10. One process-wide clipboard service in shared Java
-  (`ATLClipboard`) plays AOSP's `ClipboardService`, with the host clipboard behind it: plain text,
-  links and HTML cross both ways between Android apps and the host; `content://` URIs and intents
-  stay inside Dine. As in Android 10, only an app with a focused window reads the clipboard and
-  gets change notices; a write needs no focus.
+**Status: done (2026-12-06), [M7b](atl-port.md#m7b-the-shell-and-system-slots).** As built:
+- The slot: the meson option `system` (`desktop-linux` needs the desktop build, `ios` needs
+  `ui=uikit`, `none` builds anywhere and is the headless build's) and
+  `dine-atl/src/slots/system.h`: the host clipboard's change count, which grows on every copy or
+  clear, Dine's own included; what the clipboard holds, without reading it; a read, which may wait
+  for iOS's paste prompt; a write, which returns the count after it. The upcall
+  `atl_upcall_clipboard_changed` comes from any thread. No call names an app.
+- Java: AOSP 10's `ClipData`, `ClipDescription` and both `ClipboardManager`s
+  (`dine-atl/doc/AOSP.md`), one manager per app, and what `coerceToText` needs: `Intent.toUri`, an
+  intent's ClipData and typed asset opens of the app's own providers. `android.atl.ATLClipboard`
+  plays AOSP's `ClipboardService` for the whole VM: an app's clip reads back whole, intents and
+  `content://` URIs included, until the host's count moves; after that a read gets a clip built
+  from the host's item (text, HTML, link). A write stores the clip and puts the first item's
+  `coerceToText`, its HTML and a link that isn't `content://` on the host. An item holding only an
+  intent, or a `content://` URI of the app's own text file, so puts its text form on the host (the
+  user's answer: "Keep: their text form goes to the host"); the Intent and URI objects stay in Dine.
+- Focus, as AOSP 10's `clipboardAccessAllowed`: a read needs one of the app's activities to have
+  window focus, set before `onWindowFocusChanged` (a read inside `onWindowFocusChanged(true)` is
+  allowed); without it a read answers null or false and logs `Denying clipboard access to <pkg>,
+  application is not in focus neither is a system service for user 0`. A write needs no focus. A
+  dialog over the activity keeps reads allowed: ATL's dialogs don't move the activity's focus, and
+  AOSP's `isUidFocused` allows a dialog of the same uid. A listener hears each change once, while
+  its app has focus; a change made while the app had none is not told later, as in AOSP.
+- Shared C (`dine-atl/src/shared/clipboard_service.c`): apps with a listener are watched, the
+  upcall posts the count to each watcher's main thread, and an app's end drops its watch.
+- `none`: an in-process clipboard and count: a copy pastes in Dine's apps and goes nowhere else.
 - `desktop-linux`: the display's GdkClipboard. Its reads are asynchronous while the Java calls are
-  synchronous, so the backend keeps a mirror (text, HTML, URI list) refreshed on the clipboard's
-  `changed`.
-- `none`: an in-process clipboard: a copy pastes in Dine's apps and goes nowhere else.
-- `ios`: UIPasteboard, one item with plain text, HTML and a URL, and its `changeCount`. What the
-  pasteboard holds comes from `hasStrings`, `hasURLs` and `pasteboardTypes`, which show no prompt
-  (Apple's docs); the contents are read only for a paste. On iOS 27.2.1 an Android thread gets
-  these answers, the change count and Dine's own copy with no prompt, and `setString:` works there
-  and posts `UIPasteboardChangedNotification` inside the call. Reading another app's text copy
-  (`string`) shows iOS's paste prompt (on a Spanish phone "Permitir pegar" / "No permitir pegar"),
-  drawn outside the app: the reading thread waits for the answer while UIKit's thread runs on; a
-  denial reads nil and the next read asks again; after an allow, reads of the same copy don't
-  ask. Another app's copy moves `changeCount` but posts no notification to Dine, in the back or on
-  its return. (Probed with lldb: Dine's own copy on an Android thread, another app's copy with
-  `string` on an NSOperation thread; HTML and URL reads of another app's copy, and whether one
-  allow covers them, are unprobed.) So the backend reads on the calling thread, and sees other
-  apps' copies by comparing `changeCount` when Dine becomes active.
-- Copy and paste work as in a native app on iOS and gtk: select text, Copy from the system menu,
-  paste in another app, and the other way round; an app's own Copy button reaches the same
-  pasteboard. The selection and the edit menu belong to the ui slot (M4c).
+  synchronous, so the backend keeps a mirror (text, HTML, URI list), refreshed on the clipboard's
+  `changed`, and moves the count when a refresh lands; the first fill calls no upcall. The backend
+  starts when an app's ClipboardManager is made: a read before the first refresh lands answers
+  empty. A write sets a content provider of the three types.
+- `ios`: UIPasteboard's first item (plain text in its UTF-8, plain, text or UTF-16 type, HTML, a
+  URL) and its `changeCount`; what it holds comes from `pasteboardTypes`, which shows no prompt.
+  Every call runs on the calling Android thread: on iOS 27.2.1 the count, the types and Dine's own
+  copy read there with no prompt. Dine's own writes post `UIPasteboardChangedNotification` inside
+  the call; other apps' copies post nothing, so the backend also calls the upcall when Dine becomes
+  active and shared code compares the count.
+- On the iPhone 13 by hand (iOS 27.2.1): Dine's text, link and HTML paste in Notes; a copy in Notes
+  is heard on the return to Dine. The first read of it shows iOS's paste prompt ("Dine quiere pegar
+  desde Notas", "Permitir pegar" / "No permitir pegar"), drawn outside the app: the reading thread
+  waits while UIKit's thread runs on. After an allow, reads of the same copy don't ask, and the next
+  copy asks again; a denial
+  reads nothing and the next read asks again. Notes' copies carry its whole HTML document beside
+  the text; a link copied in Notes reads as text, HTML and the URI. Settings > Apps > Dine shows
+  "Paste from Other Apps" ("Preguntar") only after the first prompt.
+- On gtk by hand (WSLg): Dine's text and HTML paste in Notepad, and Notepad's copy pastes in Dine,
+  also one made while Dine's window was unfocused, read after the click on Paste focused it.
+- Copy and paste in text fields belong to the ui slot (M4c): the toolkit's own Copy reaches the
+  same host clipboard, moves the count and reaches the app's listeners.
+- Tests: the `system` APK (`dine-atl/tests/interpreter/apks/system/`, rows `system:main` on headless
+  and gtk, `system:main-ios`; its `ByHandActivity` behind the "system by hand" tile); the framework
+  suite `system`; native `system-none` and `system-hooks`. A test host clipboard
+  (`ATLTestHooks.takeClipboard`, `hostCopy`, `hostItem`) stands for another app's copies on every
+  target.
+- Differs from M7b's plan: the `none` log helper is `dine-atl/src/backends/none_log.c`, which the
+  `device`, `system` and `shell` `none` backends share; the iOS read takes the plain, text and
+  UTF-16 text types too; on gtk the framework's moved-to-the-back test asserts nothing (gtk's host
+  can't move a task to the back), so that rule is checked on headless only.
+- Open: [ATL-208](bug-tracker.md#atl-208) (glib posts seen out of order),
+  [ATL-221](bug-tracker.md#atl-221) (a gtk listener call with no copy), the unchecked parts in
+  [ATL-228](general-todo.md#atl-228).
 - Done when: headless sets a clip, reads it back whole and gets the change listener once; a test
   hook's outside copy reaches a focused app's listener and not one moved to the back; on the phone
   an app reads back its own clip; by hand on the phone and on gtk, text, a link and HTML copied in
@@ -558,104 +593,194 @@ As built:
 
 ### 18. Open links and files
 
-- Today: `Activity.nativeOpenURI` opens a URI through libportal's OpenURI, `Context.nativeOpenFile`
-  opens a file in another app, and `nativeStartExternalService` starts another ATL app's service
-  over D-Bus (`content/android_content_Context.c`). `ContextImpl.startActivity` sends every implicit
-  intent with data but SEND to the host, matches the app's own activities by action alone, and logs
-  and returns when nothing matched.
-- Plan (M7b, `notes/M7b-shell-system.md`): AOSP 10's intent-filter matching and `<data>` parsing
-  ([ATL-34](bug-tracker.md#atl-34)). An app's own links and deep links open in the app; the links
-  and files the host opens are the host entries `atl.browser` and `atl.viewer`, after every
-  package's entries. `resolveActivity` and `startActivity` give one answer; an intent nothing can
-  start throws `ActivityNotFoundException`.
-- The GVariant intent helpers in legacy `gtk_util.c` and the GVariant parcel natives move to the
-  gtk host backend (`src/backends/host/gtk/`): notifications and the gtk host's actions use them,
-  and a backend outside `host` holds no JNI. Starting another app's service becomes the host call
-  `host_start_external_service`: gtk sends it over D-Bus; headless and the iPhone answer as
-  Android does when no app has the service.
+**Status: done (2026-12-06), [M7b](atl-port.md#m7b-the-shell-and-system-slots).** As built:
+- The slot: the meson option `shell` (`desktop-linux` needs the desktop build, `ios` needs
+  `ui=uikit`, `none` builds anywhere and is the headless build's) and
+  `dine-atl/src/slots/shell.h`. Its queries take any thread; the calls that show something take the
+  app and run on its Android main thread, and don't wait for what they open. The ui slot's
+  `ui_window_host_view` gives the backends the platform view of an app's window (gtk its
+  GtkWindow, uikit the surface UIView, headless NULL) to present over.
+- Matching: AOSP 10's `IntentFilter` and `PatternMatcher`, `Intent.resolveType` and `parseIntent`'s
+  `<data>`, priority and autoVerify ([ATL-34](bug-tracker.md#atl-34), fixed). PackageManager queries
+  and broadcasts match with the type a typeless `content://` URI's provider gives; a PackageManager
+  asks the providers of the app it belongs to, so one from a package context of another package sees
+  none unless that package runs. `Intent.setData` and `setType` clear each other, as AOSP 10. Stored
+  package rows parse again once (parse version 2; checked on Linux). `hasDefault`, `autoVerify` and
+  `order` are parsed and kept; nothing reads them.
+- The host's entries are activities of package `atl` (`android.atl.ATLShell`). `atl.browser` takes
+  VIEW, SENDTO and DIAL with DEFAULT and BROWSABLE for each scheme `shell_opens_scheme` accepts,
+  and a typed http(s) VIEW through AOSP 10 Browser2's typed filter (text/html, text/plain,
+  application/xhtml+xml, application/vnd.wap.xhtml+xml); CALL is left out (AOSP needs CALL_PHONE).
+  `atl.viewer` takes VIEW of `file` and `content` data, typed or not, while `shell_opens_files`.
+  Both sort after every package's entries; `atl.share` and `atl.picker` sort first (items 19 and
+  20).
+- One start path, `ContextImpl.atlStartActivity`, serves `startActivity` and
+  `startActivityForResult`: the installer's UI first; a chooser unwrapped; an explicit component
+  checked against the package's declared activities (AOSP's "Unable to find explicit activity class
+  …; have you declared this activity in your AndroidManifest.xml?"), an `<activity-alias>` starting
+  its target; an implicit intent resolved with MATCH_DEFAULT_ONLY to the first entry it can start,
+  the caller's own package's or a host entry. `resolveActivity` also lists another package's entry,
+  which a start skips until multi-app MA7; an explicit start into another installed package is
+  [ATL-217](bug-tracker.md#atl-217). An intent nothing starts throws `ActivityNotFoundException("No
+  Activity found to handle " + intent)`, and `PendingIntent.send` throws `CanceledException`, as
+  AOSP 10. A negative request code asks for no result; a result from `atl.browser`, `atl.viewer` or
+  `atl.share` is RESULT_CANCELED, posted (`atl.picker` answers with the pick).
+- A file reaches the host as a path: shared Java opens the app's URI, and shared C gives the path
+  of the file its fd is open on (`atl_fd_path`), else the stream is copied, off the main thread,
+  to `<cache dir>/atl-shell/<display name>` ([ATL-219](bug-tracker.md#atl-219)). A `file://` VIEW
+  goes to `atl.viewer`: AOSP 10 throws `FileUriExposedException` there for an app targeting 24 or
+  later, ATL doesn't. A SENDTO's extras don't reach the host
+  ([ATL-212](bug-tracker.md#atl-212)).
+- Another app's service: host.h's `host_starts_external_services` and
+  `host_start_external_service(app, intent)`, both on any thread. gtk answers whether the session
+  bus connects and sends the D-Bus `startService` action; cli and embedded answer false and send
+  nothing. `startService` of another package returns null on every build (AOSP returns the
+  service's name); GCM's `bindService` answers false where the host starts no service, as AOSP 10.
+  The GVariant intent helpers (`intents.c`) and the parcel natives sit in the gtk host backend
+  (`dine-atl/src/backends/host/gtk/`), which notifications and the gtk executable's actions reach
+  in the `.so`. gtk's D-Bus runs are [ATL-173](general-todo.md#atl-173); the helpers' local refs
+  [ATL-220](bug-tracker.md#atl-220).
+- `none`: opens nothing: a link or file the app doesn't take itself throws
+  `ActivityNotFoundException`, Android's answer when nothing handles an intent.
 - `desktop-linux`: GIO's default handler for a scheme decides whether the host opens it; libportal's
-  OpenURI opens links and the portal's OpenFile opens files.
-- `none`: opens nothing: `ActivityNotFoundException`, Android's answer when nothing handles an
-  intent.
-- `ios`: `UIApplication.open` for the schemes iOS itself handles (http, https, mailto, tel, sms,
-  facetime, facetime-audio and the other system schemes of Apple's URL Scheme Reference); any other
-  scheme throws `ActivityNotFoundException` at once. Files open in the open-in sheet
-  (UIDocumentInteractionController). Another app's service gets the no-such-service answer until
-  multi-app MA7 (calls between apps through the `ipc` slot; on Linux its `unix` backend, with the
-  D-Bus intent API kept as the desktop's entry, `notes/multi-app-support/design.md`).
-- This item settles the Java table's "external intents sent over D-Bus" row in
-  `notes/atl-port.md`.
+  `xdp_portal_open_uri` opens links, and files through the portal's OpenFile with an fd. By hand: a
+  link from the gtk target started Chromium through the portal (on WSLg's display); on WSLg a file
+  of the app's own opened the portal's "Open With" chooser, and Text Editor showed it. The portal's
+  processes run without DISPLAY or WAYLAND_DISPLAY: GTK apps reach WSLg's default display, Firefox
+  starts on none.
+- `ios`: `openURL:options:completionHandler:` for http, https, mailto, tel, sms, facetime and
+  facetime-audio; any other scheme throws `ActivityNotFoundException` at once. Files open in
+  UIDocumentInteractionController's Open-In menu over the app's container; an app with no window
+  offers nothing and logs it. On the phone by hand: Safari opened an https link, and Open-In to
+  Notes made a note with the file attached.
+- Tests: the `shell` APK (`dine-atl/tests/interpreter/apks/shell/`, rows `shell:main` on headless
+  and gtk, `shell:main-ios`, `shell:service` on headless, `shell:service-gtk`; its
+  `ByHandActivity` behind the "shell by hand" tile); the framework suites `intents` (CTS's
+  IntentFilterTest and PatternMatcherTest, a manifest's filters, typed broadcasts) and `shell`;
+  native `shell-none`, `shell-hooks` and `shell-fd-path`. A test shell
+  (`ATLTestHooks.takeShell`) answers the queries and logs the calls in place of the machine.
+- Differs from M7b's plan: `atl.browser` takes SENDTO and DIAL and typed http(s) too (VIEW alone
+  would make `SENDTO mailto:` and `DIAL tel:` throw); host.h has a query and a send that returns
+  nothing, since `bindService` answers before its request goes; iOS opens the seven schemes above.
 - Done when: headless gets the exception for an https and a `market:` link and opens an own-scheme
   link in the app, and `resolveActivity` agrees with each; on the phone Safari opens an https link
   (by hand).
 
 ### 19. Share
 
-- Today: ACTION_SEND goes to `nativeShareFile` (`content/android_content_Context.c`), a GTK dialog
-  that offers the Email portal (`org.freedesktop.portal.Email`) and a Copy button.
-- Plan (M7b, `notes/M7b-shell-system.md`): SEND and SEND_MULTIPLE resolve to the host entry
-  `atl.share` first, where the host's sheet plays Android's chooser; an app that is its own SEND
-  target still reaches the sheet. Shared files reach the backend as paths with display names and
-  MIME types; a stream with no path (a pipe) is copied to the app's cache dir first.
-- `desktop-linux`: the GTK dialog; its Copy writes the GdkClipboard directly, as a host app's Copy
-  does.
+**Status: done (2026-12-06), [M7b](atl-port.md#m7b-the-shell-and-system-slots).** As built:
+- `shell.h`: `shell_shares` (any thread) and `shell_share(app, share)`: text, subject and files,
+  each a path, a display name and a MIME type or NULL; nothing comes back to the app. The backend
+  logs `shell: share shown` and `shell: share dismissed <how>`.
+- `atl.share` takes SEND and SEND_MULTIPLE, typed or not, with DEFAULT and BROWSABLE, while
+  `shell_shares`, and sorts before the app's own targets: the host's sheet plays Android's chooser,
+  and an app that is its own SEND target still reaches it. ATL unwraps `Intent.createChooser`.
+  Shared Java hands the backend EXTRA_TEXT (a CharSequence, or SEND_MULTIPLE's list joined by
+  newlines), EXTRA_SUBJECT and EXTRA_STREAM. Each stream goes as item 18's files do; a name taken
+  twice in one share becomes `name (1).ext`, and a stream that doesn't open is left out. A file's
+  MIME type is its provider's, else the intent's when it has no `*`; its display name is the
+  provider's `_display_name`, else the URI's last segment. A share with no text and no file shows
+  nothing and logs `nothing to share in <intent>`.
 - `none`: `ActivityNotFoundException`.
-- `ios`: the share sheet (UIActivityViewController) with the text and file URLs: Mail, Copy and
-  other apps. Activities that need an Info.plist privacy key Dine lacks stay out of it until
-  M7c's Info.plist merge: Save Image needs `NSPhotoLibraryAddUsageDescription`, and iOS ends an
-  app that saves to Photos without it (iOS knowledge).
-- The sheet runs out of process: `dbg ui ls` sees none of its contents, and `dbg ui back` over an
-  app closes the app's container and the sheet with it (probed on iOS 27.2.1). The backend logs
-  `shell: <feature> shown` and `shell: <feature> dismissed <how>`.
+- `desktop-linux`: a GtkAlertDialog over the app's window: Cancel, Copy, Email. Copy puts the text
+  and the files (a GdkFileList) on the display's GdkClipboard, as a host app's Copy does; Email
+  composes through libportal's `xdp_portal_compose_email` with the files attached. By hand on WSLg:
+  a shared text's Copy pasted in Notepad; a shared file's Copy pasted its path as text in Notepad
+  and nothing in Explorer or Thunar ([ATL-224](bug-tracker.md#atl-224)); Email made the portal
+  start Firefox, the mailto default, which found no display, so no mail showed.
+- `ios`: UIActivityViewController over the app's container with the text and file URLs (the
+  subject for Mail, each file's UTType from its MIME type). `excludedActivityTypes` holds Save Image
+  (`UIActivityTypeSaveToCameraRoll`), which needs `NSPhotoLibraryAddUsageDescription`, until M7c's
+  Info.plist merge ([ATL-218](general-todo.md#atl-218)). An app with no window shows no sheet and
+  logs `shell: share not shown: the app has no window`. On the phone by hand: Copy, then paste in
+  Notes; Save to Files saved a shared file; Save Image is not in the full list behind "Ver más";
+  Assign to Contact opens its contact picker, whose Cancel returns to the sheet with Dine up. The
+  sheet shows a file under its base name, not the provider's display name
+  ([ATL-227](bug-tracker.md#atl-227)), and in English on a Spanish phone
+  ([DINE-17](bug-tracker.md#dine-17)).
+- The sheet runs out of process: `dbg ui ls` sees only its `dismiss popup` element, which
+  `dbg ui activate` closes; `dbg ui back` over an app closes the app's container and the sheet with
+  it. Both end as `dismissed cancel`: the completion handler runs on a dismissal from outside.
+- Tests: `shell:main`'s share sections (headless, gtk), the framework suite `shell`, the native
+  `shell-hooks` and `shell-none`, and `shell:sheet-ios` (the sheet shown, closed through its
+  dimming view, closed with the container on Back).
+- Differs from M7b's plan: `atl.share` takes an untyped SEND too, as Android's chooser does; only
+  Save Image is excluded, since Assign to Contact ran with no privacy key in the user's check.
 - Done when: headless gets the exception; a test hook sees the text, subject and files the app
   shared; on the phone the log shows the sheet shown and dismissed, and its contents are checked
   by hand.
 
 ### 20. File picker
 
-- Today: `Activity.nativeFileChooser` (`app/android_app_Activity.c`) opens a GtkFileDialog, and
-  `Activity` passes `GTK_FILE_CHOOSER_ACTION_*` ints (open, save, select folder); the app gets a
-  `file://` URI of the host path. `content/android_atl_ATLMediaContentProvider.c` opens a
-  GtkFileDialog titled "Open Media Folder" that picks one file.
-- Plan (M7b, `notes/M7b-shell-system.md`): the `shell` request kinds OPEN (ACTION_OPEN_DOCUMENT,
-  ACTION_GET_CONTENT and ATLMediaContentProvider's one-file pick) and CREATE
-  (ACTION_CREATE_DOCUMENT) take the ints' place (the Java table's row in `notes/atl-port.md`);
-  the host entry `atl.picker` resolves first for OPEN_DOCUMENT, GET_CONTENT, CREATE_DOCUMENT and
-  OPEN_DOCUMENT_TREE, as Android's DocumentsUI. Every build hands the app
-  `content://atl.picked/<grant>/<display name>` URIs from Dine's provider
-  (`ATLPickedFiles`), which opens a grant only for the app it was given to. The result Intent is
-  AOSP 10 DocumentsUI's: one URI as data, several in a ClipData only; GET_CONTENT grants read,
-  the other actions read, write and persistable. `atl.picker` takes PickActivity's filters, so a
-  document action with no MIME type throws `ActivityNotFoundException`. A persisted grant lasts for the process's life. ACTION_OPEN_DOCUMENT_TREE
-  answers `RESULT_CANCELED` on every build until a DocumentsProvider exists
-  ([ATL-103](general-todo.md#atl-103)).
-- `desktop-linux`: GtkFileDialog open, open-multiple and save.
-- `none`: `RESULT_CANCELED`.
-- `ios`: UIDocumentPickerViewController in place, with no copy: the app works on the original
-  file, and Dine holds iOS's access to it until the app ends (not across a relaunch). Create
-  document: the user picks a folder and Dine creates the file there, as `name (1)` and so on when
-  the name is taken.
+**Status: done (2026-12-06), [M7b](atl-port.md#m7b-the-shell-and-system-slots).** As built:
+- `shell.h`: `shell_pick(app, request, kind, mimes, n_mimes, name, multiple)` with the kinds
+  `SHELL_PICK_OPEN` and `SHELL_PICK_CREATE` (Java's `ATLShell.PICK_OPEN` and `PICK_CREATE`, checked
+  against the enum when the glue compiles); one answer, `atl_upcall_shell_picked(request, files,
+  n)` from any thread, n 0 for a cancel, also when nothing shows; `shell_release(token)` gives back
+  a file's access. Shared C (`dine-atl/src/shared/picked_files.c`) keeps the requests and grants,
+  posts each answer to the asking app's main thread once, and at an app's end drops its requests
+  and releases its grants' tokens.
+- `atl.picker` takes DocumentsUI PickActivity's filters: OPEN_DOCUMENT, GET_CONTENT and
+  CREATE_DOCUMENT with DEFAULT, OPENABLE and `*/*`; OPEN_DOCUMENT_TREE with DEFAULT. It sorts before
+  an app's own picker; a document action with no MIME type throws `ActivityNotFoundException`, as on
+  Android. The types asked are EXTRA_MIME_TYPES, else the intent's type. The result reaches
+  `dispatchActivityResult` posted, also when the caller was recreated meanwhile, and is AOSP 10
+  DocumentsUI's: one file as data, several as a ClipData only; GET_CONTENT grants read, the other
+  actions read, write and persistable. OPEN_DOCUMENT_TREE answers `RESULT_CANCELED` on every build
+  with a warning naming [ATL-103](general-todo.md#atl-103). `ATLMediaContentProvider` picks one file
+  through the same call, and a cancelled pick answers a null cursor; its wait is
+  [ATL-213](bug-tracker.md#atl-213).
+- `ATLPickedFiles` (`content://atl.picked/<grant>/<display name>`, one per app beside `media`):
+  grant ids start from the realtime clock in microseconds, so a URI kept from an earlier run opens
+  nothing in the next. Only the grant's app opens it, in its modes; another URI is denied with AOSP
+  10's `SecurityException` for a provider that wants MANAGE_DOCUMENTS, and insert, update and delete
+  answer `UnsupportedOperationException`. `query` answers `_display_name`, `_size` and `mime_type`;
+  `getType` the MIME lookup (item 21), null for another app's grant, where AOSP gives any caller the
+  type. `ContentResolver`'s `takePersistableUriPermission`, `releasePersistableUriPermission` and
+  `getPersistedUriPermissions` work as AOSP 10's (`UriPermission`, the flags check and its
+  messages); a grant lasts for the app's life, persisted or not ([ATL-215](general-todo.md#atl-215):
+  across a relaunch). An app passing a picked URI to another app:
+  [ATL-223](general-todo.md#atl-223). The Bundle `query` reaches the app's providers.
+- `desktop-linux`: GtkFileDialog open, open-multiple and save over the app's window. By hand on
+  WSLg: a picked mp4 read whole, and a save made `dine.txt`.
+- `none`: `RESULT_CANCELED`, each pick answered in its call.
+- `ios`: UIDocumentPickerViewController in place (`asCopy:NO`, the MIME types as UTTypes), each
+  file's security scope held until its token goes. CREATE picks a folder and makes the file there,
+  `name (1)` and so on when the name is taken. A picker nobody answers answers cancelled when it is
+  deallocated. On the phone by hand: picks from iCloud Drive and On My iPhone read, a not-downloaded
+  iCloud Drive file included (read whole, with no NSFileCoordinator); creates in both made the file,
+  `dine (1).txt` where a `dine.txt` was.
 - The picker runs out of process: `dbg ui ls` sees only a Cancel element of it, which
   `dbg ui activate` and taps don't reach; `dbg ui back` closes the app's container and the picker
-  with it, and the pick ends cancelled (probed on iOS 27.2.1). The backend logs `shell: pick shown`
-  and `shell: pick dismissed <picked n|cancel|gone|failed>`; `gone` is a picker taken down with no
+  with it, and the pick ends cancelled. The backend logs `shell: pick shown` and
+  `shell: pick dismissed <picked n|cancel|gone|failed>`; `gone` is a picker taken down with no
   delegate call (its container or a dialog under it closed).
+- Tests: `shell:main`'s pick sections (headless, gtk; a test shell answers with the app's files),
+  `shell:main-ios`, `shell:picker-ios` (the picker shown and closed with the container on Back); the
+  framework suite `shell`; native `shell-picked-files`, `shell-hooks`, `shell-none`.
+- Differs from M7b's plan: the result Intent is DocumentsUI's at the tag (the plan had data and a
+  ClipData for several); the upcall has no status; the requests sit in one table keyed by request
+  id, cleaned at an app's end, where the plan put them on `ATLLoadedApp`; OPEN_DOCUMENT_TREE is
+  cancelled on gtk too.
 - Done when: headless gets `RESULT_CANCELED`; picks driven by a test hook give the app a
   `content://atl.picked/` URI it reads; on the phone the log shows the picker shown and dismissed,
   and a file picked by hand is read.
 
 ### 21. MIME lookup
 
-- Today: `content/android_content_ContentResolver.c` (`native_query_file_info`) answers a file's
-  MIME type and `_display_name` from GIO. `MimeTypeMap` is a plain Java table.
-- Plan (M7b, `notes/M7b-shell-system.md`): a `shell` call answers the host registry's MIME type for
-  a path; `ATLPickedFiles` answers `getType` and its `mime_type` column with it. A query of a
-  `file://` URI answers null, as in AOSP 10: picks hand out only `content://` URIs. AOSP 10's
-  `MimeTypeMap`, on libcore's `MimeUtils`, replaces ATL's table. Display names are base names in
-  every build.
-- `desktop-linux`: GIO's content type of the file, as a MIME type.
-- `none`: no type registry: shared Java answers from the extension through `MimeTypeMap`.
-- `ios`: UTType from the extension (its preferred MIME type).
+**Status: done (2026-12-06), [M7b](atl-port.md#m7b-the-shell-and-system-slots).** As built:
+- `shell.h`: `shell_mime_of(path, &mime)`, any thread: false when the host has no type registry;
+  true with NULL for a type the registry doesn't know. `ATLPickedFiles` answers `getType` and its
+  `mime_type` column with it, and with `MimeTypeMap` by extension when it answers false.
+- `MimeTypeMap` is AOSP 10's on libcore's `MimeUtils`, without `remapGenericMimeType`. A query of
+  a `file://` URI answers null, as in AOSP 10. Display names are base names in every build.
+- `desktop-linux`: GIO's content type of the file (GIO also reads its content), as a MIME type;
+  unknown is NULL. A just-created empty file reads as `application/x-zerosize`.
+- `none`: no type registry: shared Java answers through `MimeTypeMap`.
+- `ios`: the UTType of the extension, its preferred MIME type.
+- Neither GIO on this machine nor UTType on iOS 27.2.1 knows `.cdy`, which `MimeTypeMap` maps to
+  `application/vnd.cinderella`: `shell:main` and `shell:main-ios` tell the registry's null from
+  `MimeTypeMap`'s answer by it.
 - Done when: headless and the phone answer `image/png` for a .png, `text/plain` for a .txt, null
   for an unknown extension, and the display names.
 

@@ -142,10 +142,13 @@ our own libraries (both U). Which of the two ways: decided when the stage is pla
 
 ## Picker (decided: the `shell` slot)
 
-The picker is the file picker item of `notes/platform-features.md`. It reaches the shared storage
-through the host OS: the Linux dialog opens `~/.dine/shared`, the iOS picker shows "Dine". The
-facts the item starts from are in `findings.md` "Picker and URIs" (the gtk dialog hands apps a
-`file://` host path; tree URIs have no provider behind them). MIME lookup is the same slot's.
+The picker is the file picker item of `notes/platform-features.md` (built in M7b). Once the shared
+storage exists ([ATL-103](../general-todo.md#atl-103)), the picker reaches it through the host OS:
+the Linux dialog opens `~/.dine/shared`, the iOS picker shows "Dine". Every build hands the app
+`content://atl.picked/<grant>/<display name>` URIs that only that app opens; the file stays where
+the person picked it (on iOS in place, under the picker's security scope, until the app ends), and a
+created document is made in the folder the person picks. A folder pick answers `RESULT_CANCELED`
+until a `DocumentsProvider` exists (ATL-103). MIME lookup is the same slot's.
 
 ## Later stage
 
