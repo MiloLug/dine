@@ -505,7 +505,8 @@ As built:
   UTF-16 text types too; on gtk the framework's moved-to-the-back test asserts nothing (gtk's host
   can't move a task to the back), so that rule is checked on headless only.
 - Open: [ATL-208](bug-tracker.md#atl-208) (glib posts seen out of order),
-  [ATL-221](bug-tracker.md#atl-221) (a gtk listener call with no copy), the unchecked parts in
+  [ATL-221](bug-tracker.md#atl-221) (a gtk listener call with no copy),
+  [ATL-231](bug-tracker.md#atl-231) (modified UTF-8 in the glue), the unchecked parts in
   [ATL-228](general-todo.md#atl-228).
 - Done when: headless sets a clip, reads it back whole and gets the change listener once; a test
   hook's outside copy reaches a focused app's listener and not one moved to the back; on the phone
@@ -615,7 +616,8 @@ As built:
   Both sort after every package's entries; `atl.share` and `atl.picker` sort first (items 19 and
   20).
 - One start path, `ContextImpl.atlStartActivity`, serves `startActivity` and
-  `startActivityForResult`: the installer's UI first; a chooser unwrapped; an explicit component
+  `startActivityForResult`: the installer's UI first; a chooser unwrapped (`resolveActivity`
+  answers null for a hand-built one: [ATL-230](bug-tracker.md#atl-230)); an explicit component
   checked against the package's declared activities (AOSP's "Unable to find explicit activity class
   …; have you declared this activity in your AndroidManifest.xml?"), an `<activity-alias>` starting
   its target; an implicit intent resolved with MATCH_DEFAULT_ONLY to the first entry it can start,
@@ -661,7 +663,10 @@ As built:
   (`ATLTestHooks.takeShell`) answers the queries and logs the calls in place of the machine.
 - Differs from M7b's plan: `atl.browser` takes SENDTO and DIAL and typed http(s) too (VIEW alone
   would make `SENDTO mailto:` and `DIAL tel:` throw); host.h has a query and a send that returns
-  nothing, since `bindService` answers before its request goes; iOS opens the seven schemes above.
+  nothing, since `bindService` answers before its request goes; iOS opens the seven schemes above;
+  on iOS a file of an app with no window is logged and offered nothing
+  (`dine-atl/src/backends/shell/ios/open.m` `shell_open_file`), where the plan sent it to iOS (a
+  link still goes).
 - Done when: headless gets the exception for an https and a `market:` link and opens an own-scheme
   link in the app, and `resolveActivity` agrees with each; on the phone Safari opens an https link
   (by hand).
@@ -759,9 +764,10 @@ As built:
   `shell:main-ios`, `shell:picker-ios` (the picker shown and closed with the container on Back); the
   framework suite `shell`; native `shell-picked-files`, `shell-hooks`, `shell-none`.
 - Differs from M7b's plan: the result Intent is DocumentsUI's at the tag (the plan had data and a
-  ClipData for several); the upcall has no status; the requests sit in one table keyed by request
-  id, cleaned at an app's end, where the plan put them on `ATLLoadedApp`; OPEN_DOCUMENT_TREE is
-  cancelled on gtk too.
+  ClipData for several); the upcall has no status; Java keeps the requests in one static table
+  keyed by request id, where the plan put them on `ATLLoadedApp`. Only an instrumentation run's
+  end (`ATLLoadedApp.end`) drops an app's entries there; an app that ends by finishing its last
+  activity leaves them ([ATL-229](bug-tracker.md#atl-229)).
 - Done when: headless gets `RESULT_CANCELED`; picks driven by a test hook give the app a
   `content://atl.picked/` URI it reads; on the phone the log shows the picker shown and dismissed,
   and a file picked by hand is read.

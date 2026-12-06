@@ -1884,7 +1884,9 @@ how that differs from the plan: [clipboard](platform-features.md#11-clipboard),
   `none`, `ios`), and the ui slot's `ui_window_host_view`, over which the shell shows. Headless and
   iOS answer every M7b feature through `none` and `ios`; the gtk-only natives that served them are
   gone, and another app's service is a host call.
-- One answer for `resolveActivity` and `startActivity`: AOSP 10's intent-filter matching
+- `resolveActivity` and `startActivity` give one answer, except for another package's entry
+  (listed, not started until multi-app MA7) and a hand-built chooser
+  ([ATL-230](bug-tracker.md#atl-230)): AOSP 10's intent-filter matching
   ([ATL-34](bug-tracker.md#atl-34)), the host's entries `atl.browser`, `atl.viewer`, `atl.share`
   and `atl.picker` among the packages' own, `ActivityNotFoundException` and
   `PendingIntent.CanceledException` as AOSP 10.
@@ -1917,19 +1919,21 @@ how that differs from the plan: [clipboard](platform-features.md#11-clipboard),
   Notepad, iOS's paste prompt and its Settings row; links and files opened by the host; the share
   sheet's and dialog's Copy, Save to Files and the sheet's list; picks and creates in iCloud Drive,
   On My iPhone and GtkFileDialog. Their results are in the items.
-- Open: the clipboard's [ATL-208](bug-tracker.md#atl-208) and [ATL-221](bug-tracker.md#atl-221);
-  resolution's [ATL-209](bug-tracker.md#atl-209), [ATL-210](bug-tracker.md#atl-210),
-  [ATL-211](bug-tracker.md#atl-211), [ATL-212](bug-tracker.md#atl-212) and
-  [ATL-217](bug-tracker.md#atl-217); files' [ATL-213](bug-tracker.md#atl-213),
+- Open: the clipboard's [ATL-208](bug-tracker.md#atl-208), [ATL-221](bug-tracker.md#atl-221) and
+  [ATL-231](bug-tracker.md#atl-231); resolution's [ATL-209](bug-tracker.md#atl-209),
+  [ATL-210](bug-tracker.md#atl-210), [ATL-211](bug-tracker.md#atl-211),
+  [ATL-212](bug-tracker.md#atl-212), [ATL-217](bug-tracker.md#atl-217) and
+  [ATL-230](bug-tracker.md#atl-230); files' [ATL-213](bug-tracker.md#atl-213),
   [ATL-215](general-todo.md#atl-215), [ATL-219](bug-tracker.md#atl-219),
-  [ATL-223](general-todo.md#atl-223), [ATL-225](bug-tracker.md#atl-225) and
-  [ATL-226](bug-tracker.md#atl-226); folder picks wait for [ATL-103](general-todo.md#atl-103);
-  the share sheet's [ATL-218](general-todo.md#atl-218), [ATL-224](bug-tracker.md#atl-224),
-  [ATL-227](bug-tracker.md#atl-227) and [DINE-17](bug-tracker.md#dine-17); D-Bus's
-  [ATL-173](general-todo.md#atl-173) and [ATL-220](bug-tracker.md#atl-220); the host sheets'
-  order, [ATL-216](general-todo.md#atl-216); one helper for ended apps,
-  [ATL-222](general-todo.md#atl-222); the checks nobody ran, [ATL-228](general-todo.md#atl-228);
-  gtk's unreadable Button labels, [ATL-214](bug-tracker.md#atl-214).
+  [ATL-223](general-todo.md#atl-223), [ATL-225](bug-tracker.md#atl-225),
+  [ATL-226](bug-tracker.md#atl-226) and [ATL-229](bug-tracker.md#atl-229); folder picks wait for
+  [ATL-103](general-todo.md#atl-103); the share sheet's [ATL-218](general-todo.md#atl-218),
+  [ATL-224](bug-tracker.md#atl-224), [ATL-227](bug-tracker.md#atl-227) and
+  [DINE-17](bug-tracker.md#dine-17); D-Bus's [ATL-173](general-todo.md#atl-173) and
+  [ATL-220](bug-tracker.md#atl-220); the host sheets' order, [ATL-216](general-todo.md#atl-216); one
+  helper for ended apps, [ATL-222](general-todo.md#atl-222); the checks nobody ran,
+  [ATL-228](general-todo.md#atl-228); gtk's unreadable Button labels,
+  [ATL-214](bug-tracker.md#atl-214).
 
 ### M8: inside Dine
 

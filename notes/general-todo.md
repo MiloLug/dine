@@ -928,7 +928,8 @@ app's end is dropped at once.
 - gtk: a clipboard read while Dine's window is unfocused; the repair of another client's HTML to
   valid UTF-8; a composed mail through the Email portal (on this machine the portal starts Firefox
   with no display).
-- Tests: nothing fails when `ATLShell.appEnded` (an app ending while a pick waits) does nothing.
+- Tests: nothing fails when `ATLShell.appEnded` (an app ending while a pick waits) does nothing;
+  only an instrumentation run's end calls it ([ATL-229](bug-tracker.md#atl-229)).
 - Found 2026-12-06 (M7b T2 to T9, their result files' unverified lists).
 - Where: `dine-atl/src/backends/system/`, `src/backends/shell/`,
   `src/api-impl/android/atl/ATLShell.java`.

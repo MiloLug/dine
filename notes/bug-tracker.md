@@ -1677,7 +1677,8 @@ read them from the intent; the host's take a `mailto:` URI's `subject` and `body
 **A `content://media` query on the app's main thread never returns.** `ATLMediaContentProvider`'s
 `query` asks the host's picker for a file and waits for it on the calling thread, while the pick
 runs and answers on the app's main thread: called there, the wait never ends. Called on another
-thread, it never ends either when the main looper quits before the posted pick runs.
+thread, it never ends either when the main looper quits before the posted pick runs, or when the
+app ends by finishing its last activity ([ATL-229](#atl-229)).
 - State: open, read from the code; the old GTK dialog's wait was the same.
 - Where: `dine-atl/src/api-impl/android/atl/ATLMediaContentProvider.java` `openFileChooser`.
 - Fix: a MediaStore provider over the app's own media (ATL-103's DocumentsProvider work), or answer
@@ -1775,6 +1776,54 @@ provider's `_display_name` differs.
 - State: open, read from the code.
 - Where: `dine-atl/src/backends/shell/ios/share.m`.
 - Found 2026-12-06 (M7b T6).
+
+### ATL-229
+
+**An app that ends by finishing its last activity leaves its open picks in `ATLShell`.**
+`ATLShell.appEnded` drops an app's picks and answers a waiting `pickFile` with null, but only
+`ATLLoadedApp.end()` calls it, and only an instrumentation run's end calls that
+(`Instrumentation.java:259`). The usual end, the last activity finishing (`activity.c`
+`close_window_if_empty`, then `records/ui.c` `ui_window_close`: headless and iOS), runs only the C
+side (`atl_app_end`: `picked_files_app_end` drops the request, so no answer comes). The app's
+`Pick` entries, with their caller activities, stay in the static `picks` map, and a thread waiting
+in `ATLMediaContentProvider.openFileChooser` never gets its null. No result reaches the ended app.
+- State: open, read from the code. gtk's `ui_window_close` calls no `atl_app_end`.
+- Where: `dine-atl/src/api-impl/android/atl/ATLShell.java` `appEnded`, `ATLLoadedApp.java` `end`,
+  `src/shared/app.c` `atl_app_end`.
+- Fix: `ATLShell.appEnded` on every app end.
+- Found 2026-12-06 (M7b whole-run review).
+
+### ATL-230
+
+**A hand-built `ACTION_CHOOSER` resolves to nothing, while `startActivity` starts its target.**
+`startActivity` unwraps a CHOOSER into its `EXTRA_INTENT` (`ContextImpl.java` `atlStartActivity`),
+but `resolveActivity` and `queryIntentActivities` match the CHOOSER itself. No host entry takes it
+(`ATLShell.java` `filters`), and framework-res, whose ChooserActivity does, is no package row, so
+they answer null unless an installed app declares CHOOSER: an app that checks
+`chooser.resolveActivity(pm) != null` before `startActivity(chooser)` never shares.
+`Intent.createChooser` returns the target itself, so apps that use it aren't hit.
+- A CHOOSER without `EXTRA_INTENT` throws a NullPointerException in the unwrap (`getExtras()`
+  null, or a null target in `resolveStart`).
+- State: open, read from the code; both predate M7b (at dine-atl 247dfabc `PackageManager.query`
+  matched declared actions and the unwrap was the same).
+- Where: `dine-atl/src/api-impl/android/app/ContextImpl.java` `atlStartActivity`,
+  `src/api-impl/android/content/pm/PackageManager.java` `query`.
+- Fix: resolve a CHOOSER as its `EXTRA_INTENT`.
+- Found 2026-12-06 (M7b whole-run review).
+
+### ATL-231
+
+**The clipboard glue converts strings as modified UTF-8.** `android_atl_ATLClipboard.c` reads the
+clip's strings with `GetStringUTFChars` and hands the host's back with `NewStringUTF`, where
+`android_atl_ATLShell.c` and `android_atl_ATLPickedFiles.c` use `jstring_to_utf8` and
+`utf8_to_jstring` (`src/api-impl-jni/util.c`). ART writes a surrogate pair as 4-byte UTF-8
+(`dine-art/art/libdexfile/dex/utf.cc` `ConvertUtf16ToModifiedUtf8`), so emoji pass; a U+0000
+(`C0 80`) or a lone surrogate gives bytes that aren't UTF-8, which iOS's `stringWithUTF8String`
+rejects: that text drops from the host item (`clipboard.m` `string_of` answers nil).
+- State: unchecked: read from the code, not run on a device.
+- Where: `dine-atl/src/shared/android_atl_ATLClipboard.c` `utf8_or_null`, `string_or_null`.
+- Fix: util.c's helpers.
+- Found 2026-12-06 (M7b whole-run review).
 
 ## DINE
 
