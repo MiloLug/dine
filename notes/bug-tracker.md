@@ -1470,17 +1470,6 @@ none of them is [ATL-117](#atl-117).
   a framework test with a `values-de` string under a German configuration.
 - Where: as named.
 
-### ATL-172
-
-**A share resolves to no activity.** `ContextImpl.atlStartActivity` hands an implicit SEND intent to
-`nativeShareFile` (gtk; `UnsatisfiedLinkError` elsewhere) before resolution, and no host entry answers
-SEND, so `resolveActivity` and `Intent.resolveActivity` return null for a share and an app that
-checks first never starts it. Links and files resolve to the host's `atl.browser` and `atl.viewer`.
-- State: open; found 2026-11-21 (overhaul A9, beside the browser's answer), from the code.
-- Where: `dine-atl/src/api-impl/android/app/ContextImpl.java` (`atlStartActivity`, `legacyShare`),
-  `src/api-impl/android/atl/ATLShell.java`.
-- Owner: M7b T6 (`atl.share`, `notes/M7b-shell-system.md`).
-
 ### ATL-174
 
 **`ACTION_INSTALL_PACKAGE` returns its result whether or not the app asked.** `ATLInstallerUi.install`
@@ -1939,6 +1928,11 @@ Apps | …`, Dine's launcher. The row passed alone right after, and in the next 
   (`activate`).
 
 ## Fixed
+
+### ATL-172
+
+**A share resolved to no activity: SEND went to the gtk dialog before resolution.** 2026-12-06,
+M7b T6 (`notes/M7b-shell-system.md`), dine-atl 01f3a409.
 
 ### TOOL-19
 
