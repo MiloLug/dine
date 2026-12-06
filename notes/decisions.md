@@ -19,6 +19,10 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Permissions: `PackageManager.checkPermission` grants AOSP 10's normal permissions to a package
   that requests them (`PlatformPermissions`, generated); upstream's grants for storage, location,
   microphone and c2dm stay.
+- Intent filters: AOSP 10's `IntentFilter` and `PatternMatcher`, `Intent.resolveType`, and
+  `parseIntent`'s `<data>` and priority (the filter keeps it; `IntentInfo` has no `priority`).
+  PackageManager and broadcasts match with the type a content URI's provider gives. Upstream's
+  edits to the two classes don't apply; port its `parseIntent` edits onto AOSP 10's.
 - Sensors: AOSP 10's `android.hardware` sensor classes, a `SystemSensorManager` per app over the
   shared sensor service (`src/shared/sensor_service.c`); upstream's IIO native is the `device`
   slot's `src/backends/device/desktop-linux/sensors.c`. Port upstream's IIO edits there; its

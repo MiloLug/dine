@@ -370,16 +370,6 @@ last unref in `hold()` can run on an app thread.
 - State: unchecked: read from the code, not seen failing.
 - Where: `dine-atl/src/backends/ui/records/ui.c` (`schedule_draw`, `schedule_layout`, `hold`).
 
-### ATL-34
-
-**Intent filters keep only the data scheme.** `PackageParser` reads only `android:scheme` of a
-`<data>` element; host, port, path, mime type and scheme-specific part are dropped, and
-`IntentFilter`'s setters for them do nothing. Resolution (`PackageManager`, broadcasts) matches the
-action, the categories and the scheme, and ignores an intent's type: a filter that only names a
-mime type takes intents of any type with no data.
-- Where: `dine-atl/src/api-impl/android/content/pm/PackageParser.java` (`<data>`),
-  `dine-atl/src/api-impl/android/content/IntentFilter.java`.
-
 ### ATL-35
 
 **An APK signed only with a v2 or v3 signature block installs as unsigned.** `collectCertificates`
@@ -1647,6 +1637,43 @@ the order sent) may see an older notice last.
 - Workaround: the clipboard service carries a growing count, so its managers skip an older one.
 - Found 2026-12-06 (M7b T2).
 
+### ATL-209
+
+**A `Parcel` read past its end throws `ParcelFormatException`; AOSP's answers 0.** AOSP 10's
+native `Parcel::readAligned` returns 0 past the end and goes on, so a reader of a shorter layout
+gets defaults. CTS's `PatternMatcherTest#testConstructor` parcels a pattern without its parsed
+array and reads it back: ATL throws in `createIntArray`, AOSP's answers an empty array.
+- State: open; what apps meet it is unchecked.
+- Where: `dine-atl/src/api-impl/android/os/Parcel.java` (`readByte` and the reads over it).
+- Found 2026-12-06 (M7b T3); the `intents` framework suite lists the test as expected to fail.
+
+### ATL-210
+
+**`startService` and `bindService` match a service by action alone.** A service intent with no
+component goes to the package's service with the highest priority whose filter names the action;
+its type, data and categories are not matched, while `PackageManager.resolveService` matches them
+as AOSP 10. AOSP 10's `ContextImpl.validateServiceIntent` throws `IllegalArgumentException(
+"Service Intent must be explicit: " + intent)` for an intent with neither component nor package
+from an app targeting 21 or later; ATL looks for it in the caller's own package.
+- State: open, read from the code.
+- Where: `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` `startOrBindService`,
+  `dine-atl/src/api-impl/android/app/ContextImpl.java` `startService`, `bindService`.
+- Found 2026-12-06 (M7b T3).
+
+### ATL-211
+
+**The executable's launch matchers skip AOSP's resolution.** `Context.resolveActivityInternal`
+(the gtk window's file drop, `main.c`) matches the app's filters with the intent's own type: the
+drop's `SEND` carries a `file:` URI and no type, so since M7b T3 a filter naming both a scheme and a
+mimeType no longer takes it (before, types were not parsed). `Activity.createMainActivity` (a
+launch with a URI) takes the first activity whose filter has the URI's scheme and `DEFAULT`,
+without action, host, path or type.
+- State: open, read from the code; the drop is by hand only.
+- Where: `dine-atl/src/api-impl/android/content/Context.java` `resolveActivityInternal`,
+  `dine-atl/src/main-executable/main.c`, `dine-atl/src/api-impl/android/app/Activity.java`
+  `createMainActivity`.
+- Found 2026-12-06 (M7b T3).
+
 ## DINE
 
 ### DINE-1
@@ -2025,6 +2052,10 @@ dine-atl e7a207c6.
 ### ATL-33
 
 **gsk drew some PorterDuff color filters as SRC_IN.** 2026-11-04, M6b review, dine-atl 73077776.
+
+### ATL-34
+
+**Intent filters kept only the data scheme.** 2026-12-06, M7b T3 (`notes/M7b-shell-system.md`), dine-atl c22bba54.
 
 ### ATL-37
 
