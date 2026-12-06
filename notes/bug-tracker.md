@@ -1128,8 +1128,6 @@ from its frame clock, whose timer is no waiting source for `g_main_context_pendi
 
 **Activity starts and results, the rest** (from the overhaul's A3 review, 2026-11-15; upstream's
 code, not checked by a run):
-- `startActivityForResult` calls `onActivityResult(RESULT_CANCELED)` inside the caller's own call
-  when the class can't be created or no activity takes the intent;
 - `startActivityForResult` ignores `FLAG_ACTIVITY_CLEAR_TOP`, which `Context.startActivity` honours;
 - `recreate()` focuses the activity underneath (restart, start, resume) and unfocuses it again
   before the new instance starts;
@@ -1474,14 +1472,14 @@ none of them is [ATL-117](#atl-117).
 
 ### ATL-172
 
-**Intents the host opens resolve to no activity.** `ContextImpl.startActivity` hands a SEND intent to
-`nativeShareFile` and any other intent with data to the host (`nativeOpenFile`, `nativeOpenURI`);
-`PackageManager` answers only http and https VIEW intents, with ATL's browser
-(`PackageManager.browser`). `resolveActivity` and `Intent.resolveActivity` return null for a share or
-a `mailto:` link the host would open, so an app that checks first never starts it.
+**A share resolves to no activity.** `ContextImpl.atlStartActivity` hands an implicit SEND intent to
+`nativeShareFile` (gtk; `UnsatisfiedLinkError` elsewhere) before resolution, and no host entry answers
+SEND, so `resolveActivity` and `Intent.resolveActivity` return null for a share and an app that
+checks first never starts it. Links and files resolve to the host's `atl.browser` and `atl.viewer`.
 - State: open; found 2026-11-21 (overhaul A9, beside the browser's answer), from the code.
-- Where: `dine-atl/src/api-impl/android/content/pm/PackageManager.java` (`browser`, `query`),
-  `src/api-impl/android/app/ContextImpl.java` (`startActivity`).
+- Where: `dine-atl/src/api-impl/android/app/ContextImpl.java` (`atlStartActivity`, `legacyShare`),
+  `src/api-impl/android/atl/ATLShell.java`.
+- Owner: M7b T6 (`atl.share`, `notes/M7b-shell-system.md`).
 
 ### ATL-174
 
@@ -1673,6 +1671,17 @@ without action, host, path or type.
   `dine-atl/src/main-executable/main.c`, `dine-atl/src/api-impl/android/app/Activity.java`
   `createMainActivity`.
 - Found 2026-12-06 (M7b T3).
+
+### ATL-212
+
+**A SENDTO link to the host loses its extras.** `atl.browser` takes `SENDTO` of `mailto:` and
+`sms:`, but `ATLShell.start` hands the host only `getData()`: `EXTRA_SUBJECT`, `EXTRA_TEXT`,
+`EXTRA_EMAIL`, `EXTRA_CC` and `sms_body` never reach the mail or messages app. Android's mail apps
+read them from the intent; the host's take a `mailto:` URI's `subject` and `body` fields.
+- State: open, read from the code; the old `nativeOpenURI` dropped them too.
+- Where: `dine-atl/src/api-impl/android/atl/ATLShell.java` `start`.
+- Fix: fold the extras into the URI (`mailto:` `?subject=&body=&cc=`, `sms:` `?body=`).
+- Found 2026-12-06 (M7b T4 review).
 
 ## DINE
 

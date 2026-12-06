@@ -51,7 +51,7 @@ endian = 'little'
 EOF
 
 options=(--prefix="$OUT" --libdir=lib --buildtype=debugoptimized
-         -Dhost=embedded -Dloop=cfrunloop -Dui=uikit -Dgfx=coregraphics -Ddevice=ios -Dsystem=ios -Dtest_hooks=$hooks)
+         -Dhost=embedded -Dloop=cfrunloop -Dui=uikit -Dgfx=coregraphics -Ddevice=ios -Dsystem=ios -Dshell=ios -Dtest_hooks=$hooks)
 if [[ ! -f $BUILD/build.ninja ]]; then
   mv "$cross.new" "$cross"
   meson setup "$BUILD" "$ROOT/dine-atl" --cross-file "$cross" "${options[@]}"

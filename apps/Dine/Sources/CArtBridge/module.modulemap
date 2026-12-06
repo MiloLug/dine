@@ -47,5 +47,6 @@ module CArtBridge [system] {
     link framework "QuartzCore"
     link framework "Security"
     link framework "UIKit"
+    link framework "UniformTypeIdentifiers"
     export *
 }

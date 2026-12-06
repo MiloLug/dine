@@ -55,6 +55,8 @@ struct AtlView: View {
                 tile("device", activity: "dev/dine/device/ByHandActivity", title: "device by hand")
                 tile("system", activity: "dev/dine/system/MainActivity")
                 tile("system", activity: "dev/dine/system/ByHandActivity", title: "system by hand")
+                tile("shell", activity: "dev/dine/shell/MainActivity")
+                tile("shell", activity: "dev/dine/shell/ByHandActivity", title: "shell by hand")
             }
             .padding()
         }
