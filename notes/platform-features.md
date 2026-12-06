@@ -624,8 +624,9 @@ As built:
   OPEN_DOCUMENT_TREE, as Android's DocumentsUI. Every build hands the app
   `content://atl.picked/<grant>/<display name>` URIs from Dine's provider
   (`ATLPickedFiles`), which opens a grant only for the app it was given to. The result Intent is
-  DocumentsUI's: the first URI as data, a ClipData of all for a multiple pick, read, write and
-  persistable grant flags. A persisted grant lasts for the process's life. ACTION_OPEN_DOCUMENT_TREE
+  AOSP 10 DocumentsUI's: one URI as data, several in a ClipData only; GET_CONTENT grants read,
+  the other actions read, write and persistable. `atl.picker` takes PickActivity's filters, so a
+  document action with no MIME type throws `ActivityNotFoundException`. A persisted grant lasts for the process's life. ACTION_OPEN_DOCUMENT_TREE
   answers `RESULT_CANCELED` on every build until a DocumentsProvider exists
   ([ATL-103](general-todo.md#atl-103)).
 - `desktop-linux`: GtkFileDialog open, open-multiple and save.
@@ -634,9 +635,11 @@ As built:
   file, and Dine holds iOS's access to it until the app ends (not across a relaunch). Create
   document: the user picks a folder and Dine creates the file there, as `name (1)` and so on when
   the name is taken.
-- The picker runs out of process: over Dine's launcher `dbg ui ls` sees only a Cancel element of it
-  (probed on iOS 27.2.1). The backend logs `shell: <feature> shown` and `shell: <feature> dismissed
-  <how>`.
+- The picker runs out of process: `dbg ui ls` sees only a Cancel element of it, which
+  `dbg ui activate` and taps don't reach; `dbg ui back` closes the app's container and the picker
+  with it, and the pick ends cancelled (probed on iOS 27.2.1). The backend logs `shell: pick shown`
+  and `shell: pick dismissed <picked n|cancel|gone|failed>`; `gone` is a picker taken down with no
+  delegate call (its container or a dialog under it closed).
 - Done when: headless gets `RESULT_CANCELED`; picks driven by a test hook give the app a
   `content://atl.picked/` URI it reads; on the phone the log shows the picker shown and dismissed,
   and a file picked by hand is read.

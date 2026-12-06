@@ -1672,6 +1672,17 @@ read them from the intent; the host's take a `mailto:` URI's `subject` and `body
 - Fix: fold the extras into the URI (`mailto:` `?subject=&body=&cc=`, `sms:` `?body=`).
 - Found 2026-12-06 (M7b T4 review).
 
+### ATL-213
+
+**A `content://media` query on the app's main thread never returns.** `ATLMediaContentProvider`'s
+`query` asks the host's picker for a file and waits for it on the calling thread, while the pick
+runs and answers on the app's main thread: called there, the wait never ends.
+- State: open, read from the code; the old GTK dialog's wait was the same.
+- Where: `dine-atl/src/api-impl/android/atl/ATLMediaContentProvider.java` `openFileChooser`.
+- Fix: a MediaStore provider over the app's own media (ATL-103's DocumentsProvider work), or answer
+  null on the main thread instead of waiting.
+- Found 2026-12-06 (M7b T8).
+
 ## DINE
 
 ### DINE-1
