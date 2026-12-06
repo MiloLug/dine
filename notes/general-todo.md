@@ -680,7 +680,7 @@ uid. Recorded in `notes/decisions.md`.
 ### ATL-173
 
 **No run drives the gtk-only paths MA2a moved to the app's handle or Context:** D-Bus actions
-(`src/main-executable/actions.c`), `intent_deserialize` (`src/api-impl-jni/gtk_util.c`), notifications
+(`src/main-executable/actions.c`), `intent_deserialize` (`src/backends/host/gtk/intents.c`), notifications
 (`src/api-impl-jni/app/android_app_NotificationManager.c`), UnifiedPush (`Context.exportUnifiedPush`)
 and MPRIS. A check: one D-Bus action and one notification on the gtk build, as an interpreter suite row on
 gtk (hidden display).

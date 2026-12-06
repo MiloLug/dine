@@ -249,7 +249,7 @@ is extracted:
 | `GTK_FILE_CHOOSER_ACTION_*` ints in Activity | the `shell` slot's pick kinds OPEN and CREATE; OPEN_DOCUMENT_TREE answers `RESULT_CANCELED` until [ATL-103](general-todo.md#atl-103) | M7b (file picker) |
 | Toast sent as a desktop notification | a ui-slot toast (done) | M6b3b |
 | `"xdgportal"` location provider name | provider name from the `device` slot's location | M7 (location) |
-| external intents sent over D-Bus from ContextImpl | links and files: the `shell` slot's open calls; another app's service: the host call `host_start_external_service` (gtk: D-Bus) | M7b (open links and files) |
+| external intents sent over D-Bus from ContextImpl | links and files: the `shell` slot's open calls; another app's service: the host call `host_start_external_service` (gtk: D-Bus) (done) | M7b (open links and files) |
 
 ## Build
 
@@ -306,7 +306,7 @@ repeats it or compares the headless build's natives with gtk's: unverified). As 
 - The app surface (toplevel window and activity stack) belongs to `ui`, not `host`:
   `ui_window_*`. `host` is the executable plus the shared start phases it calls; since M2 it also
   implements `src/slots/host.h` (task moves, keep screen on, brightness, the gesture exclusion,
-  the app's end).
+  the app's end, another app's service).
 - Layout in headless mirrors GTK: the root is measured and laid out at the window size, each
   `ui_view_new` node upcalls `View.layoutInternal` for its children; Java is unchanged.
 - `ATL_DUMP_VIEWTREE=1` prints the view tree when the app window first lays out, in gtk and in
@@ -315,8 +315,8 @@ repeats it or compares the headless build's natives with gtk's: unverified). As 
 - `record` holds plain paint and drawable records; the display list comes with the first
   extracted draw native (nothing on demo_app's path draws).
 - gtk+record is rejected: legacy GTK draw code is GSK-bound. No stage plans that build.
-- The GVariant intent helpers sit in legacy `gtk_util.c` until M7b moves them into the gtk host
-  backend.
+- The GVariant intent helpers (`intents.c`) and parcel natives sit in the gtk host backend
+  (`src/backends/host/gtk/`) since M7b.
 - dine-art's `libandroidfw` links libpng itself; the GTK build only got it through gdk-pixbuf.
 
 ### M1: headless on the iPhone
