@@ -227,7 +227,7 @@ services.
   falls back to `serviceClass.getConstructors()[0].newInstance()` (`ContextImpl.java:~260`), which an
   abstract `Vibrator` breaks and androidx's `ContextCompat.getSystemService` reaches. The static
   `Context.vibrator` goes.
-- **Permissions**: `PackageManager.checkPermission` (`dine-atl/src/api-impl/android/content/pm/PackageManager.java:1848-1877`)
+- **Permissions**: `PackageManager.checkPermission` (`dine-atl/src/api-impl/android/content/pm/PackageManager.java:1858-1898`)
   grants a permission whose base protection level is `normal` iff the package requests it
   (`requestedPermissions`, `PackageParser.java:438-443`). The normal set is AOSP 10's
   (`core/res/AndroidManifest.xml` at the tag; base level = the first token of `protectionLevel`,
@@ -405,7 +405,7 @@ services.
   `sensors/android_hardware_SensorManager.c` (`:252`); legacy deps include `gudev-1.0` (`:276`).
   Non-desktop builds take the no-op `src/shared/android_os_Vibrator.c` (`meson.build:139`). On
   headless and iOS, the sensor and connectivity natives throw `UnsatisfiedLinkError` today.
-- Java today (`dine-atl/src/api-impl/android/`): `hardware/SensorManager.java` (60 lines;
+- Java at M7a's start (`dine-atl/src/api-impl/android/`): `hardware/SensorManager.java` (60 lines;
   `getDefaultSensor` always returns `new Sensor(type)`; the 4-argument `registerListener` returns
   true and never calls back; the 3-argument one serves TYPE_ORIENTATION from
   `LocationManager.requestLocationUpdates`'s bearing (1 value, off unless
@@ -427,7 +427,7 @@ services.
   its only user is the legacy sensor native.
 - `atl_app_of(env, context)` and `atl_app_current()` (`dine-atl/src/shared/app.h`) give a native
   its app; `ATLLoadedApp` (`dine-atl/src/api-impl/android/atl/ATLLoadedApp.java:42`) holds per-app
-  Java state (precedent: `location_listeners`, `:75`).
+  Java state (precedent: `location_listeners`, `:76`).
 - `loop_main_post` (`dine-atl/src/slots/loop.h:25-27`): any thread; false, and fn never runs, for a
   NULL loop and after `loop_main_quit`; the glib backend ignores the loop argument (one main loop
   per process) and has no quit.

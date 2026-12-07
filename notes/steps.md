@@ -24,7 +24,7 @@
 - new-test-suite::TS4 - done
 - atl-port::M7a (`notes/M7-base.md`) - done
 - atl-port::M7b (`notes/M7b-shell-system.md`) - done
-- atl-port::M7c - next
+- atl-port::M7c (`notes/M7c-keystore-location.md`) - next
 - atl-port::M7d - planned
 - atl-port::M7e - planned
 - multi-app::MA3 - planned

@@ -324,7 +324,7 @@ task fetches `bindService`'s answer at the tag). `atl_host_gtk` (`meson.build:31
 | `ContentResolver.native_query_file_info` (`:192`) | `android_content_ContentResolver.c:7` | removed (AOSP: null for `file://`); MIME via `shell_mime_of` in `ATLPickedFiles` |
 | `ClipboardManager.native_set_clipboard` (`:129`) | `android_content_ClipboardManager.c:10` | system slot |
 | GVariant parcel natives | `os/android_atl_GVariant{Builder,Iter}Parcel.c` | gtk host backend |
-| `Context.nativeExportUnifiedPush`, `nativeRegisterUnifiedPush` | `android_content_Context.c:189,202` | stay in legacy `android_content_Context.c` (push is M7c's item 17) |
+| `Context.nativeExportUnifiedPush`, `nativeRegisterUnifiedPush` | `android_content_Context.c:77,90` | stay in legacy `android_content_Context.c` (push is M7c's item 17) |
 
 `android_content_Context.c` is split, not moved whole. Removed files leave `legacy_srcs`
 (`meson.build:231-282`; `portal_openuri`/`portal_email` codegen at `:176-181` follow their users).
@@ -510,7 +510,7 @@ Repos: superproject (notes), no fork edits. Holds the Linux build slot and the p
    and the probe; stale cites the recon found (`notes/M7-base.md:525-529`,
    `notes/multi-app-support/findings-framework.md:93`, `notes/filesystem/findings.md:111`;
    `notes/platform-features.md:527-530`'s UnifiedPush caller is `ATLLoadedApp.start()` at
-   `ATLLoadedApp.java:201`).
+   `ATLLoadedApp.java:216`).
 Done when: the baseline and every probe answer are in the result file; a probe answer that breaks a
 decision went to the orchestrator; the notes say what this file decided.
 

@@ -37,7 +37,7 @@ its row here changes when that block does.
 | [M7](#m7-platform-features) | platform features in `notes/platform-features.md`, except M8f's | M7a, M7b done |
 | [M7a](#m7a-the-device-slot-sensors-vibrator-and-connectivity) | `device` slot, sensors, vibrator, connectivity: `notes/M7-base.md` | done |
 | [M7b](#m7b-the-shell-and-system-slots) | `shell` slot: open links and files, share, file picker, MIME lookup; `system` slot: clipboard: `notes/M7b-shell-system.md` | done |
-| [M7c](#m7-platform-features) | `system`: keystore, wallpaper and push stubs; `device`: location with runtime permissions and the Info.plist merge | planned |
+| [M7c](#m7-platform-features) | `system`: keystore, wallpaper and push stubs; `device`: location with runtime permissions, the motion sensors and the Info.plist merge: `notes/M7c-keystore-location.md` | planned |
 | [M7d](#m7-platform-features) | `media` slot: audio output, microphone | planned |
 | [M7e](#m7-platform-features) | `media`: media playback, media codecs | planned |
 | [M8a](#m8a-apk-import-and-launch) | APK import and launch | planned |
@@ -247,7 +247,7 @@ is extracted:
 | AlertDialog's three toolkit-bound Buttons | dialog content as data (see M2) | M2 |
 | `GTK_FILE_CHOOSER_ACTION_*` ints in Activity | the `shell` slot's pick kinds OPEN and CREATE (done); OPEN_DOCUMENT_TREE answers `RESULT_CANCELED` until [ATL-103](general-todo.md#atl-103) | M7b (file picker) |
 | Toast sent as a desktop notification | a ui-slot toast (done) | M6b3b |
-| `"xdgportal"` location provider name | provider name from the `device` slot's location | M7 (location) |
+| `"xdgportal"` location provider name | `gps` and `network` named by the `device` slot's backend; `passive` added in Java | M7c |
 | external intents sent over D-Bus from ContextImpl | links and files: the `shell` slot's open calls; another app's service: the host calls `host_starts_external_services` and `host_start_external_service` (gtk: D-Bus) (done) | M7b (open links and files) |
 
 ## Build
@@ -1816,10 +1816,13 @@ items' test APK sections on headless and their phone checks.
   ([ATL-34](bug-tracker.md#atl-34)), one resolution answer for `resolveActivity` and
   `startActivity`, and the D-Bus intent helpers in the gtk host backend. Done:
   [below](#m7b-the-shell-and-system-slots).
-- **M7c:** keystore (`system`), location with runtime permissions and the Info.plist merge
-  (`device`; with it Save Image in the share sheet, [ATL-218](general-todo.md#atl-218), and the
-  bundle's languages, [DINE-17](bug-tracker.md#dine-17)), and the wallpaper and push stubs
-  (`system`).
+- **M7c:** keystore (`system`), location with runtime permissions, the motion sensors behind iOS's
+  Motion prompt (pressure, step counter, step detector) and the Info.plist merge (`device`; with it
+  Save Image in the share sheet, [ATL-218](general-todo.md#atl-218), and the bundle's languages,
+  [DINE-17](bug-tracker.md#dine-17)), and the wallpaper and push stubs (`system`). A temporary
+  "Reset app permissions" item in Dine's launcher clears every app's kept permission answers until
+  a per-app permissions screen in the launcher's app info replaces it. Plan:
+  `notes/M7c-keystore-location.md`.
 - **M7d:** the `media` slot with audio output and microphone: AVAudioSession and AVAudioEngine.
 - **M7e:** media playback, media codecs: AVPlayer, AudioToolbox, VideoToolbox.
 
