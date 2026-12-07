@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Dine's own keys: `tools/dine ios run` merges them into accord's partial plist; a key in both fails. -->
+<plist version="1.0">
+<dict>
+	<key>CFBundleAllowMixedLocalizations</key>
+	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Android apps in Dine that you allow can use your location while you use Dine.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Android apps in Dine can read your step count and air pressure.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Android apps in Dine save images to your Photos when you choose Save Image.</string>
+</dict>
+</plist>

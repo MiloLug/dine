@@ -5,6 +5,7 @@ import contextlib
 import hashlib
 import json
 import os
+import plistlib
 import re
 import shlex
 import subprocess
@@ -12,6 +13,7 @@ import sys
 import time
 import urllib.request
 from pathlib import Path
+from xml.parsers.expat import ExpatError
 
 from . import paths
 from .paths import DineError
@@ -409,9 +411,32 @@ def build_native(*libs: str) -> int:
     return run_libexec("build-ios-native.sh", *libs)
 
 
+def _load_plist(path: Path) -> dict:
+    try:
+        data = plistlib.loads(path.read_bytes())
+    except (OSError, ValueError, ExpatError) as e:
+        raise DineError(f"{path}: {e}") from None
+    if not isinstance(data, dict):
+        raise DineError(f"{path}: the root is not a dict")
+    return data
+
+
+def merge_info_plist(app: str) -> None:
+    """apps/<App>/Resources/Info.plist's keys into accord's partial plist, the infoPath xtool.yml
+    names: xtool takes one plist, and accord writes its own keys only."""
+    fragment = paths.APPS / app / "Resources/Info.plist"
+    if not fragment.exists():
+        return
+    built = paths.OUT / "ios/assets" / app / "Info.plist"
+    ours, accords = _load_plist(fragment), _load_plist(built)
+    if shared := sorted(ours.keys() & accords.keys()):
+        raise DineError(f"{fragment} and accord's {built} both set {', '.join(shared)}")
+    built.write_bytes(plistlib.dumps(accords | ours))
+
+
 def cmd_install(app: str) -> int:
-    """build-native, build-dev, build-assets + `xtool dev run` (build, sign, install); the caller
-    runs check_atl_build first and launches after."""
+    """build-native, build-dev, build-assets, the Info.plist merge + `xtool dev run` (build, sign,
+    install); the caller runs check_atl_build first and launches after."""
     rel = release()
     require_tunnel()
     from . import linux   # not at the top, as in check_atl_build
@@ -423,6 +448,7 @@ def cmd_install(app: str) -> int:
     rc = rc or run_libexec("build-ios-assets.sh", app)
     if rc:
         return rc
+    merge_info_plist(app)
     cmd = ["xtool", "dev", "run", *(["-c", "release"] if rel else [])]
     # xtool crashes with stdin = /dev/null (epoll_ctl EPERM): give it a pty when not on a terminal.
     xtool = cmd if sys.stdin.isatty() else ["script", "-qec", shlex.join(cmd), "/dev/null"]

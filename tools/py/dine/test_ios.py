@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import os
+import plistlib
 import shutil
 import tempfile
 import time
@@ -170,6 +171,57 @@ class BuildNativeTest(unittest.TestCase):
         self.assertEqual(self.build(""), {"libdineprobe.a", "libart.a", "dineprobe.h", "jni.h"})
 
 
+class MergeInfoPlistTest(unittest.TestCase):
+    ACCORD = {"CFBundleIcons": {"CFBundlePrimaryIcon": {"CFBundleIconName": "AppIcon"}}, "NSAccentColorName": "AccentColor"}
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        for name, value in (("OUT", self.tmp / "out"), ("APPS", self.tmp / "apps")):
+            patch = mock.patch.object(ios.paths, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.built = self.tmp / "out/ios/assets/App/Info.plist"
+        self.built.parent.mkdir(parents=True)
+        self.built.write_bytes(plistlib.dumps(self.ACCORD))
+        self.fragment = self.tmp / "apps/App/Resources/Info.plist"
+        self.fragment.parent.mkdir(parents=True)
+
+    def test_keys_merged(self):
+        self.fragment.write_bytes(plistlib.dumps({"NSMotionUsageDescription": "steps", "CFBundleAllowMixedLocalizations": True}))
+        ios.merge_info_plist("App")
+        self.assertTrue(self.built.read_bytes().startswith(b"<?xml"))
+        self.assertEqual(plistlib.loads(self.built.read_bytes()),
+                         self.ACCORD | {"NSMotionUsageDescription": "steps", "CFBundleAllowMixedLocalizations": True})
+
+    def test_a_shared_key_fails(self):
+        before = self.built.read_bytes()
+        self.fragment.write_bytes(plistlib.dumps({"NSAccentColorName": "Ours", "NSMotionUsageDescription": "steps"}))
+        with self.assertRaisesRegex(DineError, "both set NSAccentColorName$"):
+            ios.merge_info_plist("App")
+        self.assertEqual(self.built.read_bytes(), before)
+
+    def test_malformed_input_fails(self):
+        before = self.built.read_bytes()
+        for data in (b"<plist><dict><key>a</key>", b"<plist><dict><key>a</key></dict></plist>",
+                     plistlib.dumps(["not", "a", "dict"])):
+            self.fragment.write_bytes(data)
+            with self.assertRaisesRegex(DineError, f"^{self.fragment}: "):
+                ios.merge_info_plist("App")
+        self.assertEqual(self.built.read_bytes(), before)
+
+    def test_no_accord_plist_fails(self):
+        self.fragment.write_bytes(plistlib.dumps({"NSMotionUsageDescription": "steps"}))
+        self.built.unlink()
+        with self.assertRaisesRegex(DineError, f"^{self.built}: "):
+            ios.merge_info_plist("App")
+
+    def test_no_fragment_leaves_accords_plist_as_is(self):
+        self.built.write_bytes(b"accord's bytes")
+        ios.merge_info_plist("App")
+        self.assertEqual(self.built.read_bytes(), b"accord's bytes")
+
+
 class InstallTest(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
@@ -179,6 +231,18 @@ class InstallTest(unittest.TestCase):
                       mock.patch.object(ios, "_install_stamp", return_value=self.tmp / "stamp")):
             patch.start()
             self.addCleanup(patch.stop)
+        merge = mock.patch.object(ios, "merge_info_plist")   # the real one writes the checkout's out/ios/assets
+        self.merge = merge.start()
+        self.addCleanup(merge.stop)
+
+    def test_a_plist_conflict_stops_before_xtool(self):
+        self.merge.side_effect = DineError("both set NSAccentColorName")
+        with mock.patch.dict(os.environ, {"DINE_RELEASE": "1"}), mock.patch.object(ios, "run_libexec", return_value=0), \
+                mock.patch.object(ios.subprocess, "Popen") as popen:
+            with self.assertRaisesRegex(DineError, "both set"):
+                ios.cmd_install("Dine")
+        self.merge.assert_called_once_with("Dine")
+        popen.assert_not_called()
 
     def test_release_takes_no_lock_on_the_linux_builds(self):
         busy = DineError("the Linux builds are being built")

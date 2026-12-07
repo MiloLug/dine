@@ -230,8 +230,10 @@ interpreter, which is why Python is pinned to 3.12. What makes Swift `expr`/`po`
 - Asset catalogs: `tools/libexec/build-ios-assets.sh` compiles
   `apps/<App>/Resources/{*.icon,*.xcassets}` with accord into `out/ios/assets/<App>`; `xtool.yml`
   lists `Assets.car` and the loose icons under `resources` and the partial plist as `infoPath`
-  (shallow merge). accord's `Assets.car` matches Apple's except for the differences its README
-  lists. iOS 27 SpringBoard draws `.icon` layer stacks itself; accord's pre-rendered PNGs only
-  show on older iOS and in the loose icons.
+  (shallow merge). `ios run` then merges the app's own keys, `apps/<App>/Resources/Info.plist`,
+  into that partial plist (`ios.merge_info_plist`; a key in both fails the install). accord's
+  `Assets.car` matches Apple's except for the differences its README lists. iOS 27 SpringBoard
+  draws `.icon` layer stacks itself; accord's pre-rendered PNGs only show on older iOS and in the
+  loose icons.
 - Apps are xtool SwiftPM packages (`apps/<App>/`, `xtool.yml` for the bundle ID). Free accounts
   install them as `XTL-<TeamID>.<bundleID>`; `tools/py/dine/ios.py` resolves this.

@@ -1,6 +1,7 @@
 version: 1
 bundleID: dev.dine.Dine
-# Written by tools/libexec/build-ios-assets.sh; the icon file names follow its --app-icon AppIcon.
+# Written by tools/libexec/build-ios-assets.sh, with Resources/Info.plist merged in by `ios run`; the
+# icon file names follow its --app-icon AppIcon.
 infoPath: ../../out/ios/assets/Dine/Info.plist
 resources:
   - ../../out/ios/assets/Dine/Assets.car
