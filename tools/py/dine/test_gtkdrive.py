@@ -51,6 +51,8 @@ class GtkDriveTest(unittest.TestCase):
                           e["RUN_FROM_BUILDDIR"]), ("/x/w", "/d", str(self.sock), "brief", "1"))
         self.assertEqual(gtkdrive.env(base, Path("/d"), self.sock, {"ATL_DIALOG_ANSWERS": "No"})["ATL_DIALOG_ANSWERS"],
                          "No")
+        # the keystore's libsecret in a file of the run's own, never the person's keyring
+        self.assertEqual((e["SECRET_BACKEND"], e["SECRET_FILE_TEST_PATH"]), ("file", "/keyring"))
 
     def test_command(self):
         self.assertEqual(gtkdrive.command(Path("w.apk"), "a/B", ("-Xcheck:jni",)),

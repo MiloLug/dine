@@ -18,6 +18,7 @@ from pathlib import Path
 import apk
 import expect
 from common import PREFIX, ROOT, new_run_dir, parallel, run, stop_on_signals
+from dine import gtkdrive
 
 SUITES = ROOT / "dine-atl/tests/framework"
 OUT = ROOT / "out/tests/framework"
@@ -133,7 +134,8 @@ def run_suite(suite: Path, work: Path, build: Build) -> tuple[str, Run, str]:
         return suite.name, Run(problems=[f"APK build failed: {e}"]), "fail"
     (work / "data").mkdir()
     # MALLOC_PERTURB_ fills freed memory, so a use-after-free fails instead of reading intact data
-    env = dict(os.environ, RUN_FROM_BUILDDIR="1", DINE_PREFIX=str(work / "data"), MALLOC_PERTURB_="85")
+    env = dict(os.environ, RUN_FROM_BUILDDIR="1", DINE_PREFIX=str(work / "data"), MALLOC_PERTURB_="85",
+               **gtkdrive.keyring_env(work / "data"))
     cmd = ["./android-translation-layer", "--instrument", RUNNER, str(package), "-X", "-Xint"]
     with open(work / "stdout", "w") as out, open(work / "stderr", "w") as err:
         rc = run(cmd, TIMEOUT, cwd=build.dir, env=env, stdout=out, stderr=err)
@@ -164,7 +166,8 @@ def run_one_vm(suites: list[Path], work: Path, build: Build) -> tuple[dict[str, 
             return {}, shared, "fail"
         cmd += ["--instrument", RUNNER, str(package)]
     (work / "data").mkdir()
-    env = dict(os.environ, RUN_FROM_BUILDDIR="1", DINE_PREFIX=str(work / "data"), MALLOC_PERTURB_="85")
+    env = dict(os.environ, RUN_FROM_BUILDDIR="1", DINE_PREFIX=str(work / "data"), MALLOC_PERTURB_="85",
+               **gtkdrive.keyring_env(work / "data"))
     with open(work / "stdout", "w") as out, open(work / "stderr", "w") as err:
         rc = run(cmd, TIMEOUT * len(suites), cwd=build.dir, env=env, stdout=out, stderr=err)
     status = "timeout" if rc is None else None

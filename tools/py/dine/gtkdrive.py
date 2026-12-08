@@ -35,11 +35,18 @@ def command(apk: Path, activity: str, vm_args: tuple[str, ...] = ()) -> list[str
     return [BINARY, str(apk), "-l", activity, "-X", "-Xint", *(a for arg in vm_args for a in ("-X", arg))]
 
 
+def keyring_env(data: Path) -> dict[str, str]:
+    """libsecret's file backend in a keyring beside the run's DINE_PREFIX: no Secret Service, and a
+    clear, which empties the whole file whatever the package, reaches only this run's keys."""
+    return {"SECRET_BACKEND": "file", "SECRET_FILE_TEST_PATH": str(data.parent / "keyring"),
+            "SECRET_FILE_TEST_PASSWORD": "dine"}
+
+
 def env(base: dict[str, str], data: Path, socket_path: Path, extra: dict[str, str] | None = None) -> dict[str, str]:
     """data: DINE_PREFIX, the run's own app data; the display comes from `base`."""
     e = {k: v for k, v in base.items() if k not in UNSET}
     e.update(ANDROID_PRINTF_LOG="brief", RUN_FROM_BUILDDIR="1", DINE_PREFIX=str(data), ATL_DBG_AGENT=str(socket_path),
-             **(extra or {}))
+             **keyring_env(data), **(extra or {}))
     return e
 
 

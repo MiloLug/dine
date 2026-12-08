@@ -20,7 +20,7 @@ from pathlib import Path
 import expect
 import scenario
 from common import ROOT, end, new_run_dir, parallel, spawn, stop_on_signals
-from dine import iosdrive
+from dine import gtkdrive, iosdrive
 
 SUITE = ROOT / "tests/android-compat/apps"
 APKS = ROOT / "third_party/apks"
@@ -83,7 +83,7 @@ def run_app(name: str, app: dict, work: Path, build: Build, by_package: bool = F
     work.mkdir(parents=True)
     (work / "data").mkdir()
     log = work / "log"
-    env = dict(os.environ, RUN_FROM_BUILDDIR="1", DINE_PREFIX=str(work / "data"))
+    env = dict(os.environ, RUN_FROM_BUILDDIR="1", DINE_PREFIX=str(work / "data"), **gtkdrive.keyring_env(work / "data"))
     target = ["--package", install(app, build, env)] if by_package else [str(APKS / app["apk"])]
     cmd = ["./android-translation-layer", *target, "-l", app["activity"], "-X", "-Xint"]
     wanted = markers(app, build)
