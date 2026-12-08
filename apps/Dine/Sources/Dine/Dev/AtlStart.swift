@@ -17,13 +17,11 @@ func startBundledApk(_ navigator: Navigator, _ bundled: String, activity: String
           let atl = Bundle.main.path(forResource: "atl", ofType: nil),
           FileManager.default.fileExists(atPath: path),
           let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first,
-          let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+          let prefix = prefix ?? dinePrefix()
     else {
         log.error("atl: art/, atl/, \(bundled, privacy: .public) or a library dir missing")
         return false
     }
-    // the package registry, installed APKs and app data, out of the purgeable Caches
-    let prefix = prefix ?? support.appendingPathComponent("dine")
     do {
         try FileManager.default.createDirectory(at: prefix, withIntermediateDirectories: true)
     } catch {

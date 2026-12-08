@@ -272,6 +272,9 @@ void *AtlAppThread(void *arg) {
 
 atl_app *dine_atl_app_new() { return atl_embedded_app_new(); }
 
+// Temporary (DINE-18)
+int dine_atl_reset_permissions(const char *prefix_dir) { return atl_embedded_reset_permissions(prefix_dir); }
+
 int dine_atl_run(const char *resource_dir, const char *atl_dir, const char *prefix_dir,
                  const char *cache_dir, const char *apk, const char *activity,
                  const dine_atl_window *window, const atl_embedded_listener *listener, atl_app *app) {

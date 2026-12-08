@@ -72,6 +72,11 @@ SCENARIOS = {
         Scenario("launcher", [
             Step("Add App", tap="Add App", ui=("Name", "Cancel"), timeout=QUICK),
             Step("Cancel", tap="Cancel", ui=("Add App",), gone=("Cancel",), timeout=QUICK),
+            # Temporary (DINE-18): only opened; a Reset would delete the phone's stored answers. The
+            # confirmation is a popover with no Cancel: a tap below it dismisses it (iPhone 13, default text size).
+            Step("More", tap="More", ui=("Reset app permissions",), timeout=QUICK),
+            Step("Reset app permissions", tap="Reset app permissions", ui=("Reset app permissions?",), timeout=QUICK),
+            Step("dismiss the reset", tap="@195,500", ui=("Add App",), gone=("Reset app permissions?",), timeout=QUICK),
             Step("left edge down", drag=LEFT_DOWN, ok=("nav: swipe left down has no action here",), timeout=QUICK),
             Step("right edge", drag=RIGHT_IN, fail=("nav: swipe right",), timeout=QUICK),
             Step("apps list by the left edge", drag=LEFT_IN, ok=("nav: swipe left inward commits", "nav: apps list shown"),

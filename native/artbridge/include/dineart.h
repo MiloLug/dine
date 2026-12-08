@@ -33,6 +33,11 @@ int dine_atl_run(const char *resource_dir, const char *atl_dir, const char *pref
                  const struct dine_atl_window *window, const struct atl_embedded_listener *listener,
                  struct atl_app *app);
 
+/// Temporary (DINE-18): Dine's launcher button, until a per-app permissions screen replaces it.
+/// Every app's stored permission answers in `prefix_dir` go at ATL's next read of them. 0, else -1
+/// with errno. Any thread; no VM needed.
+int dine_atl_reset_permissions(const char *prefix_dir);
+
 #ifdef __cplusplus
 }
 #endif

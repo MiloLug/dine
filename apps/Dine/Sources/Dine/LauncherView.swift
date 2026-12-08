@@ -1,4 +1,8 @@
+import CArtBridge
+import OSLog
 import SwiftUI
+
+private let log = Logger(subsystem: "dev.dine.Dine", category: "launcher")
 
 struct LauncherView: View {
     @ObservedObject var library: AppLibrary
@@ -6,6 +10,7 @@ struct LauncherView: View {
 
     @State private var showAdd = false
     @State private var newName = ""
+    @State private var confirmReset = false
 
     private let columns = Array(repeating: GridItem(.flexible()), count: 4)
 
@@ -40,6 +45,16 @@ struct LauncherView: View {
                     }
                     .accessibilityLabel("Add App")
                 }
+                // Temporary (DINE-18): until a per-app permissions screen in the app info replaces it.
+                // Not beside Add App: with the dev build's leading buttons the top bar overflows.
+                ToolbarItem(placement: .bottomBar) {
+                    Menu {
+                        Button("Reset app permissions", role: .destructive) { confirmReset = true }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .accessibilityLabel("More")
+                }
             }
             .onAppear { navigator.attachLauncher() }
             .alert("Add App", isPresented: $showAdd) {
@@ -48,6 +63,25 @@ struct LauncherView: View {
                 Button("Add") { library.add(name: newName) }
                     .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
+            .confirmationDialog("Reset app permissions?", isPresented: $confirmReset, titleVisibility: .visible) {
+                Button("Reset", role: .destructive) { resetPermissions() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Every app asks again for the permissions you answered. iOS's own answers for Dine stay.")
+            }
+        }
+    }
+
+    // Temporary (DINE-18)
+    private func resetPermissions() {
+        guard let prefix = dinePrefix() else {
+            log.error("permissions: no Application Support dir")
+            return
+        }
+        if dine_atl_reset_permissions(prefix.path) != 0 {
+            log.error("permissions: reset failed: \(String(cString: strerror(errno)), privacy: .public)")
+        } else {
+            log.info("permissions: reset marker left for ATL's next read")
         }
     }
 }
