@@ -260,12 +260,16 @@ are never committed. The tools look for exactly these files:
 | `views_widgets_samples_flower_finder.apk` | `test apps`, the iOS dev payload | atl_test_apks |
 | `com.leocardz.multitouch.test_19.apk` | `test apps`, the iOS dev payload | atl_test_apks |
 | `com.ashwin.example.accelerometerdemo.apk` | `test apps`, the iOS dev payload | atl_test_apks |
+| `OpenStreetMapViewer-release.apk` | Dine dev payload only (by hand, no test) | osmdroid 6.1.20's demo app, Apache-2.0: [osmdroid-dist-6.1.20.zip](https://github.com/osmdroid/osmdroid/releases/download/osmdroid-parent-6.1.20/osmdroid-dist-6.1.20.zip) `apk/` |
 
 ```sh
 git clone --depth 1 https://gitlab.com/android_translation_layer/atl_test_apks.git out/downloads/atl_test_apks
 mkdir -p third_party/apks
 cp out/downloads/atl_test_apks/{demo_app,org.happysanta.gd_29,AdaptiveIconDemo,views_widgets_samples_flower_finder,\
 com.leocardz.multitouch.test_19,com.ashwin.example.accelerometerdemo}.apk third_party/apks/
+curl -L -o out/downloads/osmdroid-dist-6.1.20.zip \
+  https://github.com/osmdroid/osmdroid/releases/download/osmdroid-parent-6.1.20/osmdroid-dist-6.1.20.zip
+unzip -j out/downloads/osmdroid-dist-6.1.20.zip apk/OpenStreetMapViewer-release.apk -d third_party/apks/
 ```
 
 A new third-party APK gets a row here; the tools name it by this file name.

@@ -1008,7 +1008,8 @@ that call `DownloadManager`; Option 4 documents the limit), and M8d's questions 
 
 **Check the licences of the APKs dev builds bundle.** `tools/libexec/build-ios-dev.sh` puts six
 third-party APKs from atl_test_apks into `Dine.app/dev`; that repo's README says "to our knowledge"
-they allow redistribution, and no upstream licence was read (Gravity Defied's first).
+they allow redistribution, and no upstream licence was read (Gravity Defied's first). The seventh,
+osmdroid's demo app, is Apache-2.0 (its row says so).
 - Until then dev builds go to nobody (`docs/first-run.md` §8). Release builds bundle none.
 - Wanted: each APK's licence, next to its row there. DINE-5 covers api-impl.jar's notices only.
 

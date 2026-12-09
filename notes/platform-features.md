@@ -156,9 +156,11 @@ As built:
   data injection and direct channels answer as a device with none of them.
 - The sensor service (`dine-atl/src/shared/sensor_service.c`, no JNI) runs one hardware stream per
   sensor at the shortest period any queue of any app asks, clamped to the sensor's delays as AOSP's
-  SensorService does; events may come faster than asked, as on Android. Each queue keeps a ring of
-  40 events per sensor that drops the oldest (AOSP's BitTube drops too). The delivery thread posts
-  one drain at a time per queue to the listener's Handler, else to the app's main looper, as AOSP's
+  SensorService does; events may come faster than asked, as on Android. Each queue keeps up to 1024
+  events over all its sensors and drops its oldest beyond: about what an AOSP 10 connection without
+  FIFO sensors holds (a 4 KiB socket and a 100 KiB cache behind it, `SensorEventConnection.cpp`),
+  so a step detector's burst reaches the app whole. The delivery thread posts one drain at a time
+  per queue to the listener's Handler, else to the app's main looper, as AOSP's
   `SystemSensorManager`. Stamps are on `SystemClock.elapsedRealtimeNanos`'s clock.
 - `none`: no sensors. `getDefaultSensor` is null, the list empty, and `registerListener` with a
   null sensor returns false.
@@ -199,10 +201,12 @@ As built:
 - Tests:
   - Framework `device`: the static math against AOSP 10's own code run on OpenJDK; through test
     sensors, two sensors on one listener, unregistering one, a listener's worker looper, an
-    accuracy change, flush, a full ring dropping its oldest, a trigger sensor firing once. Under
+    accuracy change, flush, a blocked listener keeping a burst whole, a full queue dropping its
+    oldest, a trigger sensor firing once. Under
     `--one-vm`, `SensorFanOutTest` (in both suites): two apps on one sensor both get its events.
   - Native `device-sensors` (periods over queues and apps, restarts, the last unregister, app end,
-    the ring) and `device-iio` (on a fake sysfs tree).
+    a burst kept whole, a full queue dropping its oldest over all its sensors, a disabled sensor's
+    waiting events) and `device-iio` (on a fake sysfs tree).
   - `device:main-ios` grades the list (types 1, 4, 2, 9, 10, 11, 15, 3), events from six sensors at
     once, |gravity| 9.81 ± 0.5 m/s², the rotation vector's norm 1 ± 0.01, accelerometer = gravity +
     linear acceleration within 1 m/s² per axis, the accelerometer's z 9.81 ± 1.5 face up, the
