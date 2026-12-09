@@ -93,8 +93,8 @@ tmp/                                    java.io.tmpdir
 
 Private data leaves Caches, which iOS may purge; an app's cache dirs go there, since Android may
 clear them as well. Documents holds only the shared storage. Info.plist gets `UIFileSharingEnabled`
-and `LSSupportsOpeningDocumentsInPlace`; adding keys depends on the Info.plist merge, which comes
-with the location item of `notes/platform-features.md` (M7c).
+and `LSSupportsOpeningDocumentsInPlace` through Dine's fragment, `apps/Dine/Resources/Info.plist`,
+which `tools/dine ios run` merges since M7c (`notes/platform-features.md` location item).
 
 Existing data under `~/.local/share/android_translation_layer` and Caches is not migrated.
 

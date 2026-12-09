@@ -34,10 +34,10 @@ its row here changes when that block does.
 | [M6b3b](#m6b3b-window-state-and-popups) | window state and popups | done |
 | [M6b3c](#m6b3c-keyboard-screen-edges-config) | keyboard, screen edges, config | done |
 | [M6c](#m6c-search-ahead-of-m7) | search ahead of M7 | done |
-| [M7](#m7-platform-features) | platform features in `notes/platform-features.md`, except M8f's | M7a, M7b done |
+| [M7](#m7-platform-features) | platform features in `notes/platform-features.md`, except M8f's | M7a, M7b, M7c done |
 | [M7a](#m7a-the-device-slot-sensors-vibrator-and-connectivity) | `device` slot, sensors, vibrator, connectivity: `notes/M7-base.md` | done |
 | [M7b](#m7b-the-shell-and-system-slots) | `shell` slot: open links and files, share, file picker, MIME lookup; `system` slot: clipboard: `notes/M7b-shell-system.md` | done |
-| [M7c](#m7-platform-features) | `system`: keystore, wallpaper and push stubs; `device`: location with runtime permissions, the motion sensors and the Info.plist merge: `notes/M7c-keystore-location.md` | planned |
+| [M7c](#m7c-keystore-location-and-the-motion-sensors) | `system`: keystore, wallpaper and push stubs; `device`: location with runtime permissions, the motion sensors and the Info.plist merge: `notes/M7c-keystore-location.md` | done |
 | [M7d](#m7-platform-features) | `media` slot: audio output, microphone | planned |
 | [M7e](#m7-platform-features) | `media`: media playback, media codecs | planned |
 | [M8a](#m8a-apk-import-and-launch) | APK import and launch | planned |
@@ -124,9 +124,9 @@ A build selects one backend per slot with a meson option.
 | `loop` | the Android main thread's integration with the platform loop, worker-thread loops, delayed and cross-thread posts to the main thread | `glib`, `cfrunloop`, `poll` |
 | `ui` | windows (Activity, Dialog, PopupWindow, WindowManager views), view nodes (children, frame, visibility, background, padding), toolkit widgets, focus, IME, touch and key input | `gtk`, `uikit`, `headless` |
 | `gfx` | Canvas, Paint, Path, Bitmap, image decoding, text measurement and layout, fonts, NinePatch, RenderNode | `gsk` (GSK, Pango, GdkPixbuf), `coregraphics` (CoreGraphics, CoreText, ImageIO), `record` (a display list), later possibly `skia` |
-| `device` | the machine itself: what it senses, what it actuates, its links, its power; the same for every app: sensors, vibrator and haptics, connectivity, location; later battery. Built in M7a | `desktop-linux`, `ios`, `none` |
+| `device` | the machine itself: what it senses, what it actuates, its links, its power; the same for every app: sensors, vibrator and haptics, connectivity, location, the host's access to location and motion (asked once per kind, for runtime permissions); later battery. Built in M7a; location and the host's access in M7c | `desktop-linux`, `ios`, `none` |
 | `media` | sound and video pipelines sharing one audio session: audio output, microphone, media playback, media codecs, media session. The slot comes with M7d | `desktop-linux`, `ios`, `none` |
-| `system` | what the OS keeps or runs on an app's behalf: clipboard, keystore, notifications, wallpaper; jobs, alarms, foreground services, downloads, push. Built in M7b with the clipboard | `desktop-linux`, `ios`, `none` |
+| `system` | what the OS keeps or runs on an app's behalf: clipboard, keystore, notifications, wallpaper; jobs, alarms, foreground services, downloads, push. Built in M7b with the clipboard; keystore, wallpaper and push in M7c | `desktop-linux`, `ios`, `none` |
 | `shell` | the host's other apps and its file-type registry: open links and files, share, file picker, MIME lookup. Built in M7b | `desktop-linux`, `ios`, `none` |
 | `native` | loading the app's own `.so` files: bionic linker, libandroid (NDK), EGL and Vulkan surface shims | `bionic`, `none` |
 
@@ -247,7 +247,7 @@ is extracted:
 | AlertDialog's three toolkit-bound Buttons | dialog content as data (see M2) | M2 |
 | `GTK_FILE_CHOOSER_ACTION_*` ints in Activity | the `shell` slot's pick kinds OPEN and CREATE (done); OPEN_DOCUMENT_TREE answers `RESULT_CANCELED` until [ATL-103](general-todo.md#atl-103) | M7b (file picker) |
 | Toast sent as a desktop notification | a ui-slot toast (done) | M6b3b |
-| `"xdgportal"` location provider name | `gps` and `network` named by the `device` slot's backend; `passive` added in Java | M7c |
+| `"xdgportal"` location provider name | `gps` and `network` named by the `device` slot's backend; `passive` added in Java (done) | M7c |
 | external intents sent over D-Bus from ContextImpl | links and files: the `shell` slot's open calls; another app's service: the host calls `host_starts_external_services` and `host_start_external_service` (gtk: D-Bus) (done) | M7b (open links and files) |
 
 ## Build
@@ -1822,7 +1822,7 @@ items' test APK sections on headless and their phone checks.
   [DINE-17](bug-tracker.md#dine-17)), and the wallpaper and push stubs (`system`). A temporary
   "Reset app permissions" item in Dine's launcher clears every app's kept permission answers until
   a per-app permissions screen in the launcher's app info replaces it. Plan:
-  `notes/M7c-keystore-location.md`.
+  `notes/M7c-keystore-location.md`. Done: [below](#m7c-keystore-location-and-the-motion-sensors).
 - **M7d:** the `media` slot with audio output and microphone: AVAudioSession and AVAudioEngine.
 - **M7e:** media playback, media codecs: AVPlayer, AudioToolbox, VideoToolbox.
 
@@ -1869,7 +1869,7 @@ differs from the plan: [base](platform-features.md#1-base-the-device-slot-its-te
   [ATL-203](bug-tracker.md#atl-203); `none`'s log per app, [ATL-205](general-todo.md#atl-205); the
   checks nobody ran, [ATL-207](general-todo.md#atl-207); on the phone, the log capture's
   [TOOL-35](bug-tracker.md#tool-35) and the `windows:popup-ios` flake,
-  [TOOL-36](bug-tracker.md#tool-36). A frozen app's device events are
+  [TOOL-36](bug-tracker.md#tool-36) (fixed in M7c). A frozen app's device events are
   [MA4](multi-app-support/todo.md#ma4-freeze-drop-memory-ledger)'s. Gravity Defied's `Download
   mods>` passes its network check and ends on [ATL-183](bug-tracker.md#atl-183).
 
@@ -1901,7 +1901,7 @@ how that differs from the plan: [clipboard](platform-features.md#11-clipboard),
   10's `<data dir>/cache` on every build (the iOS sandbox can't create `/tmp/atl_cache`). The
   GVariant intent helpers sit in the gtk host backend.
 - Dine links UniformTypeIdentifiers (`apps/Dine/Sources/CArtBridge/module.modulemap`); no M7b
-  feature needs an Info.plist key: Save Image stays out of the share sheet until M7c's merge.
+  feature needs an Info.plist key: Save Image stayed out of the share sheet until M7c's merge.
 - Tests: the `system` and `shell` APKs with the interpreter rows `system:main`, `system:main-ios`,
   `shell:main`, `shell:main-ios`, `shell:sheet-ios`, `shell:picker-ios`, `shell:service` and
   `shell:service-gtk`, plus their "by hand" tiles; the framework suites `system`, `intents` and
@@ -1930,13 +1930,104 @@ how that differs from the plan: [clipboard](platform-features.md#11-clipboard),
   [ATL-215](general-todo.md#atl-215), [ATL-219](bug-tracker.md#atl-219),
   [ATL-223](general-todo.md#atl-223), [ATL-225](bug-tracker.md#atl-225),
   [ATL-226](bug-tracker.md#atl-226) and [ATL-229](bug-tracker.md#atl-229); folder picks wait for
-  [ATL-103](general-todo.md#atl-103); the share sheet's [ATL-218](general-todo.md#atl-218),
-  [ATL-224](bug-tracker.md#atl-224), [ATL-227](bug-tracker.md#atl-227) and
-  [DINE-17](bug-tracker.md#dine-17); D-Bus's [ATL-173](general-todo.md#atl-173) and
+  [ATL-103](general-todo.md#atl-103); the share sheet's [ATL-224](bug-tracker.md#atl-224) and
+  [ATL-227](bug-tracker.md#atl-227) ([ATL-218](general-todo.md#atl-218) and
+  [DINE-17](bug-tracker.md#dine-17) closed in M7c); D-Bus's [ATL-173](general-todo.md#atl-173) and
   [ATL-220](bug-tracker.md#atl-220); the host sheets' order, [ATL-216](general-todo.md#atl-216); one
   helper for ended apps, [ATL-222](general-todo.md#atl-222); the checks nobody ran,
   [ATL-228](general-todo.md#atl-228); gtk's unreadable Button labels,
   [ATL-214](bug-tracker.md#atl-214).
+
+#### M7c: keystore, location and the motion sensors
+
+Plan: `notes/M7c-keystore-location.md`. Each item of `notes/platform-features.md` holds what it built
+and how that differs from the plan: [location](platform-features.md#5-location) (with the host's
+access, runtime permissions and the Info.plist merge), [sensors](platform-features.md#2-sensors)
+(pressure and the step sensors), [keystore](platform-features.md#12-keystore),
+[wallpaper](platform-features.md#14-wallpaper-stub), [push](platform-features.md#17-push-stub),
+and [share](platform-features.md#19-share) (Save Image, the sheet's language).
+
+**Status: done (2026-12-09).** Built:
+- The `system` slot's keystore, wallpaper and push, and the `device` slot's host access (location,
+  motion) and location, each in `none`, `desktop-linux` and `ios`
+  (`dine-atl/src/slots/system.h`, `device.h`). The gtk-only natives of the keystore, location,
+  wallpaper and UnifiedPush are gone, so headless and iOS answer them through `none` and `ios`.
+- Runtime permissions in shared Java (`android.atl.ATLPermissions`) for location and activity
+  recognition: AOSP 10's question, the answers in the registry's `permissions` table
+  (`notes/multi-app-support/design.md` "Registry"), the host's prompt after an Allow, AOSP 10's
+  review for apps targeting below 23, and FINE requesting COARSE (`PackageCodec.PARSE_VERSION` 3).
+  `PackageManager.checkPermission` asks `ATLPermissions` for those groups; on gtk
+  `ATL_UGLY_ENABLE_LOCATION` is `desktop-linux`'s host access for location, not a grant.
+- Temporary, [DINE-18](general-todo.md#dine-18): "Reset app permissions" behind the "…" button at
+  the bottom of Dine's Apps screen clears every app's kept answers (Swift, artbridge's
+  `dine_atl_reset_permissions`, `atl_embedded_reset_permissions`, the `permissions-reset` marker
+  ATL takes at its next read), until a per-app permissions screen in the launcher's app info
+  replaces it.
+- On iOS: pressure, the step counter and the step detector (`CMAltimeter`, `CMPedometer`). A
+  listener queue of the sensor service keeps up to 1024 events over its sensors, as an AOSP 10
+  connection holds: a bound of 40 per sensor lost step-detector bursts. The step sensors carry `ACTIVITY_RECOGNITION` with AOSP 10's
+  SensorService check in Java.
+- Dine's own Info.plist keys sit in `apps/Dine/Resources/Info.plist`, which `tools/dine ios run`
+  merges into accord's plist: location and motion usage strings, the Photos add string (Save Image,
+  [ATL-218](general-todo.md#atl-218)) and `CFBundleAllowMixedLocalizations` (system UI in the
+  phone's language, [DINE-17](bug-tracker.md#dine-17)).
+- dine-art: on Apple a freed large object's pages are zeroed (`ZeroAndReleasePages` in
+  `FreeListSpace::Free`), [ART-34](bug-tracker.md#art-34): a reused chunk's stale lock word crashed
+  `test apps --ios`'s `accelerometer` 4 times in 4.
+- AOSP 10 ports (`dine-atl/doc/AOSP.md`): the keystore's provider layout and SPIs; `Location`,
+  `LocationListener`, `Criteria`, `LocationProvider`, `LocationRequest`, `ProviderProperties`;
+  LocationManagerService's client rules; the grant question's texts (PackageInstaller's
+  `GrantPermissionsActivity`) and `shouldShowRequestPermissionRationale`; SensorService's
+  `canAccessSensor`.
+- The dev payload carries osmdroid's demo app (`third_party/apks/OpenStreetMapViewer-release.apk`,
+  `docs/first-run.md` §8) for by-hand location checks.
+- Tests: framework suites `permissions`, `permissions-legacy` (new), and in `system`
+  `KeyStoreTest` and `WallpaperManagerTest`, in `device` `LocationTest`, in `device-noperm`
+  `LocationTest` and `StepSensorsTest`; package `KeystoreTest` and `PermissionsTest`; interpreter
+  rows `permissions:*` (the `legacy` APK) and the `device` and `system` APKs' new sections
+  (`device:main`, `device:main-ios`, `system:main`, `system:main-ios`) and by-hand buttons; native
+  `device-access`, `device-location`, `device-portal` (gtk), more `device-hooks`, `device-none`,
+  `device-sensors` and `system-none` cases; `tools/py/dine/test_ios.py` for the plist merge; `test
+  smoke launcher` opens the reset menu and its confirmation, then dismisses it. The task results record a failing mutation run
+  for each new check, except: the iOS location gate's breakpoint check, which had no positive
+  control; the phone's absence of a Motion prompt in `device:main-ios`; one equivalent mutant (a
+  spent single location request not freed in Java); and the dine-art fix, which had no mutation run
+  (the user: "it compiles too long and the result is obvious"), only the 4-in-4 crash before it.
+- Checks (2026-12-09, the final tree): framework 793/797 on headless and one VM, 795/797 on gtk
+  (4 and 2 expected); interpreter 102/102, gtk 37/37; native 16/16, gtk 18/18; apps
+  4/5 on headless and gtk (`accelerometer` expected); package 82/82; runtime 586 pass with the 20
+  expected failures; `test unit` OK. On the iPhone 13: `test interpreter --ios` 35/35, `test apps
+  --ios` 5/5, `test smoke`, `test
+  runtime --ios` 6 pass and 1 skip. The release build installed and its bundle has the four keys
+  and no dev parts; that ran before the step sensor fixes, after which only `DINE_RELEASE=1 tools/dine
+  ios build-atl` ran.
+- Hand checks (2026-12-09, the iPhone 13 on iOS 27.2.1 and gtk): location's question, iOS's prompt,
+  Allow Once, Precise off, Never and Location Services off; the step sensors and pressure, with
+  Motion on and off, and a walk; the reset; a Keychain key across a relaunch; the share sheet in
+  Spanish with Save Image; gtk's keystore on gnome-keyring and location through geoclue's portal.
+  Their results are in the items.
+- The plan's Unverified list: the Keychain works under xtool's free-account signing (no `-34018`)
+  and keeps a key across a relaunch; libcore picks the workaround provider for a keystore key and
+  Bouncy Castle for a `SecretKeySpec`; the hidden display has no Secret Service, owns D-Bus names,
+  and its location portal answers NotAllowed; CLLocationManager's callbacks run on the main queue,
+  the first at creation; the `CMPedometer` query shows the Motion prompt and its answer ends the
+  wait (whether a sensor start shows it too is unchecked); `CFBundleAllowMixedLocalizations` puts
+  the share sheet in the phone's language; answering iOS's prompt makes Dine active again; AOSP 10
+  keeps `passive` with no other provider. Not tried: `simulate-location`, and xtool's precedence for
+  a key in both plists (they share none): [ATL-255](general-todo.md#atl-255).
+- Open: the keystore's [ATL-232](general-todo.md#atl-232), [ATL-233](general-todo.md#atl-233),
+  [ATL-234](general-todo.md#atl-234), [ATL-235](general-todo.md#atl-235) (user authentication),
+  [ATL-236](bug-tracker.md#atl-236), [ATL-237](bug-tracker.md#atl-237) and
+  [ART-35](bug-tracker.md#art-35); location's [ATL-238](general-todo.md#atl-238) to
+  [ATL-247](bug-tracker.md#atl-247); the sensors' [ATL-248](general-todo.md#atl-248),
+  [ATL-249](bug-tracker.md#atl-249), [ATL-250](bug-tracker.md#atl-250) and
+  [ATL-251](bug-tracker.md#atl-251); wallpaper's [ATL-252](general-todo.md#atl-252); push's
+  [ATL-253](general-todo.md#atl-253) and [ATL-254](bug-tracker.md#atl-254); the permission question
+  not pausing its activity, [ATL-216](general-todo.md#atl-216); the temporary reset,
+  [DINE-18](general-todo.md#dine-18); a launch hang seen once, [DINE-19](bug-tracker.md#dine-19);
+  the checks nobody ran, [ATL-255](general-todo.md#atl-255); tooling's
+  [TOOL-37](bug-tracker.md#tool-37), [TOOL-38](bug-tracker.md#tool-38),
+  [TOOL-39](bug-tracker.md#tool-39) and [TOOL-40](bug-tracker.md#tool-40).
 
 ### M8: inside Dine
 
@@ -1951,7 +2042,8 @@ Runs after multi-app MA1 and MA3 and builds on MA1's registry: an import install
 row, its APK in `apps/<pkg>/`), and the launcher reads the registry's rows (`notes/multi-app-support/design.md` "Registry",
 `notes/filesystem/proposal.md` "Layout").
 
-- Import from Files, with document types through the Info.plist merge (M7c's location item).
+- Import from Files, with document types through Dine's Info.plist fragment
+  (`apps/Dine/Resources/Info.plist`, merged since M7c).
   From the PC an APK reaches Files by a Safari download over the LAN (untried), or `pymobiledevice3
   apps push --documents` puts it in Dine's Documents (needs `UIFileSharingEnabled`; unverified for a
   development-signed app on iOS 27).
@@ -2018,7 +2110,7 @@ A dev screen answers the open questions in `notes/background-tasks.md` on the ph
 3 and question 2's "exists and submits" take one log line each, question 5 one tap on the prompt;
 question 1 needs days of runs, question 4 the user's hands (another app playing audio); questions
 6 to 8 are code reads or the user's decisions. The task identifiers and background modes come
-through the Info.plist merge (M7c's location item). The answers go into
+through Dine's Info.plist fragment (`apps/Dine/Resources/Info.plist`, since M7c). The answers go into
 `notes/background-tasks.md` and set the iOS design of
 [M8f](#m8f-background-platform-features)'s items.
 
@@ -2033,7 +2125,8 @@ MA1).
 
 The notifications, media session, downloads and jobs items of `notes/platform-features.md`, one
 stage each under that file's rules. Each needs parts of M8a, M8b or M8d (its item says which), so
-they run after M8d, whose answers set their iOS design.
+they run after M8d, whose answers set their iOS design. Background location is M8f's too:
+[ATL-239](general-todo.md#atl-239).
 
 ### M9: heavy
 

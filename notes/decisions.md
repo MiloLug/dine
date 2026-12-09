@@ -8,6 +8,26 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Upstream isn't merged: read its commits since the last merge and reimplement the wanted ones
   by hand.
 - Last merge: upstream d658957d (2026-10-20); hand ports start there.
+- Keystore: AOSP 10's provider layout (`AndroidKeyStoreProvider`, `AndroidKeyStoreBCWorkaroundProvider`,
+  the SPIs) over `ATLKeystore` and the `system` slot; upstream's `AndroidKeyStore.java` and
+  `KeyGenerator.java` are gone. Its libsecret native (`android_security_keystore_AndroidKeyStore.c`)
+  is `src/backends/system/desktop-linux/keystore.c`, with the same schema (the package) and blob
+  layout, so keys it stored stay readable. Port its libsecret edits there; its Java edits don't
+  apply.
+- Wallpaper and push: upstream's `android_app_WallpaperManager.c` is
+  `src/backends/system/desktop-linux/wallpaper.c`; its UnifiedPush code in `android_content_Context.c`
+  is `src/backends/system/desktop-linux/push.c`, with the two XMLs beside it, exported from
+  `ATLPush` and delivered through `src/shared/push_service.c`. Port its portal and D-Bus edits there.
+- Location: AOSP 10's `Location`, `Criteria`, `LocationProvider`, `LocationRequest` and a
+  `LocationManager` per app with LocationManagerService's client rules, over the shared location
+  service (`src/shared/location_service.c`); upstream's libportal native
+  (`android_location_LocationManager.c`) is `src/backends/device/desktop-linux/location.c`, with
+  `gps` and `network` in place of `"xdgportal"`. Port its portal edits there; its Java edits don't
+  apply.
+- Runtime permissions (ours): `ATLPermissions` asks AOSP 10's question for location and activity
+  recognition and keeps the answers in the registry; `checkPermission` reads it for those, and
+  upstream's `ATL_UGLY_ENABLE_LOCATION` grant is now the gtk host's access for location. Upstream
+  edits to `Activity.requestPermissions` don't apply.
 - Cache dir: `Context.getCacheDir` is AOSP 10's `<data dir>/cache`, made on every call; upstream's
   `/tmp/atl_cache/<pkg>` (the iOS sandbox can't create it) and its edits there don't apply.
 - Shell: upstream's `nativeOpenURI`, `nativeOpenFile`, `nativeShareFile` (the share dialog),
@@ -38,8 +58,8 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   are the `device` slot's `src/backends/device/desktop-linux/vibrator.c`. Port upstream's evdev
   edits there; its Java edits don't apply.
 - Permissions: `PackageManager.checkPermission` grants AOSP 10's normal permissions to a package
-  that requests them (`PlatformPermissions`, generated); upstream's grants for storage, location,
-  microphone and c2dm stay.
+  that requests them (`PlatformPermissions`, generated); upstream's grants for storage, microphone
+  and c2dm stay (location's went to `ATLPermissions` in M7c, above).
 - Intent filters: AOSP 10's `IntentFilter` and `PatternMatcher`, `Intent.resolveType`, and
   `parseIntent`'s `<data>` and priority (the filter keeps it; `IntentInfo` has no `priority`).
   PackageManager and broadcasts match with the type a content URI's provider gives. Upstream's
@@ -539,6 +559,10 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   by hand. Keeping our diff small or merge-friendly is not a goal: refactor freely.
 - Last merge: `upstream/master` `7ead96be` (merge `2d03190c`, 2026-11-09) and `upstream/d8`
   `6cca99b3` (merge `8d50ac90`, 2026-10-16); hand ports start there.
+- The large object space's `FreeListSpace::Free` releases a freed object's pages with
+  `ZeroAndReleasePages` (a memset off Linux), since `madvise(MADV_DONTNEED)` zeroes only on Linux
+  and `Alloc` hands the chunk out as it is ([ART-34](bug-tracker.md#art-34)). Keep it when porting
+  upstream's edits to `large_object_space.cc`.
 - `OatFileAssistant::GetBestOatFile` returns null, like the dex open path: no oat file, no
   dex2oat. Don't port upstream's dex2oat block there (`79ab0c15`, `d58f96f9`).
 - The "not in a known location" boot class path warning prints only on Android targets
@@ -570,6 +594,12 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 
 ## dine
 
+- Dine's own Info.plist keys live in `apps/Dine/Resources/Info.plist`, merged into accord's partial
+  plist by `tools/dine ios run` (`merge_info_plist`); a key in both stops the build. A stage adds its
+  keys there.
+- Temporary ([DINE-18](general-todo.md#dine-18)): the launcher's "Reset app permissions" (the
+  bottom bar's "…": a second top-bar item folds "Add App" into iOS's overflow) leaves a marker ATL
+  takes; it goes with its four layers when a per-app permissions screen replaces it.
 - The launcher's path changes only when no presentation runs: Home pops after the container's
   dismissal (`Navigator.dismissToRoot`). UIKit drops an earlier change, and the path desyncs.
 - An app's surface owns its one width and height constraint pair (`AppSurfaceView.setWindowSize`):

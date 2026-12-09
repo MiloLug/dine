@@ -164,7 +164,10 @@ left `phys_footprint` where it was; `MADV_FREE_REUSABLE` lowers it.
   footprint before and after memset plus `MADV_DONTNEED`, 20 MB after `MADV_FREE_REUSABLE`. ART's
   own path is the same two calls; its effect on Dine's footprint is unmeasured.
 - Where: `dine-art/art/libartbase/base/mem_map.cc:810-822` (`MadviseDontNeedAndZero`),
-  `mem_map.h:42-46`.
+  `mem_map.h:42-46`; the large object space releases through `ZeroAndReleasePages`
+  (`mem_map.cc:1249`, a memset on Apple) from `FreeListSpace::Free`
+  (`art/runtime/gc/space/large_object_space.cc`, [ART-34](#art-34)), so a fix in
+  `MadviseDontNeedAndZero` alone doesn't reach it.
 - Effect (unchecked): heap trims and freed GC spaces stay counted against Dine's memory limit
   (2097 MB on the iPhone 13), which iOS enforces by killing Dine.
 - Fix: `MADV_FREE_REUSABLE` on Apple, and `MADV_FREE_REUSE` before the pages are used again.
@@ -219,6 +222,17 @@ gives none is unknown. A null one would end Dine.
 - State: unchecked; found 2026-11-15 (overhaul A2's review, pre-existing code).
 - Where: `dine-art/libcore/luni/src/main/native/libcore_io_Linux.cpp` `Linux_getifaddrs`.
 
+### ART-35
+
+**`Cipher.getParameters()` of an AES cipher throws: no provider in this runtime has AES or GCM
+`AlgorithmParameters`.** Android gets them from Conscrypt, and its copy of Bouncy Castle leaves
+BC's out; dine-art ships BC and wolfSSL's JSSE-only provider. Bouncy Castle's own AES ciphers throw
+the same, so it predates M7c; the keystore's ciphers (`AndroidKeyStoreCipherSpiBase`) meet it
+through `getParameters`.
+- State: open, found 2026-12-08 (M7c T3). The keystore tests read `getIV()` instead.
+- Where: dine-art's provider list (`libcore/luni/src/main/java/java/security/security.properties`)
+  and its Bouncy Castle (`external/bouncycastle`).
+
 ## ATL
 
 ### ATL-1
@@ -253,19 +267,23 @@ bytecode and, if it has native methods, in its JNI header.
   - a class that uses `A` in any other way (a method call, a field of type `A`, `extends A`): it
     has the `Class` entry. View's `LAYOUT_DIRECTION_* = LayoutDirection.*` constants are safe for
     that reason: the ant dependency cache lists `LayoutDirection` as a dependency of View;
-  - a build dir with no compiled classes yet (fresh `meson setup`, a deleted `hax.jar.p`): javac
-    compiles every source;
+  - a build dir with no compiled classes yet (fresh `meson setup`, deleted `hax.jar` and
+    `hax.jar.p`): javac compiles every source;
   - the meson `jar()` path, used when ant isn't installed: one javac run over all sources on every
     change.
 - Workaround (untested): after changing the value of a constant other classes read, delete
-  `out/linux/build/dine-atl/src/api-impl/hax.jar.p` and
-  `out/linux/build/dine-atl-headless/src/api-impl/hax.jar.p`, then build.
+  `hax.jar` and `hax.jar.p` in `out/linux/build/dine-atl/src/api-impl/` and
+  `out/linux/build/dine-atl-headless/src/api-impl/`, then build. Deleting `hax.jar.p` alone doesn't
+  rerun ant: meson sees `hax.jar` up to date (M7c T3).
 - Fix: a full javac on every Java edit closes the gap: 5.0 s, against 1.36 s for a leaf class and
   4.06 s for View with the closure (scratch runs of the hax build), and every edit then rewrites
   all 83 headers and recompiles the C files that include them.
-- Two more gaps of the same build: `javac -h` never deletes the header of a class that lost its
-  natives, and hax's `depend_files` (`dine-atl/src/api-impl/meson.build`) leaves out dine-art's boot
-  jars, so a changed libcore superclass reruns neither hax nor the headers.
+- Three more gaps of the same build: `javac -h` never deletes the header of a class that lost its
+  natives; hax's `depend_files` (`dine-atl/src/api-impl/meson.build`) leaves out dine-art's boot
+  jars, so a changed libcore superclass reruns neither hax nor the headers; a deleted Java source
+  leaves its `.class` in `hax.jar.p` and `hax.jar` and its header in `hax.jar.p.h`, which the copy
+  puts back into `generated_headers/` (seen in M7c T3, with the keystore's old classes; deleting
+  `hax.jar` and `hax.jar.p` cleared it).
 - Also in: `notes/decisions.md` (dine-atl), the closure rule.
 
 ### ATL-2
@@ -1037,6 +1055,8 @@ called from an unnamed frame, and no more.
     `ImageView.setImageDrawable` taken out 6 runs, 0 crashes (each of those runs had the one
     regression the missing relayout causes, `WidgetsTest#testImageViewResizesToItsImage`). Neither
     set shows the crash, so the 12 runs say nothing for or against the relayout.
+  - 2026-12-09 (M7c T10): once in a full `--gtk --update-expectations` run, the same test and
+    signature (run dir `out/tests/framework/runs/20261209-143331-19277`); the rerun was green.
 - State: open, cause unchecked. No core dump: ART's handler ends the process.
 - Where: `dine-atl/src/backends/gfx/gsk/bitmap.c` (`gdk_pixbuf_loader`), `/usr/lib/libglycin-2.so.0`.
 
@@ -1825,6 +1845,136 @@ rejects: that text drops from the host item (`clipboard.m` `string_of` answers n
 - Fix: util.c's helpers.
 - Found 2026-12-06 (M7b whole-run review).
 
+### ATL-236
+
+**`AES/CBC/PKCS5Padding` with a keystore key throws `NullPointerException`.** The keystore's
+workaround provider registers AOSP 10's names (`PKCS7Padding`), so this one goes to Bouncy
+Castle's cipher, which takes the key class and fails on its missing encoded bytes. Android throws
+`InvalidKeyException` (Conscrypt refuses the key first; unchecked on a device).
+- State: open, found 2026-12-08 (M7c T3); `KeyStoreTest#testPkcs5PaddingTakesNoKeystoreKey`
+  checks today's exception.
+- Where: `dine-atl/src/api-impl/android/security/keystore/AndroidKeyStoreBCWorkaroundProvider.java`.
+
+### ATL-237
+
+**`desktop-linux` keystore: with the collection locked, a clear removes nothing and reports
+success.** libsecret's clear without `SECRET_SEARCH_UNLOCK` doesn't reach locked items, and
+`system_keystore_delete` is the same call with an alias, so an uninstall or a row-less install
+leaves the package's keys for its next install. A get on a locked collection waits for the unlock
+prompt on the calling thread (the app's main thread for the by-hand button).
+- State: open, seen on gnome-keyring 51.1 in a private D-Bus session (M7c T10): with no display
+  for the prompt, "decrypt" logged nothing in 20 s; a fresh-prefix install went through, and its
+  key was still there after the unlock.
+- Unchecked (M7c T3's review): a put whose clear skipped a locked item leaves two items with one
+  alias, and a get returns either; with no Secret Service, `generateKey` throws `ProviderException`
+  and `getKey` throws, where the code before M7c handed back an in-session key.
+- Where: `dine-atl/src/backends/system/desktop-linux/keystore.c`.
+
+### ATL-242
+
+**GNSS status is a fake.** `registerGnssStatusCallback` posts one empty `GnssStatus` and returns
+true, `addGpsStatusListener` sends no events and `getGpsStatus` returns an empty status. The first
+two have AOSP 10's FINE check and app op (M7c T8). AOSP returns false with no GNSS provider and
+reports the satellites otherwise.
+- State: open; the fake predates M7c.
+- Where: `dine-atl/src/api-impl/android/location/LocationManager.java`.
+
+### ATL-244
+
+**Location delivery differs from AOSP 10 in small rules:**
+- a request keeps only its newest untaken fix, where AOSP queues one message per fix;
+- whether a provider is usable (the switch, the host's access) is read when the app takes a fix,
+  not when the fix comes;
+- a request registered while iOS's Precise was on keeps its interval after Precise goes off (the
+  coarse clamp applies at registration);
+- a single update renewed after the switch came back loses its last broadcast fix, which AOSP
+  measures the next fix against;
+- `PROVIDERS_CHANGED_ACTION` and `MODE_CHANGED_ACTION` are never sent;
+- the last fixes aren't cleared when a provider turns unusable;
+- the app op is checked against the provider's minimum level, not the level the request was
+  registered at (`dine-atl/doc/AOSP.md`, the `LocationManager.java` row).
+- State: open, found 2026-12-08 (M7c T8 and its review).
+- Where: `dine-atl/src/api-impl/android/location/LocationManager.java`,
+  `src/shared/location_service.c`.
+
+### ATL-245
+
+**Unchecked: with Location Services off, apps may read their location permission as denied.** The
+SDK says iOS reports an app's authorization as denied while Location Services are off
+(`kCLAuthorizationStatusDenied`: "or location services are disabled in Settings",
+`CLLocationManager.h`), and `access.m` maps that to `DEVICE_ACCESS_DENIED`, so `checkPermission`
+would answer DENIED where Android keeps the grant and reports location off.
+- State: unchecked: read from `CLLocationManager.h` and `access.m`'s mapping (M7c T7), never
+  seen. The one run on the phone (M7c T10: Location Services off, Dine on Ask Next Time) showed an
+  iOS alert, which one unchecked; the user tapped "al usarse la app", and FINE then read granted
+  (`location provider gps`). Whether Location Services were still off at that read is unrecorded.
+- Where: `dine-atl/src/backends/device/ios/access.m`; the switch is `location.m`'s
+  (`+locationServicesEnabled`).
+
+### ATL-246
+
+**`desktop-linux` location doesn't watch the portal's `Session.Closed`.** A session the portal
+closes by itself stays marked on in the backend until the wanted providers change, and no fix
+comes meanwhile.
+- State: unchecked: read from the code (M7c T7), not run.
+- Where: `dine-atl/src/backends/device/desktop-linux/location.c`.
+
+### ATL-247
+
+**A location request made after its app ended is never released.** `location_service_request`
+marks a request of an app that already ended (it runs nothing, gets nothing) but never calls its
+release, so a registration or a single update's renewal racing the app's end keeps its
+`LocationManager` record (a global ref) until the process ends.
+- State: unchecked: the review's reading (M7c T8), not run.
+- Where: `dine-atl/src/shared/location_service.c` `location_service_request`. Related:
+  [ATL-222](general-todo.md#atl-222).
+
+### ATL-249
+
+**The iPhone's step sensors and pressure differ from Android's:**
+- the step counter counts from its first start in Dine's process, Android's since boot;
+  CMPedometer keeps 7 days of data (`CMPedometer.h`), so in an older process the start's query
+  and the updates may fail (unchecked), each start then logging one `device: CoreMotion step
+  counter:` line and sending nothing;
+- the step detector's events come from CMPedometer's counts, one per new step with timestamps
+  spread since the previous update (CoreMotion has no per-step event); steps taken while Dine is in
+  the background reach no detector listener;
+- pressure comes at CoreMotion's own rate, whatever period the app asks;
+- with Motion off in iOS Settings the three register and send nothing: one `device: CoreMotion
+  <sensor>: <error>` line per run (`CMErrorDomain Code=105`), no accuracy change.
+- Also: `permission_of` gives `TYPE_HEART_RATE` no BODY_SENSORS (no backend lists heart rate).
+- State: open, found 2026-12-09 (M7c T9, T10).
+- Where: `dine-atl/src/backends/device/ios/sensors.m`;
+  `src/shared/android_hardware_SystemSensorManager.c` `permission_of`.
+
+### ATL-250
+
+**A second listener of a running on-change sensor gets nothing until the next change.** The sensor
+service keeps no last value per on-change sensor, so a second listener (or app) of a running step
+counter waits for the next step; AOSP 10's SensorService sends it the cached event
+(`SensorService.cpp:1462-1490` at the tag).
+- State: open, found 2026-12-09 (M7c T10's review).
+- Where: `dine-atl/src/shared/sensor_service.c`.
+
+### ATL-251
+
+**Pressure stayed NaN once on the phone with Motion allowed.** In the user's first by-hand round
+(M7c T10, B2), in the Dine process where Motion had just been allowed through activity recognition,
+"motion sensors" left the readout at "pressure NaN hPa". Every later process gave pressure within
+2 s, also a replay from a fresh Motion state (Dine deleted and reinstalled). The handlers dropped
+errors then; each run now logs its first (`device: CoreMotion pressure: <error>`).
+- State: seen once, unexplained.
+- Where: `dine-atl/src/backends/device/ios/sensors.m` (CMAltimeter).
+
+### ATL-254
+
+**The UnifiedPush connector ignores `Unregistered`, and an app's UNREGISTER isn't passed on.** On
+gtk the exported connector has no handler for the D-Bus `Unregistered` method, and only a REGISTER
+broadcast reaches `ATLPush`, so a distributor never hears an app unregister; as before M7c.
+- State: open; read from the code (M7c T4).
+- Where: `dine-atl/src/backends/system/desktop-linux/push.c`,
+  `src/api-impl/android/content/Context.java` (`sendBroadcast`).
+
 ## DINE
 
 ### DINE-1
@@ -1866,18 +2016,13 @@ requires.** Its `licenses` folder (`out/ios/assets/Dine/licenses`) holds only th
   what goes in it and how to show it: `notes/licensing-future.md` "Notices in a packaged app".
 - Also in: `dine-atl/doc/AOSP.md` ("Open:").
 
-### DINE-17
+### DINE-19
 
-**The iOS share sheet and picker show in English on a Spanish phone.** Dine's bundle has no
-`.lproj` and its Info.plist only `CFBundleDevelopmentRegion` en, so system UI shown in Dine's
-process takes Dine's language; iOS's paste prompt, drawn outside the app, showed in Spanish. That
-in-process UI follows the app's language is iOS knowledge, unchecked on the phone.
-- State: open, seen by the user (M7b T6, T9).
-- Where: `apps/Dine/xtool.yml` (the partial Info.plist).
-- Fix: in M7c's Info.plist merge, `CFBundleLocalizations` with Dine's languages or
-  `CFBundleAllowMixedLocalizations`; checked on the phone with the share sheet in Spanish.
-- Owner: M7c (the Info.plist merge, `notes/atl-port.md`).
-- Found 2026-12-06 (M7b T6).
+**Dine hung once at launch, before its own code ran.** After a `tools/dine ios run`, Dine (pid
+27837) waited in dyld and libSystem's init (a libxpc wait) with the home screen showing; `dbg fresh
+--attach` relaunched it fine. Nothing calls M7c's `location.m` at launch.
+- State: seen once (M7c T7), cause unchecked.
+- Where: Dine's process start.
 
 ## TOOL
 
@@ -2007,7 +2152,8 @@ back` afterwards went to the launcher.
   injected (2026-11-25), both on a fresh server whose first `expression` took 2.66 s and 2.8 s
   (three fresh-server runs that passed: 1.8-1.9 s). A run without the UI agent injected gave the
   same early reply once, and its navigation finished. 2026-11-30 (M7a T6): 2 of 4 `test smoke` runs,
-  `expression` 2.2-2.3 s.
+  `expression` 2.2-2.3 s. 2026-12-08 and 09 (M7c T3, T6, T10): once each in a full `test smoke`;
+  `test smoke lldb` passed on the rerun.
 - Where: `tools/py/dine/smoke.py` (the `lldb` scenario), Dine's navigation after a detach.
 - Workaround: rerun.
 
@@ -2081,27 +2227,71 @@ app's `lost 103`; the path losing `pdp_ip0`).
 - State: open; seen twice (2026-11-30, M7a T6's by-hand rounds). The cause is unchecked.
 - Where: `tools/py/dine/dbg/targets/ios.py` (the syslog stream).
 
-### TOOL-36
-
-**`windows:popup-ios` can find the launcher instead of the app.** In a full `tools/dine test
-interpreter --ios` run (2026-11-30, M7a T6, `out/tests/interpreter/runs/20261130-215035-742648`)
-the row logged `nav: container shown windows` and `popup activity created`, then its `activate
-anchor` failed: `no 'anchor' on screen; labels: Toolbar | Add App | atl | art | probe | hello++ |
-Apps | …`, Dine's launcher. The row passed alone right after, and in the next full run.
-- State: open; seen once. Cause unchecked: the agent's `ls` may run before the container's views
-  reach the screen (`activate` reads the screen once).
-- Where: `dine-atl/tests/interpreter/windows.py` (`popup-ios`), `tests/harness/scenario.py`
-  (`activate`).
-
 ### TOOL-37
 
-**`test smoke` failed at its lldb attach while `test runtime` ran on Linux.** `lldb: attach: FAILED
-server closed the connection without answering`, after every touch, launcher and gestures step
-passed; the rerun passed. Whether the Linux run's load caused it is unchecked.
-- State: unchecked, seen once (M7b T9).
+**`test smoke` can fail at its lldb attach.** `lldb: attach: FAILED server closed the connection
+without answering`, after every touch, launcher and gestures step passed; each rerun passed.
+- State: unchecked, seen three times: M7b T9, while `test runtime` ran on Linux; M7c T4, right
+  after a `test apps --ios` run, the server logging `attaching to pid 26330` and nothing after; M7c
+  T6, after the smoke started a stopped debug server.
 - Where: `tools/py/dine/smoke.py` (the `lldb` steps), `tools/dine dbg`.
 
+### TOOL-38
+
+**`tools/dine dbg` traps on iOS 27.2.1, whose system symbols `out/ios-symbols/` lacks** (it holds
+27.0.1 and 27.2; the phone runs 27.2.1, 24B156):
+- at the server's `minimal` module load level no `kSec*` or `SecItem*` name resolves, and `dbg
+  exec` refuses the main thread ("waits in the kernel (None)"), by an agent's reading because lldb
+  doesn't see the `com.apple.main-thread` queue name its check reads
+  (`tools/py/dine/dbg/targets/ios.py`). `dbg cmd settings set target.memory-module-load-level
+  complete` before attaching made the `SecItem*` calls work (M7c T1, T5);
+- `dbg exec --lang c` with a function cast as an argument fails `IRForTarget: Couldn't rewrite one
+  of the arguments` (a load address works); an ObjC expression such as `[CMPedometer
+  authorizationStatus]` fails `IRForTarget: Couldn't change a static reference to an Objective-C
+  selector`, and Swift can't find `_OBJC_CLASS_$_CMPedometer` (M7c T5, T10);
+- `dbg exec` refuses a thread waiting in the kernel (`mach_msg2_trap`); with `--force` C calls into
+  Dine's own code run there (M7c T5, T10);
+- a breakpoint command's (`-C`) output isn't in the dbg log (M7c T5).
+- State: open; whether 24B156's symbols (`tools/dine ios symbols`, about 7 GB) fix the first two is
+  unchecked.
+- Where: `tools/py/dine/dbg/`.
+
+### TOOL-39
+
+**`tools/dine ios run` failed once at xtool's provisioning:** HTTP 409 `ENTITY_ERROR` "There are no
+current IOS devices on this team matching the provided device IDs." (exit 1); the rerun right after
+installed.
+- State: seen once (2026-12-07, M7c T1), cause unchecked.
+- Workaround: rerun once.
+- Where: xtool's provisioning, from `tools/py/dine/ios.py` `cmd_install`.
+
+### TOOL-40
+
+**`nav:immersive-ios` activates right after a log wait, with no wait for the screen.** Its
+`activate("windowed")` follows `nav: container shown nav` with no `shows`, the shape that failed
+`windows:popup-ios` ([TOOL-36](#tool-36), fixed by a `shows` first).
+- State: unchecked: it passed in every run (M7c T4's reading).
+- Where: `dine-atl/tests/interpreter/nav.py` (`immersive-ios`).
+
 ## Fixed
+
+### TOOL-36
+
+**`windows:popup-ios` could find the launcher instead of the app: its `activate` read the screen
+once, before UIKit had the views; it now waits with `shows("anchor")` first.** 2026-12-08, M7c T4
+(`notes/M7c-keystore-location.md`), dine-atl 58c826dc.
+
+### ART-34
+
+**On Apple a reused large-object chunk kept its old bytes, a stale lock word among them, and the
+first `synchronized` on the new object crashed in `MonitorPool::LookupMonitor`; `FreeListSpace::Free`
+now zeroes it (`ZeroAndReleasePages`).** 2026-12-08, M7c T4, dine-art e2986d8a.
+
+### DINE-17
+
+**The iOS share sheet showed in English on a Spanish phone; with `CFBundleAllowMixedLocalizations`
+it shows in Spanish (by hand, M7c T10; the picker not rechecked).** 2026-12-08, M7c T2, dine
+19bc895.
 
 ### ATL-172
 

@@ -36,7 +36,7 @@ phone. The one-runtime rule and the second-VM options are in
 | URL and socket factories | `URL.java:1122-1133,1139`; `URLConnection.java:1216-1218`; `Socket.java:1713`; `ServerSocket.java:798-800` | settable once per VM; the second app gets `Error("factory already defined")` or `SocketException`. C |
 | network defaults | `CookieHandler`, `ProxySelector`, `ResponseCache`, `Authenticator`, `HttpURLConnection` followRedirects, `URLConnection` useCaches and fileNameMap, `HttpsURLConnection` default verifier and factory, `SSLContext.setDefault`, `NetworkSecurityPolicy.instance` | last writer wins for every app. C |
 | okhttp pool | `external/okhttp/android/main/java/com/squareup/okhttp/ConfigAwareConnectionPool.java:34-50` | one pool for every app; `http.keepAlive` and friends are read once by the first user (`AndroidHardcodedSystemProperties.java:95-97`). C |
-| Security providers | `sun/security/jca/Providers.java:49`, `Security.java:61` | one list; ATL adds AndroidKeyStore at `Context` init (`dine-atl/.../Context.java:108-112`). C |
+| Security providers | `sun/security/jca/Providers.java:49`, `Security.java:61` | one list; ATL adds AndroidKeyStore at `Context` init (`dine-atl/.../Context.java:109`, `AndroidKeyStoreProvider.install()`). C |
 | `CloseGuard`, `System.setIn/Out/Err` | `CloseGuard.java:113-162`, `System.java:151-198` | shared. C |
 
 ## Exit path

@@ -331,6 +331,14 @@ Shared limits raised (the user: "can't we also increase global cap?"):
   path, which installs the APK unless a row holds those exact bytes. Every app's `PackageManager`
   reads from it: `getInstalledPackages` with flags, `getPackageArchiveInfo`, intent resolution
   across packages, `getLaunchIntentForPackage`, `getPackagesForUid`; no visibility gate.
+- Runtime permission answers (M7c) are a second kind of write, through `ATLInstaller` too: the
+  `permissions` table, a row per package and permission with its flags (AOSP 10's `USER_SET` and
+  `USER_FIXED`, and ATL's grant), stored when an app's user answers the question
+  (`setPermissionFlags`) and read through `ATLPermissions`. Uninstall and installing a package that
+  has no row delete the package's rows, in the install's transaction; a replace keeps them.
+  Temporary ([DINE-18](../general-todo.md#dine-18)): a `permissions-reset` file in the prefix,
+  left by Dine's launcher, makes the next read of stored answers delete every package's rows
+  (`resetPermissions`) and then the file.
 - The stored APK is the installed file, byte for byte. dex2oat at install:
   [ART-27](../general-todo.md#art-27).
 - Data dirs are keyed by package, which aligns the three identities of an app on Linux; a gtk run

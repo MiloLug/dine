@@ -59,7 +59,7 @@ The rows below stay as the snapshot.
 | session bus name = package, `.service` file in `$XDG_DATA_HOME/dbus-1/services/` | `main.c:184-215` | written by `--install`; D-Bus activation starts the app |
 | inbound `ActivateAction` `startActivity`, `startService`, `sendBroadcast`, payload `(sssa{sv}s)` | `main-executable/actions.c:49-53`, `dine-atl/doc/DBusIntentApi.md` | gtk only; delivered to `Context.this_application`; flags, type and categories are lost |
 | outbound `host_start_external_service` | `backends/host/gtk/intents.c` | gtk only; `startService` when the target isn't loadable in-process and the intent names a package, and GCM's `bindService` |
-| UnifiedPush, MPRIS, portals | `android_content_Context.c:77,90`, `android_app_NotificationManager.c` | own the package bus name, call desktop services |
+| UnifiedPush, MPRIS, portals | `backends/system/desktop-linux/push.c`, `android_app_NotificationManager.c` | own the package bus name, call desktop services |
 | gtk agent socket | `backends/ui/gtk/agent.c:450-477` | `ATL_DBG_AGENT`, test hooks, gtk only |
 | process spawn | `Activity.java:331` | the one spawn: `android-translation-layer --install` |
 

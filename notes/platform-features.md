@@ -9,7 +9,8 @@ share. Android's `Service` components, the code an app runs in the background, a
 features: the jobs item maps foreground services to iOS, and starting apps as services is
 `notes/service-management/proposal.md`.
 
-Outside the items done (sensors, the vibrator, connectivity, the clipboard and the `shell` slot's),
+Outside the items done (sensors, the vibrator, connectivity, location, the clipboard, the keystore,
+the wallpaper and push stubs, and the `shell` slot's),
 ATL implements platform features with Linux desktop code (GTK, D-Bus portals, ALSA, libsecret) that
 only the gtk build has; headless and iOS builds throw `UnsatisfiedLinkError` when an app reaches it.
 Each feature moves behind its slot in an item of its own; `notes/atl-port.md` M7 groups the items
@@ -19,7 +20,8 @@ settles which test APK and runners its items use. Slot rules and the milestone r
 `notes/atl-port.md`; what iOS runs while Dine is in the background is in
 `notes/background-tasks.md`; M7a's plan (the `device` interface, the shared services, the backends
 and the tests) is `notes/M7-base.md`, M7b's (the `shell` and `system` slots) is
-`notes/M7b-shell-system.md`.
+`notes/M7b-shell-system.md`, M7c's (keystore, location, runtime permissions, the motion sensors) is
+`notes/M7c-keystore-location.md`.
 
 ## Slots
 
@@ -41,9 +43,10 @@ HALs and system apps, with one slot per kind:
 - A slot comes with its first item ("How the interface grows" in `notes/atl-port.md`): `device` in
   M7a, `system` and `shell` in M7b, `media` in M7d.
 - Runtime permissions have no slot: the grant table (kept per package in the registry) and
-  Android's question stay in shared Java, and the `device` slot reports and asks the host's access
-  for each permission group Dine handles (location and activity recognition; the microphone joins
-  in M7d). A handled permission reads granted only when both allow it (the location item).
+  Android's question stay in shared Java (`android.atl.ATLPermissions`), and the `device` slot
+  reports and asks the host's access for each permission group Dine handles (location and activity
+  recognition; the microphone joins in M7d). A handled permission reads granted only when both
+  allow it; as built: the location item.
 - Keep-screen-on and brightness stay in `host` (window attributes in Android); toast stays in `ui`
   (it draws).
 - Wake locks: [ATL-184](general-todo.md#atl-184) decides between the host's idle timer and
@@ -180,11 +183,27 @@ As built:
   `elapsedRealtimeNanos` at receipt.
 - Left out on iOS: the uncalibrated sensors ([ATL-193](general-todo.md#atl-193)) and proximity
   ([ATL-194](general-todo.md#atl-194)); light, temperature and humidity, which iOS has no API for;
-  significant motion, which has no iOS source (a code in M7c). Pressure (`CMAltimeter`, hPa), step
-  counter and step detector (`CMPedometer`) come with M7c behind iOS's Motion prompt (the location
-  item), listed when iOS reports them available; the step sensors need `ACTIVITY_RECOGNITION` from
-  apps targeting 29 or higher, as in AOSP 10's SensorService. The NDK's `ASensorManager` lists no sensors:
-  [ATL-204](general-todo.md#atl-204).
+  significant motion, which has no iOS source ([ATL-248](general-todo.md#atl-248)). The NDK's
+  `ASensorManager` lists no sensors: [ATL-204](general-todo.md#atl-204).
+- Added in M7c (2026-12-09), behind iOS's Motion prompt (`NSMotionUsageDescription`, the location
+  item's Info.plist merge), each listed when iOS reports it available and made at its first start:
+  - pressure (type 6, `CMAltimeter`'s relative altitude updates, kPa × 10 = hPa, at CoreMotion's
+    own rate);
+  - the step counter (type 19, a `CMPedometer` counting from the counter's first start in Dine's
+    process): a count at each start (0 on a still phone) unless an update came first, and a count
+    below the last one sent is dropped;
+  - the step detector (type 18, a second `CMPedometer` from each start): each new step one event of
+    1.0, stamps spread over the time since the previous update.
+  Each handler logs its run's first CoreMotion error (`device: CoreMotion <sensor>: <error>`). How
+  they differ from Android's: [ATL-249](bug-tracker.md#atl-249), [ATL-250](bug-tracker.md#atl-250)
+  and [ATL-251](bug-tracker.md#atl-251).
+- The step sensors carry `ACTIVITY_RECOGNITION` (AOSP 10's `Sensor.cpp`), and AOSP 10's
+  SensorService check (`canAccessSensor`) runs in Java (`SystemSensorManager.access`): apps
+  targeting 29 or higher need the permission (the location item's runtime permissions), older ones
+  don't; enabling without it fails with AOSP's "Tried enabling a sensor ... without holding its
+  required permission". A legacy app (targetSdk below 23) that denied it in the review keeps its
+  registration and gets no events until a grant. The check runs again per drain, at a flush and
+  when a permission changes.
 - Measured on the iPhone 13 (iOS 27.2.1, during M7a):
   - The accelerometer reports the reaction, as Android: z +9.78 m/s² face up; +3.5 on x with the
     right edge raised and on y with the top edge raised; x -9.7 standing on its right edge.
@@ -204,10 +223,13 @@ As built:
     accuracy change, flush, a blocked listener keeping a burst whole, a full queue dropping its
     oldest, a trigger sensor firing once. Under
     `--one-vm`, `SensorFanOutTest` (in both suites): two apps on one sensor both get its events.
+  - Framework `StepSensorsTest` in `permissions` (the permission, the host's denial at enable, per
+    drain and at a flush, a reset), `permissions-legacy` (withheld until the review's grant, again
+    on a denial) and `device-noperm` (the counter needs no permission before Android 10).
   - Native `device-sensors` (periods over queues and apps, restarts, the last unregister, app end,
     a burst kept whole, a full queue dropping its oldest over all its sensors, a disabled sensor's
     waiting events) and `device-iio` (on a fake sysfs tree).
-  - `device:main-ios` grades the list (types 1, 4, 2, 9, 10, 11, 15, 3), events from six sensors at
+  - `device:main-ios` grades the list (types 1, 4, 2, 9, 10, 11, 15, 3, 6, 19, 18), events from six sensors at
     once, |gravity| 9.81 ± 0.5 m/s², the rotation vector's norm 1 ± 0.01, accelerometer = gravity +
     linear acceleration within 1 m/s² per axis, the accelerometer's z 9.81 ± 1.5 face up, the
     rotation vector's up axis against gravity (within 0.05), TYPE_ORIENTATION against the rotation
@@ -368,59 +390,103 @@ As built:
 
 ### 5. Location
 
-- Today: `location/android_location_LocationManager.c` uses libportal's location portal, off
-  unless `ATL_UGLY_ENABLE_LOCATION` is set. `LocationManager` names its provider `"xdgportal"`;
-  the name comes from the `device` slot instead (the Java table's row in `notes/atl-port.md`).
-- Providers: each backend names its own, and Java adds `passive` when the backend has any (whether
-  AOSP 10 keeps `passive` with no other provider is unverified, `notes/M7c-keystore-location.md`).
-  A shared location service runs each provider at the shortest interval any app asks and delivers
-  each app's fixes through the `device` slot's delivery thread to the listener's Looper.
-- `desktop-linux`: `gps` and `network` over the location portal, at its EXACT and NEIGHBORHOOD
-  accuracies.
-- `none`: no providers, `getLastKnownLocation` null, every provider disabled.
-- `ios`: CoreLocation, When In Use only: `gps` (best accuracy) and `network` (a hundred metres) on
-  one `CLLocationManager`. FINE needs full accuracy (iOS's Precise switch on), COARSE any accuracy;
-  Dine asks for no temporary full accuracy. Coarse-only apps get the host's fixes unfudged (AOSP
-  10's LocationFudger gets a code in M7c).
-- Info.plist keys: `apps/Dine/xtool.yml`'s `infoPath` is accord's partial plist (icons, accent
-  color), with no place for other keys. Dine's own keys sit in a checked-in fragment,
-  `apps/Dine/Resources/Info.plist`, that `tools/dine ios run` merges into accord's output; a key in
-  both is an error. M7c's keys: `NSLocationWhenInUseUsageDescription`, `NSMotionUsageDescription`,
-  `NSPhotoLibraryAddUsageDescription` (Save Image in the share sheet) and
-  `CFBundleAllowMixedLocalizations` (the bundle's languages). No "Always" location key. The
-  microphone's usage string (M7d), background modes and task identifiers (jobs, M8d), document
-  types (M8a) and file sharing (the filesystem proposal) come with their stages.
-- Motion sensors behind iOS's Motion prompt, under `NSMotionUsageDescription`: pressure
-  (`CMAltimeter`), step counter and step detector (`CMPedometer`), item 2's iPhone list. The
-  `device` slot's motion access is `CMPedometer`'s authorization; whether `CMAltimeter` shares it,
-  whether either waits for the prompt and what shows it are unverified
-  (`notes/M7c-keystore-location.md`). Pressure needs no Android permission; the step sensors take
-  the activity recognition group (item 2). Significant motion has no iOS source and stays absent on
-  the iPhone (a code in M7c).
-- Runtime permissions today: `PackageManager.checkPermission` grants `ACCESS_FINE_LOCATION`,
-  `ACCESS_COARSE_LOCATION` and `RECORD_AUDIO` only when `ATL_UGLY_ENABLE_LOCATION` or
-  `ATL_UGLY_ENABLE_MICROPHONE` is set, and `Activity.requestPermissions` answers from it with no
-  dialog.
-- Runtime permissions for the groups Dine handles (location; activity recognition for the step
-  sensors; the microphone joins in M7d): `Activity.requestPermissions` shows Android 10's own
-  question, per app and group, as a dialog over the activity, and the answer is kept per package in
-  the registry until the app is uninstalled. When an app is allowed and the host hasn't answered for
-  Dine yet, the `device` slot asks the host (for location on the iPhone, iOS's prompt, shown once;
-  for motion, see above); an app never allowed gets nothing. `checkPermission` grants a handled
-  permission when the manifest requests it, the kept answer allows it and the
-  host's access does. `ACCESS_BACKGROUND_LOCATION` stays denied and is never asked. Apps targeting
-  below 23 get Android 10's permission review at their first launch. A revoke in iOS Settings reads
-  denied at the next check, and running apps keep running (Android ends them; a code in M7c).
-  `desktop-linux`'s host access for location is `ATL_UGLY_ENABLE_LOCATION` (unset: denied).
-- Undoing "Deny & don't ask again": a temporary "Reset app permissions" item in Dine's launcher
-  clears every app's kept answers, until a per-app permissions screen in the launcher's app info
-  replaces it (its tracker code comes with M7c). iOS's answer for Dine stays: iOS has no API to
-  reset it.
+**Status: done (2026-12-09), [M7c](atl-port.md#m7c-keystore-location-and-the-motion-sensors).** As
+built:
+- The host's access (`dine-atl/src/slots/device.h` `device_access_get`, `device_access_request`),
+  per kind, LOCATION and MOTION: undetermined, denied, reduced (location without Precise) or
+  granted. A request asks the host only while the access is undetermined and Dine is in the
+  foreground, and ends in one upcall: when the access leaves undetermined, or when Dine enters the
+  background. The shared `access_service` (`src/shared/`) keeps one host request per kind out at a
+  time, which every waiting app shares. `none` grants both; `desktop-linux` grants location only
+  with `ATL_UGLY_ENABLE_LOCATION` (unset: denied) and grants motion; `ios` reads location from a
+  `CLLocationManager` on the main queue (When In Use: granted with full accuracy, else reduced) and
+  motion from `CMPedometer.authorizationStatus`, and asks with `requestWhenInUseAuthorization` and
+  a one-second `CMPedometer` query.
+- Runtime permissions, in shared Java (`android.atl.ATLPermissions`), for the location group
+  (FINE, COARSE) and activity recognition: `Activity.requestPermissions` shows AOSP 10's question
+  per group as an AlertDialog over the activity ("Allow ... to access this device's location?",
+  "Allow only while using the app" or "Allow", "Deny", and after a denial "Deny & don't ask
+  again"), then, when the app is allowed and the host undetermined, the host's request (iOS's
+  prompt). The answer is kept per package in the registry's `permissions` table
+  (`notes/multi-app-support/design.md` "Registry") until uninstall; replacing the APK keeps it.
+  `checkPermission` grants a handled permission when the manifest requests it, the kept answer
+  allows it and the host's access does: COARSE with any accuracy, FINE only with full accuracy
+  (iOS's Precise switch). `shouldShowRequestPermissionRationale` follows AOSP 10's flags. As AOSP
+  10's `platform.xml`, an app that requests FINE requests COARSE too, whatever its target
+  (`PackageParser`'s split list; `PackageCodec.PARSE_VERSION` 3 reparses stored packages once).
+  Apps targeting below 23 get AOSP 10's permission review over their first activity after each
+  resume while a handled group they declare is unanswered; their own requests get empty answers,
+  and a denied app's location and step data are withheld, not thrown.
+- Location, `device.h`: the host's providers with AOSP's properties, a switch
+  (`device_location_enabled`), a start and stop per provider at an interval, the last fix, and an
+  upcall per fix and per change. The shared `location_service` (no JNI) runs each provider at the
+  shortest interval any request asks and keeps AOSP 10's per-listener filters (interval, distance,
+  single update), `passive` and the `fused` provider of a Criteria request. Backends: `none` no
+  providers, the switch on; `desktop-linux` `gps` and `network` over one libportal location
+  session on its own thread (EXACT while `gps` runs, else NEIGHBORHOOD; a `NotAllowed` answer turns
+  the switch off); `ios` `gps` (best accuracy) and `network` (a hundred metres) on a second
+  `CLLocationManager`, run only while Dine may locate, with the switch and the last fix mirrored.
+- `LocationManager` per app on that service as AOSP 10's client and service: its permission
+  checks and texts, the app op as a per-request withheld flag, `onProviderEnabled`/`Disabled`,
+  `passive` always listed, the coarse clamp of a COARSE-only request's interval, last fixes, GNSS
+  status behind FINE. AOSP 10 ports: `Location`, `LocationListener`, `Criteria`,
+  `LocationProvider`, `LocationRequest`, `ProviderProperties` (`dine-atl/doc/AOSP.md`). The legacy
+  libportal native is gone.
+- Info.plist keys: accord writes the partial plist `apps/Dine/xtool.yml`'s `infoPath` names; Dine's
+  own keys sit in `apps/Dine/Resources/Info.plist`, which `tools/dine ios run` merges into accord's
+  output (`tools/py/dine/ios.py` `merge_info_plist`; a key in both stops the build):
+  `NSLocationWhenInUseUsageDescription`, `NSMotionUsageDescription`,
+  `NSPhotoLibraryAddUsageDescription` (Save Image, item 19) and `CFBundleAllowMixedLocalizations`
+  (system UI in the phone's language). No "Always" location key. The microphone's usage string
+  (M7d), background modes and task identifiers (jobs, M8d), document types (M8a) and file sharing
+  (the filesystem proposal) come with their stages.
+- Undoing a denial: temporary ([DINE-18](general-todo.md#dine-18)): the "…" button at the bottom
+  of Dine's Apps screen, "Reset app permissions", clears every app's kept answers at ATL's next
+  read; a per-app permissions screen in the launcher's app info replaces it. iOS's own answer for
+  Dine stays: iOS has no API to reset it.
+- By hand on the iPhone 13 (iOS 27.2.1, 2026-12-09): Dine's question, then iOS's prompt; the first
+  "Allow" ends the wait as granted and fixes come (±5-6 m). "Allow Once": after it lapsed, iOS's
+  prompt again with no Dine question. Precise off: only `network`. Never: the running request got
+  `onProviderDisabled`, the permission read denied, no restart of Dine. Location Services off: an
+  iOS alert (which one unchecked), then FINE read granted ([ATL-245](bug-tracker.md#atl-245)). iOS's
+  prompt makes Dine resign active and its answer makes it active again (one extra clipboard compare
+  per answer, item 11). The reset brings Dine's question back. On gtk with geoclue 2.8.2 and
+  xdg-desktop-portal 1.22.1: a fix comes once geoclue has an agent (Arch's `geoclue.conf` has no
+  `[xdg-desktop-portal]` entry, so it waits for one); with the location setting off, `NotAllowed`
+  and the provider disabled.
+- Tests:
+  - Framework: `permissions` (`RuntimePermissionsTest`: the question, its buttons, the host's wait
+    and answers, rationale, the reset marker, the split; `StepSensorsTest`), `permissions-legacy`,
+    the `device` suite's `LocationTest`, and `device-noperm`'s `LocationTest` (requests, last fixes,
+    providers and GNSS status throw without a permission; argument checks come first).
+  - Package `PermissionsTest`: uninstall and a row-less install clear the answers; replacing keeps
+    them.
+  - Interpreter: the `device` APK's permission and location sections (`device:main`,
+    `device:main-ios`: on the phone Deny, so no prompt); `permissions:legacy-review`,
+    `legacy-splash`, `legacy-host-again`, `legacy-location` and `end-while-waiting` with the
+    `legacy` APK; the by-hand screen.
+  - Native `device-access`, `device-location` and `device-portal` (gtk, a fake portal), with
+    `device-hooks` and `device-none`.
+- Differs from the plan (`notes/M7c-keystore-location.md`): a host wait ends when Dine enters the
+  background, not when it resigns active (iOS's own prompt resigns it); the reset button sits in the
+  launcher's bottom bar, since a second top-bar item folds "Add App" into iOS's overflow; the gtk
+  backend runs one portal session for both providers; the backend keeps the last fix; there's no
+  host distance filter (AOSP's filter runs in the service). The permission question doesn't pause
+  the activity ([ATL-216](general-todo.md#atl-216)).
+- Open: the keystore's user authentication [ATL-235](general-todo.md#atl-235);
+  [ATL-238](general-todo.md#atl-238) (LocationFudger), [ATL-239](general-todo.md#atl-239)
+  (background location, M8f), [ATL-240](general-todo.md#atl-240) (ending apps on a revoke),
+  [ATL-241](general-todo.md#atl-241) (PendingIntent requests), [ATL-242](bug-tracker.md#atl-242)
+  (GNSS status), [ATL-243](general-todo.md#atl-243) (the rest of LocationManager),
+  [ATL-244](bug-tracker.md#atl-244) (delivery rules), [ATL-245](bug-tracker.md#atl-245),
+  [ATL-246](bug-tracker.md#atl-246), [ATL-247](bug-tracker.md#atl-247); the checks nobody ran,
+  [ATL-255](general-todo.md#atl-255).
 - Reach: no triage APK asks for a location. AppCompat's `TwilightManager` in accelerometerdemo and
   flower_finder calls `LocationManager` only in night mode AUTO_TIME, which neither app sets (M6c,
-  static).
+  static). osmdroid's demo app (`third_party/apks/OpenStreetMapViewer-release.apk`, declaring FINE
+  and COARSE) opens by hand from dev builds' "osmdroid" tile.
 - Done when: headless logs no providers; on the phone Dine's question and then iOS's prompt are
-  accepted by hand and a fix arrives.
+  accepted by hand and a fix arrives. Met on 2026-12-09.
 
 ## The `media` slot
 
@@ -551,24 +617,45 @@ As built:
 
 ### 12. Keystore
 
-- Today: `security/android_security_keystore_AndroidKeyStore.c` keeps keys in libsecret; Context's
-  static block registers the `AndroidKeyStore` provider.
-- The slot keeps opaque key blobs per package and alias (put; get, with the creation time; delete;
-  the aliases; clear a package), so its calls name a package, where the clipboard's name none. The
-  crypto stays in Java on BouncyCastle. Uninstalling a package, and installing one that has no
-  registry row, clears its keys.
-- Java: AOSP 10's provider layout. `AndroidKeyStore` serves KeyStore and KeyGenerator; a second
-  provider, just before BouncyCastle, serves Cipher and Mac for keystore keys only. Keys are not
-  extractable (`getEncoded()` null), and AES/GCM encryption without an IV gets a 12-byte one, as on
-  Android. Key types: AES (GCM, CBC, CTR, ECB) and HMAC (SHA-1, SHA-224 to SHA-512). Purposes and
-  block modes are not enforced; RSA, EC and `KeyInfo` get codes in M7c.
-- `desktop-linux`: libsecret under a schema named after the package (the gtk app id, as today), so
-  the keys today's gtk build stored stay readable.
+**Status: done (2026-12-09), [M7c](atl-port.md#m7c-keystore-location-and-the-motion-sensors).** As
+built:
+- The slot (`dine-atl/src/slots/system.h`) keeps opaque key blobs per package and alias: put
+  (replaces, a new creation time), get (with the creation time, -1 when unknown), delete, the
+  aliases, clear a package. Any thread. The blob keeps the legacy layout (`[int32 algorithm
+  length][algorithm][key bytes]`). Java reaches it through `android.atl.ATLKeystore`, which throws
+  `KeyStoreException` on a backend failure. Uninstalling a package, and installing one that has no
+  registry row, clears its keys inside the install's transaction; replacing the APK keeps them.
+- Java: AOSP 10's provider layout. `AndroidKeyStoreProvider.install()` from Context's static block:
+  `AndroidKeyStore` serves KeyStore and KeyGenerator (AES 128, 192, 256; HmacSHA1 to HmacSHA512,
+  the key the digest's size by default); `AndroidKeyStoreBCWorkaroundProvider`, just before Bouncy
+  Castle, serves Cipher (AES ECB and CBC with NoPadding or PKCS7Padding, CTR, GCM) and Mac for
+  keystore keys only (`SupportedKeyClasses`). The ciphers run Bouncy Castle with the key's bytes,
+  with AOSP's checks and messages. Keys are not extractable (`getEncoded()` null), and AES/GCM
+  encryption without an IV gets a 12-byte one, as on Android. The KeyStore holds secret keys only;
+  an import needs a `KeyProtection`.
 - `none`: keys in memory per package for the life of the process.
+- `desktop-linux`: libsecret, a schema named after the package (the gtk app id, as before M7c, so
+  the keys the gtk build stored stay readable), attributes `alias` and `created`.
 - `ios`: the Keychain: generic passwords, service `dine.keystore.<package>`, account the alias,
-  accessible after first unlock, this device only.
+  `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, in xtool's team-prefixed access group (a
+  change of team or bundle id would orphan the keys).
+- By hand (2026-12-09): on the iPhone 13 a key made in one process decrypts after Dine is closed
+  and opened again. On gtk with gnome-keyring 51.1: the same across processes; one item per alias;
+  a fresh prefix clears the package's items and keeps another's; with the collection locked see
+  [ATL-237](bug-tracker.md#atl-237).
+- Tests: framework `system`'s `KeyStoreTest` (key sizes, every transformation, the providers' choice
+  by key, imports with `KeyProtection`, entries, the null alias); package `KeystoreTest` (uninstall
+  and a row-less install clear, a replace keeps); the `system` APK's keystore section
+  (`system:main`, `system:main-ios`, gtk with a file-backed libsecret: `SECRET_BACKEND=file` from
+  `tools/py/dine/gtkdrive.py` `keyring_env`, since the hidden display has no Secret Service); native
+  `system-none`.
+- Open: RSA, EC, certificate entries and DESede, [ATL-232](general-todo.md#atl-232); `KeyInfo`,
+  [ATL-233](general-todo.md#atl-233); the spec's fields not enforced,
+  [ATL-234](general-todo.md#atl-234); user authentication (Face ID, Touch ID or the passcode),
+  [ATL-235](general-todo.md#atl-235); `AES/CBC/PKCS5Padding`'s exception,
+  [ATL-236](bug-tracker.md#atl-236); `Cipher.getParameters()`, [ART-35](bug-tracker.md#art-35).
 - Done when: headless generates an AES key and encrypts and decrypts with it; on the phone the key
-  survives a relaunch (by hand).
+  survives a relaunch (by hand). Met on 2026-12-09.
 
 ### 13. Notifications
 
@@ -588,16 +675,22 @@ As built:
 
 ### 14. Wallpaper (stub)
 
-- Today: `app/android_app_WallpaperManager.c` sets the wallpaper through libportal.
-  `WallpaperManager` has `getInstance` and `setBitmap`, no `isSetWallpaperAllowed` and no
-  `"wallpaper"` system service.
-- The slot: whether setting the wallpaper is allowed, and a set from a PNG (the shared glue encodes
-  the bitmap). Java gains `isSetWallpaperAllowed`, `isWallpaperSupported`,
-  `getSystemService("wallpaper")` and AOSP 10's `SET_WALLPAPER` check on the setters.
-- `desktop-linux`: the portal, as today.
-- `none`: `isSetWallpaperAllowed` false; `setBitmap` logs and does nothing.
-- `ios`: as `none`. iOS has no API for apps to set the wallpaper (iOS knowledge).
-- Done when: headless and the phone log `none`'s answers.
+**Status: done (2026-12-08), [M7c](atl-port.md#m7c-keystore-location-and-the-motion-sensors).** As
+built:
+- The slot (`dine-atl/src/slots/system.h`): `system_wallpaper_allowed` and
+  `system_wallpaper_set_png` (the shared glue `src/shared/android_app_WallpaperManager.c` encodes
+  the bitmap). Java: `getSystemService("wallpaper")`, `isWallpaperSupported`,
+  `isSetWallpaperAllowed` and AOSP 10's `SET_WALLPAPER` check on `setBitmap`, before the host's
+  answer and the bitmap.
+- `desktop-linux`: the portal, as before M7c (`src/backends/system/desktop-linux/wallpaper.c`).
+- `none`: not allowed; a set logs `system: none wallpaper set` once and does nothing.
+- `ios`: not allowed; a set logs that iOS lets no app set the wallpaper, once.
+- Tests: framework `system`'s `WallpaperManagerTest` (through a test wallpaper the hooks keep:
+  no row may set the machine's); the `system` APK's wallpaper section (`system:main`,
+  `system:main-ios`); native `system-none`.
+- Open: the rest of WallpaperManager, [ATL-252](general-todo.md#atl-252); the real portal's set was
+  not run ([ATL-255](general-todo.md#atl-255)).
+- Done when: headless and the phone log `none`'s answers. Met on 2026-12-08.
 
 ### 15. Jobs and foreground services (JobScheduler, WorkManager, AlarmManager, Service)
 
@@ -634,21 +727,31 @@ As built:
 
 ### 17. Push (stub)
 
-- Today: `content/android_content_Context.c` registers UnifiedPush over D-Bus (it exports a
-  connector and registers with a distributor). `ATLLoadedApp.start()` calls it for an app with a
-  UnifiedPush receiver (`Context.exportUnifiedPush`), so such an app throws before any UI on
-  headless and iOS; `sendBroadcast` calls it too. `PackageManager.queryBroadcastReceivers` answers
-  a UnifiedPush REGISTER query with a fake distributor on every build.
-- The slot: whether the host has push, exporting a package's connector, registering a token. A new
-  endpoint and a message come back as upcalls posted to the app's main thread, where Java sends
-  today's broadcasts. The fake distributor answers only when the slot has push.
-- `desktop-linux`: today's D-Bus connector.
-- `none`: no push. Apps find no UnifiedPush distributor, and a registration sent anyway gets no
-  message, as on Android without a distributor app.
-- `ios`: as `none`. iOS has no UnifiedPush distributor, and APNs needs a paid developer account
-  (iOS knowledge, `notes/background-tasks.md`).
+**Status: done (2026-12-08), [M7c](atl-port.md#m7c-keystore-location-and-the-motion-sensors).** As
+built:
+- The slot (`dine-atl/src/slots/system.h`): `system_push_available`, `system_push_export(pkg)`
+  (once per package and process) and `system_push_register(pkg, token)`; a new endpoint and a
+  message come back as upcalls. The shared `push_service` (`src/shared/`, no JNI) copies them and
+  posts them to the main thread of the package's running app, where `android.atl.ATLPush` sends the
+  NEW_ENDPOINT and MESSAGE broadcasts. `ATLLoadedApp.start` exports an app with a UnifiedPush
+  receiver (`ATLPush.export`); `Context.sendBroadcast` passes a REGISTER on.
+  `PackageManager.queryBroadcastReceivers` lists the fake distributor only when the slot has push.
+- `desktop-linux`: the D-Bus connector as before M7c, now `src/backends/system/desktop-linux/push.c`
+  with its two XMLs; it registers with `org.unifiedpush.Distributor.kde`.
+- `none`: no push; one log line per call.
+- `ios`: as `none` (`system: ios push: no distributor`). iOS has no UnifiedPush distributor, and
+  APNs needs a paid developer account (iOS knowledge, `notes/background-tasks.md`).
+- By hand (gtk, 2026-12-08): `gdbus call`s of the connector's `NewEndpoint` and `Message` reached the
+  app's main thread with binary bytes intact.
+- Tests: the `system` APK's push section and `PushReceiver` (`system:main`, `system:main-ios`: no
+  distributor, a REGISTER gets nothing, the hooks' endpoint and message arrive on the main thread);
+  native `system-none`.
+- Open: a push to a package with no running app, [ATL-253](general-todo.md#atl-253);
+  `Unregistered` and UNREGISTER, [ATL-254](bug-tracker.md#atl-254); a registration with a real
+  distributor, [ATL-255](general-todo.md#atl-255); the connector in no row,
+  [ATL-173](general-todo.md#atl-173).
 - Done when: headless and the phone find no distributor, and a registration sent anyway gets no
-  message.
+  message. Met on 2026-12-08.
 
 ## The `shell` slot
 
@@ -754,23 +857,27 @@ As built:
   and nothing in Explorer or Thunar ([ATL-224](bug-tracker.md#atl-224)); Email made the portal
   start Firefox, the mailto default, which found no display, so no mail showed.
 - `ios`: UIActivityViewController over the app's container with the text and file URLs (the
-  subject for Mail, each file's UTType from its MIME type). `excludedActivityTypes` holds Save Image
-  (`UIActivityTypeSaveToCameraRoll`), which needs `NSPhotoLibraryAddUsageDescription`, until M7c's
-  Info.plist merge ([ATL-218](general-todo.md#atl-218)). An app with no window shows no sheet and
-  logs `shell: share not shown: the app has no window`. On the phone by hand: Copy, then paste in
-  Notes; Save to Files saved a shared file; Save Image is not in the full list behind "Ver más";
-  Assign to Contact opens its contact picker, whose Cancel returns to the sheet with Dine up. The
-  sheet shows a file under its base name, not the provider's display name
-  ([ATL-227](bug-tracker.md#atl-227)), and in English on a Spanish phone
-  ([DINE-17](bug-tracker.md#dine-17)).
-- The sheet runs out of process: `dbg ui ls` sees only its `dismiss popup` element, which
-  `dbg ui activate` closes; `dbg ui back` over an app closes the app's container and the sheet with
-  it. Both end as `dismissed cancel`: the completion handler runs on a dismissal from outside.
+  subject for Mail, each file's UTType from its MIME type), every activity offered. An app with no
+  window shows no sheet and logs `shell: share not shown: the app has no window`. On the phone by
+  hand: Copy, then paste in Notes; Save to Files saved a shared file; Assign to Contact opens its
+  contact picker, whose Cancel returns to the sheet with Dine up. The sheet shows a file under its
+  base name, not the provider's display name ([ATL-227](bug-tracker.md#atl-227)).
+- Since M7c's Info.plist keys (item 5, 2026-12-08): Save Image is offered
+  (`NSPhotoLibraryAddUsageDescription`; [ATL-218](general-todo.md#atl-218)), and the sheet follows
+  the phone's language (`CFBundleAllowMixedLocalizations`; [DINE-17](bug-tracker.md#dine-17)). By
+  hand on the Spanish phone: the sheet in Spanish, "Guardar imagen" in it, iOS's Photos prompt at
+  the first save, the image in Photos.
+- The sheet runs out of process: `dbg ui ls` sees only its dimming view's element, labelled in the
+  phone's language ("cerrar mensaje" in Spanish), which `dbg ui activate` closes; `shell:sheet-ios`
+  taps above the sheet (195, 120) instead, since its label is the phone's. `dbg ui back` over an app
+  closes the app's container and the sheet with it. Both end as `dismissed cancel`: the completion
+  handler runs on a dismissal from outside.
 - Tests: `shell:main`'s share sections (headless, gtk), the framework suite `shell`, the native
   `shell-hooks` and `shell-none`, and `shell:sheet-ios` (the sheet shown, closed through its
   dimming view, closed with the container on Back).
 - Differs from M7b's plan: `atl.share` takes an untyped SEND too, as Android's chooser does; only
-  Save Image is excluded, since Assign to Contact ran with no privacy key in the user's check.
+  Save Image was excluded until M7c, since Assign to Contact ran with no privacy key in the user's
+  check.
 - Done when: headless gets the exception; a test hook sees the text, subject and files the app
   shared; on the phone the log shows the sheet shown and dismissed, and its contents are checked
   by hand.

@@ -682,9 +682,10 @@ uid. Recorded in `notes/decisions.md`.
 
 **No run drives the gtk-only paths MA2a moved to the app's handle or Context:** D-Bus actions
 (`src/main-executable/actions.c`), `intent_deserialize` (`src/backends/host/gtk/intents.c`), notifications
-(`src/api-impl-jni/app/android_app_NotificationManager.c`), UnifiedPush (`Context.exportUnifiedPush`)
-and MPRIS. A check: one D-Bus action and one notification on the gtk build, as an interpreter suite row on
-gtk (hidden display).
+(`src/api-impl-jni/app/android_app_NotificationManager.c`), UnifiedPush's D-Bus connector
+(`src/backends/system/desktop-linux/push.c`, exported from `ATLPush.export`; driven by hand with
+`gdbus call` once in M7c T4, no row) and MPRIS. A check: one D-Bus action and one notification on the
+gtk build, as an interpreter suite row on gtk (hidden display).
 - Where: as named; `dine-atl/tests/interpreter/`.
 
 ### ATL-175
@@ -888,15 +889,10 @@ security-scoped bookmark per grant, stored with the app's data, and an answer fo
 **Host sheets in AOSP's activity order.** AOSP's DocumentsUI and chooser are activities: the
 caller pauses, gets its result, then resumes. ATL's host sheets and pickers leave the caller
 resumed and post the result to it, a smaller lifecycle risk; revisit when an app needs the order.
-- Where: `dine-atl/src/api-impl/android/atl/ATLShell.java` (`pick`).
-
-### ATL-218
-
-**Save Image in the iOS share sheet.** The sheet leaves out `UIActivityTypeSaveToCameraRoll`: iOS
-ends an app that saves to Photos without `NSPhotoLibraryAddUsageDescription` (iOS knowledge).
-Assign to Contact runs without a privacy key (checked on the phone) and is offered.
-- Owner: M7c (the Info.plist merge, `notes/atl-port.md`): the key, then the exclusion goes.
-- Where: `dine-atl/src/backends/shell/ios/share.m`; `apps/Dine/xtool.yml`.
+The runtime permission question (M7c) is the same: an AlertDialog over the asking activity, which
+stays resumed, where AOSP 10's GrantPermissionsActivity pauses it.
+- Where: `dine-atl/src/api-impl/android/atl/ATLShell.java` (`pick`),
+  `src/api-impl/android/atl/ATLPermissions.java` (`request`).
 
 ### ATL-222
 
@@ -933,6 +929,146 @@ app's end is dropped at once.
 - Found 2026-12-06 (M7b T2 to T9, their result files' unverified lists).
 - Where: `dine-atl/src/backends/system/`, `src/backends/shell/`,
   `src/api-impl/android/atl/ATLShell.java`.
+
+### ATL-232
+
+**RSA and EC keys, certificate entries and DESede in the keystore.** The `AndroidKeyStore` provider
+registers `KeyGenerator` for AES and HmacSHA1..512 only: no `KeyPairGenerator`, `Signature` or RSA
+cipher; `setCertificateEntry` throws `KeyStoreException` and `getCertificate` answers null; an
+imported key other than AES or HMAC throws (DESede, which AOSP 10's keystore takes).
+- Where: `dine-atl/src/api-impl/android/security/keystore/AndroidKeyStoreProvider.java`,
+  `AndroidKeyStoreSpi.java`; the slot stores any bytes (`src/slots/system.h`).
+
+### ATL-233
+
+**`KeyInfo` and `SecretKeyFactory` for keystore keys.** An app can't read a keystore key's
+properties (`SecretKeyFactory.getInstance(alg, "AndroidKeyStore").getKeySpec(key, KeyInfo.class)`):
+neither class is there.
+- Where: `dine-atl/src/api-impl/android/security/keystore/`.
+
+### ATL-234
+
+**A keystore key's spec isn't enforced.** Randomized encryption, purposes, block modes, paddings,
+digests and the validity dates of a `KeyGenParameterSpec` or `KeyProtection` are accepted and not
+checked at use, and a key object whose alias was deleted keeps working (it holds its bytes). AOSP
+10's keystore refuses each.
+- Where: `dine-atl/src/api-impl/android/security/keystore/AndroidKeyStoreCipherSpiBase.java`,
+  `AndroidKeyStoreHmacSpi.java`.
+- Found 2026-12-08 (M7c T3).
+
+### ATL-235
+
+**User authentication: whatever the phone offers (Face ID, Touch ID, or the passcode alone).**
+Today a keystore spec's user-authentication flags are accepted and not enforced (M7c T3), and
+there is no BiometricPrompt (API 29's `setDeviceCredentialAllowed` included), no working
+FingerprintManager (`isHardwareDetected` answers false) and no KeyguardManager device-credential
+confirm (`isDeviceSecure` answers false). The iOS shape: LocalAuthentication's `LAContext` with
+`LAPolicyDeviceOwnerAuthentication` (`biometryType` says what the phone has), the Keychain's
+`kSecAccessControlUserPresence`, and the `NSFaceIDUsageDescription` Info.plist key (through the
+Info.plist fragment, `apps/Dine/Resources/Info.plist`).
+- Where: `dine-atl/src/api-impl/android/security/keystore/`,
+  `src/api-impl/android/hardware/fingerprint/FingerprintManager.java`,
+  `src/api-impl/android/app/KeyguardManager.java`; the `system` slot's keystore.
+
+### ATL-238
+
+**AOSP 10's LocationFudger for coarse-only apps.** An app with ACCESS_COARSE_LOCATION alone gets
+the host's fixes as they come, where AOSP 10 passes them through its `LocationFudger`;
+`getLastKnownLocation` gives it the live last fix (AOSP: the last of its coarse interval), and
+`fused` can give it a `gps` fix. iOS's Precise switch off already makes every fix coarse.
+- Where: `dine-atl/src/api-impl/android/location/LocationManager.java`.
+- Found 2026-12-08 (M7c plan decision 9, T8).
+
+### ATL-239
+
+**Background location.** `ACCESS_BACKGROUND_LOCATION` is denied and never asked (a dangerous
+permission `ATLPermissions` doesn't handle), and AOSP 10's background throttle of location
+requests isn't there.
+- Owner: M8f (background work, `notes/platform-features.md`).
+- Where: `dine-atl/src/api-impl/android/atl/ATLPermissions.java`, `location/LocationManager.java`.
+
+### ATL-240
+
+**Running apps aren't ended when a permission is revoked.** A revoke in iOS Settings reads DENIED
+at the next check and location delivery stops; Android 10 kills the app's process instead. On the
+phone iOS restarted Dine when Motion went off, which ends every app with it; Location set to Never
+didn't (M7c T10).
+- Where: `dine-atl/src/api-impl/android/atl/ATLPermissions.java`.
+
+### ATL-241
+
+**PendingIntent location requests and proximity alerts.** `LocationManager` has none of the
+`PendingIntent` variants of `requestLocationUpdates`, `requestSingleUpdate` and
+`removeUpdates`, nor `addProximityAlert`: an app that calls one gets `NoSuchMethodError`.
+- Where: `dine-atl/src/api-impl/android/location/LocationManager.java`.
+
+### ATL-243
+
+**The rest of LocationManager.** `sendExtraCommand` answers true and does nothing; test providers
+(`addTestProvider`, `setTestProvider*`), NMEA listeners, geofences and GNSS measurements and
+navigation messages are absent.
+- Where: `dine-atl/src/api-impl/android/location/LocationManager.java`.
+
+### ATL-248
+
+**Significant motion on the iPhone.** `TYPE_SIGNIFICANT_MOTION` is not in the iPhone's sensor list:
+no iOS source was chosen for it (M7c plan decision 18).
+- Where: `dine-atl/src/backends/device/ios/sensors.m`.
+
+### ATL-252
+
+**WallpaperManager has `setBitmap(Bitmap)` only.** No `setStream`, `setResource`, `clear`, the
+`which` and crop overloads, `getDrawable` or the other getters; an app that calls one gets
+`NoSuchMethodError`.
+- Where: `dine-atl/src/api-impl/android/app/WallpaperManager.java`.
+
+### ATL-253
+
+**Push for a package with no running app is dropped.** A UnifiedPush endpoint or message for a
+package none of whose apps runs is dropped; Android starts the app's process to deliver it. On
+iOS there is no distributor (`src/backends/system/ios/push.c`).
+- Where: `dine-atl/src/shared/push_service.c`.
+
+### ATL-255
+
+**M7c checks nobody ran.** What M7c's suites and by-hand rounds left unchecked:
+- On the iPhone:
+  - that a sensor start (with no "activity recognition" request before it) shows iOS's Motion
+    prompt: the by-hand round got the prompt from the CMPedometer query of the host request first;
+  - a host wait ended by Dine entering the background under iOS's prompt (the user answered it);
+  - the order of `access.m`'s and `location.m`'s authorization callbacks (two managers), so a
+    location drain may read the old host access;
+  - which alert iOS showed with Location Services off (see
+    [ATL-245](bug-tracker.md#atl-245)); whether the MOTION query can answer with the status
+    still undetermined;
+  - a real CoreMotion batch of over 40 steps through the fixed queue (the walk's largest was 18; an
+    injected one was checked);
+  - Keychain items after a reinstall, a re-sign or a reboot; `pymobiledevice3 developer dvt
+    simulate-location`;
+  - in a release build: the "Reset app permissions" item opened, and a release install after the
+    step sensor fixes (only `DINE_RELEASE=1 tools/dine ios build-atl` ran after them);
+  - that the iOS location gate's breakpoint check would fail on a broken gate (no positive
+    control: a run with the gate removed would have risked a prompt);
+  - the step detector's background rule: a walk with Dine in the background, then "detected"
+    without a jump (the by-hand walk kept Dine in the foreground);
+  - after a host wait ended by the background, that a new request's MOTION query completes on its
+    own;
+  - the file picker's language since `CFBundleAllowMixedLocalizations` (only the share sheet was
+    rechecked).
+- gtk:
+  - `system_push_register` with a real distributor (KDE's; none installed here); a package's later
+    app taking its deliveries after `push_service_app_end`; an app ending while a delivery waits;
+  - the wallpaper through the real portal (it would set the machine's wallpaper);
+  - the location portal's switch coming back after a NotAllowed: at a start after every provider
+    stopped, or at one that changes the session (a start that keeps the session doesn't ask
+    again); whether the portal lets a host app (not
+    Flatpak) in without a dialog.
+- Tests: no test reads the Java `released()` path of a location request at its app's end.
+- xtool's precedence for a key in both Info.plists (no overlap: the fragment adds keys xtool
+  doesn't write).
+- Found 2026-12-09 (M7c T1 to T10, their result files' unverified lists).
+- Where: `dine-atl/src/backends/device/`, `src/backends/system/`, `src/shared/`,
+  `src/api-impl/android/atl/ATLPermissions.java`.
 
 ## DINE
 
@@ -1059,6 +1195,27 @@ android phones do this, at least samsungs".
   `Add App` (the launcher's "Recent apps" works only at its root). `nav:main-ios`'s back on the task root waits only for
   `nav: A onStop` and `nav: container dismissed back`, and its `restore()` opens the apps list
   through Dine's dev control.
+
+### DINE-18
+
+**Temporary: a launcher button resets every app's permission answers.** The "…" button at the
+bottom of Dine's Apps screen opens "Reset app permissions"; after a confirmation it writes
+`permissions-reset` in the prefix (`dine_atl_reset_permissions` in artbridge, then
+`atl_embedded_reset_permissions`), and ATL deletes every row of the registry's `permissions` table
+at its next read of stored answers. iOS's own answers for Dine are not reset. It stands in for
+undoing a denial until a per-app permissions screen in the launcher's app info replaces it; the
+four layers (Swift, artbridge, ATL C, Java) go with it, each marked "Temporary (DINE-18)".
+- Where (what goes with it): `apps/Dine/Sources/Dine/LauncherView.swift`;
+  `native/artbridge/artbridge.cpp`, `include/dineart.h`; in dine-atl
+  `src/backends/host/embedded/atl_embedded.h`, `embedded.c`, `src/shared/permissions_reset.{h,c}`
+  (and its line in `meson.build`), `src/shared/android_atl_ATLPermissions.c` (`nativeResetMarker`),
+  `src/shared/android_atl_ATLTestHooks.c`,
+  `src/api-impl/android/atl/ATLPermissions.java` (`takeReset`), `ATLInstaller.java`
+  (`resetPermissions`), `ATLRegistry.java` (`deleteAllPermissions`), `ATLTestHooks.java`, the
+  tests that write the marker (`RuntimePermissionsTest`, the `device` suite's `LocationTest`) and
+  `doc/Architecture.md`'s `src/shared/` line; `tools/py/dine/smoke.py` opens the menu and its
+  confirmation, then dismisses it.
+- Found 2026-12-08 (M7c T6).
 
 ## TOOL
 
@@ -1270,6 +1427,12 @@ error reply that fails the row (`Run` keeps it in `error`), the dumps and the ag
   whether one grace serves both waits is unchecked.
 
 ## Done
+
+### ATL-218
+
+**Save Image in the iOS share sheet.** 2026-12-08, M7c T2: `NSPhotoLibraryAddUsageDescription` in
+Dine's Info.plist fragment and the exclusion gone (dine 19bc895, dine-atl 5be19e47); saved to Photos
+by hand (M7c T10).
 
 ### TOOL-28
 
