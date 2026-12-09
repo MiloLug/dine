@@ -623,8 +623,9 @@ built:
   (replaces, a new creation time), get (with the creation time, -1 when unknown), delete, the
   aliases, clear a package. Any thread. The blob keeps the legacy layout (`[int32 algorithm
   length][algorithm][key bytes]`). Java reaches it through `android.atl.ATLKeystore`, which throws
-  `KeyStoreException` on a backend failure. Uninstalling a package, and installing one that has no
-  registry row, clears its keys inside the install's transaction; replacing the APK keeps them.
+  `KeyStoreException` on a backend failure. Installing a package that has no registry row clears
+  its keys inside the install's transaction; uninstalling clears them after its commit; replacing
+  the APK keeps them.
 - Java: AOSP 10's provider layout. `AndroidKeyStoreProvider.install()` from Context's static block:
   `AndroidKeyStore` serves KeyStore and KeyGenerator (AES 128, 192, 256; HmacSHA1 to HmacSHA512,
   the key the digest's size by default); `AndroidKeyStoreBCWorkaroundProvider`, just before Bouncy
@@ -649,6 +650,8 @@ built:
   (`system:main`, `system:main-ios`, gtk with a file-backed libsecret: `SECRET_BACKEND=file` from
   `tools/py/dine/gtkdrive.py` `keyring_env`, since the hidden display has no Secret Service); native
   `system-none`.
+- Differs from the plan (`notes/M7c-keystore-location.md`): a row-less install clears the keys
+  before its commit, not after, so on gtk the registry's write lock is held while libsecret clears.
 - Open: RSA, EC, certificate entries and DESede, [ATL-232](general-todo.md#atl-232); `KeyInfo`,
   [ATL-233](general-todo.md#atl-233); the spec's fields not enforced,
   [ATL-234](general-todo.md#atl-234); user authentication (Face ID, Touch ID or the passcode),
