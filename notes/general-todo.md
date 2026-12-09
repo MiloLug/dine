@@ -316,10 +316,13 @@ native-library app's headless stop is that gap (`notes/atl-port.md` M9). The gtk
 `extract_from_apk` before `atl_app_create` joins its thread to the app; `AssetManager.extractFromAPK`
 writes under `Environment.getExternalStorageDirectory()`, which reads the calling thread's app
 (`ofCurrentThreadOrThrow`) and throws there for an APK with a `lib/<arch>/` entry.
-- State: the gtk side is code-checked (overhaul A9, 2026-11-21; no run with such an APK); the cli side
-  is from the notes, not checked in code.
+- State: the gtk side is seen (2026-12-09, osmdroid with `lib/x86_64/libsqliteX.so`, 2 of 2 starts):
+  the throw stays pending, and CheckJNI aborts at the next JNI call (`atl_app_join`'s
+  `GetObjectClass`); `ATL_SKIP_NATIVES_EXTRACTION=1` gets past it. The cli side is from the notes,
+  not checked in code.
 - Where: `dine-atl/src/main-executable/main.c` (`extract_from_apk`), `src/api-impl/android/content/res/AssetManager.java`
   (`extractFromAPK`); the cli host's APK loading.
+- Plan: `notes/possible-plans/ATL-106.md`.
 
 ### ATL-120
 
