@@ -895,7 +895,10 @@ graphics suite's Matrix and Paint tests pass on headless and on gtk (`tools/dine
   go to the next frame of the app's Choreographer (`ui_window_frame`). gtk keeps its frame clock:
   its observers run in the clock's layout and paint signals, and a cancel there cannot stop the
   frame. `View.atlDraw` runs `draw()` into a fresh list and clears the canvas after. An invalidate
-  inside `onDraw` draws in the next pass, unpaced (M5b).
+  inside `onDraw` draws in the next pass, unpaced (M5b). A visible node whose class has
+  `computeScroll` gets it in the walk before its own draw when it is new or was invalidated since its
+  last call, drawing or not, as AOSP 10's `updateDisplayListIfDirty` (ATL-258); gtk calls it from its
+  allocation.
   Dialog windows lay out and draw in the app window's pass on records (M6b2), on uikit in an
   overlay container over the activity roots (M6b3a).
 - record: each op keeps a copy of its paint and the matrix it was drawn under (Paint and Matrix

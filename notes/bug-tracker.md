@@ -1975,39 +1975,15 @@ broadcast reaches `ATLPush`, so a distributor never hears an app unregister; as 
 - Where: `dine-atl/src/backends/system/desktop-linux/push.c`,
   `src/api-impl/android/content/Context.java` (`sendBroadcast`).
 
-### ATL-256
+### ATL-259
 
-**`AccessibilityManager.getRecommendedTimeoutMillis` (API 29) is missing, so a material Snackbar's
-`show()` throws and Dine exits.** `Snackbar.getDuration` calls it; the `NoSuchMethodError` reaches
-the uncaught handler, which exits the process (10), and Dine goes with it (crash isolation is MA3).
-- State: open; seen on the phone (2026-12-09, osmdroid, pid 35003).
-- Repro: osmdroid (`docs/first-run.md` §8), intro's permissions page, Ask for Permissions, allow
-  location in Dine's question and in iOS's: its result shows a Snackbar.
-- Where: `dine-atl/src/api-impl/android/view/accessibility/AccessibilityManager.java`.
-- Plan: `notes/possible-plans/ATL-256.md`.
-
-### ATL-257
-
-**`WindowInsets` has no `equals()`, so androidx's insets listener re-requests insets forever.** On
-SDK_INT < 30, `ViewCompat`'s listener wrapper requests a new dispatch whenever the insets differ from
-the last; ATL's `WindowInsets` compares by identity and `Window` builds a new one per dispatch. The
-Android main thread dispatches without end with nothing touched: about 29 a second on the phone,
-220 on gtk.
-- State: open; seen on both targets (2026-12-09, osmdroid); the cause is read from the code and
-  androidx's bytecode.
-- Where: `dine-atl/src/api-impl/android/view/WindowInsets.java`, `Window.java` (`dispatchInsets`).
-- Plan: `notes/possible-plans/ATL-257.md`.
-
-### ATL-258
-
-**uikit and headless never call `View.computeScroll()`, so Scroller animations don't run.** Only
-gtk calls it (from its allocation). A ViewPager stays where a drag left it; Next changes the
-current page without moving it; a flick moved nothing.
-- State: open; seen on the phone (2026-12-09, osmdroid's intro); gtk animates and settles the same
-  APK. The headless side is read from the code.
-- Where: `dine-atl/src/backends/ui/records/ui.c`, `src/api-impl-jni/widgets/WrapperWidget.c`
-  (gtk's driver).
-- Plan: `notes/possible-plans/ATL-258.md`.
+**On gtk osmdroid's "Ask for Permissions" did nothing.** In 2 tries no dialog appeared and no log line
+was written, and a breakpoint on `ATLPermissions.nativeAccess` got 0 hits. Whether the button's
+`onClick` ran is unknown.
+- State: open; seen on gtk 2026-12-09 (osmdroid), cause unknown.
+- Repro: osmdroid (`docs/first-run.md` §8) on gtk with `ATL_SKIP_NATIVES_EXTRACTION=1` (else it
+  aborts at start: [ATL-106](general-todo.md#atl-106)), intro's permissions page, Ask for
+  Permissions.
 
 ## DINE
 
@@ -2308,6 +2284,24 @@ installed.
 - Where: `dine-atl/tests/interpreter/nav.py` (`immersive-ios`).
 
 ## Fixed
+
+### ATL-256
+
+**`AccessibilityManager.getRecommendedTimeoutMillis` (API 29) was missing, so a material Snackbar's
+`show()` threw and Dine exited; AOSP 10's method is ported, with no accessibility timeout set.**
+2026-12-11, dine-atl 10c8e2ae.
+
+### ATL-257
+
+**`WindowInsets` had no `equals()`, so androidx's insets listener re-requested insets forever; it
+now compares the insets, the maximums and the shown types, a missing entry as `Insets.NONE`.**
+2026-12-11, dine-atl 10c8e2ae.
+
+### ATL-258
+
+**uikit and headless never called `View.computeScroll()`, so Scroller animations didn't run; the
+records draw pass now calls it, as AOSP 10's `updateDisplayListIfDirty`, for a view invalidated
+since its last call.** 2026-12-11, dine-atl 10c8e2ae.
 
 ### TOOL-36
 
