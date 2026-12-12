@@ -1,5 +1,8 @@
 # :=atl-port::M7b=:: the `shell` and `system` slots
 
+The plan of :=atl-port::M7b=:, done, as written for its run: its paths are those of that run.
+Its tasks are in the namespace `M7b` (`notes/README.md`).
+
 Stage :=atl-port::M7b=: of `notes/atl-port.md`: the `shell` slot (open links and files, share, file picker, MIME
 lookup) and the `system` slot with its first item, the clipboard (`notes/platform-features.md`
 items :=platform-features::18=: to :=platform-features::21=: and :=platform-features::11=:). Written for an orchestrated run (`/orchestrate notes/M7b-shell-system.md`):

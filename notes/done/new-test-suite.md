@@ -1,5 +1,8 @@
 # New test suite: interpreter tests, Dine-app tests, tests with no UI
 
+Every stage here is done; the file is as it stood when the last one closed. Its stages are in
+the namespace `new-test-suite` (`notes/README.md`).
+
 Stages that split Dine's tests three ways:
 - the interpreter suite: Android apps on ATL and ART, one scenario format on headless, gtk and the phone;
 - the Dine-app smoke: Dine's own UI on the phone;
@@ -245,7 +248,7 @@ Split in two: :=new-test-suite::TS2a=:, the headless part, done; :=new-test-suit
   :=general-todo::TOOL-14=:, with push and pull measured working. Of the other suites only
   the apps suite runs on the phone (the user's answer): `tools/dine test apps --ios`, so `atl-gd`
   left `dbg smoke`; the framework suite waits on instrumentation in Dine's embedded ATL host
-  (:=general-todo::TOOL-31=:), the package suite on :=atl-port::M8a=:.
+  (:=general-todo::TOOL-31=:), the package suite on :=atl-port::M8a=: (:=general-todo::TOOL-41=:).
 - `[x]` `dbg smoke` holds no `hello`, `probe`, `art` or `atl-gd`.
 - Done when: hello, the probe and the seven runtime tests run on the phone with no UI step.
 

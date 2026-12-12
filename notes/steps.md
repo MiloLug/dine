@@ -22,9 +22,9 @@
 - :=new-test-suite::TS3=: - done
 - :=new-test-suite::TS5=: - done
 - :=new-test-suite::TS4=: - done
-- :=atl-port::M7a=: (`notes/M7-base.md`) - done
-- :=atl-port::M7b=: (`notes/M7b-shell-system.md`) - done
-- :=atl-port::M7c=: (`notes/M7c-keystore-location.md`) - done
+- :=atl-port::M7a=: (`notes/done/M7a.md`) - done
+- :=atl-port::M7b=: (`notes/done/M7b.md`) - done
+- :=atl-port::M7c=: (`notes/done/M7c.md`) - done
 - :=bug-tracker::ATL-256=:, :=bug-tracker::ATL-257=:, :=bug-tracker::ATL-258=: - done
 - :=atl-port::M7d=: - next
 - :=atl-port::M7e=: - planned

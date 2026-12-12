@@ -1,4 +1,4 @@
-// Dev builds only (CMake DINE_DEV): the multi-app phone probes (notes/multi-app-support/todo.md).
+// Dev builds only (CMake DINE_DEV): the multi-app phone probes (:=multi-app::MA0=:).
 // Each runs on its own thread and logs `ma probe <name> <key> <value>`.
 
 #include "dineart_dev.h"

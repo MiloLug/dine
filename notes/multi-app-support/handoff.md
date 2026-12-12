@@ -12,7 +12,7 @@ agreed with the user before any code is written. The deliverable is this directo
 
 :=multi-app::MA0=: is done and the design is approved (2026-11-02). The probes ran on Linux
 (`tests/probes/multi-app/`) and on the phone (the `ma` buttons on the Dev art screen); their
-results are in `findings-runtime.md`, `findings-native-faults.md` problem 14, `todo.md` :=multi-app::MA0=:, :=bug-tracker::ART-24=:
+results are in `findings-runtime.md`, `findings-native-faults.md` problem 14, :=multi-app::MA0=:, :=bug-tracker::ART-24=:
 and :=bug-tracker::ART-26=:. :=multi-app::MA1=:, :=multi-app::MA2a=: and :=multi-app::MA2b=: are done; the stages' state is `todo.md` and their order
 `notes/steps.md`.
 
@@ -119,7 +119,7 @@ available then; the wait or close dialog for a hung app on one-VM backends, its 
 under `-Xint`, no watchdog on Linux; `OutOfMemoryError` on the app's own allocation through per-app
 live-byte counting (heap walk as the fallback); the heap caps may add up to more than `-Xmx`;
 per-app state only for native libraries whose state differs per app, in their source, ICU and font
-caches shared; one running apps list entry per task; the drop probes' pass rule (`todo.md` :=multi-app::MA0=:); the
+caches shared; one running apps list entry per task; the drop probes' pass rule (:=multi-app::MA0=:); the
 uncovered design items as tasks in :=multi-app::MA1=:, :=multi-app::MA7=: and :=multi-app::MA8=:.
 
 ## Done

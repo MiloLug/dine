@@ -1,0 +1,203 @@
+# Bug tracker: fixed and discarded
+
+Entries of `notes/bug-tracker.md` that are fixed or discarded, in its namespace `bug-tracker`
+(`notes/README.md`). A fixed entry keeps its heading and is one line: title, date, commit.
+
+## Fixed
+
+### ATL-256
+
+**`AccessibilityManager.getRecommendedTimeoutMillis` (API 29) was missing, so a material Snackbar's
+`show()` threw and Dine exited; AOSP 10's method is ported, with no accessibility timeout set.**
+2026-12-11, dine-atl 10c8e2ae.
+
+### ATL-257
+
+**`WindowInsets` had no `equals()`, so androidx's insets listener re-requested insets forever; it
+now compares the insets, the maximums and the shown types, a missing entry as `Insets.NONE`.**
+2026-12-11, dine-atl 10c8e2ae.
+
+### ATL-258
+
+**uikit and headless never called `View.computeScroll()`, so Scroller animations didn't run; the
+records draw pass now calls it, as AOSP 10's `updateDisplayListIfDirty`, for a view invalidated
+since its last call.** 2026-12-11, dine-atl 10c8e2ae.
+
+### TOOL-36
+
+**`windows:popup-ios` could find the launcher instead of the app: its `activate` read the screen
+once, before UIKit had the views; it now waits with `shows("anchor")` first.** 2026-12-08, :=M7c::T4=:
+(`notes/done/M7c.md`), dine-atl 58c826dc.
+
+### ART-34
+
+**On Apple a reused large-object chunk kept its old bytes, a stale lock word among them, and the
+first `synchronized` on the new object crashed in `MonitorPool::LookupMonitor`; `FreeListSpace::Free`
+now zeroes it (`ZeroAndReleasePages`).** 2026-12-08, :=M7c::T4=:, dine-art e2986d8a.
+
+### DINE-17
+
+**The iOS share sheet showed in English on a Spanish phone; with `CFBundleAllowMixedLocalizations`
+it shows in Spanish (by hand, :=M7c::T10=:; the picker not rechecked).** 2026-12-08, :=M7c::T2=:, dine
+19bc895.
+
+### ATL-172
+
+**A share resolved to no activity: SEND went to the gtk dialog before resolution.** 2026-12-06,
+:=M7b::T6=: (`notes/done/M7b.md`), dine-atl 01f3a409.
+
+### TOOL-19
+
+**A signal during a `linux smoke` check may leave ATL and its work dir behind; gone with `linux
+smoke` and its scripts, whose checks now run in the test harness's `spawn` sessions.** 2026-11-29,
+:=new-test-suite::TS2b=: (`notes/done/new-test-suite.md`).
+
+### ATL-190
+
+**A window's soft-input state, applied in a posted message, hid the keyboard a tap had brought up
+meanwhile; AOSP applies it before input reaches the window, so a later show request now keeps its
+keyboard.** 2026-11-29, :=new-test-suite::TS2a=: (`notes/done/new-test-suite.md`), dine-atl 2b56c3a0.
+
+### ATL-189
+
+**The cli host's `dump` could run between two Java messages and show a press that a posted
+`UnsetPressedState` was about to clear; it waits until no Java message is due (1 s at most).**
+2026-11-29, :=new-test-suite::TS2a=: (`notes/done/new-test-suite.md`), dine-atl 2b56c3a0.
+
+### ATL-188
+
+**Under `-c`, an app that exited while the cli host waited for its next line hung: `exit()`'s
+flush waited for stdin's lock, which `getline` held.** 2026-11-29, :=new-test-suite::TS2a=: (`notes/done/new-test-suite.md`),
+dine-atl 2b56c3a0.
+
+### ATL-186
+
+**The cli host's `tap <text>` tapped a text node cut off by an ancestor's bounds (a scrolled
+parent) and reported it as tapped; it says `tap: off screen <text>` now.** 2026-11-29, :=new-test-suite::TS2a=:
+(`notes/done/new-test-suite.md`), dine-atl 2b56c3a0.
+
+### ATL-187
+
+**A host's insets or window size reached main-thread work (a pending traversal, the exclusion
+update) before the posted dispatch that tells the app.** 2026-11-28, :=new-test-suite::TS1=: (`notes/done/new-test-suite.md`),
+dine-atl ba61ff9e.
+
+### ART-33
+
+**Not a defect: the storm probe's "Found invalid root" aborts came from a stale `libprobe.so`
+(built 2026-11-02 against an older libart); `run.sh` builds the probes first now.** 2026-11-22,
+overhaul A11, dine 9c44c64.
+
+### ATL-177
+
+**`ATLKeyboardDialog.setCanceledOnTouchOutside` segfaulted on gtk: the dialog slot read the
+`atl-dialog` state its layer-shell window lacks.** 2026-11-22, overhaul A11, dine-atl 11e04f36.
+
+### ATL-178
+
+**`Instrumentation.startActivitySync` started explicit intents only.** 2026-11-22, overhaul A11,
+dine-atl 11e04f36.
+
+### ATL-55
+
+**`Bitmap.createBitmap` with a matrix kept the part's size and the source's config.** 2026-11-15,
+overhaul A4, dine-atl e42e0454.
+
+### ATL-70
+
+**`Instrumentation.waitForIdleSync` waited for nothing.** 2026-11-15, overhaul A3, dine-atl 8feb728c.
+
+### ART-2
+
+**`Thread::GetCpuMicroTime` and `ThreadCpuNanoTime` logged `unimplemented` on Apple and returned -1;
+`ProcessCpuNanoTime` returned wall time.** 2026-11-09, bugs step, dine-art a29f9375.
+
+### ART-5
+
+**On iOS startup logged `Could not reserve sentinel fault page`.** 2026-11-09, bugs step, dine-art
+a29f9375.
+
+### ART-6
+
+**Startup logged `DexFile … is in boot class path but is not in a known location` once per boot
+jar.** 2026-11-09, bugs step, dine-art a29f9375.
+
+### ART-8
+
+**`art_quick_invoke_stub` sized its frame from all of `x2`, while `args_size` is a `uint32_t`.**
+2026-11-09, bugs step, dine-art a29f9375.
+
+### ART-23
+
+**`OatFileAssistant::GetBestOatFile` ran dex2oat through `Exec`, and crashed on a null oat file name
+when no dalvik cache dir existed.** 2026-11-09, bugs step, dine-art a29f9375.
+
+### ATL-4
+
+**framework-res said 3-button navigation.** 2026-11-03, :=atl-port::M6b1=:, dine-atl cff73b6f.
+
+### ATL-8
+
+**gtk TextViews took Java's px text size as points.** 2026-11-09, bugs step, dine-atl c0784ce8.
+
+### ATL-9
+
+**gtk drew stroked text filled.** 2026-11-09, bugs step, dine-atl c0784ce8.
+
+### ATL-11
+
+**gtk text measured off the main thread was in Sans, on the main thread in GTK's font.** 2026-11-09,
+bugs step, dine-atl c0784ce8.
+
+### ATL-12
+
+**gtk's max-lines cap laid the label out at the whole view's width.** 2026-11-09, bugs step,
+dine-atl c0784ce8.
+
+### ATL-13
+
+**`setInputType(TYPE_CLASS_NUMBER)` after `setKeyListener(DigitsKeyListener)` kept an EditText
+multi-line.** 2026-11-09, bugs step, dine-atl e7a207c6.
+
+### ATL-16
+
+**`TextView.getLayout()` made a new BoringLayout on every call.** 2026-11-09, bugs step,
+dine-atl e7a207c6.
+
+### ATL-33
+
+**gsk drew some PorterDuff color filters as SRC_IN.** 2026-11-04, :=atl-port::M6b=: review, dine-atl 73077776.
+
+### ATL-34
+
+**Intent filters kept only the data scheme.** 2026-12-06, :=M7b::T3=: (`notes/done/M7b.md`), dine-atl c22bba54.
+
+### ATL-37
+
+**Two installed packages could claim one provider authority.** 2026-11-09, bugs step,
+dine-atl e7a207c6.
+
+### ATL-40
+
+**`JobScheduler.cancel` never stopped a job.** 2026-11-09, bugs step, dine-atl e7a207c6.
+
+### ATL-64
+
+**A background drawable gave its view no padding.** 2026-11-08, with :=atl-port::M6b3a=:, dine-atl 79754ea9.
+
+### ATL-75
+
+**`TextView.getLineCount()` always returned 1.** 2026-11-09, bugs step, dine-atl c0784ce8.
+
+### ATL-160
+
+**A floating dialog was placed in the whole window, AOSP places it above the keyboard.** 2026-11-21,
+overhaul A7, dine-atl 5cfdb9ca.
+
+## Discarded
+
+### ATL-87
+
+**An iOS Switch's thumb can't be dragged.** A tap toggles the switch.
+- State: discarded (2026-11-09, the user: "doesn't make sense, too hard"); not to be implemented.
+- Where: `dine-atl/src/backends/ui/uikit/view.m` (the `UISwitch` node).

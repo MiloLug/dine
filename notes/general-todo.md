@@ -6,8 +6,8 @@ numbering and references follow `notes/bug-tracker.md`; the two files share the 
 
 - **A new find:** work no stage owns gets a code here; once a stage takes it, the entry stays here
   with an Owner line, so its ID keeps its definition.
-- **Done:** the entry moves under `## Done`, keeps its heading, and shrinks to one line: title,
-  date, commit.
+- **Done:** the entry moves to `notes/done/general-todo.md`, keeps its heading, and shrinks to one
+  line: title, date, commit.
 
 ## ART
 
@@ -104,7 +104,7 @@ for the system font's serif design (New York), which UIKit reaches through
 ### ATL-20
 
 **Roboto on iOS, for Android's text widths.** SF is wider than Roboto and its lines taller (:=atl-port::M5c=:'s
-metric table in `notes/atl-port.md`), so a layout sized in dp around Roboto text can wrap or cut a
+metric table), so a layout sized in dp around Roboto text can wrap or cut a
 word. Roboto (Apache 2.0) as the default sans of TextViews and Paint would match Android, at the
 cost of the font files in the app and of iOS's own look.
 
@@ -573,6 +573,8 @@ handler.** The measure, draw, input, click and dialog-result upcalls (`atl_upcal
 the exception; :=multi-app::MA3=:'s first item names only `ThreadGroup.uncaughtException`.
 - Owner: :=multi-app::MA3=: (`notes/multi-app-support/todo.md`, first item).
 - Found 2026-11-20 (overhaul A5b, stage row M6a-3).
+- gtk differs: a view's draw and its signal callbacks exit where the records backends' draw and
+  uikit's input print (:=atl-port::M6a=:'s Open line).
 
 ### ATL-149
 
@@ -858,7 +860,7 @@ through the app's `ALooper`) would give native code the same sensors.
 printed at the first call in the process; when several apps share one VM (the headless build's cli
 host, a framework run under `--one-vm` for one), a later app's first call of the same feature prints
 nothing, so a triage of that app doesn't see what it asked for.
-- Found 2026-11-30 (:=M7a::T7=:; the base item's rule, `notes/platform-features.md`).
+- Found 2026-11-30 (:=M7a::T7=:; the base item's rule, :=platform-features::1=:).
 - Where: `dine-atl/src/backends/none_log.c` `none_log_once`; its callers in
   `dine-atl/src/backends/device/none/` and `dine-atl/src/backends/system/none/`.
 
@@ -1073,6 +1075,15 @@ iOS there is no distributor (`src/backends/system/ios/push.c`).
 - Found 2026-12-09 (:=M7c::T1=: to :=M7c::T10=:, their result files' unverified lists).
 - Where: `dine-atl/src/backends/device/`, `src/backends/system/`, `src/shared/`,
   `src/api-impl/android/atl/ATLPermissions.java`.
+
+### ATL-265
+
+**Whether GmsCore declares the `fake-signature` meta-data.** Signature spoofing reads
+`FAKE_PACKAGE_SIGNATURE` plus the `<application>` meta-data `fake-signature` (hex), in place of the
+GMS package-name list (:=multi-app::MA1=:); whether current GmsCore declares that meta-data is
+unchecked.
+- Owner: :=multi-app::MA9=: (microG).
+- Found 2026-11-02 (:=multi-app::MA1=:).
 
 ## DINE
 
@@ -1410,7 +1421,7 @@ press down|tab` moved nothing in Gravity Defied's Options; only the app's own ke
 and `test_runner.jar`; Dine's embedded ATL host has no instrumentation (`atl_embedded_config` has
 no such field), and Dine's bundle has no `test_runner.jar` (`out/ios/share/atl` holds the other
 jars and `framework-res.apk` only).
-- Found 2026-11-29 (:=new-test-suite::TS5=: of `notes/new-test-suite.md`).
+- Found 2026-11-29 (:=new-test-suite::TS5=: of `notes/done/new-test-suite.md`).
 - Where: `dine-atl/src/backends/host/embedded/atl_embedded.h` (`atl_embedded_config`),
   `tools/libexec/build-ios-atl.sh` (the jars of `out/ios/share/atl`).
 - Owner: none yet; :=general-todo::TOOL-14=:'s phone runner could carry it.
@@ -1424,61 +1435,17 @@ the capture with a reader thread over `iosdrive.read`, write a row log, and chec
 every `ALIVE_EVERY` 2 s while it finds nothing, with `GONE_GRACE` 1 s for a dead Dine's last lines.
 `IosSession` adds the row's stream and its close at an app's end, the started apps' titles, an
 error reply that fails the row (`Run` keeps it in `error`), the dumps and the agent's input.
-- Found 2026-11-30 (the final review of `notes/new-test-suite.md`'s run).
+- Found 2026-11-30 (the final review of `notes/done/new-test-suite.md`'s run).
 - Where: `tests/harness/interpreter.py` (`IosSession._launch`, `_read`, `_take`, `note`, `stop`),
   `tools/py/dine/iosdrive.py` (`Run`).
 - Then: `IosSession` takes `Run`'s launch, reader and log and keeps its stream and end rules;
   whether one grace serves both waits is unchecked.
 
-## Done
+### TOOL-41
 
-### ATL-218
-
-**Save Image in the iOS share sheet.** 2026-12-08, :=M7c::T2=:: `NSPhotoLibraryAddUsageDescription` in
-Dine's Info.plist fragment and the exclusion gone (dine 19bc895, dine-atl 5be19e47); saved to Photos
-by hand (:=M7c::T10=:).
-
-### TOOL-28
-
-**The gtk target's `dbg ui` can't drive a canvas, and `activate` misses a row out of view.**
-2026-11-29, :=new-test-suite::TS2b=: (`notes/new-test-suite.md`): `ui tap`, `drag`, `press` on gtk; `activate` and `at`
-answer `off screen` for a centre an ancestor cuts off; scrolling it in is :=general-todo::TOOL-30=:.
-
-### TOOL-5
-
-**gtk `ui back` reports only whether ATL's main loop was up.** 2026-11-26, dine-atl e01f2b40,
-dine-uidrive 167b9a3.
-
-### TOOL-25
-
-**Pin uidrive to its git source before Dine's `main` goes up.** 2026-11-25, dine
-`dine: pin uidrive`, at dine-uidrive a25614a.
-
-### TOOL-8
-
-**Real touches and keys for phone UI checks without XCUITest: uidrive (`../dine-uidrive`),
-injected into dev builds.** 2026-11-25, dine 0efd5d5, 4558682, 59bd868; dine-uidrive
-af1c3de..35b68ea.
-
-### TOOL-4
-
-**Return can't be pressed in a field** (`dbg ui press return`). 2026-11-25, dine 154d4de,
-dine-uidrive 35b68ea.
-
-### ATL-147
-
-**`dbg smoke atl-text` reads no field's own text.** 2026-11-21, overhaul A6: the UI agent lists a
-field's text as its `accessibilityValue`, `atl-text` asserts it, and `text-gtk` does for gtk.
-
-### ATL-18
-
-**A CTFont cache on iOS.** 2026-11-01, dine-atl 4fd8005c.
-
-### ATL-23
-
-**BitmapShader and ComposeShader didn't shade.** 2026-11-03, :=atl-port::M6b1=:, dine-atl cff73b6f.
-
-### DINE-11
-
-**An app's screen brightness on iOS.** 2026-11-04, a no-op: no public API withdraws an app's
-request (findings: `~/.claude/plans/dine-brightness-restore.md`); dine-atl 73077776.
+**The package suite doesn't run on the phone.** Its CLI rows check host-side files, and Dine has
+no install path before :=atl-port::M8a=:; on the phone only the interpreter suite's
+`installer:app-context` installs, in the app.
+- Owner: none yet; waits on :=atl-port::M8a=:'s APK import.
+- Found 2026-11-29 (:=new-test-suite::TS5=:).
+- Where: `dine-atl/tests/package`.

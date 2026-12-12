@@ -13,7 +13,7 @@ through the cli host.
 ## Status (2026-11-30)
 
 Back and Home are implemented with :=atl-port::M2=:, insets, exclusion and immersive mode by :=atl-port::M6b3c=:
-(`notes/atl-port.md`); the running apps list is an orange
+(`notes/done/atl-port.md`); the running apps list is an orange
 "under construction" sheet with a "back to app" button. Linux `test interpreter -f nav`, iOS
 `test interpreter --ios -f '^nav:'` and `test smoke gestures` pass.
 

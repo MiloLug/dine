@@ -2,7 +2,7 @@
 
 How an app was started, lived and ended on Linux and in Dine, where its files went, and which notes
 assumed one app per process. A snapshot read on 2026-10-31, before :=multi-app::MA1=: to :=multi-app::MA2b=:: the registry, the
-prefix and the app records replace much of it (`todo.md` :=multi-app::MA1=: to :=multi-app::MA2b=:, `design.md`); line numbers
+prefix and the app records replace much of it (:=multi-app::MA1=: to :=multi-app::MA2b=:, `design.md`); line numbers
 drift. **C**: read in code.
 **U**: inference, unchecked. dine-atl's per-app state is in `findings-framework.md`.
 
@@ -112,13 +112,13 @@ drop doesn't reset.
 | Note | Place | Assumption |
 |---|---|---|
 | `atl-port.md` | slot table, `host` row | one container that holds activity windows |
-| `atl-port.md` | :=atl-port::M1=: | `dine_atl_run` refuses once any VM exists |
-| `atl-port.md` | :=atl-port::M3=: | one `atl_window_config` per process; `Navigator.run` makes one fixed-size surface; one `ui_window` per process |
+| `done/atl-port.md` | :=atl-port::M1=: | `dine_atl_run` refuses once any VM exists |
+| `done/atl-port.md` | :=atl-port::M3=: | one `atl_window_config` per process; `Navigator.run` makes one fixed-size surface; one `ui_window` per process |
 | `atl-port.md` | :=atl-port::M8a=: | app dir from the APK file name; metadata read without the VM because there is one VM; no launcher activity ends Dine through `System.exit(1)`; import rejects an APK without a launcher activity; one app per launch |
 | `atl-port.md` | :=atl-port::M8b=:, :=atl-port::M8c=: | `atl_nav_home` and `atl_nav_front` for "the app"; one insets set |
 | `atl-port.md` | :=atl-port::M8e=:, Tests | the globals; one VM per process, Dine restarts every N tests |
 | `nav-gestures.md` | Behaviour, host API, events, `RunningApps`, Insets | one run per process, no close action; `atl_nav_*` and events without an app id; one `Navigator.sendInsets`. |
-| `platform-features.md` | open links and files, keystore, push, notifications, media session, jobs | another app's service is `none` on iOS; keystore keys live per process (U); UnifiedPush and MPRIS own one bus name per process; a tap goes to "the running app"; alarms and jobs go through the one main Looper |
+| `platform-features.md`, `done/platform-features.md` | open links and files, keystore, push, notifications, media session, jobs | another app's service is `none` on iOS; keystore keys live per process (U); UnifiedPush and MPRIS own one bus name per process; a tap goes to "the running app"; alarms and jobs go through the one main Looper |
 | `decisions.md` | window config, dialogs, `moveTaskToBack`, base JNI frame | one window per VM, one task, one Android thread |
 | `bug-tracker.md` | :=bug-tracker::DINE-1=: | `Navigator.home()` handles one container |
 | `general-todo.md` | :=general-todo::DINE-9=: | "ATL runs once per process: relaunch Dine" |

@@ -1,5 +1,8 @@
 # :=atl-port::M7c=:: keystore, location with runtime permissions, motion sensors, the Info.plist merge, wallpaper and push
 
+The plan of :=atl-port::M7c=:, done, as written for its run: its paths are those of that run.
+Its tasks are in the namespace `M7c` (`notes/README.md`).
+
 Stage :=atl-port::M7c=: of `notes/atl-port.md`: the `system` slot's keystore and its wallpaper and push stubs
 (items :=platform-features::12=:, :=platform-features::14=:, :=platform-features::17=:), the `device` slot's location with runtime
 permissions and the Info.plist merge (item :=platform-features::5=:; with it Save Image in the share sheet,

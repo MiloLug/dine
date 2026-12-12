@@ -89,8 +89,9 @@ nothing more.
    (including APK parsing and signature checks), content providers, storage layout, permissions,
    notifications and background jobs.
 6. **Platform bridges:** GPS, camera, WebView → WKWebView, files, and so on. In dine-atl GPS (the
-   `device` slot) and files (the `shell` slot) are platform features (`notes/platform-features.md`),
-   camera has no item yet, and WebView is :=atl-port::M9=:. Bridges are not 1:1:
+   `device` slot) and files (the `shell` slot) are platform features (:=platform-features::5=:;
+   :=platform-features::18=: to :=platform-features::21=:), camera has no item yet, and WebView is
+   :=atl-port::M9=:. Bridges are not 1:1:
    - WKWebView can't intercept http/https the way `shouldInterceptRequest` does.
    - Push notifications depend on Google's servers.
    - iOS limits background work.

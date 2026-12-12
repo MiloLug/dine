@@ -6,15 +6,17 @@ checks to run) is in `notes/general-todo.md`. Work a stage of `notes/atl-port.md
 that stage; atl-port and the other notes cite an entry here by its ID (`notes/README.md`).
 
 - **A new find:** a defect found outside a stage's own work gets a code here, with an Owner line
-  when a stage will fix it. A stage's own leftovers stay in its section (its "Open:" lines, :=atl-port::M6a=:'s
-  findings).
+  when a stage will fix it. A stage's own leftovers stay in its section (its "Open:" lines) while
+  it is open; at its close each gets a code or goes to an open stage (`notes/README.md`, "Done
+  work").
 - **Codes:** `ART-` dine-art, `ATL-` dine-atl, `DINE-` the app and its native libraries (artbridge,
   wolfSSL, the bundle), `TOOL-` dev tools (lldb, builds, accord). Numbers per area are shared with
   `notes/general-todo.md` and never reused: a new entry takes the highest number of its area in
-  either file, Fixed and Done included, plus one. An item that moves between the two files keeps
+  either file and in `notes/done/`, plus one:
+  `grep -rhoE '^### ATL-[0-9]+' notes | sort -t- -k2 -n | tail -1`. An item that moves between the two files keeps
   its code; its mentions take the other file's namespace.
-- **Fixed:** the entry moves under `## Fixed`, keeps its heading, and shrinks to one line: title,
-  date, commit.
+- **Fixed:** the entry moves to `notes/done/bug-tracker.md`, keeps its heading, and shrinks to one
+  line: title, date, commit. A discarded entry moves there whole.
 - **References:** `:=bug-tracker::ART-3=:`, in the format of `notes/README.md`.
 
 Entry lines, where they apply: State (open; unchecked: suspected, never tested; blocked: waits on
@@ -669,7 +671,7 @@ move into its place.** flower_finder: after Lilac is removed in its detail scree
 ### ATL-79
 
 **TextView ignores its gravity.** No build places a TextView's text by `setGravity` or the
-`gravity` attribute (:=atl-port::M4b=: in `notes/atl-port.md`: GRAVITY alignment is start, a Button's text stays
+`gravity` attribute (:=atl-port::M4b=: in `notes/done/atl-port.md`: GRAVITY alignment is start, a Button's text stays
 centered). Both reach View's fallback gravity for layout children, and `getGravity()` returns the
 private `gravity`, which nothing sets: always `Gravity.CENTER`. Material's TextInputLayout places
 its hint from `editText.getGravity()`, so the hint sits centered in the field (flower_finder's Add
@@ -764,7 +766,7 @@ GtkSettings:gtk-interface-color-scheme instead`.
 
 **Compound drawables and a Button's drawables and tints aren't drawn on headless and iOS.**
 `setCompoundDrawables` reaches `ui_text_set_drawables`; gtk draws them, and the records backends
-(headless, uikit) have an empty body. :=atl-port::M4b=: in `notes/atl-port.md` says they are drawn from :=atl-port::M5b=:, whose
+(headless, uikit) have an empty body. :=atl-port::M4b=: in `notes/done/atl-port.md` says they are drawn from :=atl-port::M5b=:, whose
 section doesn't list them. On headless and uikit a compound drawable takes no space, so
 `getLineCount` counts for a narrower width than the label has (it subtracts the drawables' bounds).
 A CompoundButton's `android:button` and `android:buttonTint` are ignored on every build (the
@@ -775,12 +777,6 @@ and `getButtonTintMode` return null: gtk draws no button drawable either.
 - Where: `dine-atl/src/backends/ui/records/ui.c` `ui_text_set_drawables`,
   `src/shared/android_widget_TextView.c`.
 
-### ATL-87
-
-**An iOS Switch's thumb can't be dragged.** A tap toggles the switch.
-- State: discarded (2026-11-09, the user: "doesn't make sense, too hard"); not to be implemented.
-- Where: `dine-atl/src/backends/ui/uikit/view.m` (the `UISwitch` node).
-
 ### ATL-88
 
 **On iOS an explicit start text alignment can't be told from none, and a view with INHERIT keeps its
@@ -788,7 +784,7 @@ native alignment when its parent's changes.** `ui_text_set_alignment` takes star
 start also means "not set", so a push button's text stays centered under
 `setTextAlignment(TEXT_ALIGNMENT_VIEW_START)`. A child that resolved INHERIT before its parent's
 alignment changed isn't updated. The gravity half is :=bug-tracker::ATL-79=:.
-- State: open; from :=atl-port::M4b=:'s Open line in `notes/atl-port.md`, not checked in code.
+- State: open; from :=atl-port::M4b=:'s Open line in `notes/done/atl-port.md`, not checked in code.
 - Where: `dine-atl/src/slots/ui.h` `ui_text_set_alignment`, `src/api-impl/android/view/View.java`
   (`setTextAlignment`), `src/backends/ui/uikit/view.m`.
 
@@ -816,7 +812,7 @@ WebP or GIF has no decoder there. gsk (GdkPixbuf) and coregraphics (ImageIO) dec
 **In a dialog's content `getRawX` and `getRawY` are window-local.** `getLocationOnScreen` adds the
 window's origin and the raw coordinates don't, because `struct atl_pointer` carries none. An app
 that mixes the two in a dialog is off by the window's origin.
-- State: open; from :=atl-port::M6b2=:'s Open line in `notes/atl-port.md`, not checked in code.
+- State: open; from :=atl-port::M6b2=:'s Open line in `notes/done/atl-port.md`, not checked in code.
 - Wayland (WSLg, the hidden sway): the user expects problems there (2026-11-09). A Wayland client
   can't read or set its window's global position (xdg-shell has no call for it; unchecked here), so
   a window origin that matches the screen may have no source on gtk. The origin
@@ -832,7 +828,7 @@ that mixes the two in a dialog is off by the window's origin.
 - It ignores the width in `Window.setLayout`.
 - A cancelable dialog's container takes no `accessibilityPerformEscape` (:=atl-port::M6b3a=:'s step; only Dine's
   app container has one, `EscapeView`).
-- State: open; from :=atl-port::M6b3a=:'s Open line in `notes/atl-port.md`, not checked in code.
+- State: open; from :=atl-port::M6b3a=:'s Open line in `notes/done/atl-port.md`, not checked in code.
 - Where: `dine-atl/src/backends/ui/uikit/panel.m`, `dialog.m`.
 
 ### ATL-93
@@ -845,7 +841,7 @@ that mixes the two in a dialog is off by the window's origin.
   (`android_widget_Toast.c`), and `windows:toast`'s absence check of it cannot fail.
 - On gtk a toast's label goes above an application overlay (AOSP keeps toasts under them).
 - A popup that goes with its removed dialog keeps its tree observers on the app window.
-- State: open; from :=atl-port::M6b3b=:'s Open line in `notes/atl-port.md`, not checked in code.
+- State: open; from :=atl-port::M6b3b=:'s Open line in `notes/done/atl-port.md`, not checked in code.
 - Where: `dine-atl/src/api-impl/android/widget/PopupWindow.java`,
   `src/backends/ui/uikit/toast.m`.
 
@@ -853,14 +849,14 @@ that mixes the two in a dialog is off by the window's origin.
 
 **A configuration context that overrides night resolves at the app's night.** An app's Resources
 share one AssetManager.
-- State: open; from :=atl-port::M6b3c=:'s Open line in `notes/atl-port.md`, not checked in code.
+- State: open; from :=atl-port::M6b3c=:'s Open line in `notes/done/atl-port.md`, not checked in code.
 - Where: `ATLLoadedApp.applyNight`, `dine-atl/src/api-impl/android/content/res/Resources.java`.
 
 ### ATL-95
 
 **A text cursor's `requestRectangleOnScreen` doesn't pan, and the IME inset includes a pad's return
 button.**
-- State: open; from :=atl-port::M6b3c=:'s Open line in `notes/atl-port.md`, not checked in code.
+- State: open; from :=atl-port::M6b3c=:'s Open line in `notes/done/atl-port.md`, not checked in code.
 - Where: `dine-atl/src/api-impl/android/view/View.java` (`requestRectangleOnScreen`); the keyboard
   inset in Dine's `Navigator`.
 
@@ -888,7 +884,7 @@ button.**
 - Multi-line EditText on gtk: the notes name it as open and say no more.
 - On headless a field whose activity another one covers keeps the keyboard until Java's next Back
   hides it.
-- State: open; from :=atl-port::M4c=:'s Open line in `notes/atl-port.md`, not checked in code.
+- State: open; from :=atl-port::M4c=:'s Open line in `notes/done/atl-port.md`, not checked in code.
 - Where: `dine-atl/src/api-impl/android/widget/EditText.java`,
   `src/api-impl/android/view/inputmethod/BaseInputConnection.java`.
 
@@ -905,7 +901,7 @@ button.**
 - Not gtk's, the records backends' (headless, iOS): a missing native's stack trace prints on every
   redraw of the view that calls it (:=atl-port::M5a=:; the draw upcall in `src/shared/upcall.c` prints and
   clears).
-- State: open; from the Open lines and Status text of :=atl-port::M3=:, :=atl-port::M4a=: and :=atl-port::M5a=: in `notes/atl-port.md`, not
+- State: open; from the Open lines and Status text of :=atl-port::M3=:, :=atl-port::M4a=: and :=atl-port::M5a=: in `notes/done/atl-port.md`, not
   checked in code.
 - Where: `dine-atl/src/backends/ui/gtk/`, `src/backends/gfx/gsk/`, `src/shared/upcall.c`.
 
@@ -914,14 +910,14 @@ button.**
 **coregraphics clips under a perspective matrix, and Choreographer is timer-based.** The notes name
 the clip as open without saying what goes wrong. Choreographer fires on a 10 ms timer, not on the
 display's frame clock.
-- State: open; from :=atl-port::M5b=:'s Open line in `notes/atl-port.md`, not checked in code.
+- State: open; from :=atl-port::M5b=:'s Open line in `notes/done/atl-port.md`, not checked in code.
 - Where: `dine-atl/src/backends/gfx/coregraphics/`,
   `src/api-impl/android/view/Choreographer.java`.
 
 ### ATL-99
 
 **A black bar across the top of Gravity Defied's screen on the phone.**
-- State: unchecked; from :=atl-port::M5d=:'s Open line in `notes/atl-port.md` ("not looked into").
+- State: unchecked; from :=atl-port::M5d=:'s Open line in `notes/done/atl-port.md` ("not looked into").
 - Repro: Gravity Defied on the phone (`tools/dine test apps --ios -f '^gd$'`, or the AtlView tile
   by hand).
 
@@ -2335,194 +2331,3 @@ installed.
 `windows:popup-ios` (:=bug-tracker::TOOL-36=:, fixed by a `shows` first).
 - State: unchecked: it passed in every run (:=M7c::T4=:'s reading).
 - Where: `dine-atl/tests/interpreter/nav.py` (`immersive-ios`).
-
-## Fixed
-
-### ATL-256
-
-**`AccessibilityManager.getRecommendedTimeoutMillis` (API 29) was missing, so a material Snackbar's
-`show()` threw and Dine exited; AOSP 10's method is ported, with no accessibility timeout set.**
-2026-12-11, dine-atl 10c8e2ae.
-
-### ATL-257
-
-**`WindowInsets` had no `equals()`, so androidx's insets listener re-requested insets forever; it
-now compares the insets, the maximums and the shown types, a missing entry as `Insets.NONE`.**
-2026-12-11, dine-atl 10c8e2ae.
-
-### ATL-258
-
-**uikit and headless never called `View.computeScroll()`, so Scroller animations didn't run; the
-records draw pass now calls it, as AOSP 10's `updateDisplayListIfDirty`, for a view invalidated
-since its last call.** 2026-12-11, dine-atl 10c8e2ae.
-
-### TOOL-36
-
-**`windows:popup-ios` could find the launcher instead of the app: its `activate` read the screen
-once, before UIKit had the views; it now waits with `shows("anchor")` first.** 2026-12-08, :=M7c::T4=:
-(`notes/M7c-keystore-location.md`), dine-atl 58c826dc.
-
-### ART-34
-
-**On Apple a reused large-object chunk kept its old bytes, a stale lock word among them, and the
-first `synchronized` on the new object crashed in `MonitorPool::LookupMonitor`; `FreeListSpace::Free`
-now zeroes it (`ZeroAndReleasePages`).** 2026-12-08, :=M7c::T4=:, dine-art e2986d8a.
-
-### DINE-17
-
-**The iOS share sheet showed in English on a Spanish phone; with `CFBundleAllowMixedLocalizations`
-it shows in Spanish (by hand, :=M7c::T10=:; the picker not rechecked).** 2026-12-08, :=M7c::T2=:, dine
-19bc895.
-
-### ATL-172
-
-**A share resolved to no activity: SEND went to the gtk dialog before resolution.** 2026-12-06,
-:=M7b::T6=: (`notes/M7b-shell-system.md`), dine-atl 01f3a409.
-
-### TOOL-19
-
-**A signal during a `linux smoke` check may leave ATL and its work dir behind; gone with `linux
-smoke` and its scripts, whose checks now run in the test harness's `spawn` sessions.** 2026-11-29,
-:=new-test-suite::TS2b=: (`notes/new-test-suite.md`).
-
-### ATL-190
-
-**A window's soft-input state, applied in a posted message, hid the keyboard a tap had brought up
-meanwhile; AOSP applies it before input reaches the window, so a later show request now keeps its
-keyboard.** 2026-11-29, :=new-test-suite::TS2a=: (`notes/new-test-suite.md`), dine-atl 2b56c3a0.
-
-### ATL-189
-
-**The cli host's `dump` could run between two Java messages and show a press that a posted
-`UnsetPressedState` was about to clear; it waits until no Java message is due (1 s at most).**
-2026-11-29, :=new-test-suite::TS2a=: (`notes/new-test-suite.md`), dine-atl 2b56c3a0.
-
-### ATL-188
-
-**Under `-c`, an app that exited while the cli host waited for its next line hung: `exit()`'s
-flush waited for stdin's lock, which `getline` held.** 2026-11-29, :=new-test-suite::TS2a=: (`notes/new-test-suite.md`),
-dine-atl 2b56c3a0.
-
-### ATL-186
-
-**The cli host's `tap <text>` tapped a text node cut off by an ancestor's bounds (a scrolled
-parent) and reported it as tapped; it says `tap: off screen <text>` now.** 2026-11-29, :=new-test-suite::TS2a=:
-(`notes/new-test-suite.md`), dine-atl 2b56c3a0.
-
-### ATL-187
-
-**A host's insets or window size reached main-thread work (a pending traversal, the exclusion
-update) before the posted dispatch that tells the app.** 2026-11-28, :=new-test-suite::TS1=: (`notes/new-test-suite.md`),
-dine-atl ba61ff9e.
-
-### ART-33
-
-**Not a defect: the storm probe's "Found invalid root" aborts came from a stale `libprobe.so`
-(built 2026-11-02 against an older libart); `run.sh` builds the probes first now.** 2026-11-22,
-overhaul A11, dine 9c44c64.
-
-### ATL-177
-
-**`ATLKeyboardDialog.setCanceledOnTouchOutside` segfaulted on gtk: the dialog slot read the
-`atl-dialog` state its layer-shell window lacks.** 2026-11-22, overhaul A11, dine-atl 11e04f36.
-
-### ATL-178
-
-**`Instrumentation.startActivitySync` started explicit intents only.** 2026-11-22, overhaul A11,
-dine-atl 11e04f36.
-
-### ATL-55
-
-**`Bitmap.createBitmap` with a matrix kept the part's size and the source's config.** 2026-11-15,
-overhaul A4, dine-atl e42e0454.
-
-### ATL-70
-
-**`Instrumentation.waitForIdleSync` waited for nothing.** 2026-11-15, overhaul A3, dine-atl 8feb728c.
-
-### ART-2
-
-**`Thread::GetCpuMicroTime` and `ThreadCpuNanoTime` logged `unimplemented` on Apple and returned -1;
-`ProcessCpuNanoTime` returned wall time.** 2026-11-09, bugs step, dine-art a29f9375.
-
-### ART-5
-
-**On iOS startup logged `Could not reserve sentinel fault page`.** 2026-11-09, bugs step, dine-art
-a29f9375.
-
-### ART-6
-
-**Startup logged `DexFile … is in boot class path but is not in a known location` once per boot
-jar.** 2026-11-09, bugs step, dine-art a29f9375.
-
-### ART-8
-
-**`art_quick_invoke_stub` sized its frame from all of `x2`, while `args_size` is a `uint32_t`.**
-2026-11-09, bugs step, dine-art a29f9375.
-
-### ART-23
-
-**`OatFileAssistant::GetBestOatFile` ran dex2oat through `Exec`, and crashed on a null oat file name
-when no dalvik cache dir existed.** 2026-11-09, bugs step, dine-art a29f9375.
-
-### ATL-4
-
-**framework-res said 3-button navigation.** 2026-11-03, :=atl-port::M6b1=:, dine-atl cff73b6f.
-
-### ATL-8
-
-**gtk TextViews took Java's px text size as points.** 2026-11-09, bugs step, dine-atl c0784ce8.
-
-### ATL-9
-
-**gtk drew stroked text filled.** 2026-11-09, bugs step, dine-atl c0784ce8.
-
-### ATL-11
-
-**gtk text measured off the main thread was in Sans, on the main thread in GTK's font.** 2026-11-09,
-bugs step, dine-atl c0784ce8.
-
-### ATL-12
-
-**gtk's max-lines cap laid the label out at the whole view's width.** 2026-11-09, bugs step,
-dine-atl c0784ce8.
-
-### ATL-13
-
-**`setInputType(TYPE_CLASS_NUMBER)` after `setKeyListener(DigitsKeyListener)` kept an EditText
-multi-line.** 2026-11-09, bugs step, dine-atl e7a207c6.
-
-### ATL-16
-
-**`TextView.getLayout()` made a new BoringLayout on every call.** 2026-11-09, bugs step,
-dine-atl e7a207c6.
-
-### ATL-33
-
-**gsk drew some PorterDuff color filters as SRC_IN.** 2026-11-04, :=atl-port::M6b=: review, dine-atl 73077776.
-
-### ATL-34
-
-**Intent filters kept only the data scheme.** 2026-12-06, :=M7b::T3=: (`notes/M7b-shell-system.md`), dine-atl c22bba54.
-
-### ATL-37
-
-**Two installed packages could claim one provider authority.** 2026-11-09, bugs step,
-dine-atl e7a207c6.
-
-### ATL-40
-
-**`JobScheduler.cancel` never stopped a job.** 2026-11-09, bugs step, dine-atl e7a207c6.
-
-### ATL-64
-
-**A background drawable gave its view no padding.** 2026-11-08, with :=atl-port::M6b3a=:, dine-atl 79754ea9.
-
-### ATL-75
-
-**`TextView.getLineCount()` always returned 1.** 2026-11-09, bugs step, dine-atl c0784ce8.
-
-### ATL-160
-
-**A floating dialog was placed in the whole window, AOSP places it above the keyboard.** 2026-11-21,
-overhaul A7, dine-atl 5cfdb9ca.

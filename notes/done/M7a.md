@@ -1,5 +1,8 @@
 # :=atl-port::M7=: base: the `device` slot, sensors, vibrator, connectivity
 
+The plan of :=atl-port::M7a=:, done, as written for its run: its paths are those of that run.
+Its tasks are in the namespace `M7a` (`notes/README.md`).
+
 Stage :=atl-port::M7a=: of `notes/atl-port.md`, written for an orchestrated run (`/orchestrate notes/M7-base.md`):
 one background session per task below, each starting with no context but this file. A task reads
 the shared sections (everything before "Tasks") and its own section. Facts carry their evidence
