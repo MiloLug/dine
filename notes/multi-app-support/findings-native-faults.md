@@ -1,8 +1,8 @@
 # Findings: native faults in a shared process
 
 What a native fault (SIGSEGV, SIGBUS) does on one-VM backends, what option 1 of
-[B1](todo.md#b1-native-fault-containment) can contain, what its checks cost, and the problems found
-along the way. The decision and its tasks are in `todo.md` B1; the design is in `design.md`
+:=multi-app::B1=: can contain, what its checks cost, and the problems found
+along the way. The decision and its tasks are in `todo.md` :=multi-app::B1=:; the design is in `design.md`
 "Native faults". A snapshot read and measured on 2026-11-01; line numbers drift. Paths are under
 `dine-art/` unless they start with `dine-atl/` or `notes/`. **C**: read in code. **M**: measured
 (the method is under "Cost of the checks"). **U**: inference, unchecked.
@@ -105,7 +105,7 @@ lookups over thousands of regions, and keeping the region list current at each a
 
 ## Problems found
 
-Each stays open until a task in `todo.md` B1 settles it.
+Each stays open until a task in `todo.md` :=multi-app::B1=: settles it.
 
 1. Faults in `kRunnable` can't be contained: ART's own code, every `@FastNative` native, the
    interpreter on a corrupt heap, GC threads. Under option 1 they end Dine; the checks close the
@@ -143,7 +143,7 @@ Each stays open until a task in `todo.md` B1 settles it.
    root visiting; U that nothing else releases them.
 9. Threads that belong to no app: UIKit's main thread (the uikit backend applies queued changes
    there), Dine's Swift threads, ART's daemons (heap task, reference queue, signal catcher, the
-   shared finalizer until MA3 gives each app its own), GC threads. A fault there ends Dine even
+   shared finalizer until :=multi-app::MA3=: gives each app its own), GC threads. A fault there ends Dine even
    when app data caused it. The daemon list is U.
 10. The handler itself: async-signal-safe calls only (no malloc, no locks, no Java), on the thread's
     alternate stack. A native stack overflow faults on the guard page and needs that stack. A fault

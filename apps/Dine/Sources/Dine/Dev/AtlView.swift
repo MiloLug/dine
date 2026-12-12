@@ -7,7 +7,7 @@ import SwiftUI
 struct AtlView: View {
     @EnvironmentObject private var navigator: Navigator
 
-    // dense: the UI agent's walk reaches only the tiles on the screen, and the smoke taps nav and looper (TOOL-15)
+    // dense: the UI agent's walk reaches only the tiles on the screen, and the smoke taps nav and looper (:=general-todo::TOOL-15=:)
     private let columns = Array(repeating: GridItem(.flexible()), count: 5)
 
     var body: some View {

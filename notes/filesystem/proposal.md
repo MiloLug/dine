@@ -5,7 +5,7 @@ platform. State: the path model, the hidden app-specific dirs and the picker's p
 (the user's words below); the rest is proposed, nothing built. The facts it rests on are
 `findings.md`. The prefix and the one shared storage are decided in
 `notes/multi-app-support/design.md` ("Prefix"); isolation between apps and from the host is
-[ATL-32](../general-todo.md#atl-32); the platform features it touches are in
+:=general-todo::ATL-32=:; the platform features it touches are in
 `notes/platform-features.md`.
 
 ## The user's words
@@ -24,7 +24,7 @@ platform. State: the path model, the hidden app-specific dirs and the picker's p
   separate slot. Also we need to move the data folders out of host".
 - Paths: "mapped(1)" (Android's paths, mapped). Enforcement: "any app can just write whatever path
   they want. But this is fine for now. And on iphone it doesn't matter. So when we do
-  filesystem/todo - let's add linux mounts and perms to the later stage"; the hardening is ATL-32.
+  filesystem/todo - let's add linux mounts and perms to the later stage"; the hardening is :=general-todo::ATL-32=:.
 - `Android/data`, `Android/obb`, `Android/media`: "hide".
 - Picker: "the picker dialog is os-oriented in the first place, so it's not about our fs. We access
   our fs from it, through the host os means".
@@ -44,7 +44,7 @@ Owns:
 Doesn't own anything that goes through the host OS's own services, the platform features of
 `notes/platform-features.md`: the file picker, MIME lookup, opening a file in another app and share
 (the `shell` slot), downloads (the `system` slot; they write into `Download/`). They reach the
-prefix as files on the host. Isolation is ATL-32.
+prefix as files on the host. Isolation is :=general-todo::ATL-32=:.
 
 Backends: `linux` (desktop and headless builds; tests set a temporary prefix) and `ios`. A mount
 namespace backend for Linux comes in the later stage (see "Later stage").
@@ -94,7 +94,7 @@ tmp/                                    java.io.tmpdir
 Private data leaves Caches, which iOS may purge; an app's cache dirs go there, since Android may
 clear them as well. Documents holds only the shared storage. Info.plist gets `UIFileSharingEnabled`
 and `LSSupportsOpeningDocumentsInPlace` through Dine's fragment, `apps/Dine/Resources/Info.plist`,
-which `tools/dine ios run` merges since M7c (`notes/platform-features.md` location item).
+which `tools/dine ios run` merges since :=atl-port::M7c=: (`notes/platform-features.md` location item).
 
 Existing data under `~/.local/share/android_translation_layer` and Caches is not migrated.
 
@@ -142,13 +142,13 @@ our own libraries (both U). Which of the two ways: decided when the stage is pla
 
 ## Picker (decided: the `shell` slot)
 
-The picker is the file picker item of `notes/platform-features.md` (built in M7b). Once the shared
-storage exists ([ATL-103](../general-todo.md#atl-103)), the picker reaches it through the host OS:
+The picker is the file picker item of `notes/platform-features.md` (built in :=atl-port::M7b=:). Once the shared
+storage exists (:=general-todo::ATL-103=:), the picker reaches it through the host OS:
 the Linux dialog opens `~/.dine/shared`, the iOS picker shows "Dine". Every build hands the app
 `content://atl.picked/<grant>/<display name>` URIs that only that app opens; the file stays where
 the person picked it (on iOS in place, under the picker's security scope, until the app ends), and a
 created document is made in the folder the person picks. A folder pick answers `RESULT_CANCELED`
-until a `DocumentsProvider` exists (ATL-103). MIME lookup is the same slot's.
+until a `DocumentsProvider` exists (:=general-todo::ATL-103=:). MIME lookup is the same slot's.
 
 ## Later stage
 
@@ -167,12 +167,12 @@ Until then nothing stops code from opening any host path by absolute path.
 
 ## Depends on, and affects
 
-- Multi-app: `design.md` "Prefix" points to this layout (approved with the design, 2026-11-02). MA1 built the prefix's root (`DINE_PREFIX`,
+- Multi-app: `design.md` "Prefix" points to this layout (approved with the design, 2026-11-02). :=multi-app::MA1=: built the prefix's root (`DINE_PREFIX`,
   `~/.dine`) with `registry.sqlite`, `apps/<pkg>/` and `data/<pkg>/`, the app's dirs set after VM
   start from its registry row; the rest of this layout and the `fs` slot are still to build.
 - `notes/platform-features.md`: location (the Info.plist merge), open links and files and share
   (files handed to other apps), the file picker, downloads (`Download/`);
-  [ART-11](../bug-tracker.md#art-11) (`java.nio.file` on iOS), one of the entry points.
+  :=bug-tracker::ART-11=: (`java.nio.file` on iOS), one of the entry points.
 - Notes to update once the stage is planned: the slot table and build table in
   `notes/atl-port.md` (the `host` row, a new `fs` row), `findings-hosting.md` "Storage on iOS", and the env var's readers listed in `findings.md`.
 

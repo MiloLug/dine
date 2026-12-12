@@ -10,7 +10,7 @@ done and which is next: the Stages table at the top of `notes/atl-port.md`, the 
 `notes/steps.md` for their order. Open defects:
 `notes/bug-tracker.md`; other open work no stage owns: `notes/general-todo.md`. A defect found
 outside a stage's own work, or work no stage owns, gets a code there (`ART-n`, `ATL-n`, `DINE-n`,
-`TOOL-n`; each file's header has the rules), and other notes link the code.
+`TOOL-n`; each file's header has the rules), and other notes cite it as `notes/README.md` says.
 
 There's no Mac. Everything is built from Arch Linux in WSL2, and testing happens on a physical
 iPhone (iPhone 13, iOS 27.2, free Apple ID).
@@ -71,7 +71,7 @@ the natives; `ATLTestHooks` stays in the shared api-impl.jar),
 `ios run` ends with a check of its bundle (a new dev-only part gets a marker in
 `tools/py/dine/ios.py` `DEV_MARKERS`). `dbg ui`, `dbg fresh`, `test smoke`, `test interpreter
 --ios`, `test apps --ios`, `test runtime --ios` and `test toolchain` need a dev build. A release
-build can't start an app until the launcher gets APK import (M8a).
+build can't start an app until the launcher gets APK import (:=atl-port::M8a=:).
 
 **On-device and Linux-build debugging go through a subagent, never raw `lldb`/`pymobiledevice3` with
 `sleep`/`grep` waits.** Both drive `tools/dine dbg` (target `ios`, `gtk`: ATL's gtk build on a

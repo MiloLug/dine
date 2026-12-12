@@ -1,7 +1,7 @@
 # Multi-app support: design
 
 The design for running several Android apps at once on every backend, approved by the user on
-2026-11-02 after MA0's probes ("Approve all"). Requirements are the user's (their words are quoted
+2026-11-02 after :=multi-app::MA0=:'s probes ("Approve all"). Requirements are the user's (their words are quoted
 in `handoff.md`); **decided** marks a choice the user made on its own, "my call" one they approved
 with the rest.
 Facts come from the findings files (`findings-runtime.md`, `findings-framework.md`,
@@ -43,12 +43,12 @@ Each backend uses the real mechanism its OS has for a system feature (alarms, ba
 start at boot, notifications, on-demand start): an iOS alarm where iOS has one, systemd or D-Bus
 where Linux has a standard one. Where the OS has none, the feature is off and nothing breaks.
 A separate Linux service for what systemd and D-Bus lack is optional, planned on its own at the
-lowest priority ([ATL-29](../general-todo.md#atl-29)). The per-feature mappings are
+lowest priority (:=general-todo::ATL-29=:). The per-feature mappings are
 `notes/platform-features.md` and `notes/background-tasks.md`.
 
 Starting apps at login or when Dine starts, and enabling or stopping them as services, is service
 management: a separate proposal, `notes/service-management/proposal.md`
-([ATL-30](../general-todo.md#atl-30)). In the multi-app stages an app starts when it is opened or
+(:=general-todo::ATL-30=:). In the multi-app stages an app starts when it is opened or
 called. The user: "this autostart and all will be completely separate from multi-apps changes. On
 the multi-app stage "done" for services is when you can manually start microG and start an app
 that requires it, and they will work".
@@ -105,14 +105,14 @@ Everything that holds app state lives in the record:
 - libcore: default `Locale` and `TimeZone`, the uncaught handler, `CookieHandler`, `ProxySelector`,
   `ResponseCache`, `Authenticator`, the SSL and HttpURLConnection defaults, `NetworkSecurityPolicy`,
   Security providers, the URL and socket factories, tmpdir (the `-Djava.io.tmpdir` goes), `user.dir`
-  for relative paths (MA3).
+  for relative paths (:=multi-app::MA3=:).
 - ART: the native library table, keyed by (path, loader). On Apple every library's handle is the
   app's image, where `dlsym` finds every linked `Java_*` symbol, so a library resolves only the
-  names of its own archive, listed at build time. Target SDK and package name per app are MA3's:
+  names of its own archive, listed at build time. Target SDK and package name per app are :=multi-app::MA3=:'s:
   ART keeps one VM-wide value of each, which ATL never sets.
 
 The screen's density is the VM's; each app's window has its own size and night (`struct atl_app`,
-`atl_nav_set_window_size`, `atl_nav_set_night`, M6b3c), and a window per task comes with MA6.
+`atl_nav_set_window_size`, `atl_nav_set_night`, :=atl-port::M6b3c=:), and a window per task comes with :=multi-app::MA6=:.
 `DisplayMetrics.DENSITY_DEVICE` is the device's.
 
 No primary app, on every backend (decided; the user: "it hast to stop assuming we have any kind of
@@ -144,7 +144,7 @@ primary app. These functions are app-runtime-timed, they are not some global mag
 
 Shared state that stays shared: interned strings, class metadata of boot classes, the okhttp
 connection pool (`Address.equals` already separates apps' TLS setups), the display configuration
-new apps copy (`Context.sys_config`), the records text-measure cache (M6b1, `records/ui.c`: a result
+new apps copy (`Context.sys_config`), the records text-measure cache (:=atl-port::M6b1=:, `records/ui.c`: a result
 depends only on its key, which holds every measure input).
 
 ## Containment
@@ -157,7 +157,7 @@ One-VM backends; on process-per-app backends each row ends the process.
 | `System.exit`, `Runtime.halt`, `Process.killProcess` | caught in Java before `Runtime`'s `shuttingDown` latch; ends the calling app |
 | ART FATAL an app reaches through Java: JNI global table full, suspension timeout, `-Xcheck:jni` | turned into an app kill; the suspension timeout becomes a non-fatal return |
 | finalizer running over 10 s | a finalizer thread and watchdog per app; the timeout ends that app |
-| hung main thread | a watchdog per app shows Android's wait or close dialog (my call); its limits are measured under `-Xint` in MA3, not Android's fixed ones |
+| hung main thread | a watchdog per app shows Android's wait or close dialog (my call); its limits are measured under `-Xint` in :=multi-app::MA3=:, not Android's fixed ones |
 | SIGSEGV or SIGBUS in native code | ends the app when it is containable, else Dine ([Native faults](#native-faults-one-vm-decided)) |
 | ART invariant FATAL that app code can't reach (an ART bug) | ends Dine |
 
@@ -165,7 +165,7 @@ An ended app shows as crashed in Dine's running apps list; the other apps keep r
 
 ## Native faults (one-VM, decided)
 
-The user's choice is option 1 of [B1](todo.md#b1-native-fault-containment), tiered containment.
+The user's choice is option 1 of :=multi-app::B1=:, tiered containment.
 Threads don't isolate memory, so only some faults can be contained; the facts and the problems are
 in `findings-native-faults.md`.
 - A handler for SIGSEGV and SIGBUS, registered through sigchain, maps the faulting thread to its
@@ -180,7 +180,7 @@ in `findings-native-faults.md`.
   - checks on `Unsafe`'s object-plus-offset calls: the offset stays inside the object, and no
     primitive write lands on a reference field;
   - a malloc zone per app;
-  - per-app state for the native libraries whose global state B1's listing shows to differ per
+  - per-app state for the native libraries whose global state :=multi-app::B1=:'s listing shows to differ per
     app, kept per app in their source, not by library copies (my call); ICU and the font caches
     stay one shared instance;
   - shared locks taken through a wrapper that counts the ones each thread holds.
@@ -198,9 +198,9 @@ in `findings-native-faults.md`.
   a thread of another app, or of no app, blocks on it, Dine ends. The check sits in ART's contended
   lock paths, which know the owner (`Monitor::Lock`'s `owner_`, the thin-lock owner in
   `Monitor::MonitorEnter`, `monitor.cc:417-470,1100-1135`). Later: an unwind method an object can
-  define, so ART releases the lock and undoes the change ([ART-25](../general-todo.md#art-25)).
+  define, so ART releases the lock and undoes the change (:=general-todo::ART-25=:).
 - What stays Dine-ending: bugs in Dine's own native code or in ART that fault in `kRunnable` or
-  corrupt shared memory. The user accepted this as the bar for lifting B1.
+  corrupt shared memory. The user accepted this as the bar for lifting :=multi-app::B1=:.
 - Measured on Linux, the checks add under 0.1% to an interpreted `Unsafe` call when the address
   hits the per-thread region cache and about 7% on a miss; under 1% for a whole app (estimate).
 
@@ -212,22 +212,22 @@ in `findings-native-faults.md`.
   app thread (the JVMTI StopThread closure copied into artbridge, plus `Unpark`), frozen threads
   resume, threads are interrupted, every socket and file in the app's descriptor ledger is shut
   down and closed by the ledger itself, windows close, and the GC unloads the class loader and
-  frees the app's dex files (today ART keeps every dex it defined a class from; MA4).
+  frees the app's dex files (today ART keeps every dex it defined a class from; :=multi-app::MA4=:).
 - Where the drop's exception lands (decided, 2026-11-02; the user took "App code only"): only
   while the thread runs the app's own code, or in shared code only as the throw of a blocking call
   (wait, park, sleep), never inside a class initializer. One check in ART's
-  `Thread::ObserveAsyncException` on the top frame's class loader. MA0 found that an exception at
+  `Thread::ObserveAsyncException` on the top frame's class loader. :=multi-app::MA0=: found that an exception at
   an arbitrary point breaks state all apps share: boot classes left erroneous VM-wide, a shared
   `ReentrantLock` and the `System.getProperties()` monitor left held, cleanups skipped
   (`findings-runtime.md` "Stopping one app's threads"). Known gap: an app's own `synchronized`
   block on a shared object.
 - A thread still running after a deadline (a `catch (Throwable)` loop) is suspended for good and
   its GC roots skipped, so the app's memory goes; its stack and native resources leak. Mach
-  `thread_terminate` isn't an option: it fails on iOS pthreads (MA0).
-- The descriptor ledger and [ART-24](../bug-tracker.md#art-24) are on drop's critical path: idle
+  `thread_terminate` isn't an option: it fails on iOS pthreads (:=multi-app::MA0=:).
+- The descriptor ledger and :=bug-tracker::ART-24=: are on drop's critical path: idle
   apps wait in blocking socket reads (OkHttp). Whether closing the socket wakes one on Apple is
-  unchecked through libcore; the kernel wakes the read (MA0's phone probe, below).
-- MA0 (`findings-runtime.md`): on host ART the drop stops threads in wait, park, sleep, a busy
+  unchecked through libcore; the kernel wakes the read (:=multi-app::MA0=:'s phone probe, below).
+- :=multi-app::MA0=: (`findings-runtime.md`): on host ART the drop stops threads in wait, park, sleep, a busy
   loop and a shut-down socket read, and frees the app's loader and heap; on the phone a blocked
   read wakes on `close()` or `shutdown()`.
 - Later escalation: discard a parked thread without unwinding (siglongjmp to its entry
@@ -253,7 +253,7 @@ picks what to drop, and checks that a drop freed it:
 - Java heap: live bytes counted per app in ART's allocation and sweep paths, so an app over its
   cap gets an `OutOfMemoryError` on its own allocation, as on Android (my call). A heap walk by
   class loader was the fallback if the counting proved too costly, and serves the leak
-  report; per-app allocation spaces are a later option. MA0: such a walk sees only instances of
+  report; per-app allocation spaces are a later option. :=multi-app::MA0=:: such a walk sees only instances of
   the app's own classes, 2 KB of a 46 MB test app (`findings-runtime.md` "Memory"), so it can't
   stand in for the counting: per-app live bytes come from the counting only, and the walk serves
   only the leak report;
@@ -281,12 +281,12 @@ Shared limits raised (the user: "can't we also increase global cap?"):
   `kMaxTableSizeInBytes`, 128 MB (`indirect_reference_table.cc:39`). The table is mapped whole at
   start (`indirect_reference_table.cc:81-86`), so a larger one costs only the pages it touches.
 - Descriptors: Dine raises the soft `RLIMIT_NOFILE` to the hard limit at start; nothing raises it
-  today. iOS 27 (MA0): soft 2560, hard unlimited, `kern.maxfilesperproc` 10240, and raising the
+  today. iOS 27 (:=multi-app::MA0=:): soft 2560, hard unlimited, `kern.maxfilesperproc` 10240, and raising the
   soft limit to 10240 works.
 - Java heap: `-Xmx` sized from `os_proc_available_memory()` instead of ART's 256 MB default. The
   real ceiling is Dine's iOS memory limit: past it iOS kills all of Dine, with no
   `OutOfMemoryError`. The `com.apple.developer.kernel.increased-memory-limit` entitlement raises
-  that limit (iOS knowledge); with a free account it didn't (MA0: 2097 MB on the iPhone 13 with and
+  that limit (iOS knowledge); with a free account it didn't (:=multi-app::MA0=:: 2097 MB on the iPhone 13 with and
   without it). A larger footprint also gets Dine killed sooner while it is in the background.
 
 ## Calls between apps (all backends)
@@ -322,7 +322,7 @@ Shared limits raised (the user: "can't we also increase global cap?"):
   the parsed manifest as bytes: components, intent filters, provider authorities, metadata,
   features, signatures. Index tables (component actions, provider authorities) answer lookups
   without decoding. A row written in an older format is parsed again from its APK when read. Label
-  and icon columns come with M8a, the launcher being their reader.
+  and icon columns come with :=atl-port::M8a=:, the launcher being their reader.
 - Each package's APKs are kept in `apps/<pkg>/<versionCode>-<serial>/`: ART and the `AssetManager`
   read them at every start, and apps read them through `sourceDir`. A start looks the row up by
   package and opens the stored APKs in place.
@@ -331,21 +331,21 @@ Shared limits raised (the user: "can't we also increase global cap?"):
   path, which installs the APK unless a row holds those exact bytes. Every app's `PackageManager`
   reads from it: `getInstalledPackages` with flags, `getPackageArchiveInfo`, intent resolution
   across packages, `getLaunchIntentForPackage`, `getPackagesForUid`; no visibility gate.
-- Runtime permission answers (M7c) are a second kind of write, through `ATLInstaller` too: the
+- Runtime permission answers (:=atl-port::M7c=:) are a second kind of write, through `ATLInstaller` too: the
   `permissions` table, a row per package and permission with its flags (AOSP 10's `USER_SET` and
   `USER_FIXED`, and ATL's grant), stored when an app's user answers the question
   (`setPermissionFlags`) and read through `ATLPermissions`. Uninstall and installing a package that
   has no row delete the package's rows, in the install's transaction; a replace keeps them.
-  Temporary ([DINE-18](../general-todo.md#dine-18)): a `permissions-reset` file in the prefix,
+  Temporary (:=general-todo::DINE-18=:): a `permissions-reset` file in the prefix,
   left by Dine's launcher, makes the next read of stored answers delete every package's rows
   (`resetPermissions`) and then the file.
 - The stored APK is the installed file, byte for byte. dex2oat at install:
-  [ART-27](../general-todo.md#art-27).
+  :=general-todo::ART-27=:.
 - Data dirs are keyed by package, which aligns the three identities of an app on Linux; a gtk run
   by `--package` takes the package as its app id.
 - On iOS the prefix, with the database, is `Application Support/dine`; Dine's launcher reads the
-  same rows instead of its own `apps` table (M8a).
-- An APK without a launcher activity installs (extensions); M8a's rule that rejects it goes.
+  same rows instead of its own `apps` table (:=atl-port::M8a=:).
+- An APK without a launcher activity installs (extensions); :=atl-port::M8a=:'s rule that rejects it goes.
 
 ## Prefix (decided)
 
@@ -481,7 +481,7 @@ Reaching other apps on Linux:
 
 My calls, stated to the user on 2026-11-02 without objection:
 - Saved Bundles on one-VM backends: a system record in the VM plus a file per app in its data dir.
-- The registry on iOS when no app runs: the VM starts just to install, so M8a's VM-free APK reader
+- The registry on iOS when no app runs: the VM starts just to install, so :=atl-port::M8a=:'s VM-free APK reader
   may only be needed for labels and icons, or not at all if the rows hold them.
 - The cost of an Android main thread per app: `findings-runtime.md` "Memory".
 - The gtk D-Bus intent API stays. Under [Platform mechanisms](#platform-mechanisms-decided) D-Bus
@@ -515,7 +515,7 @@ Found on 2026-11-01:
   process, as ATL does today.
 - Trust (decided): apps are trusted. Containment protects apps from each other's bugs, not from a
   malicious app (reflection reaches shared statics; one sandbox on iOS; one OS user and one prefix
-  on Linux). File isolation between apps is a later item ([ATL-32](../general-todo.md#atl-32)).
+  on Linux). File isolation between apps is a later item (:=general-todo::ATL-32=:).
 - After iOS ends Dine: the apps that were running show as dropped and are restored from their
   Bundles when opened, not all at start.
 

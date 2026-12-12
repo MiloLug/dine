@@ -4,7 +4,7 @@ Where Dine and dine-atl put an app's files, how apps reach them, and which code 
 Android paths would have to cover. A snapshot read on 2026-11-02; line numbers drift. **C**: read
 in code. **U**: unchecked (iOS knowledge or inference). The proposal built on it is `proposal.md`.
 
-Gone with MA1 and the overhaul (each checked in the code): `ANDROID_APP_DATA_DIR`, `data_dir_base`,
+Gone with :=multi-app::MA1=: and the overhaul (each checked in the code): `ANDROID_APP_DATA_DIR`, `data_dir_base`,
 `atl_set_app`'s `<base>/<APK file name>_/`, `get_app_data_dir`, `Environment.native_get_app_data_dir`
 and `ATLPaths`'s `app_data_dir_base` and `_installed_apks_` no longer exist; nothing but the notes
 names `ANDROID_APP_DATA_DIR`. An app's dir is the registry's: the prefix (`$DINE_PREFIX`, default
@@ -56,7 +56,7 @@ tools set `DINE_PREFIX`, not `ANDROID_APP_DATA_DIR`. The rows below stay as the 
   `UIFileSharingEnabled` nor `LSSupportsOpeningDocumentsInPlace`, the two keys that show an app's
   Documents in the Files app as "On My iPhone > Dine" and let other apps open files there in place
   (the keys: U, iOS knowledge). Extra keys go in Dine's fragment,
-  `apps/Dine/Resources/Info.plist`, merged since M7c (`notes/platform-features.md` location item). C
+  `apps/Dine/Resources/Info.plist`, merged since :=atl-port::M7c=: (`notes/platform-features.md` location item). C
 - Whether an app's data container path (`/var/mobile/Containers/Data/Application/<UUID>/`) stays
   the same across a reinstall or an update by xtool: U. Apple's guidance is to never store
   absolute container paths (iOS knowledge). A free account's profile expires after 7 days (iOS
@@ -96,7 +96,7 @@ marked.
 | `java.io.File` | `libcore/ojluni/src/main/native/UnixFileSystem_md.c` | 15 natives; paths through `WITH_PLATFORM_STRING` / `WITH_FIELD_PLATFORM_STRING` (`io_util.h:87`), 16 uses |
 | `FileInputStream`, `FileOutputStream` | native `open0`, `io_util_md.c` `fileOpen` | one `WITH_PLATFORM_STRING` use |
 | `RandomAccessFile`, `android.system.Os` | `IoBridge.open`, then `Libcore.os` | `Libcore.os` is a non-final static (`Libcore.java:32`), already wrapped by `BlockGuardOs`; `ForwardingOs` exists. Natives in `libcore_io_Linux.cpp` (38 `ScopedUtfChars`, not all paths) |
-| `java.nio.file` | `UnixNativeDispatcher.c` | broken on iOS anyway ([ART-11](../bug-tracker.md#art-11)) |
+| `java.nio.file` | `UnixNativeDispatcher.c` | broken on iOS anyway (:=bug-tracker::ART-11=:) |
 | `ZipFile` | native `open(String name, ...)` (`ZipFile.java:838`) | one |
 | dex loading (`DexClassLoader`, `DexFile`) | `art/runtime/native/dalvik_system_DexFile.cc` | U: count not taken |
 | SQLite | `android_database_SQLiteConnection.c:133` `sqlite3_open_v2(path)` | one, plus sqlite's own journal and WAL files next to it |
@@ -118,7 +118,7 @@ marked.
   `content://` goes to an in-process provider by authority, else null. C
 - `ATLMediaContentProvider` picks one file through the same `shell_pick` and answers a null cursor
   when the pick is cancelled; it waits for the pick on the calling thread
-  ([ATL-213](../bug-tracker.md#atl-213)). C
+  (:=bug-tracker::ATL-213=:). C
 
 ## Permissions
 
@@ -126,7 +126,7 @@ marked.
   (`content/pm/PackageManager.java` `checkPermission`), with upstream's comment: "we shouldn't just
   automatically grant these once we have bubblewrap set up; for now, the app can access anything it
   wants". `requestPermissions` answers through `onRequestPermissionsResult` from
-  `checkSelfPermission`, with no prompt (`Activity.requestPermissions`, M6b1). C
+  `checkSelfPermission`, with no prompt (`Activity.requestPermissions`, :=atl-port::M6b1=:). C
 - At ATL's level, 29, both are runtime permissions: Android asks the user (Android
   knowledge). Isolation between apps and from the host is
-  [ATL-32](../general-todo.md#atl-32), later. C for the note.
+  :=general-todo::ATL-32=:, later. C for the note.

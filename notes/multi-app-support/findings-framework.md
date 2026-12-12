@@ -1,15 +1,15 @@
 # Findings: dine-atl's per-app and process-wide state
 
 What in dine-atl assumed one app per process, as needed by `design.md`. A snapshot read on
-2026-10-31, before MA1 to MA2b: the tables describe that tree, not today's; line numbers drift. Paths are under `dine-atl/src/` unless noted. **C**: read in code.
+2026-10-31, before :=multi-app::MA1=: to :=multi-app::MA2b=:: the tables describe that tree, not today's; line numbers drift. Paths are under `dine-atl/src/` unless noted. **C**: read in code.
 **U**: inference, unchecked. How apps are launched and hosted is in `findings-hosting.md`.
 
-Gone with MA2a (2026-11-02): the primary app and every row below that holds it or its window
+Gone with :=multi-app::MA2a=: (2026-11-02): the primary app and every row below that holds it or its window
 (`primary_application`, `Context.this_application`, `package_manager`, `sys_config` as the apps'
 shared copy, `receiverMap`, `sharedPrefs`, `Environment.app_data_dir_file`, `atl_providers`,
 `sMainLooper`, the `JobScheduler`, `LayoutInflater`, `Dialog`, `InputMethodManager` statics, the C
 `apk_path`, `app_data_dir`, `atl_window`, `atl_window_config`, the activity stack, insets,
-`the_window`); MA1 replaced the PackageManager table and the guest loading. The current model is
+`the_window`); :=multi-app::MA1=: replaced the PackageManager table and the guest loading. The current model is
 `design.md` "App record".
 
 ## Process-wide state that holds an app
@@ -87,7 +87,7 @@ theme, running services, `:38-45`); `ContextImpl.atl_loaded_app` (`app/ContextIm
 
 - Explicit `startActivity` into another package (`ContextImpl.atlStartActivity`) passes the check
   against that package's declared activities, then fails to load the class in the caller's loader:
-  a printed exception, nothing starts ([ATL-217](../bug-tracker.md#atl-217)). C
+  a printed exception, nothing starts (:=bug-tracker::ATL-217=:). C
 - Implicit starts resolve as AOSP 10 over every installed package (`PackageManager.query`) and
   start the first entry of the caller's own package or of the host (`atl.browser`, `atl.viewer`,
   `atl.share`, `atl.picker`); another package's entry is skipped. Nothing startable throws

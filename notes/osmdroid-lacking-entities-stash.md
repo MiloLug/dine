@@ -12,9 +12,9 @@ a code takes it.
 | 6 | the APK's `lib/arm64-v8a/libsqliteX.so` (requery's `org.sqlite.database`) | GeoPackage's `GeoPackageDatabase.getAndroidBindingsSQLiteDatabase` (`System.loadLibrary("sqliteX")`) | the GeoPackage samples | code reading; not run, see below |
 
 Entry 6: iOS loads no `.so` from an APK (`notes/meta.md`), and `System.loadLibrary` resolves only
-libraries linked into the app (`notes/atl-port.md`). M8a's import only warns about an APK's native
+libraries linked into the app (`notes/atl-port.md`). :=atl-port::M8a=:'s import only warns about an APK's native
 libraries. On gtk the start aborts before any sample, while ATL unpacks the library
-([ATL-106](general-todo.md#atl-106)).
+(:=general-todo::ATL-106=:).
 
 osmdroid's own code also calls `ViewGroup.onTrackballEvent`, which ATL never calls
 (`lacking-entities-stash.md`).

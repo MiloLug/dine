@@ -1,12 +1,12 @@
-# Findings: how apps were hosted before MA1
+# Findings: how apps were hosted before :=multi-app::MA1=:
 
 How an app was started, lived and ended on Linux and in Dine, where its files went, and which notes
-assumed one app per process. A snapshot read on 2026-10-31, before MA1 to MA2b: the registry, the
-prefix and the app records replace much of it (`todo.md` MA1 to MA2b, `design.md`); line numbers
+assumed one app per process. A snapshot read on 2026-10-31, before :=multi-app::MA1=: to :=multi-app::MA2b=:: the registry, the
+prefix and the app records replace much of it (`todo.md` :=multi-app::MA1=: to :=multi-app::MA2b=:, `design.md`); line numbers
 drift. **C**: read in code.
 **U**: inference, unchecked. dine-atl's per-app state is in `findings-framework.md`.
 
-Gone with MA1, MA2a and MA2b: the data base and an app's dir
+Gone with :=multi-app::MA1=:, :=multi-app::MA2a=: and :=multi-app::MA2b=:: the data base and an app's dir
 `<base>/<APK file name>_/` (`ANDROID_APP_DATA_DIR`, `_installed_apks_`) are the prefix
 (`$DINE_PREFIX`, default `~/.dine`) with `registry.sqlite`, `apps/<pkg>/` and `data/<pkg>/`, on iOS
 `Application Support/dine`; an app's identities line up (data dirs are keyed by package, and a run
@@ -89,7 +89,7 @@ All C.
   `:372-418`). A later `dine_atl_run` starts its app in ATL's VM; it returns -1 while the first run starts and
   when the art screen made the VM. C
 - Not built: `RunningApps` (spec only, `notes/nav-gestures.md`), AtlView run states
-  ([DINE-9](../general-todo.md#dine-9)), launcher tiles that launch (`LauncherView.swift:115-117`);
+  (:=general-todo::DINE-9=:), launcher tiles that launch (`LauncherView.swift:115-117`);
   `AppLibrary` stores `id` and `name` (`AppLibrary.swift:7-10`). C
 
 ## Storage on iOS
@@ -112,14 +112,14 @@ drop doesn't reset.
 | Note | Place | Assumption |
 |---|---|---|
 | `atl-port.md` | slot table, `host` row | one container that holds activity windows |
-| `atl-port.md` | M1 | `dine_atl_run` refuses once any VM exists |
-| `atl-port.md` | M3 | one `atl_window_config` per process; `Navigator.run` makes one fixed-size surface; one `ui_window` per process |
-| `atl-port.md` | M8a | app dir from the APK file name; metadata read without the VM because there is one VM; no launcher activity ends Dine through `System.exit(1)`; import rejects an APK without a launcher activity; one app per launch |
-| `atl-port.md` | M8b, M8c | `atl_nav_home` and `atl_nav_front` for "the app"; one insets set |
-| `atl-port.md` | M8e, Tests | the globals; one VM per process, Dine restarts every N tests |
+| `atl-port.md` | :=atl-port::M1=: | `dine_atl_run` refuses once any VM exists |
+| `atl-port.md` | :=atl-port::M3=: | one `atl_window_config` per process; `Navigator.run` makes one fixed-size surface; one `ui_window` per process |
+| `atl-port.md` | :=atl-port::M8a=: | app dir from the APK file name; metadata read without the VM because there is one VM; no launcher activity ends Dine through `System.exit(1)`; import rejects an APK without a launcher activity; one app per launch |
+| `atl-port.md` | :=atl-port::M8b=:, :=atl-port::M8c=: | `atl_nav_home` and `atl_nav_front` for "the app"; one insets set |
+| `atl-port.md` | :=atl-port::M8e=:, Tests | the globals; one VM per process, Dine restarts every N tests |
 | `nav-gestures.md` | Behaviour, host API, events, `RunningApps`, Insets | one run per process, no close action; `atl_nav_*` and events without an app id; one `Navigator.sendInsets`. |
 | `platform-features.md` | open links and files, keystore, push, notifications, media session, jobs | another app's service is `none` on iOS; keystore keys live per process (U); UnifiedPush and MPRIS own one bus name per process; a tap goes to "the running app"; alarms and jobs go through the one main Looper |
 | `decisions.md` | window config, dialogs, `moveTaskToBack`, base JNI frame | one window per VM, one task, one Android thread |
-| `bug-tracker.md` | DINE-1 | `Navigator.home()` handles one container |
-| `general-todo.md` | DINE-9 | "ATL runs once per process: relaunch Dine" |
+| `bug-tracker.md` | :=bug-tracker::DINE-1=: | `Navigator.home()` handles one container |
+| `general-todo.md` | :=general-todo::DINE-9=: | "ATL runs once per process: relaunch Dine" |
 | `meta.md` | One process | already says all apps share one process |

@@ -39,8 +39,8 @@ min (measured with mterp).
 
 The 20 expected failures, each with its reason, are in
 `dine-art/tests/runtime/expectations/linux-x86_64.json`: runtime bugs
-[ART-14](bug-tracker.md#art-14) to [ART-16](bug-tracker.md#art-16), libcore 8.1/9 gaps
-[ART-17](bug-tracker.md#art-17), missing test tools [TOOL-7](general-todo.md#tool-7). The libcore
+:=bug-tracker::ART-14=: to :=bug-tracker::ART-16=:, libcore 8.1/9 gaps
+:=bug-tracker::ART-17=:, missing test tools :=general-todo::TOOL-7=:. The libcore
 gaps are the "newer Android" problem in miniature: ART 10 is ahead of its libcore.
 
 ## How ART starts on Linux, and why it matters for iOS
@@ -88,7 +88,7 @@ So **ART runs fine without a boot image and without dex2oat**: the configuration
 works today on Linux, at a modest startup cost. Notes:
 - The fallback forked; only the exec failed. dine-art never runs dex2oat, and on Apple `Exec`
   returns an error without forking (`runtime/exec_utils.cc`).
-- A prebuilt boot image to win the startup back: [ART-22](general-todo.md#art-22).
+- A prebuilt boot image to win the startup back: :=general-todo::ART-22=:.
 - ATL passes VM flags with `--extra-jvm-option=<flag>`, one per flag.
 
 ## iOS blockers and porting surface
@@ -123,7 +123,7 @@ works today on Linux, at a modest startup cost. Notes:
   - **mterp** (the assembly interpreter) loads references and uses them as pointers directly. The
     C++ switch interpreter avoids that: `kInterpreterImplKind` is a constexpr chosen by
     `ART_USE_CXX_INTERPRETER` (`runtime/interpreter/interpreter.cc`), which dine-art defines
-    (`build/Android.common_build.mk`). The mterp port: [ART-19](general-todo.md#art-19).
+    (`build/Android.common_build.mk`). The mterp port: :=general-todo::ART-19=:.
   - It can be developed and tested on Linux: keep the low 4 GB unavailable (reserve it
     `PROT_NONE` before the runtime starts, or force the region above 4 GB) and run the suite.
 - **Address space:** the phone probe reserved 6144 MB without the `extended-virtual-addressing`
@@ -171,7 +171,7 @@ packed layout all of them pass, and the Linux suite is unchanged.
   a thread's stack.
 - Under lldb, `EXC_BAD_ACCESS` stops in the debugger before the signal reaches ART. Whether an
   app can catch SIGSEGV at all needs a probe without a debugger attached, the route for
-  [ART-10](bug-tracker.md#art-10).
+  :=bug-tracker::ART-10=:.
 - Stock `libsigchain` intercepts `sigaction` by symbol interposition, which a static link on iOS
   can't do against libc. The fork's Apple path exports `sigchain_*` and finds libc's `sigaction`
   with `dlsym`.
@@ -185,7 +185,7 @@ packed layout all of them pass, and the Linux suite is unchanged.
 - **macOS host remnants** (read before the port, which added branches of its own): 22 files under
   `runtime`/`libartbase` had `__APPLE__` branches, including thread stack bounds in `thread.cc`. AOSP built ART on Mac hosts in this era.
 - **Still Linux-only:** `/proc/self` readers and `memfd_create`, `prctl`, `gettid`:
-  [ART-13](bug-tracker.md#art-13).
+  :=bug-tracker::ART-13=:.
 
 ### 7. Native dependencies to build for iOS
 
@@ -200,7 +200,7 @@ From the installed Linux libraries' `NEEDED` entries:
 
 - The iOS SDK has zlib.
 - ICU must be built: iOS's `libicucore` has no public headers and unversioned symbols. Its data
-  is linked in statically; trimming it: [ART-20](general-todo.md#art-20).
+  is linked in statically; trimming it: :=general-todo::ART-20=:.
 - libcrypto and wolfSSL: build or stub.
 - The dlopen shim, nativebridge and backtrace become stubs (one process, no loading of the app's
   `.so` files).
@@ -224,14 +224,14 @@ From the installed Linux libraries' `NEEDED` entries:
   - **arm64 asm:** `SYMBOL()`/`ASM_HIDDEN`/`FUNCTION_TYPE` (`arch/arm64/asm_symbols_arm64.h`),
     `@GOTPAGE` loads, comma-separated macro args. **No CFI on Apple** (`CFI(...)`): Mach-O starts
     an atom at every non-`L` label and CFI can't advance across atoms, and these files use `.L`
-    labels. Effects: [ART-7](bug-tracker.md#art-7).
+    labels. Effects: :=bug-tracker::ART-7=:.
   - `FlushCpuCaches` uses `sys_icache_invalidate` (iOS's libSystem has no `__clear_cache`).
   - `JNI_OnLoad` of libjavacore/libopenjdk renamed to `JNI_OnLoad_javacore`/`_openjdk` (JEP 178
     names) on darwin; libnativehelper's `JniInvocation` (a second `JNI_CreateJavaVM`) left out.
   - libcore: Linux-only `Os` calls throw `ENOSYS`, netlink and packet sockets compiled out,
-    missing `OsConstants` stay 0: [ART-12](bug-tracker.md#art-12).
+    missing `OsConstants` stay 0: :=bug-tracker::ART-12=:.
   - ojluni: `EPoll.c`, `LinuxNativeDispatcher.c`, `LinuxWatchService.c` left out on darwin:
-    [ART-11](bug-tracker.md#art-11).
+    :=bug-tracker::ART-11=:.
   - libutils was a dead dependency of libartbase/libdexfile (0 symbols used); dropped.
 - Unrelated Linux bug found on the way: fdlibm got `-D__LITTLE_ENDIAN` only for arm/x86, so on
   x86_64 `StrictMath` used big-endian word order (`fabs` cleared bit 31 of the low word). Now set
@@ -253,7 +253,7 @@ Dine's `art` screen (`native/artbridge`, `dine_art_probe`):
 | `getpwuid_r(getuid())` | uid 501, `mobile`, `/var/mobile` |
 
 - SIGSEGV catching wasn't probed: with implicit checks off (no compiled code), ART doesn't rely on
-  it; a fix for [ART-10](bug-tracker.md#art-10) would.
+  it; a fix for :=bug-tracker::ART-10=: would.
 - The first `JNI_CreateJavaVM` died at `runtime.cc`'s page-size CHECK. `Runtime::Abort` then
   recursed until the stack overflowed: `~ScopedThreadStateChange` CHECKs a thread-less runtime is
   shutting down (fixed in dine-art; affects Linux too). The bridge's SIGABRT handler drains the
@@ -289,7 +289,7 @@ What it took in dine-art (one config, Linux and iOS):
   - liblog wrote a NUL after every line (the color-support commit), so readers splitting on
     newlines saw empty lines.
 
-Startup noise on iOS: [ART-4](bug-tracker.md#art-4).
+Startup noise on iOS: :=bug-tracker::ART-4=:.
 
 ## More hazards found (2026-10-17)
 
@@ -301,7 +301,7 @@ Fixed since, except where a code is named:
   variables and RW locks use pthreads there. Park and Unpark block through
   `os_sync_wait_on_address` (`ParkWait`/`ParkWake` in `thread.cc`; iOS 17.4+, the min target),
   graded by `dine-0004-park` on Linux and on the phone (`test runtime --ios`). Still on the fallback:
-  [ART-1](bug-tracker.md#art-1).
+  :=bug-tracker::ART-1=:.
 - **Implicit null/stack-overflow checks are hardwired on for arm64** in stock ART;
   `-Xno-sig-chain` aborts in `Runtime::Start`. Interpreter-only needs neither: dine-art turns them
   off (`runtime.cc`, the comment in `Runtime::Init`).

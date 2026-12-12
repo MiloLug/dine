@@ -26,9 +26,9 @@ found is here. An entry leaves this file when a stage or a code takes it.
   one).
 - Methods that exist and do nothing are left out, except those under "Behaviour gaps", read in the
   ATL source.
-- Left out as owned elsewhere: notifications (M8f), saved state (multi-app MA5), display rotation
-  ([ATL-196](general-todo.md#atl-196)), GNSS status ([ATL-242](bug-tracker.md#atl-242)), paths and
-  storage ([ATL-103](general-todo.md#atl-103)).
+- Left out as owned elsewhere: notifications (:=atl-port::M8f=:), saved state (:=multi-app::MA5=:), display rotation
+  (:=general-todo::ATL-196=:), GNSS status (:=bug-tracker::ATL-242=:), paths and
+  storage (:=general-todo::ATL-103=:).
 - Left out as not gaps: ormlite's optional backends (`javax.persistence`, log4j, slf4j), which it
   looks up by reflection; paths behind API 30+ checks; the 16 `Window.Callback` methods AppCompat's
   wrapper forwards, since ATL calls only those its interface declares; the `locale` system service

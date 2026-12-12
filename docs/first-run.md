@@ -275,7 +275,7 @@ unzip -j out/downloads/osmdroid-dist-6.1.20.zip apk/OpenStreetMapViewer-release.
 A new third-party APK gets a row here; the tools name it by this file name.
 
 Dev builds of Dine bundle these APKs and their redistribution terms are unchecked
-([DINE-14](../notes/general-todo.md#dine-14)): don't give a dev build to anyone. A release build
+(:=general-todo::DINE-14=:): don't give a dev build to anyone. A release build
 (`DINE_RELEASE=1`) holds none of them.
 
 - `dine-art/` and `dine-atl/` are submodules: our forks of

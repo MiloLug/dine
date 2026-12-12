@@ -201,7 +201,7 @@ tools/dine dbg attach                             # local, about 1 s; bp, step, 
   EditText takes GTK's focus, a GTK dialog's buttons and list rows get activated. A touch Java
   doesn't take reports "declined". A view whose centre a parent's bounds cut off (a row scrolled
   out of its list) is "off screen": nothing is tapped, and the gtk target can't scroll it in
-  ([TOOL-30](notes/general-todo.md#tool-30)).
+  (:=general-todo::TOOL-30=:).
 - `ui back` sends Android's Back and says what it closed: the menu, the dialog, a popup window, the
   activity, or none of them; when it closes the last activity, ATL exits and `fresh` starts it
   again.

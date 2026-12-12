@@ -214,7 +214,7 @@ class IosSession:
 
     def _launch(self, start: Start) -> int:
         """A fresh Dine with the row's APK started: the seq its lines come after. No answer to the start
-        relaunches once, as a failed launch does (TOOL-13); an error reply fails the row."""
+        relaunches once, as a failed launch does (:=bug-tracker::TOOL-13=:); an error reply fails the row."""
         for attempt in (1, 2):
             self.pid, after = self.phone.launch(self.control)
             self.note(f"# Dine pid {self.pid}")
@@ -299,7 +299,7 @@ class IosSession:
             try:
                 reply = self.request(line, timeout)
                 break
-            except agent.AgentUnreachable as e:   # unsent: the phone's link stalls now and then (TOOL-13)
+            except agent.AgentUnreachable as e:   # unsent: the phone's link stalls now and then (:=bug-tracker::TOOL-13=:)
                 self.note(f"# {e}")
                 if attempt == 2:
                     raise iosdrive.Abort(f"uidrive `{verb}`: {e}, twice: the phone's link is down") from None

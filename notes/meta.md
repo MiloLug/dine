@@ -83,14 +83,14 @@ nothing more.
    AOSP's real Java framework over reimplemented system services, gets compatibility much closer
    to free, but it's heavy to start under an interpreter.
 4. **Graphics + input:** `android.graphics` drawn through CoreGraphics on iOS and GSK on Linux
-   (`notes/atl-port.md` M5a), plus touch, the on-screen keyboard and fonts. This is the biggest
+   (:=atl-port::M5a=:), plus touch, the on-screen keyboard and fonts. This is the biggest
    single piece, and nearly every app depends on it (for example Jetpack Compose).
 5. **System services:** a fake `system_server` covering activities/intents, app install
    (including APK parsing and signature checks), content providers, storage layout, permissions,
    notifications and background jobs.
 6. **Platform bridges:** GPS, camera, WebView → WKWebView, files, and so on. In dine-atl GPS (the
    `device` slot) and files (the `shell` slot) are platform features (`notes/platform-features.md`),
-   camera has no item yet, and WebView is M9. Bridges are not 1:1:
+   camera has no item yet, and WebView is :=atl-port::M9=:. Bridges are not 1:1:
    - WKWebView can't intercept http/https the way `shouldInterceptRequest` does.
    - Push notifications depend on Google's servers.
    - iOS limits background work.
@@ -148,4 +148,4 @@ comes into it.
 
 Which stage is done and which is next: the Stages table in `notes/atl-port.md`. Dev device,
 signing and connection: `CLAUDE.md` and `README.md`. JIT through StikDebug on this phone:
-[DINE-6](general-todo.md#dine-6).
+:=general-todo::DINE-6=:.

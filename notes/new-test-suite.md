@@ -20,13 +20,13 @@ Task markers:
 
 | Stage | Scope | Targets | State |
 |---|---|---|---|
-| [TS1](#ts1-format-runner-split) | the scenario format, the runner, the split | headless | done; the display-list compare is TS2's |
-| [TS2](#ts2-headless-and-gtk) | headless and gtk targets, headless `dbg` target; the `run-*.sh` scripts and `linux smoke`'s gtk checks ported | headless, gtk | done (TS2a headless, TS2b gtk and `test native`) |
-| [TS3](#ts3-dines-control-and-the-ios-target) | Dine's compiled-in control, the iOS target; `dbg smoke`'s `atl-*` scenarios ported | iOS | done |
-| [TS4](#ts4-the-dine-app-smoke) | the Dine-app smoke | iOS | done (`tools/dine test smoke`) |
-| [TS5](#ts5-tests-with-no-ui) | tests started with no UI: hello, the probe, ART | iOS | done |
+| :=new-test-suite::TS1=: | the scenario format, the runner, the split | headless | done; the display-list compare is :=new-test-suite::TS2=:'s |
+| :=new-test-suite::TS2=: | headless and gtk targets, headless `dbg` target; the `run-*.sh` scripts and `linux smoke`'s gtk checks ported | headless, gtk | done (:=new-test-suite::TS2a=: headless, :=new-test-suite::TS2b=: gtk and `test native`) |
+| :=new-test-suite::TS3=: | Dine's compiled-in control, the iOS target; `dbg smoke`'s `atl-*` scenarios ported | iOS | done |
+| :=new-test-suite::TS4=: | the Dine-app smoke | iOS | done (`tools/dine test smoke`) |
+| :=new-test-suite::TS5=: | tests started with no UI: hello, the probe, ART | iOS | done |
 
-Order: TS1, TS2, TS3, TS5, TS4; TS4 and TS5 need TS3's control. They come before M7a: M7's
+Order: :=new-test-suite::TS1=:, :=new-test-suite::TS2=:, :=new-test-suite::TS3=:, :=new-test-suite::TS5=:, :=new-test-suite::TS4=:; :=new-test-suite::TS4=: and :=new-test-suite::TS5=: need :=new-test-suite::TS3=:'s control. They come before :=atl-port::M7a=:: :=atl-port::M7=:'s
 runners (the `device` slot's base item in `notes/platform-features.md`) are written in this suite.
 
 ## Why
@@ -35,8 +35,8 @@ runners (the `device` slot's base item in `notes/platform-features.md`) are writ
   a `dump`, and a drag is touch lines with coordinates read off the dump. Each event is
   timestamped when ATL delivers it, so the script's speed sets a fling's or a long press's timing.
   `tap <text>` matched a text node's exact text whether it was on screen or not
-  ([ATL-186](bug-tracker.md#atl-186), fixed in TS2a), and `tools/dine dbg` had no headless target
-  (TS2a added one).
+  (:=bug-tracker::ATL-186=:, fixed in :=new-test-suite::TS2a=:), and `tools/dine dbg` had no headless target
+  (:=new-test-suite::TS2a=: added one).
 - An interpreter check is written four ways:
   - the `run-*.sh` scripts: bash, each output line checked in order;
   - `linux smoke`'s gtk checks: Python sessions over the gtk agent;
@@ -47,7 +47,7 @@ runners (the `device` slot's base item in `notes/platform-features.md`) are writ
 - `dbg smoke`'s `atl-*` scenarios reach an APK through Dine's launcher UI (the `atl` tile,
   `Recent apps`, `back to app`) and check the launcher (`Add App`, `nav: launcher root`). A
   launcher change fails an interpreter check, and a tile off the screen can't be started
-  ([TOOL-15](general-todo.md#tool-15)).
+  (:=general-todo::TOOL-15=:).
 
 ## Decided
 
@@ -59,7 +59,7 @@ runners (the `device` slot's base item in `notes/platform-features.md`) are writ
   minimize, and the return from minimize. UI automation stays inside the app's own views: no
   launcher walk, no Home button.
 - Home is the outside system minimizing the app. The verb is minimize on every target, headless
-  included (its `home` before TS2a).
+  included (its `home` before :=new-test-suite::TS2a=:).
 - On the phone the system Android sees is Dine. Start, back, minimize and the return run Dine's
   own path: the code the atl tile, the gestures and the apps list call. The Dine-to-ATL glue stays
   under test.
@@ -86,7 +86,7 @@ runners (the `device` slot's base item in `notes/platform-features.md`) are writ
   16 `run-*.sh` compute taps, drags or checks from a dump or a clock, which data files couldn't
   express without hooks.
 - The suite is `interpreter`, in `dine-atl/tests/interpreter/` (`tools/dine test interpreter`), the
-  test APK sources in its `apks/` and the goldens in `goldens/` (moved there in TS2b).
+  test APK sources in its `apks/` and the goldens in `goldens/` (moved there in :=new-test-suite::TS2b=:).
 - The apps suite (`tests/android-compat/apps/`) stays its own suite.
 - A row is one ATL process (`nav:main`).
 
@@ -95,13 +95,13 @@ runners (the `device` slot's base item in `notes/platform-features.md`) are writ
 | Kind | Today | Targets | Destination |
 |---|---|---|---|
 | interpreter | the interpreter suite's `demo`, `nav`, `looper`, `crash`, `widgets`, `lists`, `controls`, `text`, `pan`, `frames`, `keyboard` and `config` scenarios | headless | there |
-| interpreter | the interpreter suite's `dialog`, `views`, `draw` and `windows` scenarios (from the `run-*.sh` scripts, TS2b) | headless | there |
-| interpreter | the interpreter suite's gtk rows: `dialog`, `views`, `draw`, `windows`, `input`, `back`, `text` (from `linux smoke`'s gtk checks, TS2b) | gtk | there |
+| interpreter | the interpreter suite's `dialog`, `views`, `draw` and `windows` scenarios (from the `run-*.sh` scripts, :=new-test-suite::TS2b=:) | headless | there |
+| interpreter | the interpreter suite's gtk rows: `dialog`, `views`, `draw`, `windows`, `input`, `back`, `text` (from `linux smoke`'s gtk checks, :=new-test-suite::TS2b=:) | gtk | there |
 | interpreter | Gravity Defied on gtk: the apps suite (`test apps --gtk -f '^gd$'`, `--by-package`) | gtk | there |
-| interpreter | `dbg smoke`'s 30 `atl-*` scenarios; `touch`'s `lists` tap and scroll | iOS | the interpreter suite on iOS (TS3); `atl-gd` is the apps suite's Gravity Defied, `test apps --ios` (TS5) |
-| Dine app | `dbg smoke` `touch` (a finger tap on `hello++`, the back swipe), `lldb` (the debug server on Dine); no launcher test ([DINE-15](general-todo.md#dine-15)) | iOS | the Dine-app smoke, `tools/dine test smoke`: `touch`, `launcher`, `gestures`, `lldb` (TS4) |
-| no UI | `dbg smoke` `hello`, `probe`, `art` (seven authored runtime tests, [TOOL-14](general-todo.md#tool-14)) | iOS | `test runtime --ios` (the seven) and `test toolchain` (hello, the probe), through TS3's control (TS5) |
-| no UI | `tools/dine test native` (an ATL build's meson tests: `loop`, `pointers`; TS2b) | headless, gtk | there |
+| interpreter | `dbg smoke`'s 30 `atl-*` scenarios; `touch`'s `lists` tap and scroll | iOS | the interpreter suite on iOS (:=new-test-suite::TS3=:); `atl-gd` is the apps suite's Gravity Defied, `test apps --ios` (:=new-test-suite::TS5=:) |
+| Dine app | `dbg smoke` `touch` (a finger tap on `hello++`, the back swipe), `lldb` (the debug server on Dine); no launcher test (:=general-todo::DINE-15=:) | iOS | the Dine-app smoke, `tools/dine test smoke`: `touch`, `launcher`, `gestures`, `lldb` (:=new-test-suite::TS4=:) |
+| no UI | `dbg smoke` `hello`, `probe`, `art` (seven authored runtime tests, :=general-todo::TOOL-14=:) | iOS | `test runtime --ios` (the seven) and `test toolchain` (hello, the probe), through :=new-test-suite::TS3=:'s control (:=new-test-suite::TS5=:) |
+| no UI | `tools/dine test native` (an ATL build's meson tests: `loop`, `pointers`; :=new-test-suite::TS2b=:) | headless, gtk | there |
 
 ## The verbs today
 
@@ -111,7 +111,7 @@ runners (the `device` slot's base item in `notes/platform-features.md`) are writ
 | back | `back` | `back` | the `Back` accessibility action (`navigator.back()`) |
 | minimize | `minimize` | none | the `Home` accessibility action (`navigator.home()`) |
 | restore | `restore` | none | `Recent apps`, then `back to app`; or the app's tile again |
-| find a view | `dump`, `tap <text>` (`tap: off screen` for a clipped view) | `ls`, `at`, `activate` (`off screen` for a clipped view; no scroll: [TOOL-30](general-todo.md#tool-30)) | `ls`, `activate` |
+| find a view | `dump`, `tap <text>` (`tap: off screen` for a clipped view) | `ls`, `at`, `activate` (`off screen` for a clipped view; no scroll: :=general-todo::TOOL-30=:) | `ls`, `activate` |
 | touch | `touch down\|move\|up\|cancel` | `touch` (`dbg ui tap`, `drag`) | `touch`, `gesture` |
 | keys, text | `key`, `text …` | `key`, `insert` | `key`, `insert` |
 | host state | `insets`, `size`, `night`, `-d`, `-b`, `answer` | scripted dialog answers (`ATL_DIALOG_ANSWERS`) | `appearance` |
@@ -123,58 +123,58 @@ runners (the `device` slot's base item in `notes/platform-features.md`) are writ
   view-tree and display-list compares against goldens, and the scenario's targets. Built
   (`dine-atl/tests/interpreter/README.md`): the start (`-d`, `-b`, env, ART options), back,
   minimize, restore, insets, size, tap, touch, `wait`, `expect`, `logged`, the view-tree golden,
-  targets; TS2a added `key`, `text`, `night`, `answer`, `dump`, `seek`, `check`, `absent`, `pause`,
+  targets; :=new-test-suite::TS2a=: added `key`, `text`, `night`, `answer`, `dump`, `seek`, `check`, `absent`, `pause`,
   an app that exits by itself with its status (`ends`), points read from a dump (`at`), regex
-  classes and lines, `forbid`, `allow` and `serial`; TS2b the display-list compare (`golden`), the
+  classes and lines, `forbid`, `allow` and `serial`; :=new-test-suite::TS2b=: the display-list compare (`golden`), the
   gtk verbs, replies (`replied`, `poll`), `only`, `tag`, `wrap`, `keep`/`kept`.
   - Python modules ([Decided](#decided)).
 - `[x]` The runner in `tests/harness` (`interpreter.py`), driving headless through today's `-c`,
-  graded by `expect.settle` against `linux-x86_64-headless`; `linux-x86_64-gtk` comes with TS2's
-  gtk target and `ios-arm64-uikit` with TS3. `tools/dine test interpreter`.
+  graded by `expect.settle` against `linux-x86_64-headless`; `linux-x86_64-gtk` comes with :=new-test-suite::TS2=:'s
+  gtk target and `ios-arm64-uikit` with :=new-test-suite::TS3=:. `tools/dine test interpreter`.
   - `interpreter`, in dine-atl ([Decided](#decided)).
 - `[x]` Each row of [Today's checks by kind](#todays-checks-by-kind) has its destination.
   - The apps suite stays apart ([Decided](#decided)).
 - Done: `run-nav.sh` and `run-demo.sh` run as 14 graded rows and are removed with `linux smoke
   nav`, `demo` and `demo-480`. With `nav_home` reporting Home as the app's move
   (`src/shared/activity.c`), `nav:main`, `nav:back-start` and `nav:back-start-b` regress. The
-  runner's faster writer found [ATL-187](bug-tracker.md#atl-187), fixed in TS1.
+  runner's faster writer found :=bug-tracker::ATL-187=:, fixed in :=new-test-suite::TS1=:.
 
 ## TS2: headless and gtk
 
-Split in two: TS2a, the headless part, done; TS2b, gtk and the scripts with a gtk mode, next.
+Split in two: :=new-test-suite::TS2a=:, the headless part, done; :=new-test-suite::TS2b=:, gtk and the scripts with a gtk mode, next.
 
 - `[x]` The headless target: every verb of [The verbs today](#the-verbs-today) over `-c`. The cli
   host's `home` and `front` became `minimize` and `restore`.
   - `-c` stays the wire (the user's answer).
 - `[x]` A `dbg` target `headless`: `dbg start-server --target headless --app <apk>` and `dbg ui`
   on it (`ls`, `tap`, `activate`, `drag`, `press`, `insert`, `back`), `attach` included, for triage
-  like M6c's through dine-peek and dine-debugger. It shares one driver with the suite's headless
+  like :=atl-port::M6c=:'s through dine-peek and dine-debugger. It shares one driver with the suite's headless
   target (`tools/py/dine/headless.py`, `viewtree.py`).
-  - [ATL-186](bug-tracker.md#atl-186) fixed in TS2a (the user's answer): `tap <text>` answers
+  - :=bug-tracker::ATL-186=: fixed in :=new-test-suite::TS2a=: (the user's answer): `tap <text>` answers
     `tap: off screen <text>`.
-- `[x]` The display-list compare against a golden (`draw.displaylist`), with run-draw's port (TS2b):
+- `[x]` The display-list compare against a golden (`draw.displaylist`), with run-draw's port (:=new-test-suite::TS2b=:):
   `golden(file, pattern)`.
-- `[x]` The gtk target, from `tools/py/dine/gtkdrive.py` (TS2b): `tools/dine test interpreter
+- `[x]` The gtk target, from `tools/py/dine/gtkdrive.py` (:=new-test-suite::TS2b=:): `tools/dine test interpreter
   --gtk`, the agent's `dump` as its barrier, replies as values, `only(target, …)`.
-  - [TOOL-28](general-todo.md#tool-28) fixed in TS2b (the user's answer): gtk's `dbg ui tap`,
+  - :=general-todo::TOOL-28=: fixed in :=new-test-suite::TS2b=: (the user's answer): gtk's `dbg ui tap`,
     `drag`, `press`; `activate` and `at` answer `off screen` for a clipped view. No `dbg ui`
-    input scrolls a gtk ScrollView: [TOOL-30](general-todo.md#tool-30).
+    input scrolls a gtk ScrollView: :=general-todo::TOOL-30=:.
 - `[x]` Port the `run-*.sh` checks and `linux smoke`'s gtk checks. A ported check counts only
   after a run where it fails with the line it guards reverted or mutated. Then the scripts,
-  `common.sh` and their `linux smoke` entries are removed. TS2a ported and removed looper, crash,
-  widgets, lists, controls, text, pan, frames, keyboard and config; TS2b ports dialog, views, draw
+  `common.sh` and their `linux smoke` entries are removed. :=new-test-suite::TS2a=: ported and removed looper, crash,
+  widgets, lists, controls, text, pan, frames, keyboard and config; :=new-test-suite::TS2b=: ports dialog, views, draw
   and windows (both modes) and the gtk checks.
-  - `linux smoke` goes in TS2b: the loop slot's meson tests (`loop`, `pointers`) move to a new
+  - `linux smoke` goes in :=new-test-suite::TS2b=:: the loop slot's meson tests (`loop`, `pointers`) move to a new
     `tools/dine test native` (the user's answer). Tests stay grouped by what they test, with the
     target as a flag.
-  - The test APK sources and goldens moved to `dine-atl/tests/interpreter/{apks,goldens}/` (TS2b).
+  - The test APK sources and goldens moved to `dine-atl/tests/interpreter/{apks,goldens}/` (:=new-test-suite::TS2b=:).
 - Done when:
   - every check the scripts and the gtk smoke make runs as a graded scenario;
-  - `dbg ui` drives a real APK on headless (done in TS2a: widgets.apk and Gravity Defied).
-- TS2a: 53 graded rows on headless. The faster writer found [ATL-188](bug-tracker.md#atl-188),
-  and runs under load [ATL-189](bug-tracker.md#atl-189) and [ATL-190](bug-tracker.md#atl-190), all
-  fixed in TS2a. A new scenario is trusted after the stress run (4 whole suites at once).
-- TS2b: 93 rows on headless, 33 on gtk, both graded; `tools/dine test native` (graded, the user's
+  - `dbg ui` drives a real APK on headless (done in :=new-test-suite::TS2a=:: widgets.apk and Gravity Defied).
+- :=new-test-suite::TS2a=:: 53 graded rows on headless. The faster writer found :=bug-tracker::ATL-188=:,
+  and runs under load :=bug-tracker::ATL-189=: and :=bug-tracker::ATL-190=:, all
+  fixed in :=new-test-suite::TS2a=:. A new scenario is trusted after the stress run (4 whole suites at once).
+- :=new-test-suite::TS2b=:: 93 rows on headless, 33 on gtk, both graded; `tools/dine test native` (graded, the user's
   answer) on both builds; `linux smoke`, the scripts and the gtk Python checks removed.
 
 ## TS3: Dine's control and the iOS target
@@ -195,7 +195,7 @@ Split in two: TS2a, the headless part, done; TS2b, gtk and the scripts with a gt
   control.
 - `[x]` Port `dbg smoke`'s `atl-*` scenarios and `touch`'s lists part: 30 ios rows in the modules
   of their APKs. They stop walking the atl screen and stop checking the launcher. `atl-gd` became
-  the apps suite's Gravity Defied on the phone (TS5).
+  the apps suite's Gravity Defied on the phone (:=new-test-suite::TS5=:).
   - `atl-two-apps` is the phone-only row `apps:two-apps`, with `start` for the second app and
     `restore(apk)` (the user's answer).
   - Each row failed with a waited line changed (its first and its last), each `forbid`, `absent`
@@ -203,15 +203,15 @@ Split in two: TS2a, the headless part, done; TS2b, gtk and the scripts with a gt
     mutations on the line the old smoke scenario failed on.
 - `[x]` The `ios-arm64-uikit` expectations.
 - Done when: the ported scenarios run graded on the phone, each started with no UI step in Dine.
-- TS4 takes over what the ported rows dropped: `nav: launcher root` and `Add App` after Home and
+- :=new-test-suite::TS4=: takes over what the ported rows dropped: `nav: launcher root` and `Add App` after Home and
   Back, the atl tiles, Recent apps and "back to app" as a person reaches them, and the back on the
-  task root towards the launcher ([DINE-16](general-todo.md#dine-16)).
+  task root towards the launcher (:=general-todo::DINE-16=:).
 
 ## TS4: the Dine-app smoke
 
 - `[x]` `dbg smoke` keeps Dine's own checks: `touch`'s tap and back swipe, and `lldb`. Then it gains
   the edge gestures of `notes/nav-gestures.md`, the apps list and the launcher
-  ([DINE-15](general-todo.md#dine-15), [DINE-16](general-todo.md#dine-16)). Built as two
+  (:=general-todo::DINE-15=:, :=general-todo::DINE-16=:). Built as two
   scenarios that reach everything as a person does (finger taps, edge drags, the VoiceOver
   actions):
   - `launcher`: Add App's dialog, the launcher's own swipes, the apps list's swipe-down and its
@@ -220,10 +220,10 @@ Split in two: TS2a, the headless part, done; TS2b, gtk and the scripts with a gt
     a swipe over B's excluded span, the apps list from the app and from the launcher, "back to
     app", the app's tile again, Back on the task root, Home with A's alert up, and looper's exit,
     which leaves the atl screen up.
-  - DINE-15: the dialog is opened and cancelled only (the user: "Open and cancel only"); adding an
-    app waits for M8a.
-  - DINE-16: today's behaviour (the user: "Today's behaviour"); the Back on the task root step
-    flips when DINE-16 is built.
+  - :=general-todo::DINE-15=:: the dialog is opened and cancelled only (the user: "Open and cancel only"); adding an
+    app waits for :=atl-port::M8a=:.
+  - :=general-todo::DINE-16=:: today's behaviour (the user: "Today's behaviour"); the Back on the task root step
+    flips when :=general-todo::DINE-16=: is built.
 - `[x]` Pass/fail (the user: "1 - pass/fail"). It moved to `tools/dine test smoke` (the user:
   "smoke is testing, not debugging"), which starts the debug server when none runs, as the phone
   suites do; `dbg smoke` is gone.
@@ -232,7 +232,7 @@ Split in two: TS2a, the headless part, done; TS2b, gtk and the scripts with a gt
 
 ## TS5: tests with no UI
 
-- `[x]` `hello`, `probe` and `art`'s seven runtime tests start through TS3's control (its verbs
+- `[x]` `hello`, `probe` and `art`'s seven runtime tests start through :=new-test-suite::TS3=:'s control (its verbs
   `hello`, `probe`, `art`), and their results are read from the log.
   - The seven: `tools/dine test runtime --ios`, `corpus.toml`'s `[ios]` list, a fresh Dine per test,
     graded exact against `expected.txt` from the VM's output (artbridge's `output` category, up to
@@ -241,11 +241,11 @@ Split in two: TS2a, the headless part, done; TS2b, gtk and the scripts with a gt
     changed); `dine-0003-https` has one for iOS's trust error.
   - hello and the probe: the phone-only suite `tools/dine test toolchain` (`tests/toolchain/`); the
     ART platform probe's values stay ungraded on the art screen.
-- `[x]` Not TOOL-14's phone runner (the user's answer): the AOSP run-tests on the phone stay
-  [TOOL-14](general-todo.md#tool-14), with push and pull measured working. Of the other suites only
+- `[x]` Not :=general-todo::TOOL-14=:'s phone runner (the user's answer): the AOSP run-tests on the phone stay
+  :=general-todo::TOOL-14=:, with push and pull measured working. Of the other suites only
   the apps suite runs on the phone (the user's answer): `tools/dine test apps --ios`, so `atl-gd`
   left `dbg smoke`; the framework suite waits on instrumentation in Dine's embedded ATL host
-  ([TOOL-31](general-todo.md#tool-31)), the package suite on M8a.
+  (:=general-todo::TOOL-31=:), the package suite on :=atl-port::M8a=:.
 - `[x]` `dbg smoke` holds no `hello`, `probe`, `art` or `atl-gd`.
 - Done when: hello, the probe and the seven runtime tests run on the phone with no UI step.
 

@@ -68,11 +68,11 @@ SCENARIOS = {
             # iOS's own pop: the launcher's swipe is off while a dev screen is pushed
             Step("back swipe", drag=("@1,420", "@300,420", 250), ui=("Add App",)),
         ]),
-        # no app runs yet; Add App's dialog is only opened: a row added stays in the phone's list (DINE-15)
+        # no app runs yet; Add App's dialog is only opened: a row added stays in the phone's list (:=general-todo::DINE-15=:)
         Scenario("launcher", [
             Step("Add App", tap="Add App", ui=("Name", "Cancel"), timeout=QUICK),
             Step("Cancel", tap="Cancel", ui=("Add App",), gone=("Cancel",), timeout=QUICK),
-            # Temporary (DINE-18): only opened; a Reset would delete the phone's stored answers. The
+            # Temporary (:=general-todo::DINE-18=:): only opened; a Reset would delete the phone's stored answers. The
             # confirmation is a popover with no Cancel: a tap below it dismisses it (iPhone 13, default text size).
             Step("More", tap="More", ui=("Reset app permissions",), timeout=QUICK),
             Step("Reset app permissions", tap="Reset app permissions", ui=("Reset app permissions?",), timeout=QUICK),
@@ -120,7 +120,7 @@ SCENARIOS = {
                  ok=("nav: nav runs already: front", "nav: container shown nav", "nav: B onResume"), timeout=QUICK),
             Step("Back by the right edge", drag=RIGHT_IN,
                  ok=("nav: swipe right inward commits", "nav: B onDestroy", "nav: A onResume"), timeout=QUICK),
-            # resets the launcher as Home does until DINE-16 tells them apart
+            # resets the launcher as Home does until :=general-todo::DINE-16=: tells them apart
             Step("Back on the task root", action="Back",
                  ok=("nav: A onStop", "nav: container dismissed back", "nav: launcher root"), ui=("Add App",),
                  timeout=QUICK),
@@ -134,7 +134,7 @@ SCENARIOS = {
             Step("atl for A's list", tap="atl", ui=("nav",), timeout=QUICK),
             Step("nav's tile: A's list", tap="nav",
                  ok=("nav: nav runs already: front", "nav: container shown nav", "dialog: presented"), timeout=QUICK),
-            # DINE-16's trap: a path change during the dismissal of a container with an alert over it
+            # :=general-todo::DINE-16=:'s trap: a path change during the dismissal of a container with an alert over it
             Step("Home with the alert up", action="Home", ok=("nav: container dismissed home", "nav: launcher root"),
                  ui=("Add App",), timeout=QUICK),
         ], needs_clean=True),

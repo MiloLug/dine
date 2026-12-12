@@ -5,7 +5,7 @@ assembly interpreter) to heap-base references touches, and what can test the por
 architectures. It also records the facts behind the related ways to speed up interpreted code.
 A snapshot read on 2026-11-03; line numbers drift. Paths are under `dine-art/art/` unless they
 start with `native/` or `notes/`. **C**: read in code. **M**: measured. **U**: unchecked. The plan
-is `proposal.md`; the backlog item is [ART-19](../general-todo.md#art-19).
+is `proposal.md`; the backlog item is :=general-todo::ART-19=:.
 
 ## Which interpreter runs
 
@@ -30,7 +30,7 @@ is `proposal.md`; the backlog item is [ART-19](../general-todo.md#art-19).
 - mterp keeps its state in registers; arm64: `xPC` x20, `xFP` x21, `xSELF` x22, `xINST` x23,
   `xIBASE` x24, `xREFS` x25, `xPROFILE` x26 (`mterp/arm64/main.S:99-109`). C
 - arm64 has 259 handler templates (`%def op_` in `mterp/arm64/*.S`). C
-- The Linux runtime suite takes ~78 s with the switch interpreter, ~52 s with mterp (ART-19). M
+- The Linux runtime suite takes ~78 s with the switch interpreter, ~52 s with mterp (:=general-todo::ART-19=:). M
 - Why mterp is faster (per-handler jumps predict better than the switch's one shared jump; state in
   registers instead of memory): U, general knowledge, not profiled here.
 

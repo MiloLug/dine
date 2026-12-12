@@ -10,10 +10,10 @@ agreed with the user before any code is written. The deliverable is this directo
 
 ## Current state
 
-MA0 is done and the design is approved (2026-11-02). The probes ran on Linux
+:=multi-app::MA0=: is done and the design is approved (2026-11-02). The probes ran on Linux
 (`tests/probes/multi-app/`) and on the phone (the `ma` buttons on the Dev art screen); their
-results are in `findings-runtime.md`, `findings-native-faults.md` problem 14, `todo.md` MA0, ART-24
-and ART-26. MA1, MA2a and MA2b are done; the stages' state is `todo.md` and their order
+results are in `findings-runtime.md`, `findings-native-faults.md` problem 14, `todo.md` :=multi-app::MA0=:, :=bug-tracker::ART-24=:
+and :=bug-tracker::ART-26=:. :=multi-app::MA1=:, :=multi-app::MA2a=: and :=multi-app::MA2b=: are done; the stages' state is `todo.md` and their order
 `notes/steps.md`.
 
 ## Decisions and rules (the user's words)
@@ -51,7 +51,7 @@ and ART-26. MA1, MA2a and MA2b are done; the stages' state is `todo.md` and thei
   isn't run - nothing breaks, alarms just go off" (read as: those alarms don't fire); "if linux
   allows for alarms, for example, with some systemd or dbus or whatever "standard" alarm service -
   we must use it." A separate Linux server goes "as super-low priority to the general todo"
-  (ATL-29).
+  (:=general-todo::ATL-29=:).
 - Saved state on Linux: "Yes" to "If something outside the app ends a Linux app's process (not you
   closing it, and not a crash), should the app reopen where it was the next time you start it?"
   (the Bundle files of the one-VM backends; a clean end deletes them).
@@ -60,11 +60,11 @@ and ART-26. MA1, MA2a and MA2b are done; the stages' state is `todo.md` and thei
   (a slot: systemd `--user` on Linux, an internal manager on iOS, a UI) "goes TOO FAR. For now just
   write it down as a proposal in notes/service-management/proposal.md and link to it", "completely
   separate from multi-apps changes. On the multi-app stage "done" for services is when you can
-  manually start microG and start an app that requires it, and they will work" (ATL-30).
+  manually start microG and start an app that requires it, and they will work" (:=general-todo::ATL-30=:).
 - "We don't aim to fully follow sdk 21 - we could use features from later sdk if they are easier
   or more sane. So yes, starting all apps on some event is not a good idea, especially on desktop":
   implicit broadcasts reach running apps only.
-- B1 (native faults) was a blocker ("SO it is a plan blocker until said otherwise"), lifted with
+- :=multi-app::B1=: (native faults) was a blocker ("SO it is a plan blocker until said otherwise"), lifted with
   option 1: "I think yes, we can lift it with option 1, so let's go with option 1". The bar: only
   bugs in Dine's own native code or in ART may still end Dine.
 - Repo rules: don't commit or push in dine-art or dine-atl without asking; both forks keep building
@@ -77,20 +77,20 @@ and ART-26. MA1, MA2a and MA2b are done; the stages' state is `todo.md` and thei
   (answered in `design.md` "Memory control", recorded as proposed).
 - Signature spoofing: "B" (`FAKE_PACKAGE_SIGNATURE` granted only after the user accepts it in the
   install confirmation).
-- B1's points: "1 - let's add a comptime switch for this, so we could build dev builds with error
+- :=multi-app::B1=:'s points: "1 - let's add a comptime switch for this, so we could build dev builds with error
   handling instead of crash - to test apps. But I mean a separate flag, not dev vs release.
   something like enable-oob-unsafe-recovery"; "2 - agree" (unknown locks); "4 - agree"
   (`abort()`). On monitors (3), after the explanation and a changed lean (Dine ends only when
   another app blocks on the held monitor): "yes, for now", plus "to the general todo add: think
   about extending java for "standard" unwind method for shared objects after a thread crash"
-  (ART-25, low priority).
+  (:=general-todo::ART-25=:, low priority).
 - Trust: "let's add think about file isolation in general todo for much later" (apps are trusted;
-  ATL-32).
+  :=general-todo::ATL-32=:).
 - `notes/background-tasks.md` edits: "yes, and rename background-processes to background-tasks, to
   not confuse with processes and services" (renamed; references updated).
 - Builder check answers: stage order "I will go with MA0 + M6a, then MA1, MA2, M6b. I already
   spelled out notes/steps.md, so you now just have to add LITTLE updates to those tasks so they
-  know about each other (don't change steps)" (one-line cross-links in M6a, M6b, MA0-MA2; the
+  know about each other (don't change steps)" (one-line cross-links in :=atl-port::M6a=:, :=atl-port::M6b=:, :=multi-app::MA0=: to :=multi-app::MA2=:; the
   user's `notes/steps.md` is untouched); live apps "I think it should be dynamic...
   Like allocation dependant?" (no fixed count); `ATLGStub` "your lean" (preinstalled registry
   rows); "on others agree" (the builder-check calls below).
@@ -100,8 +100,8 @@ and ART-26. MA1, MA2a and MA2b are done; the stages' state is `todo.md` and thei
 - The review (2026-11-02), the user's answers: drop rule "App code only (Recommended)" (the drop's
   exception lands only in the app's own code, or in shared code as the throw of a blocking call,
   never in a class initializer); approval "Approve all (Recommended)"; stage plans "At each stage's
-  start (Recommended)"; ART-26 "In MA4 (Recommended)".
-- MA0 (2026-11-02), the user's answers: review "Probes first" (the review walk follows with the
+  start (Recommended)"; :=bug-tracker::ART-26=: "In MA4 (Recommended)".
+- :=multi-app::MA0=: (2026-11-02), the user's answers: review "Probes first" (the review walk follows with the
   results; the filesystem proposal's layout replaces "Prefix"); phone "Linux first, then ask" (phone
   probes run only after the user says the phone is free); probe code "Keep in repo" (uncommitted
   until asked); entitlement "Try once, stop at prompts".
@@ -119,12 +119,12 @@ available then; the wait or close dialog for a hung app on one-VM backends, its 
 under `-Xint`, no watchdog on Linux; `OutOfMemoryError` on the app's own allocation through per-app
 live-byte counting (heap walk as the fallback); the heap caps may add up to more than `-Xmx`;
 per-app state only for native libraries whose state differs per app, in their source, ICU and font
-caches shared; one running apps list entry per task; the drop probes' pass rule (`todo.md` MA0); the
-uncovered design items as tasks in MA1, MA7 and MA8.
+caches shared; one running apps list entry per task; the drop probes' pass rule (`todo.md` :=multi-app::MA0=:); the
+uncovered design items as tasks in :=multi-app::MA1=:, :=multi-app::MA7=: and :=multi-app::MA8=:.
 
 ## Done
 
-- The design work is committed in `d1e7581`, MA0's probes in `4cba76d`.
+- The design work is committed in `d1e7581`, :=multi-app::MA0=:'s probes in `4cba76d`.
 
 ## Pending
 
@@ -133,11 +133,11 @@ uncovered design items as tasks in MA1, MA7 and MA8.
 ## Traps and facts found
 
 - `Runtime::Create` refuses a second runtime; one VM per process is fixed (`findings-runtime.md`).
-- The default uncaught handler calls `System.exit(10)`: until MA3 any uncaught exception ends Dine.
+- The default uncaught handler calls `System.exit(10)`: until :=multi-app::MA3=: any uncaught exception ends Dine.
 - `Thread.stop` throws; ART's async exception exists but only JVMTI, which isn't built, calls it.
 - A suspension that doesn't complete in 10 s is a FATAL, and so is a finalizer over 10 s (exit 2).
 - On Apple libcore's own signal for waking a blocked socket read can't work; the kernel wakes the
-  read on `close()` or `shutdown()` (unchecked through libcore: [ART-24](../bug-tracker.md#art-24)).
+  read on `close()` or `shutdown()` (unchecked through libcore: :=bug-tracker::ART-24=:).
 - On Apple every native library handle is the main image, so `dlsym` finds every linked `Java_*`.
 - Release ART records each mutex a thread holds (`Thread::GetHeldMutex`), monitors excepted.
 - OOME lands on the allocating thread, whichever app filled the heap; `Runtime.maxMemory` is

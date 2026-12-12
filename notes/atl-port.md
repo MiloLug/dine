@@ -14,39 +14,39 @@ its row here changes when that block does.
 
 | Stage | Scope | State |
 |---|---|---|
-| [M0](#m0-slots-on-linux) | slots on Linux, headless `demo_app.apk` | done |
-| [M1](#m1-headless-on-the-iphone) | headless on the iPhone | done |
-| [M2](#m2-a-dialog) | a dialog, Back and Home | done |
-| [M3](#m3-demo_appapk-on-screen) | `demo_app.apk` on screen | done |
-| [Pre-M4 batch](#pre-m4-batch-2026-10-21) | natives that layouts reach before input | done |
-| [M4a](#m4a-touch-scrolling-and-keys) | touch, scrolling and keys | done |
-| [M4b](#m4b-controls) | controls | done |
-| [M4c](#m4c-text-input) | text input | done |
-| [M5a](#m5a-renderer-and-display-list) | renderer choice, display list | done |
-| [M5b](#m5b-drawing-on-the-phone) | drawing on the phone | done |
-| [M5c](#m5c-text) | text | done |
-| [M5d](#m5d-paths-nine-patch-layers-gravity-defied) | paths, nine-patch, layers; Gravity Defied | done |
-| [M6a](#m6a-triage-and-fixes) | triage and fixes | done |
-| [M6b1](#m6b1-content) | breadth: content | done |
-| [M6b2](#m6b2-windows) | breadth: windows | done |
-| [M6b3](#m6b3-windows-continued) | breadth: windows, continued | done |
-| [M6b3a](#m6b3a-dialogs-on-the-phone) | dialogs on the phone | done |
-| [M6b3b](#m6b3b-window-state-and-popups) | window state and popups | done |
-| [M6b3c](#m6b3c-keyboard-screen-edges-config) | keyboard, screen edges, config | done |
-| [M6c](#m6c-search-ahead-of-m7) | search ahead of M7 | done |
-| [M7](#m7-platform-features) | platform features in `notes/platform-features.md`, except M8f's | M7a, M7b, M7c done |
-| [M7a](#m7a-the-device-slot-sensors-vibrator-and-connectivity) | `device` slot, sensors, vibrator, connectivity: `notes/M7-base.md` | done |
-| [M7b](#m7b-the-shell-and-system-slots) | `shell` slot: open links and files, share, file picker, MIME lookup; `system` slot: clipboard: `notes/M7b-shell-system.md` | done |
-| [M7c](#m7c-keystore-location-and-the-motion-sensors) | `system`: keystore, wallpaper and push stubs; `device`: location with runtime permissions, the motion sensors and the Info.plist merge: `notes/M7c-keystore-location.md` | done |
-| [M7d](#m7-platform-features) | `media` slot: audio output, microphone | planned |
-| [M7e](#m7-platform-features) | `media`: media playback, media codecs | planned |
-| [M8a](#m8a-apk-import-and-launch) | APK import and launch | planned |
-| [M8b](#m8b-ios-lifecycle) | iOS lifecycle | planned |
-| [M8c](#m8c-navigation-settings-store) | navigation settings store | planned |
-| [M8d](#m8d-background-probes) | background probes | planned |
-| [M8e](#m8e-several-apps) | several apps | replaced by the multi-app stages |
-| [M8f](#m8f-background-platform-features) | platform features that need M8: notifications, media session, downloads, jobs | planned |
-| [M9](#m9-heavy) | Compose, GL, WebView | planned |
+| :=atl-port::M0=: | slots on Linux, headless `demo_app.apk` | done |
+| :=atl-port::M1=: | headless on the iPhone | done |
+| :=atl-port::M2=: | a dialog, Back and Home | done |
+| :=atl-port::M3=: | `demo_app.apk` on screen | done |
+| :=atl-port::Pre-M4=: batch | natives that layouts reach before input | done |
+| :=atl-port::M4a=: | touch, scrolling and keys | done |
+| :=atl-port::M4b=: | controls | done |
+| :=atl-port::M4c=: | text input | done |
+| :=atl-port::M5a=: | renderer choice, display list | done |
+| :=atl-port::M5b=: | drawing on the phone | done |
+| :=atl-port::M5c=: | text | done |
+| :=atl-port::M5d=: | paths, nine-patch, layers; Gravity Defied | done |
+| :=atl-port::M6a=: | triage and fixes | done |
+| :=atl-port::M6b1=: | breadth: content | done |
+| :=atl-port::M6b2=: | breadth: windows | done |
+| :=atl-port::M6b3=: | breadth: windows, continued | done |
+| :=atl-port::M6b3a=: | dialogs on the phone | done |
+| :=atl-port::M6b3b=: | window state and popups | done |
+| :=atl-port::M6b3c=: | keyboard, screen edges, config | done |
+| :=atl-port::M6c=: | search ahead of :=atl-port::M7=: | done |
+| :=atl-port::M7=: | platform features in `notes/platform-features.md`, except :=atl-port::M8f=:'s | :=atl-port::M7a=:, :=atl-port::M7b=:, :=atl-port::M7c=: done |
+| :=atl-port::M7a=: | `device` slot, sensors, vibrator, connectivity: `notes/M7-base.md` | done |
+| :=atl-port::M7b=: | `shell` slot: open links and files, share, file picker, MIME lookup; `system` slot: clipboard: `notes/M7b-shell-system.md` | done |
+| :=atl-port::M7c=: | `system`: keystore, wallpaper and push stubs; `device`: location with runtime permissions, the motion sensors and the Info.plist merge: `notes/M7c-keystore-location.md` | done |
+| :=atl-port::M7d=: | `media` slot: audio output, microphone | planned |
+| :=atl-port::M7e=: | `media`: media playback, media codecs | planned |
+| :=atl-port::M8a=: | APK import and launch | planned |
+| :=atl-port::M8b=: | iOS lifecycle | planned |
+| :=atl-port::M8c=: | navigation settings store | planned |
+| :=atl-port::M8d=: | background probes | planned |
+| :=atl-port::M8e=: | several apps | replaced by the multi-app stages |
+| :=atl-port::M8f=: | platform features that need :=atl-port::M8=:: notifications, media session, downloads, jobs | planned |
+| :=atl-port::M9=: | Compose, GL, WebView | planned |
 
 ## Decisions
 
@@ -120,14 +120,14 @@ A build selects one backend per slot with a meson option.
 
 | Slot | Owns | Backends |
 |---|---|---|
-| `host` | process entry, VM creation, classpath, data dirs, launching an app and an activity, the container that holds activity windows (an app handle in every call and event; several apps per VM on cli and embedded; a container per task, multi-app MA6) | `gtk` (today's executable), `cli` (plain C entry, no glib), `embedded` (a library API Dine calls) |
+| `host` | process entry, VM creation, classpath, data dirs, launching an app and an activity, the container that holds activity windows (an app handle in every call and event; several apps per VM on cli and embedded; a container per task, :=multi-app::MA6=:) | `gtk` (today's executable), `cli` (plain C entry, no glib), `embedded` (a library API Dine calls) |
 | `loop` | the Android main thread's integration with the platform loop, worker-thread loops, delayed and cross-thread posts to the main thread | `glib`, `cfrunloop`, `poll` |
 | `ui` | windows (Activity, Dialog, PopupWindow, WindowManager views), view nodes (children, frame, visibility, background, padding), toolkit widgets, focus, IME, touch and key input | `gtk`, `uikit`, `headless` |
 | `gfx` | Canvas, Paint, Path, Bitmap, image decoding, text measurement and layout, fonts, NinePatch, RenderNode | `gsk` (GSK, Pango, GdkPixbuf), `coregraphics` (CoreGraphics, CoreText, ImageIO), `record` (a display list), later possibly `skia` |
-| `device` | the machine itself: what it senses, what it actuates, its links, its power; the same for every app: sensors, vibrator and haptics, connectivity, location, the host's access to location and motion (asked once per kind, for runtime permissions); later battery. Built in M7a; location and the host's access in M7c | `desktop-linux`, `ios`, `none` |
-| `media` | sound and video pipelines sharing one audio session: audio output, microphone, media playback, media codecs, media session. The slot comes with M7d | `desktop-linux`, `ios`, `none` |
-| `system` | what the OS keeps or runs on an app's behalf: clipboard, keystore, notifications, wallpaper; jobs, alarms, foreground services, downloads, push. Built in M7b with the clipboard; keystore, wallpaper and push in M7c | `desktop-linux`, `ios`, `none` |
-| `shell` | the host's other apps and its file-type registry: open links and files, share, file picker, MIME lookup. Built in M7b | `desktop-linux`, `ios`, `none` |
+| `device` | the machine itself: what it senses, what it actuates, its links, its power; the same for every app: sensors, vibrator and haptics, connectivity, location, the host's access to location and motion (asked once per kind, for runtime permissions); later battery. Built in :=atl-port::M7a=:; location and the host's access in :=atl-port::M7c=: | `desktop-linux`, `ios`, `none` |
+| `media` | sound and video pipelines sharing one audio session: audio output, microphone, media playback, media codecs, media session. The slot comes with :=atl-port::M7d=: | `desktop-linux`, `ios`, `none` |
+| `system` | what the OS keeps or runs on an app's behalf: clipboard, keystore, notifications, wallpaper; jobs, alarms, foreground services, downloads, push. Built in :=atl-port::M7b=: with the clipboard; keystore, wallpaper and push in :=atl-port::M7c=: | `desktop-linux`, `ios`, `none` |
+| `shell` | the host's other apps and its file-type registry: open links and files, share, file picker, MIME lookup. Built in :=atl-port::M7b=: | `desktop-linux`, `ios`, `none` |
 | `native` | loading the app's own `.so` files: bionic linker, libandroid (NDK), EGL and Vulkan surface shims | `bionic`, `none` |
 
 | Build | host | loop | ui | gfx | device | system | shell | native |
@@ -137,7 +137,7 @@ A build selects one backend per slot with a meson option.
 | iOS | `embedded` | `cfrunloop` | `uikit` | `coregraphics` | `ios` | `ios` | `ios` | `none` |
 
 `device`, `media`, `system` and `shell` are the platform-feature slots
-(`notes/platform-features.md`); `media` comes with M7d and takes the backend the others take in
+(`notes/platform-features.md`); `media` comes with :=atl-port::M7d=: and takes the backend the others take in
 each build.
 
 A gfx backend draws into what the ui backend hands it: `gsk` goes with `gtk` and `coregraphics`
@@ -149,7 +149,7 @@ combinations.
 - **Downcalls:** shared code calls slot functions with C types only (rects, colors, paint
   state, opaque handles). Backends contain no JNI, with two exceptions: host backends own the VM
   and call JNI; the gtk ui backend uses the legacy WrapperWidget (`legacy_srcs`, `jni.h`), whose
-  `jobj` holds the view's `atl_ref` (`wrapper_widget_ref`), until M7 takes it out.
+  `jobj` holds the view's `atl_ref` (`wrapper_widget_ref`), until :=atl-port::M7=: takes it out.
 - **Upcalls:** backends report back through one shared C API implemented once with JNI: measure
   and layout requests, draw requests, touch and key events, dialog results, loop dispatch.
 - **Handles:** each slot defines its opaque types (view node, window, canvas, path, bitmap);
@@ -179,7 +179,7 @@ combinations.
 ### How the interface grows
 
 A slot function exists only when a milestone extracts it, and it lands with an implementation in
-every backend the current builds select: `gtk` and `headless` from M0, `uikit` and
+every backend the current builds select: `gtk` and `headless` from :=atl-port::M0=:, `uikit` and
 `coregraphics` in the milestone that needs them. Natives not yet extracted stay in their GTK
 files as gtk-backend code in legacy form, built only with `ui=gtk`. In other builds a call to one
 throws `UnsatisfiedLinkError`, and that is how the next extraction list is found.
@@ -217,7 +217,7 @@ thread.
   `atl_safe_gtk_*` helpers go to the gtk backend; intent serialization to GVariant and the
   GVariant parcel natives sit in the gtk host backend (`src/backends/host/gtk/`: they exist for
   D-Bus and desktop notifications, and only a host backend holds JNI).
-- `native_window.h` moves to the `native` slot, which isn't built ([ATL-175](general-todo.md#atl-175)).
+- `native_window.h` moves to the `native` slot, which isn't built (:=general-todo::ATL-175=:).
 - AssetManager: its few glib string helpers become libc.
 - MemoryFile: GHashTable becomes a small map; `memfd_create` becomes a platform helper.
 - SystemClock: `elapsedRealtime` runs on `CLOCK_BOOTTIME` on Linux and `CLOCK_MONOTONIC` on Darwin
@@ -226,7 +226,7 @@ thread.
   `shell` slot's MIME lookup, which Dine's provider for picked files answers with.
   ConnectivityManager's network monitor is the `device` slot's `desktop-linux` backend.
 - The GInputStream wrapper (`AssetInputStream.c`) serves only the gtk WebView native and stays with
-  it until M9's WebView work.
+  it until :=atl-port::M9=:'s WebView work.
 - Matrix uses graphene (`src/shared/android_graphics_Matrix.c`; decided 2026-10-21); it
   cross-builds for iOS with NEON and no glib.
 
@@ -237,18 +237,18 @@ is extracted:
 
 | GTK-ism in api-impl | Neutral form | When |
 |---|---|---|
-| `GskCanvas` as the Canvas implementation class | `android.atl.ATLCanvas` over a `struct gfx_canvas` (done) | M5a |
-| `Window.remove_gtk_background` | `Window.clear_background`, calling `ui_window_clear_background` (done) | M1 |
-| `GDK_MEMORY_*` pixel formats in Bitmap | Android `Bitmap.Config` values; the backend maps them (done) | M5b |
-| `RenderNode.getGskNode` and its GskRenderNode natives | a node over a gfx display list | M9 |
-| CSS class names set from TextView (bold, italic) | typeface style passed to the ui slot (done) | M3 |
-| CSS classes for `setAllCaps`, `setTextAlignment`, Button's `ATL-no-border` | all caps in Java (AOSP's transformation), `ui_text_set_alignment`, the border from the view's background (done) | M4b |
-| `Paint.measureText` width estimate | text measurement from the gfx slot (done) | M5c |
-| AlertDialog's three toolkit-bound Buttons | dialog content as data (see M2) | M2 |
-| `GTK_FILE_CHOOSER_ACTION_*` ints in Activity | the `shell` slot's pick kinds OPEN and CREATE (done); OPEN_DOCUMENT_TREE answers `RESULT_CANCELED` until [ATL-103](general-todo.md#atl-103) | M7b (file picker) |
-| Toast sent as a desktop notification | a ui-slot toast (done) | M6b3b |
-| `"xdgportal"` location provider name | `gps` and `network` named by the `device` slot's backend; `passive` added in Java (done) | M7c |
-| external intents sent over D-Bus from ContextImpl | links and files: the `shell` slot's open calls; another app's service: the host calls `host_starts_external_services` and `host_start_external_service` (gtk: D-Bus) (done) | M7b (open links and files) |
+| `GskCanvas` as the Canvas implementation class | `android.atl.ATLCanvas` over a `struct gfx_canvas` (done) | :=atl-port::M5a=: |
+| `Window.remove_gtk_background` | `Window.clear_background`, calling `ui_window_clear_background` (done) | :=atl-port::M1=: |
+| `GDK_MEMORY_*` pixel formats in Bitmap | Android `Bitmap.Config` values; the backend maps them (done) | :=atl-port::M5b=: |
+| `RenderNode.getGskNode` and its GskRenderNode natives | a node over a gfx display list | :=atl-port::M9=: |
+| CSS class names set from TextView (bold, italic) | typeface style passed to the ui slot (done) | :=atl-port::M3=: |
+| CSS classes for `setAllCaps`, `setTextAlignment`, Button's `ATL-no-border` | all caps in Java (AOSP's transformation), `ui_text_set_alignment`, the border from the view's background (done) | :=atl-port::M4b=: |
+| `Paint.measureText` width estimate | text measurement from the gfx slot (done) | :=atl-port::M5c=: |
+| AlertDialog's three toolkit-bound Buttons | dialog content as data (see :=atl-port::M2=:) | :=atl-port::M2=: |
+| `GTK_FILE_CHOOSER_ACTION_*` ints in Activity | the `shell` slot's pick kinds OPEN and CREATE (done); OPEN_DOCUMENT_TREE answers `RESULT_CANCELED` until :=general-todo::ATL-103=: | :=atl-port::M7b=: (file picker) |
+| Toast sent as a desktop notification | a ui-slot toast (done) | :=atl-port::M6b3b=: |
+| `"xdgportal"` location provider name | `gps` and `network` named by the `device` slot's backend; `passive` added in Java (done) | :=atl-port::M7c=: |
+| external intents sent over D-Bus from ContextImpl | links and files: the `shell` slot's open calls; another app's service: the host calls `host_starts_external_services` and `host_start_external_service` (gtk: D-Bus) (done) | :=atl-port::M7b=: (open links and files) |
 
 ## Build
 
@@ -262,7 +262,7 @@ is extracted:
   `test_hooks`, default on; `DINE_RELEASE=1 tools/dine ios build-atl` turns it off, and the test
   APKs go to `out/tests/apks`, which only dev builds of Dine bundle.
 - Dine `-force_load`s the archives, and the dev link's `-rdynamic` keeps their `Java_*` symbols
-  through dead stripping; the release link has no `-rdynamic` ([M8a](#m8a-apk-import-and-launch)).
+  through dead stripping; the release link has no `-rdynamic` (:=atl-port::M8a=:).
   The embedded host provides `JNI_OnLoad_translation_layer_main` so ART accepts the statically
   linked library.
 - dine-art builds androidfw for iOS with its dependencies: libutils, libcutils, incfs-utils.
@@ -273,13 +273,13 @@ is extracted:
 Every milestone also requires: the gtk build passes Gravity Defied's row of the apps suite
 (`tools/dine test apps --gtk -f '^gd$'`), and the runtime suite shows no regressions.
 
-From M5 on, a stage has one target graded on headless, plus a check on the phone where the target
-shows there. A milestone too big for that splits into lettered stages (M4a, M5a) before its work
-starts; a bare number means the whole milestone. M7's stages, M7a to M7e, group the numbered
-items of `notes/platform-features.md`; M8f's stages are its items.
+From :=atl-port::M5=: on, a stage has one target graded on headless, plus a check on the phone where the target
+shows there. A milestone too big for that splits into lettered stages (:=atl-port::M4a=:, :=atl-port::M5a=:) before its work
+starts; a bare number means the whole milestone. :=atl-port::M7=:'s stages, :=atl-port::M7a=: to :=atl-port::M7e=:, group the numbered
+items of `notes/platform-features.md`; :=atl-port::M8f=:'s stages are its items.
 
-A triage stage (M6a, M6c) is graded by its table, a design choice (M5a's renderer, multi-app's design)
-by the decision and its reason written into its section. The Dine-only stages M8b to M8d have no
+A triage stage (:=atl-port::M6a=:, :=atl-port::M6c=:) is graded by its table, a design choice (:=atl-port::M5a=:'s renderer, multi-app's design)
+by the decision and its reason written into its section. The Dine-only stages :=atl-port::M8b=: to :=atl-port::M8d=: have no
 headless target yet: how they are graded is settled when the first one starts, and their sections
 list the checks known so far.
 
@@ -294,16 +294,16 @@ list the checks known so far.
 - **Done when:** the headless build runs `demo_app.apk` to `onResume` on Linux with no display
   and dumps a view tree of a LinearLayout with two TextViews.
 
-**Status: done** (committed with M1). The interpreter suite's `demo:main` passes: the headless
+**Status: done** (committed with :=atl-port::M1=:). The interpreter suite's `demo:main` passes: the headless
 build reaches `onResume` and dumps decor FrameLayout → LinearLayout → two TextViews (the count of 50 ATL
-natives under "ATL before the port" was measured once, on the gtk build, when M0 began; no check
+natives under "ATL before the port" was measured once, on the gtk build, when :=atl-port::M0=: began; no check
 repeats it or compares the headless build's natives with gtk's: unverified). As built:
 - Tree: `src/slots/{loop,ui,gfx}.h`; `src/shared/` (startup phases, activity lifecycle, upcalls,
   JNI glue for partly extracted classes); `src/backends/<slot>/<name>/`. Natives not behind a
   slot stay in `src/api-impl-jni/` and build only with ui=gtk; whole-file portable sources stay
   there and go into the `atl_shared` static library.
 - The app surface (toplevel window and activity stack) belongs to `ui`, not `host`:
-  `ui_window_*`. `host` is the executable plus the shared start phases it calls; since M2 it also
+  `ui_window_*`. `host` is the executable plus the shared start phases it calls; since :=atl-port::M2=: it also
   implements `src/slots/host.h` (task moves, keep screen on, brightness, the gesture exclusion,
   the app's end, another app's service).
 - Layout in headless mirrors GTK: the root is measured and laid out at the window size, each
@@ -315,7 +315,7 @@ repeats it or compares the headless build's natives with gtk's: unverified). As 
   extracted draw native (nothing on demo_app's path draws).
 - gtk+record is rejected: legacy GTK draw code is GSK-bound. No stage plans that build.
 - The GVariant intent helpers (`intents.c`) and parcel natives sit in the gtk host backend
-  (`src/backends/host/gtk/`) since M7b.
+  (`src/backends/host/gtk/`) since :=atl-port::M7b=:.
 - dine-art's `libandroidfw` links libpng itself; the GTK build only got it through gdk-pixbuf.
 
 ### M1: headless on the iPhone
@@ -342,7 +342,7 @@ matches the Linux one.
 
 **Status: done.** On the iPhone 13, Dine's **atl** → **run demo** reaches `onResume`
 and dumps the same five `viewtree:` lines as `dine-atl/tests/headless/demo_app.viewtree`; the art
-screen's runs then work on the VM ATL created. Since M3 the phone runs uikit, `dbg smoke atl-demo`
+screen's runs then work on the VM ATL created. Since :=atl-port::M3=: the phone runs uikit, `dbg smoke atl-demo`
 compares the dump's shape, and the tiles are named `demo_app` and `looper`. As built:
 - dine-art's iOS build adds libandroidfw, libutils and libcutils: without aapt2's PNG code (no
   libpng in the SDK) and libutils' epoll `Looper`, libcutils cut to `native_handle` and `trace`
@@ -411,7 +411,7 @@ compares the dump's shape, and the tiles are named `demo_app` and `looper`. As b
   AlertDialog: the three Buttons go away.
 - Backends the same day: `gtk` (a toolkit window), `headless` (logs the dialog, answers from a
   script), `uikit` (`UIAlertController`; items as an action sheet). The Activity window in
-  `uikit` goes inside Dine's app container (`notes/nav-gestures.md`); in M2 the container is a
+  `uikit` goes inside Dine's app container (`notes/nav-gestures.md`); in :=atl-port::M2=: the container is a
   placeholder and alerts present over it.
 - The result looks like an iOS alert.
 
@@ -428,16 +428,16 @@ dialog` and `dialog-gtk` pass the same APK with `ATL_DIALOG_ANSWERS='Yes;Green'`
 - `ui.h`: `struct ui_alert` (title, message, items, three button labels, cancelable),
   `ui_dialog_new/show/close/set_cancel_on_touch_outside`, `UI_DIALOG_CANCEL`;
   `atl_upcall_dialog_result`. An AlertDialog's handle is its alert's `struct ui_window *` (the
-  dialog's window is a registry entry: [M6b2](#m6b2-windows)). `ui_window_get_size` serves `View.getWindowVisibleDisplayFrame`.
-- Java owns the state: `showing`, `cancelable`, a canceled flag; the app's window registry (M6b2)
+  dialog's window is a registry entry: :=atl-port::M6b2=:). `ui_window_get_size` serves `View.getWindowVisibleDisplayFrame`.
+- Java owns the state: `showing`, `cancelable`, a canceled flag; the app's window registry (:=atl-port::M6b2=:)
   holds the shown dialogs and shows them with the task (`notes/nav-gestures.md`). `atlDialogResult` (package-private) ignores results unless drawn
   (showing, not hidden, task in front); AlertDialog runs the listener, then `dismiss()`, for items
   too. `dismiss()` removes the window at once and delays only the detach and `onDismiss`, by 10 ms
-  (NewPipe's race). `getButton`'s Button views: M4b.
+  (NewPipe's race). `getButton`'s Button views: :=atl-port::M4b=:.
   `OnCancelListener.onCancel` exists; `setCancelable` and the cancel and dismiss listeners
   are stored (Builder too).
 - gtk: `src/backends/ui/gtk/dialog.c`, a GtkWindow per plain alert (content dialogs and panels draw
-  in the app window, M6b2); alerts get a label, a GtkListBox and GtkButtons; close-request and a tap
+  in the app window, :=atl-port::M6b2=:); alerts get a label, a GtkListBox and GtkButtons; close-request and a tap
   outside are cancel results, close only hides. `ATLKeyboardDialog` doesn't use it:
   it is its own layer-shell GtkWindow (its `nativeInit`) with no dialog state, so `Dialog`'s toolkit
   hooks (`showNative`, `closeNative`, `destroyNative`, `setCanceledOnTouchOutsideNative`) are
@@ -477,7 +477,7 @@ the Linux golden: `1170x2391` roots, TextViews `315x51` and `375x51` at y 0 and 
   headless measures text with record's fixed metrics (`gfx/record/text.c`), the ones its goldens
   hold.
 - One window source: hosts pass `struct atl_window_config` (px size, density, night) to
-  `atl_vm_init` (a `ui_window` per task with several apps: multi-app MA6); `Display.density_dpi` feeds `DisplayMetrics.DENSITY_DEVICE` and
+  `atl_vm_init` (a `ui_window` per task with several apps: :=multi-app::MA6=:); `Display.density_dpi` feeds `DisplayMetrics.DENSITY_DEVICE` and
   `AssetManager_init`; `atl_display_apply` writes dp. The cli host takes `-d DPI`;
   the interpreter suite's `demo:main-480` covers sp, dp and px on Linux.
 - TextView: one px method `setRawTextSize` (package-private);
@@ -486,7 +486,7 @@ the Linux golden: `1170x2391` roots, TextViews `315x51` and `375x51` at y 0 and 
 - Dine: `Navigator.run` creates the surface (`AppSurfaceView`) and reads the window from the key
   window: below the status bar to the screen's bottom, density 160 × scale, night from traits;
   `dine_atl_run` takes them (`struct dine_atl_window`). The container pins the surface at the
-  safe area's top at that size at the start; M6b3c resizes it and pins it to the screen's top under
+  safe area's top at that size at the start; :=atl-port::M6b3c=: resizes it and pins it to the screen's top under
   `cover_top`.
 - Frame: `Window` sets up the status bar as `PhoneWindow.generateLayout` does (theme
   `statusBarColor`, `windowDrawsSystemBarBackgrounds`, `windowLightStatusBar`; `setStatusBarColor`,
@@ -509,7 +509,7 @@ the Linux golden: `1170x2391` roots, TextViews `315x51` and `375x51` at y 0 and 
   finalizing thread (gsk hops to the main loop). Top-level posts run in the Android thread's base
   JNI frame, which never pops: their local refs must be deleted. An app's `ui_window` struct stays
   allocated (one per app), and so does every record still alive when its app's loop quits, UIViews
-  included: the finalizers' frees are posts, which drop then. Multi-app MA4's drop frees them
+  included: the finalizers' frees are posts, which drop then. Multi-app :=multi-app::MA4=:'s drop frees them
   (`notes/multi-app-support/todo.md`).
 
 ### Pre-M4 batch (2026-10-21)
@@ -520,10 +520,10 @@ Natives that layouts and app setup reach before any input, moved behind the slot
   on headless and iOS, `libgraphene-1.0.a` linked by Dine. A copy keeps its source's values,
   `setRotate(deg)` replaces the matrix, `mapPoints` divides by w, and skew, sinCos, setConcat,
   setPolyToPoly (after Skia) and mapRadius have natives.
-- Paint state in the gfx slot (`gfx_paint_*`); its text natives are shared over `gfx_text_*` (M5c).
+- Paint state in the gfx slot (`gfx_paint_*`); its text natives are shared over `gfx_text_*` (:=atl-port::M5c=:).
   Paint frees its native state in `finalize`.
 - Java: `getLocationInWindow` (the root's coordinates less the window's pan) and
-  `getLocationOnScreen` (that plus the window's frame origin, M6b2),
+  `getLocationOnScreen` (that plus the window's frame origin, :=atl-port::M6b2=:),
   `getGlobalVisibleRect`, `offset*RectInto*` and `getViewTreeObserver`'s window walk the parents.
 - Attach: a Java flag and `dispatchAttached/DetachedFromWindow` (ViewGroup passes them on) from
   ViewGroup add/remove, the activity's decor in the app window (attached before onStart, detached
@@ -535,9 +535,9 @@ Natives that layouts and app setup reach before any input, moved behind the slot
   fullscreen) in `struct ui_frame`; keep screen on (`FLAG_KEEP_SCREEN_ON`, 0x80, or an attached
   view of the window) through `host_keep_screen_on`. iOS hides the status bar with the window kept
   below the notch (Android's default cutout mode); Dine disables the idle timer while the app shows.
-- ui slot: visibility, background drawable (held, drawn from M5b), invalidate, multi-window,
+- ui slot: visibility, background drawable (held, drawn from :=atl-port::M5b=:), invalidate, multi-window,
   ViewTreeObserver observations (records: in each pass), `ui_image_*` and `ui_progress_*` nodes (an
-  ImageView draws nothing before M5b).
+  ImageView draws nothing before :=atl-port::M5b=:).
 - `ProgressBar.setIndeterminate` keeps its argument, `attachViewToParent` adds a view that wasn't
   detached once, and the C targets wait for javac to rewrite the JNI headers.
 
@@ -550,7 +550,7 @@ Natives that layouts and app setup reach before any input, moved behind the slot
   gestures); hardware keyboard keys.
 - DrawableContainer behind the gfx slot, so StateListDrawable, LevelListDrawable and
   AnimationDrawable work on headless and uikit; pressed and focused states with input; drawing the
-  selection waits for M5b. On gsk, ContainerPaintable keeps the selected child's paintable, so a
+  selection waits for :=atl-port::M5b=:. On gsk, ContainerPaintable keeps the selected child's paintable, so a
   child that swaps its paintable later (`BitmapDrawable.setBitmap`) draws the old one until the
   container selects again. views-gtk proves the container's free only through the nine-patch it
   holds: the `drawablefreed: ContainerPaintable` line alone doesn't show it.
@@ -559,17 +559,17 @@ Natives that layouts and app setup reach before any input, moved behind the slot
 - Shared Java: one floating ViewTreeObserver per view without a window; the View constructor
   reads `keepScreenOn`.
 - Input for tests: the cli host's `-c` stdin takes touch and key lines next to `back`, `minimize`
-  and `restore`, and M4c's text lines. The gtk agent feeds pointer and key events through the
+  and `restore`, and :=atl-port::M4c=:'s text lines. The gtk agent feeds pointer and key events through the
   functions GTK's own events reach (`input_pointer`, `input_key`: `touch`, `key`, `at`;
   `linux smoke input-gtk`); what stays by hand on gtk is the GdkEvent reading (`on_pointer_event`'s
   event-type switch, `native_point`). On iOS `dbg ui activate` is `accessibilityActivate` into
   `input_tap`, and `dbg ui tap`, `drag` and `press` send real touches and hardware keys through
   UIKit's event queue (uidrive). The smoke covers one finger's tap and list scroll and Return in a
   field; the rest of uikit's touch steps (UITouch, scroll pans, drags) and a hardware keyboard's
-  presses are checks by hand ([ATL-144](general-todo.md#atl-144)).
+  presses are checks by hand (:=general-todo::ATL-144=:).
 - Target: the widgets APK, which exists for checks by eye on iOS (`dbg smoke atl-widgets`), gets
   steps graded on headless: a tap, a long press, a scroll, a key, and a selector background's
-  selected child following the pressed state, read from a log line (nothing draws it before M5b).
+  selected child following the pressed state, read from a log line (nothing draws it before :=atl-port::M5b=:).
   Direct assertions of the attach paths: `SystemUiTest` (`setSystemUiVisibility`'s fullscreen
   reaches the frame), `AlertContentTest` (a Dialog's content is attached), `WindowManagerTest`
   (attach and detach), `PopupWindowTest#testBackgroundAroundTheContent` (a popup's content attaches
@@ -577,8 +577,8 @@ Natives that layouts and app setup reach before any input, moved behind the slot
 
 **Status: done.** `linux smoke widgets` and the framework suite `input` pass on headless, `dbg
 smoke` passes on the iPhone 13. Checked by hand: gtk (WSLg), and taps, hold, scroll and the Back
-swipe on the phone; a hardware keyboard on the phone is unchecked ([ATL-144](general-todo.md#atl-144)). Headless
-Gravity Defied stops at `NinePatchDrawable.nativeCreate` (M5d). As built:
+swipe on the phone; a hardware keyboard on the phone is unchecked (:=general-todo::ATL-144=:). Headless
+Gravity Defied stops at `NinePatchDrawable.nativeCreate` (:=atl-port::M5d=:). As built:
 - Dispatch is AOSP's, in Java, on every build: a backend hands window-pixel pointers for the root
   view of the window that got them to `atl_upcall_touch` (`src/shared/input.c`), which builds the
   MotionEvent in a local frame and calls `ATLInput.touch`: touch mode, then the window's callback
@@ -604,7 +604,7 @@ Gravity Defied stops at `NinePatchDrawable.nativeCreate` (M5d). As built:
   controllers; popovers' events pass their window's. The per-widget touch, click, long-press and
   key controllers are gone. Widgets that take their own presses (GtkText, GtkScale, the spinner,
   pickers, WebView, scrollbars) are marked with `input_take_native`: a gesture that starts on one
-  stays with GTK. The Button family's GTK widgets take none (M4b). A text widget with GTK's focus
+  stays with GTK. The Button family's GTK widgets take none (:=atl-port::M4b=:). A text widget with GTK's focus
   gets keys first. The scroll node is GtkScrolledWindow; a request its range can't take yet waits
   for the range to grow. Hover and the wheel stay per widget. The controller reads the GdkEvent and
   hands `input_pointer` its kind, sequence (NULL: the mouse) and position; the pointers are
@@ -635,7 +635,7 @@ Gravity Defied stops at `NinePatchDrawable.nativeCreate` (M5d). As built:
   views, then disposes the input receiver, then removes the window:
   `out/handoff/aosp/fw/ViewRootImpl.aosp10.java:4146-4177`). When Android flips `hiddenRequested`
   against the activity's `onPause` and `onStop` is not read; Dine's CANCEL comes after the new
-  activity's `onResume`. A translucent activity over another: [ATL-150](bug-tracker.md#atl-150).
+  activity's `onResume`. A translucent activity over another: :=bug-tracker::ATL-150=:.
 - uikit: every node view hands its touches to `input.m` (UITouch → `pointers.c`'s lowest free
   pointer id, surface points → px); a MOVE waiting for the Android thread takes the newer
   pointers. Each app has its own gesture, key down times and waiting MOVE (`ATLInput`, in
@@ -660,12 +660,12 @@ Gravity Defied stops at `NinePatchDrawable.nativeCreate` (M5d). As built:
   list and gestures that outlive their activity in the interpreter suite's `nav` scenarios, `tests/loop/pointers_test.c` (in
   `linux smoke loop`), and `linux smoke input-gtk` (pointers and keys fed through the gtk agent).
 - AOSP provenance: `dine-atl/doc/AOSP.md`.
-- Open: the edge pans against an Android-hosted UIScrollView ([DINE-3](bug-tracker.md#dine-3))
-  and an excluded span, by hand ([DINE-7](general-todo.md#dine-7)); touches on popovers on gtk, and a GtkText's Tab
-  moves GTK's focus, not Java's ([ATL-97](bug-tracker.md#atl-97)). Lists scroll since M6b1 (rows move without a relayout). A hardware keyboard and real
-  drags on the phone: [ATL-144](general-todo.md#atl-144); gtk's limits (a drag that starts on a
-  clickable child, `scrollTo` on a view that isn't a scroll node): [ATL-145](bug-tracker.md#atl-145);
-  META+TAB clusters: [ATL-146](general-todo.md#atl-146).
+- Open: the edge pans against an Android-hosted UIScrollView (:=bug-tracker::DINE-3=:)
+  and an excluded span, by hand (:=general-todo::DINE-7=:); touches on popovers on gtk, and a GtkText's Tab
+  moves GTK's focus, not Java's (:=bug-tracker::ATL-97=:). Lists scroll since :=atl-port::M6b1=: (rows move without a relayout). A hardware keyboard and real
+  drags on the phone: :=general-todo::ATL-144=:; gtk's limits (a drag that starts on a
+  clickable child, `scrollTo` on a view that isn't a scroll node): :=bug-tracker::ATL-145=:;
+  META+TAB clusters: :=general-todo::ATL-146=:.
 
 ### M4b: controls
 
@@ -684,10 +684,10 @@ Gravity Defied stops at `NinePatchDrawable.nativeCreate` (M5d). As built:
 **Status: done (2026-10-24).** `linux smoke controls`, `dialog` and `dialog-gtk`, and the
 framework suite `controls` pass; on the iPhone 13 `dbg smoke atl-controls` and `atl-dialog-keep`
 pass. Not checked by hand: the controls' look on gtk, and the hover styling `can_target` off loses
-([ATL-145](bug-tracker.md#atl-145)). Next stops on headless: flower_finder at
+(:=bug-tracker::ATL-145=:). Next stops on headless: flower_finder at
 `Region.nativeConstructor` (material's FloatingActionButton), accelerometerdemo at
-`SensorManager.register_accelerometer_listener_native` (M7's sensors). As built:
-- Input stays Java's (M4a): a control is a passive toolkit widget showing Java's pressed and
+`SensorManager.register_accelerometer_listener_native` (:=atl-port::M7=:'s sensors). As built:
+- Input stays Java's (:=atl-port::M4a=:): a control is a passive toolkit widget showing Java's pressed and
   checked state, and its touches and keys go through AOSP's dispatch on every build.
   `ui_button_new(kind)` (push, toggle, check, radio, switch) makes a text node with a control, so
   every `ui_text_*` call applies; `Button.drawableStateChanged` sends `ui_button_set_state`.
@@ -697,9 +697,9 @@ pass. Not checked by hand: the controls' look on gtk, and the hover styling `can
   text from its constructor; ImageButton is an ImageView node, focusable as in AOSP. `setAllCaps`
   upper-cases the shown text in Java (a Spanned's runs stay when the upper case keeps the
   length) and `getText` keeps the app's; `getTextAlignment` resolves INHERIT, and `ui_text_set_alignment` gets start, center or
-  end (GRAVITY is start: ATL ignores TextView gravity, [ATL-79](bug-tracker.md#atl-79)).
+  end (GRAVITY is start: ATL ignores TextView gravity, :=bug-tracker::ATL-79=:).
   `setCompoundDrawables` goes through `ui_text_set_drawables` (gtk draws them; the records backends
-  keep nothing before M5b).
+  keep nothing before :=atl-port::M5b=:).
 - Dialogs: AlertDialog's Buttons (made on demand, GONE without a label) hold the label,
   visibility and enabled state; `ui_alert.disabled` and `ui_dialog_set_button` carry them to the
   backend, and a result for a disabled or hidden button is ignored. `atl_upcall_dialog_result`
@@ -724,12 +724,12 @@ pass. Not checked by hand: the controls' look on gtk, and the hover styling `can
 - Tests: the interpreter suite's `controls` scenarios (the widgets APK's `ControlsActivity`),
   `run-dialog.sh`'s `KeepActivity` runs, the framework suite `controls`, smoke `atl-controls` and
   `atl-dialog-keep` (`Step.declined`: an activation that must be declined).
-- Open: a Switch's thumb can't be dragged on iOS (a tap toggles it; it won't be done: [ATL-87](bug-tracker.md#atl-87));
+- Open: a Switch's thumb can't be dragged on iOS (a tap toggles it; it won't be done: :=bug-tracker::ATL-87=:);
   a view with INHERIT keeps its native alignment when its parent's changes later
-  ([ATL-88](bug-tracker.md#atl-88)); Button text gravity ([ATL-79](bug-tracker.md#atl-79)), and with it
+  (:=bug-tracker::ATL-88=:); Button text gravity (:=bug-tracker::ATL-79=:), and with it
   `setTextAlignment` on iOS buttons (a push button's text stays centered: the slot's start can't
-  tell an explicit start from none, ATL-88); button drawables and tints are not drawn on any build, and
-  `android:button`, `android:buttonTint` and `setButtonTintList` do nothing ([ATL-86](bug-tracker.md#atl-86)).
+  tell an explicit start from none, :=bug-tracker::ATL-88=:); button drawables and tints are not drawn on any build, and
+  `android:button`, `android:buttonTint` and `setButtonTintList` do nothing (:=bug-tracker::ATL-86=:).
 
 ### M4c: text input
 
@@ -739,7 +739,7 @@ pass. Not checked by hand: the controls' look on gtk, and the hover styling `can
   InputMethodManager callbacks leave local refs in the Android thread's base JNI frame.
 - Selectable text (EditText, a TextView with `setTextIsSelectable`) with the toolkit's own
   selection and edit menu, so Copy writes the system pasteboard and Paste reads it, on iOS and gtk.
-  An app's ClipboardManager reaches the same pasteboard through M7's clipboard item.
+  An app's ClipboardManager reaches the same pasteboard through :=atl-port::M7=:'s clipboard item.
 - Text lines on the cli host's `-c` stdin.
 - Target: the widgets APK's text field, graded on headless and checked by hand on gtk and iOS.
 
@@ -748,7 +748,7 @@ on the iPhone 13 `dbg smoke atl-text` passes, and `dbg ui insert` into a Button 
 checked by hand: on gtk typing, Enter, the selection and Copy/Paste; on the phone the software
 keyboard's own typing, a CJK keyboard's marked text, the selection handles and edit menu, a
 selectable TextView's Copy, the return keys and the pads' Done bar, password dots, the number
-keyboard, the keyboard after Home and front ([ATL-144](general-todo.md#atl-144)). As built:
+keyboard, the keyboard after Home and front (:=general-todo::ATL-144=:). As built:
 - Truth: Java's Editable. EditText keeps one from `Editable.Factory`; `setText` makes a new one as
   AOSP does (filters against an empty Spanned, the listeners get `(0, old, new)`, the ChangeWatcher
   span moves to it), and the old one stops reporting. The toolkit's field is the IME's side: it
@@ -818,7 +818,7 @@ keyboard, the keyboard after Home and front ([ATL-144](general-todo.md#atl-144))
   (`records_edit_keyboard`, `root_take_responder`, `replace_native`, a freed field) is marked by one
   flag, so the field it resigns sends no focus-out. Return on a single-line field is the editor action; the
   number and phone pads, which have no return key, get a round glass button above the pad's corner
-  (M6b3c). The hint is the
+  (:=atl-port::M6b3c=:). The hint is the
   accessibility label. A scratch UITextField or UITextView measures, an empty one as a space.
 - UI agent: `ui insert <label> <text>` (`insertText:`; no marked text, and no delegate call: it
   doesn't prove an edit refused); `ui ls` lists a field's text as `#N hint = text` (the elements'
@@ -828,16 +828,16 @@ keyboard, the keyboard after Home and front ([ATL-144](general-todo.md#atl-144))
   `insert`, a key behind a character), the framework suite `text`, smoke `atl-text` (the fields'
   text, Java moving the keyboard, a field with no keyboard, Return in a field).
 - Open: a keypad Enter
-  in an EditText has no key listener to type it ([ATL-96](bug-tracker.md#atl-96)); Java's click and touch listeners on a field or a selectable
+  in an EditText has no key listener to type it (:=bug-tracker::ATL-96=:); Java's click and touch listeners on a field or a selectable
   TextView where the toolkit takes its touches (gtk; on iOS unchecked); a hardware keyboard types
-  only into the field with the keyboard (no KeyListener); gtk multi-line; ClipboardManager (M7); `onCreateInputConnection` on EditText,
+  only into the field with the keyboard (no KeyListener); gtk multi-line; ClipboardManager (:=atl-port::M7=:); `onCreateInputConnection` on EditText,
   BaseInputConnection (a stub whose own `Editable` class shadows `android.text.Editable`); on headless a field whose activity another
-  one covers keeps the keyboard (Java's next Back hides it; all ATL-96 but ClipboardManager); typing lag
-  under `-Xint`, unmeasured ([ATL-176](general-todo.md#atl-176)).
+  one covers keeps the keyboard (Java's next Back hides it; all :=bug-tracker::ATL-96=: but ClipboardManager); typing lag
+  under `-Xint`, unmeasured (:=general-todo::ATL-176=:).
 
 ### M5: Canvas
 
-Four stages. Each one adds to [M6a](#m6a-triage-and-fixes)'s findings what it hits but doesn't fix
+Four stages. Each one adds to :=atl-port::M6a=:'s findings what it hits but doesn't fix
 (an app's stop point, a bug outside its target, a measurement that misses), with how to reproduce
 it, and updates the entries its work changes.
 
@@ -845,7 +845,7 @@ it, and updates the entries its work changes.
 
 - Choose CoreGraphics or Skia, with a diverger run; the choice and its reason go here. With
   CoreGraphics the iOS backend is `coregraphics`, a CALayer per drawing view node; its parts land
-  in M5b to M5d.
+  in :=atl-port::M5b=: to :=atl-port::M5d=:.
 - A draw pass on the records backends, which have none: after a layout pass and on invalidate, each
   drawing node's `onDraw` runs and records into its display list.
 - `GskCanvas` becomes a backend-neutral Canvas class over a gfx handle ([Java](#java)). The
@@ -872,12 +872,12 @@ graphics suite's Matrix and Paint tests pass on headless and on gtk (`tools/dine
   from Linux is untried and would add several MB (unmeasured); upstream ATL draws with GSK and has
   no Skia. Pixels differ from Android's (anti-aliasing, hairlines): rasterizer goldens take a
   tolerance, and `record` stays the oracle. Where a list rasterizes (UIKit's thread in the layer's
-  draw, or the Android thread into a CGBitmapContext) is M5b's choice.
+  draw, or the Android thread into a CGBitmapContext) is :=atl-port::M5b=:'s choice.
 - Canvas: `android.atl.ATLCanvas` over a `struct gfx_canvas` (gsk: the GtkSnapshot, so gtk's
   snapshot paths pass it as before). `gfx_canvas_*`: a recording's new and free, save, restore,
   translate, rotate, scale, concat, rect, round rect (circle and oval), line, drawable.
   `drawLines` takes four floats per line from `offset`, on every build.
-  Bitmaps, paths, text and clips are behind `gfx_canvas_*` too (M5b to M5d); RenderNode is
+  Bitmaps, paths, text and clips are behind `gfx_canvas_*` too (:=atl-port::M5b=: to :=atl-port::M5d=:); RenderNode is
   gtk-only, and an `onDraw` that calls it gets `UnsatisfiedLinkError` on records.
 - `View.draw`'s and `ViewGroup.drawChild`'s toolkit parts go through `ui_view_draw_*`: gtk
   snapshots its widgets, records draw nothing (a background, text or child is its own node).
@@ -895,12 +895,12 @@ graphics suite's Matrix and Paint tests pass on headless and on gtk (`tools/dine
   go to the next frame of the app's Choreographer (`ui_window_frame`). gtk keeps its frame clock:
   its observers run in the clock's layout and paint signals, and a cancel there cannot stop the
   frame. `View.atlDraw` runs `draw()` into a fresh list and clears the canvas after. An invalidate
-  inside `onDraw` draws in the next pass, unpaced (M5b). A visible node whose class has
+  inside `onDraw` draws in the next pass, unpaced (:=atl-port::M5b=:). A visible node whose class has
   `computeScroll` gets it in the walk before its own draw when it is new or was invalidated since its
-  last call, drawing or not, as AOSP 10's `updateDisplayListIfDirty` (ATL-258); gtk calls it from its
+  last call, drawing or not, as AOSP 10's `updateDisplayListIfDirty` (:=bug-tracker::ATL-258=:); gtk calls it from its
   allocation.
-  Dialog windows lay out and draw in the app window's pass on records (M6b2), on uikit in an
-  overlay container over the activity roots (M6b3a).
+  Dialog windows lay out and draw in the app window's pass on records (:=atl-port::M6b2=:), on uikit in an
+  overlay container over the activity roots (:=atl-port::M6b3a=:).
 - record: each op keeps a copy of its paint and the matrix it was drawn under (Paint and Matrix
   free their native state on the FinalizerDaemon). `ATL_DUMP_DISPLAYLIST=1` prints `displaylist:`
   lines after each draw (`test_hooks`).
@@ -914,13 +914,13 @@ graphics suite's Matrix and Paint tests pass on headless and on gtk (`tools/dine
   and Paint copy tests. `tools/dine test framework --gtk` runs every suite on the gtk build, one at
   a time, against `expectations/linux-x86_64-gtk.json`.
 - Open: a missing native's stack trace prints on every redraw of the view that calls it
-  ([ATL-97](bug-tracker.md#atl-97)).
+  (:=bug-tracker::ATL-97=:).
 
 #### M5b: drawing on the phone
 
 - The chosen backend draws each drawing view node's display list. Where the list rasterizes:
   UIKit's thread in the layer's draw, or the Android thread into a CGBitmapContext. RenderNode is
-  M9's (nothing in api-impl draws one; Compose does).
+  :=atl-port::M9=:'s (nothing in api-impl draws one; Compose does).
 - Redraws paced to the display: at most one draw pass per frame (CADisplayLink on uikit), so an
   `onDraw` that invalidates itself doesn't spin the Android thread; headless stays unpaced.
 - `clipRect` and its restore behind the gfx slot (ATLCanvas's `push_history` is gtk's way).
@@ -938,12 +938,12 @@ graphics suite's Matrix and Paint tests pass on headless and on gtk (`tools/dine
   new container with its own selected child and native paintable, sharing the child drawables;
   then real constant states for the other drawables. The port goes in `dine-atl/doc/AOSP.md`.
 
-**Done when:** `dbg ui screenshot` on the phone shows M5a's view, the widgets APK's ImageView with a
+**Done when:** `dbg ui screenshot` on the phone shows :=atl-port::M5a=:'s view, the widgets APK's ImageView with a
 Bitmap decoded from a PNG resource, and its selector background; on headless, a press on one of
 two widgets APK views that share a selector resource changes only its own selected child (a log
 line).
 
-**Status: done (2026-10-25).** On the iPhone 13 `dbg ui screenshot` shows M5a's view with two clips
+**Status: done (2026-10-25).** On the iPhone 13 `dbg ui screenshot` shows :=atl-port::M5a=:'s view with two clips
 and a PNG, and the widgets screen's ImageView PNG and selector rows; `dbg smoke` passes with the new
 `atl-draw`. On headless `linux smoke widgets` presses one of two rows that share
 `@drawable/shared_selector` and only its own background changes (`widgets shared a=ff00c000
@@ -1000,13 +1000,13 @@ pass. As built:
   and `contentsScale` (the hook makes both), UIKit's thread (publish and draw share one thread),
   the label replay in `drawRect:`, a scaled bitmap's sampling, blend modes, layers, nine-patches
   and stroked or shaded text on the view path on the phone (`BlendModeTest` reads blends and layers on gtk only).
-- RenderNode is [M9](#m9-heavy)'s.
-- Open: a clip under a perspective matrix on coregraphics (ATL-98); Choreographer stays timer-based (10 ms
-  frames, [ATL-98](bug-tracker.md#atl-98)); views redraw whole, without dirty rects, and the
-  display link runs on UIKit's main run loop ([ATL-139](general-todo.md#atl-139)); a background's
+- RenderNode is :=atl-port::M9=:'s.
+- Open: a clip under a perspective matrix on coregraphics (:=bug-tracker::ATL-98=:); Choreographer stays timer-based (10 ms
+  frames, :=bug-tracker::ATL-98=:); views redraw whole, without dirty rects, and the
+  display link runs on UIKit's main run loop (:=general-todo::ATL-139=:); a background's
   offset while UIKit drives a scroll waits for Java's scroll report and redraw
-  ([ATL-138](bug-tracker.md#atl-138)); a press on a selector row on the phone and gtk is unchecked
-  by hand ([ATL-144](general-todo.md#atl-144)).
+  (:=bug-tracker::ATL-138=:); a press on a selector row on the phone and gtk is unchecked
+  by hand (:=general-todo::ATL-144=:).
 
 #### M5c: text
 
@@ -1026,10 +1026,10 @@ pass. As built:
   scroll yet.
 - `Layout.draw` into a records canvas: `Layout.native_draw` is gtk-only.
 - Unblocks on headless: Compose after `onResume` stops at `text.Layout.native_constructor`
-  (Compose itself is M9).
+  (Compose itself is :=atl-port::M9=:).
 
 **Done when:** framework suite tests for `measureText`, `getTextBounds`, `getFontMetrics`, key
-listeners and line limits pass on headless and gtk; M5a's view gains a `drawText` and a Layout's
+listeners and line limits pass on headless and gtk; :=atl-port::M5a=:'s view gains a `drawText` and a Layout's
 `draw`, its golden is updated, and the phone's screenshot shows the text; on headless a letter typed
 into the widgets APK's number field is dropped, a `maxLines` 2 field keeps two lines' height, and
 Compose gets past `Layout.native_constructor`; on the phone a capped multi-line field shows the
@@ -1038,7 +1038,7 @@ cursor's line.
 **Status: done (2026-10-25).** On headless `linux smoke draw` matches `draw.displaylist` with the
 text and Layout ops, `linux smoke text` drops the letter typed into the number field and keeps the
 capped field at two lines, and Compose passes `Layout.native_constructor` (its stops after that
-are [M9](#m9-heavy)'s); the framework suite's `TextTest`, `KeyListenerTest` and `LineLimitTest` pass on headless and
+are :=atl-port::M9=:'s); the framework suite's `TextTest`, `KeyListenerTest` and `LineLimitTest` pass on headless and
 gtk, `InkBoundsTest` on gtk; `linux smoke` and the runtime suite pass. On the iPhone 13 `dbg smoke`
 passes, `dbg ui screenshot` shows the draw screen's bold, serif italic, centered monospace and
 stroked text and a two-line Layout, and the capped field grows to two lines (51 to 101 px) and
@@ -1083,7 +1083,7 @@ shows its last lines with the cursor. As built:
   and pads through the label's height request; uikit sets the ATLLabel's `numberOfLines` with word
   wrapping (no ellipsis, as Android clips) and caps the measure; a multi-line UITextView scrolls, so a capped or fixed-height field follows the cursor.
 - Metrics on the iPhone 13 (480 dpi) from DrawStayActivity's `widgets metric` lines (re-measured
-  2026-11-15, after the tabular digits of M5d): Paint's `ceil(measureText)` and line spacing beside
+  2026-11-15, after the tabular digits of :=atl-port::M5d=:): Paint's `ceil(measureText)` and line spacing beside
   a one-line TextView's measured size, and Roboto 3.016's advances (no kerning) and hhea line
   spacing, px:
 
@@ -1109,17 +1109,17 @@ shows its last lines with the cursor. As built:
   main thread and another one, a digit string, line counts); `TextTest` (a line separator stays in
   one line); DrawActivity's text and Layout ops in `draw.displaylist`; `text:main`'s pin letter and
   capped field; `atl-draw`'s `widgets metrics ok` (DrawStayActivity compares its own numbers).
-- Open: line separators besides `\n` ([ATL-10](bug-tracker.md#atl-10)); a capped field in a scroll
-  view on iOS ([ATL-14](bug-tracker.md#atl-14)); TextView's font family
-  ([ATL-15](bug-tracker.md#atl-15)); Layout's spans and Builder (M9,
-  [ATL-17](bug-tracker.md#atl-17)); iOS serif ([ATL-19](general-todo.md#atl-19)); Roboto widths on
-  iOS ([ATL-20](general-todo.md#atl-20)); TextKeyListener ([ATL-21](general-todo.md#atl-21));
-  CoreText off UIKit's thread ([ATL-22](general-todo.md#atl-22)); a font from an asset or a file
-  ([ATL-133](general-todo.md#atl-133)).
+- Open: line separators besides `\n` (:=bug-tracker::ATL-10=:); a capped field in a scroll
+  view on iOS (:=bug-tracker::ATL-14=:); TextView's font family
+  (:=bug-tracker::ATL-15=:); Layout's spans and Builder (:=atl-port::M9=:,
+  :=bug-tracker::ATL-17=:); iOS serif (:=general-todo::ATL-19=:); Roboto widths on
+  iOS (:=general-todo::ATL-20=:); TextKeyListener (:=general-todo::ATL-21=:);
+  CoreText off UIKit's thread (:=general-todo::ATL-22=:); a font from an asset or a file
+  (:=general-todo::ATL-133=:).
 
 #### M5d: paths, nine-patch, layers; Gravity Defied
 
-- First: the CTFont cache on iOS ([ATL-18](general-todo.md#atl-18)).
+- First: the CTFont cache on iOS (:=general-todo::ATL-18=:).
 - Path (CGPath with CoreGraphics), `drawArc`, shaders, `saveLayer`.
 - Nine-patch loading, when NinePatch joins `gfx`:
   - `nativeCreate(String)` leaks its texture on every early return;
@@ -1133,13 +1133,13 @@ shows its last lines with the cursor. As built:
 - Measure on the phone a real app's stack depth on the 8 MiB Android main thread (demo_app's run
   reaches 80 KiB), and Gravity Defied's frame time: its `draw()` runs in Java under `-Xint`.
 - The dev payload bundles Gravity Defied, with an AtlView tile: real apps reach the phone only
-  through it until [M8a](#m8a-apk-import-and-launch) imports APKs.
-- Choose Android-styled or iOS-styled widgets on iOS: UIKit controls come first (M3, M4b); AOSP
-  Java widgets drawn through Canvas follow upstream's direction and need M5, and so does an
+  through it until :=atl-port::M8a=: imports APKs.
+- Choose Android-styled or iOS-styled widgets on iOS: UIKit controls come first (:=atl-port::M3=:, :=atl-port::M4b=:); AOSP
+  Java widgets drawn through Canvas follow upstream's direction and need :=atl-port::M5=:, and so does an
   Android-styled dialog (the AOSP layout path).
 
 **Done when:** on headless, AdaptiveIconDemo gets past `Path.native_create_builder` and Gravity
-Defied past `NinePatchDrawable.nativeCreate`, and M5a's view adds a path, an arc, a shader and a
+Defied past `NinePatchDrawable.nativeCreate`, and :=atl-port::M5a=:'s view adds a path, an arc, a shader and a
 `saveLayer` to its golden; Gravity Defied runs on the phone, driven by touch. The apps suite
 starts with it.
 
@@ -1150,14 +1150,14 @@ from 3 o'clock, as on Android), the layer group and the nine-patches. During pla
 passes run at about 60 per second, 2.2 ms each on average (`atl frames`), the Android main thread's
 stack reaches 80 KiB of 8 MiB and `phys_footprint` 126-130 MiB (`dine_atl_probe`). On headless Gravity
 Defied reaches `onResume` and its GameView keeps drawing, and AdaptiveIconDemo gets past
-`Path.native_create_builder` to `Region.nativeConstructor` (M6a's Region finding); `linux smoke
+`Path.native_create_builder` to `Region.nativeConstructor` (:=atl-port::M6a=:'s Region finding); `linux smoke
 draw` matches `draw.displaylist` with a path under a path clip, three arcs, a mirrored linear
 gradient (then with a local matrix set after `setShader`), a sweep gradient, a `saveLayerAlpha`
 group and a nine-patch stretched and shrunk; the graphics suite's
 `PathTest`, `ShaderTest` and `NinePatchTest` pass on headless and gtk; `tools/dine test apps`
 passes on headless (AdaptiveIconDemo expected to fail) and gtk; `linux smoke`, the framework
 suites and the runtime suite pass. As built:
-- CTFont cache ([ATL-18](general-todo.md#atl-18)): `cg_font` keeps 64 fonts by point size, family
+- CTFont cache (:=general-todo::ATL-18=:): `cg_font` keeps 64 fonts by point size, family
   and style under a mutex, made outside it on a miss. DrawStayActivity's 1000 `measureText` calls
   took 49-51 ms without it and 7-8 ms with it (three runs each).
 - Sans text on iOS uses San Francisco's tabular digits, as Roboto's are: Gravity Defied's keypad
@@ -1169,7 +1169,7 @@ suites and the runtime suite pass. As built:
   Path.java is one handle; FillType keeps `even_odd` and inverse. `gfx_canvas_draw_path` and
   `gfx_canvas_clip_path` (INTERSECT, DIFFERENCE): record's `path` and `clip_path` ops print
   SVG-like verbs, coregraphics builds a CGPath at replay, gsk a GskPath (`gsk_path_from_gfx`).
-  Inverse fills: [ATL-26](bug-tracker.md#atl-26).
+  Inverse fills: :=bug-tracker::ATL-26=:.
 - `drawArc`: `gfx_canvas_draw_arc`, an `arc` op; each backend builds its shape with the shared
   path code: a sweep of 360° or more is the whole oval, any style (Android 10's hwui; Gravity
   Defied strokes its wheels so), else Skia's `CreateDrawArcPath` (`useCenter` adds the center and
@@ -1181,13 +1181,13 @@ suites and the runtime suite pass. As built:
   `CGContextReplacePathWithStrokedPath`) and draws a CGGradient (conic for sweep), gsk pushes a fill
   or stroke and appends GSK's gradient. REPEAT and MIRROR are the stops repeated over the periods
   the shape covers (`shader_stops`). `Shader.TileMode` takes AOSP's order. BitmapShader and
-  ComposeShader: [ATL-23](general-todo.md#atl-23); text with a shader:
-  [ATL-25](bug-tracker.md#atl-25).
+  ComposeShader: :=general-todo::ATL-23=:; text with a shader:
+  :=bug-tracker::ATL-25=:.
 - `saveLayer` and `saveLayerAlpha` (every overload, through `Canvas.atlSaveLayer`): a save level
   whose first push is the layer. record's `layer` and `unlayer` ops; coregraphics a transparency
   layer at the paint's alpha and PorterDuff mode, its clips and layers ended last first, at a
   list's end too; gsk the layer's blend, an isolation and an opacity push; no build applies a layer
-  paint's color filter ([ATL-27](bug-tracker.md#atl-27)).
+  paint's color filter (:=bug-tracker::ATL-27=:).
 - Nine-patch: `src/shared/ninepatch.c` reads a PNG's `npTc` as AOSP's NinePatchPeeker does
   (deserialized, then network to native order) into `Bitmap.getNinePatchChunk`; BitmapFactory fills
   `outPadding`. `Drawable.createFromResourceStream` and `createFromPath` decode the stream: a valid
@@ -1203,41 +1203,41 @@ suites and the runtime suite pass. As built:
   Path, shader, `saveLayer` or SurfaceView, and its one `new Canvas(Bitmap)` is in `loadSprites`,
   which nothing calls. The dev payload bundles it (`build-ios-dev.sh`, dev builds only; the
   atl_test_apks README says its APKs allow redistribution, the upstream license is unchecked:
-  [DINE-14](general-todo.md#dine-14)),
+  :=general-todo::DINE-14=:),
   AtlView has a "gravity" tile, `tools/dine test apps --ios -f '^gd$'` waits for `onResume` and an
   `atl frames` line.
   Headless (unpaced) frame counts and times vary run to run and say nothing about the phone.
 - Frame stats (`test_hooks`): records' draw passes that drew a view print `atl frames <n> in <ms>
   ms, draw avg <x> max <y> ms` every 5 s while they come at most 500 ms apart.
-- Widgets on iOS: iOS-styled. UIKit controls stay (M3, M4b; M6b fits them to the iPhone).
+- Widgets on iOS: iOS-styled. UIKit controls stay (:=atl-port::M3=:, :=atl-port::M4b=:; :=atl-port::M6b=: fits them to the iPhone).
   Android-styled widgets (AOSP's Java widgets drawn through Canvas, the AOSP dialog layout path)
-  stay a later option: their drawing runs in Java under `-Xint`, and they would undo M6b's UIKit
+  stay a later option: their drawing runs in Java under `-Xint`, and they would undo :=atl-port::M6b=:'s UIKit
   matching.
 - Apps suite: `tools/dine test apps [--gtk]` (`tests/harness/apps.py`, the table
   `tests/android-compat/apps/apps.toml`, per-build expectations): an app passes when its markers
   show, no fatal line does, and it keeps running 3 s past the last; `linux smoke gd` is its `gd`
   entry on gtk.
-- M6a's themed backgrounds that stopped at `Path.native_reset` draw: the widgets ImageButton
+- :=atl-port::M6a=:'s themed backgrounds that stopped at `Path.native_reset` draw: the widgets ImageButton
   records its round-rect background and its image on headless.
 - Gravity Defied builds a View on its own `game_thread`: uikit's queue (`uikit_enqueue`) takes any
   thread under a lock; the rest of the records off the main thread is
-  [ATL-28](bug-tracker.md#atl-28).
+  :=bug-tracker::ATL-28=:.
 - Its keypad's touch listener calls `View.performHapticFeedback(VIRTUAL_KEY,
   FLAG_IGNORE_GLOBAL_SETTING)`: AOSP 10's path, which needs no VIBRATE and answers false on a
   machine without a vibrator.
-- Open: resource density ([ATL-24](bug-tracker.md#atl-24)); the black bar across the top of
-  Gravity Defied's screen on the phone, not looked into ([ATL-99](bug-tracker.md#atl-99)).
+- Open: resource density (:=bug-tracker::ATL-24=:); the black bar across the top of
+  Gravity Defied's screen on the phone, not looked into (:=bug-tracker::ATL-99=:).
 
 ### M6a: triage and fixes
 
-A cycle like the [pre-M4 batch](#pre-m4-batch-2026-10-21): a headless triage runs each
-`atl_test_apks` APK outside M9 (Compose, GL) to its first stop. M6a fixes the stops before an
+A cycle like the :=atl-port::Pre-M4=: batch: a headless triage runs each
+`atl_test_apks` APK outside :=atl-port::M9=: (Compose, GL) to its first stop. :=atl-port::M6a=: fixes the stops before an
 app's first input that fit the existing slots, and the findings below; every other one moves to
-the stage that owns it (M6b, M7, M9) or, owned by none, to a code in `notes/bug-tracker.md` (a
-defect) or `notes/general-todo.md`; a stop an M6b item names stays there. The
+the stage that owns it (:=atl-port::M6b=:, :=atl-port::M7=:, :=atl-port::M9=:) or, owned by none, to a code in `notes/bug-tracker.md` (a
+defect) or `notes/general-todo.md`; a stop an :=atl-port::M6b=: item names stays there. The
 triage then runs again; the cycle ends when a triage finds only stops owned elsewhere.
 
-Ran beside multi-app MA0 (`notes/steps.md`; MA0 done 2026-11-02, probes only, no product code).
+Ran beside :=multi-app::MA0=: (`notes/steps.md`; :=multi-app::MA0=: done 2026-11-02, probes only, no product code).
 
 **Done when:** the last triage's table (APK, stop before, stop after) is in this section, and each
 stop and finding is fixed, named in a later stage or coded in `notes/bug-tracker.md` or
@@ -1246,7 +1246,7 @@ stop and finding is fixed, named in a later stage or coded in `notes/bug-tracker
 **Status: done (2026-11-02).** The triage is `tools/dine test apps`: flower_finder, multitouch and
 accelerometerdemo are rows beside Gravity Defied and AdaptiveIconDemo (demo_app is `linux smoke
 demo`), and a failing row's expected-failure reason names its stop and its owner. The other
-`atl_test_apks` are M9's: Compose, and the GL or native-library apps (gles3jni, glmark2, both
+`atl_test_apks` are :=atl-port::M9=:'s: Compose, and the GL or native-library apps (gles3jni, glmark2, both
 oculus apps, endless_tunnel, sdl2, unity). `linux smoke` (with `crash`), the framework suites on
 headless and gtk, the apps suite on both, the runtime suite, `ios build-atl` (dev and release) and
 `dbg smoke` pass. Headless triage:
@@ -1256,9 +1256,9 @@ headless and gtk, the apps suite on both, the runtime suite, `ios build-atl` (de
 | demo_app | none | none |
 | Gravity Defied | none | none |
 | AdaptiveIconDemo | `Region.nativeConstructor` in AdaptiveIconDrawable's constructor | none |
-| flower_finder | `Region.nativeConstructor` (material's FloatingActionButton) | `Resources$NotFoundException` for `drawable/rose`, which only `drawable-v24` has ([M6b1](#m6b1-content) `SDK_INT`); gtk stops there too |
-| multitouch | `NoSuchMethodError` for `ActionBar.setHomeButtonEnabled` in `onCreate`, then a CheckJNI abort | the same error, through the uncaught handler (M6b1 ActionBar) |
-| accelerometerdemo | `SensorManager.register_accelerometer_listener_native` | the same (M7 sensors); gtk reaches `onResume` |
+| flower_finder | `Region.nativeConstructor` (material's FloatingActionButton) | `Resources$NotFoundException` for `drawable/rose`, which only `drawable-v24` has (:=atl-port::M6b1=: `SDK_INT`); gtk stops there too |
+| multitouch | `NoSuchMethodError` for `ActionBar.setHomeButtonEnabled` in `onCreate`, then a CheckJNI abort | the same error, through the uncaught handler (:=atl-port::M6b1=: ActionBar) |
+| accelerometerdemo | `SensorManager.register_accelerometer_listener_native` | the same (:=atl-port::M7=: sensors); gtk reaches `onResume` |
 
 As built:
 - App exceptions in C: where Android's main loop would see one (lifecycle calls, app startup, the
@@ -1286,11 +1286,11 @@ As built:
   takes goes again as ENTER with `FLAG_FALLBACK` (Android 10's `Generic.kcm`), beside ATL's ESCAPE
   as BACK; gtk sends keypad Enter as NUMPAD_ENTER, as uikit does. Android 10's TextView reads only
   ENTER, and an EditText here consumes the keypad's as a confirm key before that fallback
-  ([ATL-96](bug-tracker.md#atl-96)); not tried on the phone ([ATL-144](general-todo.md#atl-144)).
+  (:=bug-tracker::ATL-96=:); not tried on the phone (:=general-todo::ATL-144=:).
 - Drawables: DrawableWrapper's constant state (InsetDrawable, ClipDrawable and ScaleDrawable,
   whose `mutate` takes a state of its own); AnimatedVectorDrawable, ColorStateListDrawable and
   PictureDrawable copy through a state that makes a new one, and the first two draw nothing
-  ([ATL-134](general-todo.md#atl-134)). `createFromXml` inflates `level-list`,
+  (:=general-todo::ATL-134=:). `createFromXml` inflates `level-list`,
   `animation-list` (frames, durations, oneshot) and `<nine-patch>` (its `src`'s chunk; AOSP's
   XmlPullParserException without one).
 - Color filters and tints on bitmaps: BitmapDrawable and NinePatchDrawable keep a color filter, a
@@ -1303,35 +1303,35 @@ As built:
 - gtk frees a view's padding, background and text color CSS providers when it replaces them (no
   check counts them).
 - Open: the callbacks that print an exception and go on stay so (measure, draw, input, click,
-  dialog result; the layout upcall exits): multi-app's per-app handler takes them up (MA3,
-  [ATL-148](general-todo.md#atl-148)). gtk differs:
+  dialog result; the layout upcall exits): multi-app's per-app handler takes them up (:=multi-app::MA3=:,
+  :=general-todo::ATL-148=:). gtk differs:
   a view's draw and its signal callbacks exit where the records backends' draw and uikit's input
   print. Region's `setPath` rasterizes every row of the
-  path's bounds when no clip limits them ([ATL-126](general-todo.md#atl-126)).
+  path's bounds when no clip limits them (:=general-todo::ATL-126=:).
 
 ### M6b: breadth
 
-Comes after multi-app MA1 and MA2a (`notes/steps.md`): app state that M6b adds goes into the app
+Comes after :=multi-app::MA1=: and :=multi-app::MA2a=: (`notes/steps.md`): app state that :=atl-port::M6b=: adds goes into the app
 record (`notes/multi-app-support/design.md` "App record"), not into process-wide statics. Split
-into M6b1 (what draws inside an app's window) and M6b2 (windows and window state), built one
-after the other in one session; the user moved M6b2's later steps into M6b3.
+into :=atl-port::M6b1=: (what draws inside an app's window) and :=atl-port::M6b2=: (windows and window state), built one
+after the other in one session; the user moved :=atl-port::M6b2=:'s later steps into :=atl-port::M6b3=:.
 
 #### M6b1: content
 
 - ActionBar with Android's API as a no-op: ATL's `ActionBar` was an empty class and
   `getActionBar()` returned null, so multitouch stopped at `ActionBar.setHomeButtonEnabled`, and a
   method alone would only move the failure to a NullPointerException. A bar on screen (title, Up,
-  tabs, options menus) is [ATL-42](general-todo.md#atl-42).
+  tabs, options menus) is :=general-todo::ATL-42=:.
 - `SDK_INT` and `RESOURCES_SDK_INT` 29: androidx reads gesture insets and exclusion rects only
   from 29 (`notes/nav-gestures.md` Reach); flower_finder stops at its images, which only its
-  `drawable-v24` has; runtime permissions (23) get a result; [ATL-4](bug-tracker.md#atl-4)'s
+  `drawable-v24` has; runtime permissions (23) get a result; :=bug-tracker::ATL-4=:'s
   navigation values. From 33 androidx calls `getOnBackInvokedDispatcher`, which ATL lacks:
-  [ATL-43](general-todo.md#atl-43), with the next raise.
+  :=general-todo::ATL-43=:, with the next raise.
 - `Canvas(Bitmap)` and Bitmap's pixel natives on headless and iOS (VectorDrawable, which always
   draws through a bitmap, AdaptiveIconDrawable's mask, `Bitmap.createBitmap` from a source
   bitmap, Compose's VectorPainter).
 - Drawables, themes and styles, AdaptiveIconDemo; BitmapShader and ComposeShader
-  ([ATL-23](general-todo.md#atl-23)); `RegionIterator`; `createFromXml`'s `scale`, `clip`,
+  (:=general-todo::ATL-23=:); `RegionIterator`; `createFromXml`'s `scale`, `clip`,
   `rotate`, `color`, `animated-selector` and `animated-rotate`; InsetDrawable's insets;
   ScaleDrawable's draw; color filters other than PorterDuff on bitmaps; `BitmapDrawable.getPaint`,
   a new Paint per call.
@@ -1342,7 +1342,7 @@ after the other in one session; the user moved M6b2's later steps into M6b3.
 
 **Done when:** at `SDK_INT` 29 the framework suites (headless, gtk, one VM), `linux smoke`, the
 package suite and the runtime suite pass; multitouch and flower_finder reach `onResume` on
-headless and gtk, or their reason names a later stage's stop (M6a's rule); the graphics suite
+headless and gtk, or their reason names a later stage's stop (:=atl-port::M6a=:'s rule); the graphics suite
 reads back pixels drawn through `Canvas(Bitmap)`, VectorDrawable, the new XML drawables and color
 matrix filters on headless and gtk; `linux smoke draw` shows the adaptive icon masked; a ListView
 and a GridView scroll with no row laid out again; the controls dump shows `Html.fromHtml`'s spans
@@ -1363,38 +1363,38 @@ controls screen shows `BOLD & CAPS` with "BOLD" bold (the build before showed
 | AdaptiveIconDemo | none | none; the icon is masked |
 | flower_finder | `Resources$NotFoundException` for `drawable/rose` (only `drawable-v24`) | none; on the phone its LiveData list was empty until the lifecycle callbacks below |
 | multitouch | `NoSuchMethodError` for `ActionBar.setHomeButtonEnabled` | none |
-| accelerometerdemo | `SensorManager.register_accelerometer_listener_native` | the same (M7 sensors); gtk reaches `onResume` |
+| accelerometerdemo | `SensorManager.register_accelerometer_listener_native` | the same (:=atl-port::M7=: sensors); gtk reaches `onResume` |
 
 The level raise cost 5 fixes of the 15 the plan allowed: the installed `framework-res.apk` was
 stale (meson's target had no input), `ContextImpl.getTheme` picks Android's default theme for the
-target level ([ATL-45](bug-tracker.md#atl-45): API 24's step is missing), `WindowInsets.inset`,
+target level (:=bug-tracker::ATL-45=:: API 24's step is missing), `WindowInsets.inset`,
 gtk's min-lines height after the theme change, and the activity lifecycle callbacks.
 
 As built:
 - ActionBar: AOSP 10's abstract API; `getActionBar()` is a per-activity `ATLActionBar` that
-  keeps its values and draws nothing ([ATL-42](general-todo.md#atl-42)), null when the theme's
+  keeps its values and draws nothing (:=general-todo::ATL-42=:), null when the theme's
   window features have no action bar (`windowNoTitle`, `windowActionBar`, as PhoneWindow).
 - Level: `ro.build.version.sdk` 29 in `SystemProperties.java`; bionic still says 21
-  ([ATL-44](bug-tracker.md#atl-44)). `requestPermissions` answers through
+  (:=bug-tracker::ATL-44=:). `requestPermissions` answers through
   `onRequestPermissionsResult` from `checkSelfPermission`; `Context.getColor` and
   `getColorStateList` take the theme. framework-res is regenerated with gestural navigation and a
-  20dp back inset ([ATL-4](bug-tracker.md#atl-4) fixed).
+  20dp back inset (:=bug-tracker::ATL-4=: fixed).
 - Lifecycle callbacks: native lifecycle calls go through `Activity.atlPerform*`, which call the
   application's and the activity's API 29 pre and post callbacks around the app's method; the base
   `on*` methods call the plain ones (androidx's lifecycle needs both).
-- Text after the M6b review: `TextView.setText` keeps AOSP's buffer types and ChangeWatcher, `Html`
+- Text after the :=atl-port::M6b=: review: `TextView.setText` keeps AOSP's buffer types and ChangeWatcher, `Html`
   is AOSP 10's over TagSoup, and `View.layout` takes `setFrame`'s rule (any changed coordinate).
 - Blend modes are SkBlendMode's on every draw, layer, ComposeShader and color filter
-  (`notes/decisions.md`); phone views approximate four of them ([ATL-52](bug-tracker.md#atl-52)).
+  (`notes/decisions.md`); phone views approximate four of them (:=bug-tracker::ATL-52=:).
 - Bitmaps: a `gfx_bitmap` is shared premultiplied words on
   every backend (`src/shared/bitmap.c`), stored per config as Android 10 does; display images are
   copies per change. A Canvas(Bitmap) draws into the words at once through its own context: record
   and gsk with cairo, CoreGraphics a CGBitmapContext with per-pixel blends where CG has none. A
   Picture records the Canvas calls and replays them. Headless bitmaps draw no text
-  ([ATL-46](bug-tracker.md#atl-46)); a Canvas(Bitmap) draws no views or Layout text
-  ([ATL-47](bug-tracker.md#atl-47)).
+  (:=bug-tracker::ATL-46=:); a Canvas(Bitmap) draws no views or Layout text
+  (:=bug-tracker::ATL-47=:).
 - Shaders and drawables: BitmapShader and ComposeShader on record, gsk and coregraphics (their
-  approximations: [ATL-48](bug-tracker.md#atl-48)); AOSP's AdaptiveIconDrawable draw; Scale,
+  approximations: :=bug-tracker::ATL-48=:); AOSP's AdaptiveIconDrawable draw; Scale,
   Inset, Clip, Rotate, AnimatedRotate, AnimatedStateList and Transition drawables from XML; color
   filters are `struct gfx_color_filter` (PorterDuff or a 4x5 matrix); RegionIterator.
 - Lists: AOSP's layout-required flag; `ui_view_layout` takes `relayout`; offsets move and
@@ -1405,14 +1405,14 @@ As built:
   (`ui_text_set_styled`), drawn as Pango attributes on gtk and attributed strings on uikit;
   headless prints `textruns:` and, for a node with a toolkit color, `textcolor: #aarrggbb`.
   allCaps keeps the runs when the length stays. Links take no taps
-  ([ATL-49](general-todo.md#atl-49)); string resources stay plain ([ATL-50](general-todo.md#atl-50));
+  (:=general-todo::ATL-49=:); string resources stay plain (:=general-todo::ATL-50=:);
   paragraph spans (bullets, quotes, alignment) and images show as plain text
-  ([ATL-151](bug-tracker.md#atl-151)); spans in an EditText show on no build
-  ([ATL-156](bug-tracker.md#atl-156)); ScaleXSpan isn't drawn on gtk
-  ([ATL-152](bug-tracker.md#atl-152)).
+  (:=bug-tracker::ATL-151=:); spans in an EditText show on no build
+  (:=bug-tracker::ATL-156=:); ScaleXSpan isn't drawn on gtk
+  (:=bug-tracker::ATL-152=:).
 - Ellipsize: `setEllipsize` and the attribute reach the toolkit (`ui_text_set_ellipsize`; uikit's line
   break mode with the line count, headless's dump says `ellipsize end`, gtk ellipsizes a label of
-  one line only: [ATL-153](bug-tracker.md#atl-153)). A TextView with no text shows its hint in the
+  one line only: :=bug-tracker::ATL-153=:). A TextView with no text shows its hint in the
   hint color; its color follows the drawable state.
 - Tests: framework `ActionBarTest`, `PermissionTest`, `SystemResTest`, `LifecycleCallbacksTest`,
   `ThemedColorTest`, `BitmapTest`, `VectorDrawableTest`, `BitmapShaderTest`, `PictureTest`,
@@ -1422,20 +1422,20 @@ As built:
   redraws an ImageView's bitmap 50 times.
 - AOSP provenance: `dine-atl/doc/AOSP.md`.
 - Open: flower_finder's list scrolled on the phone (a `dbg ui drag` step):
-  [ATL-164](general-todo.md#atl-164).
+  :=general-todo::ATL-164=:.
 
 #### M6b2: windows
 
 - Window attributes and screen brightness on every build: `Window.setAttributes`, `setLayout` and
   `setGravity` through the ui slot (with the dim amount) for windows over the activities; an
-  activity's own window ignores them ([ATL-163](bug-tracker.md#atl-163)); brightness
+  activity's own window ignores them (:=bug-tracker::ATL-163=:); brightness
   (`LayoutParams.screenBrightness`) as window state of the shown activity, sent through the host
   slot as keep-screen-on is. The gtk host sets the desktop's through GNOME's power settings over
-  D-Bus, else `/sys/class/backlight`; on iOS it's a no-op ([DINE-11](general-todo.md#dine-11)): no
+  D-Bus, else `/sys/class/backlight`; on iOS it's a no-op (:=general-todo::DINE-11=:): no
   public API withdraws an app's request, so the user's level wouldn't come back.
 - A second layout root over the container on records, for Dialogs with a content view (they show
   nothing on headless and uikit): laid out, drawn and touched over the activity in the app
-  window's pass. [M6b3a](#m6b3a-dialogs-on-the-phone) shows it on uikit.
+  window's pass. :=atl-port::M6b3a=: shows it on uikit.
 
 **Done when:** `linux smoke dialog windows` pass, the dialog check with its content run
 (`dialog-content.viewtree`); the framework `windows` suite passes on headless, gtk and one VM;
@@ -1445,21 +1445,21 @@ passes; both builds build.
 **Status: done (2026-11-03).** Built: AOSP 10's `WindowManager.LayoutParams` (constants, fields,
 constructors), `ui_window_set_roots` and `windows_place` (a window's layout reaches the registry through
 `Window.set_layout`), `host_screen_brightness` on every host (the gtk host saves
-and restores the desktop's level, which no run checks: [ATL-129](general-todo.md#atl-129); the
-embedded host's is a no-op, DINE-11); records lay out a shown
+and restores the desktop's level, which no run checks: :=general-todo::ATL-129=:; the
+embedded host's is a no-op, :=general-todo::DINE-11=:); records lay out a shown
 Dialog's content view over the activity (Gravity.apply, a floating window's least width, the
 window's frame to Java, touch routing with outside touches to a touch-modal dialog, the dump's
 `window dialog` line), the cli's `dump` and `tap <text>`, AOSP's dialog and alert dialog themes,
 the floating window layout and `Window.shouldCloseOnTouch`; uikit draws content dialogs from
-M6b3a on. Checks: the framework suites (headless and one
+:=atl-port::M6b3a=: on. Checks: the framework suites (headless and one
 VM 245/246, gtk with `DialogTest`'s centering and least-width cases as expected failures: gtk
 places and sizes a dialog's window itself), the apps and package suites, `linux smoke` (18, with
 `windows` and the dialog content run), `test unit`; on the iPhone 13 `dbg smoke` (16, with
 `atl-windows`) and the dev and release builds. Open: in a dialog's content `getRawX`/`getRawY`
 are window-local while `getLocationOnScreen` adds the window's origin (`struct atl_pointer` has no
-raw coordinates: [ATL-91](bug-tracker.md#atl-91)).
+raw coordinates: :=bug-tracker::ATL-91=:).
 
-After the M6b review, dialogs are windows in each app's registry (`notes/decisions.md`): AOSP's
+After the :=atl-port::M6b=: review, dialogs are windows in each app's registry (`notes/decisions.md`): AOSP's
 token rule (BadTokenException, WindowLeaked at the activity's destroy), shown with their activity
 and task; gtk draws them inside the app's window, so `DialogTest`'s centering and least-width cases
 pass there. Checks after the review fixes: framework headless, gtk and one VM 312 of 313 (1
@@ -1478,7 +1478,7 @@ the iPhone 13 `dbg smoke` 16 with `widgets pixels ok`, `widgets blend ok`, `widg
   AutoCompleteTextView's drop-down; PopupMenu (a native menu), Toast.
 - Configuration changes: no resize or trait-change relayout (portrait only).
 - The UIKit pieces the uikit backend adds around Android's views match the iPhone's own in light
-  and dark: the Done bar above the number and phone pads (M4c) looks off next to the keyboard
+  and dark: the Done bar above the number and phone pads (:=atl-port::M4c=:) looks off next to the keyboard
   (probably should match iOS style, for example glass). The user's reference: a number pad in
   another app shows a round glass X button floating above the pad's top-right corner, with no
   bar ("The approve should look similar too"), so the Done bar becomes a round glass checkmark.
@@ -1488,7 +1488,7 @@ the iPhone 13 `dbg smoke` 16 with `widgets pixels ok`, `widgets blend ok`, `widg
   Dine.
 - Immersive mode and status-bar insets for a window that covers the whole screen
   (`notes/nav-gestures.md` Immersive mode). The Dine setting that hides the home indicator for
-  every app is [M8c](#m8c-navigation-settings-store)'s.
+  every app is :=atl-port::M8c=:'s.
 
 **Done when:** `linux smoke dialog windows keyboard nav config` pass with their new goldens; the
 framework `windows` suite passes on headless, gtk and one VM; `dialog-gtk`, `windows-gtk` and `gd`
@@ -1499,7 +1499,7 @@ and the immersive steps, and both builds build; the hand checks are listed in th
 Split into three sub-stages built in order (the user's choice, 2026-11-07); the Done-when above is
 their union. Plan: `~/.claude/plans/glowing-singing-raccoon.md`.
 
-**Status: done (2026-11-08):** M6b3a, M6b3b and M6b3c below.
+**Status: done (2026-11-08):** :=atl-port::M6b3a=:, :=atl-port::M6b3b=: and :=atl-port::M6b3c=: below.
 
 ##### M6b3a: dialogs on the phone
 
@@ -1539,15 +1539,15 @@ the Status block.
   readable. ProgressDialog: AOSP's API; progress from any thread.
 - Dialog runs `onCreate` once, as AOSP's `dispatchOnCreate`.
 - Backgrounds pad and size their views as Android 10's
-  ([ATL-64](bug-tracker.md#atl-64), 2026-11-08): `setBackgroundDrawable` takes the drawable's
+  (:=bug-tracker::ATL-64=:, 2026-11-08): `setBackgroundDrawable` takes the drawable's
   padding and an XML padding attribute wins edge by edge; a view is at least its background's
   least size, toolkit-measured text views and images included (`minWidth` applies to them);
-  padding changes lay out again ([ATL-140](bug-tracker.md#atl-140): one per frame while it keeps
+  padding changes lay out again (:=bug-tracker::ATL-140=:: one per frame while it keeps
   changing). Layer-lists nest or stack (ripples stack), selectors report
   padding; a window's padding is its background's and the theme's background goes on once, so a
   plain `Dialog` shows its card behind the whole content. On the iPhone a Button with a background
   and Android padding drops UIKit's own insets; one without padding keeps them
-  ([ATL-66](bug-tracker.md#atl-66)). Tests: `graphics` `DrawablePaddingTest` and
+  (:=bug-tracker::ATL-66=:). Tests: `graphics` `DrawablePaddingTest` and
   `BackgroundPaddingTest`, three `DialogTest` cases, `run-controls.sh`'s "framed" button and
   `dialog-content.viewtree`, each failed under its mutation.
 - Checks (2026-11-08, with the background fix): framework 349/350 on headless, gtk and one VM
@@ -1561,14 +1561,14 @@ the Status block.
   shown panel's layout, not UIKit's own fitting.
 - Hand checks: screenshots in dark mode of a content dialog, a `setView` panel, an adapter list and
   a progress bar. Not done: light mode, VoiceOver, Dynamic Type, a long list on the phone
-  ([ATL-164](general-todo.md#atl-164)).
+  (:=general-todo::ATL-164=:).
 - Open: no `accessibilityPerformEscape` on a cancelable dialog's container
-  ([ATL-92](bug-tracker.md#atl-92)); "Dismiss" shows also when the dialog doesn't cancel on an outside touch; an app's own
+  (:=bug-tracker::ATL-92=:); "Dismiss" shows also when the dialog doesn't cancel on an outside touch; an app's own
   `getListView().setItemChecked` after the show doesn't reach the native rows; a panel ignores
-  `Window.setLayout`'s width (these three ATL-92); AppCompat and Material dialogs draw Android's own layouts
-  ([ATL-164](general-todo.md#atl-164)); `Dialog.create` is missing ([ATL-65](general-todo.md#atl-65)); a
-  panel's field pans above the keyboard by the dialog theme's adjustPan (M6b3c), unchecked on
-  the phone ([ATL-164](general-todo.md#atl-164)).
+  `Window.setLayout`'s width (these three :=bug-tracker::ATL-92=:); AppCompat and Material dialogs draw Android's own layouts
+  (:=general-todo::ATL-164=:); `Dialog.create` is missing (:=general-todo::ATL-65=:); a
+  panel's field pans above the keyboard by the dialog theme's adjustPan (:=atl-port::M6b3c=:), unchecked on
+  the phone (:=general-todo::ATL-164=:).
 
 ##### M6b3b: window state and popups
 
@@ -1623,15 +1623,15 @@ and toast steps; the framework `windows` suite passes on headless, gtk and one V
   chevron); Copy picked by hand: UIKit runs the item's action at the tap, 1.2 s before the end
   animation completes, so Java gets the item, then the dismissal (no `dbg ui` run has picked a
   UIMenu item); the toast capsule bottom-centre with Dine's status-bar strip unchanged. Not done:
-  light mode, a toast over a plain alert and VoiceOver ([ATL-164](general-todo.md#atl-164)), and
-  ACTION_OUTSIDE from native controls through UIKit's hit test ([ATL-144](general-todo.md#atl-144)).
+  light mode, a toast over a plain alert and VoiceOver (:=general-todo::ATL-164=:), and
+  ACTION_OUTSIDE from native controls through UIKit's hit test (:=general-todo::ATL-144=:).
 - Open: a `setView` toast draws under a presented plain alert; popups and drop-downs follow their
-  anchor in a panned or resized window (M6b3c), unchecked on the phone, and on iOS `dbg ui
+  anchor in a panned or resized window (:=atl-port::M6b3c=:), unchecked on the phone, and on iOS `dbg ui
   activate` still reaches Android views under an open menu (a finger's touch closes it; both
-  ATL-164); the toast and popup cases here are [ATL-93](bug-tracker.md#atl-93); a text
+  :=general-todo::ATL-164=:); the toast and popup cases here are :=bug-tracker::ATL-93=:; a text
   toast whose app comes back to the front mid-toast stays hidden; on gtk the toast's label goes
   above an application overlay (AOSP keeps toasts under them); a popup that goes with its removed
-  dialog keeps its tree observers on the app window; [ATL-67](bug-tracker.md#atl-67).
+  dialog keeps its tree observers on the app window; :=bug-tracker::ATL-67=:.
 
 ##### M6b3c: keyboard, screen edges, config
 
@@ -1705,25 +1705,25 @@ unchanged; both builds build; the hand checks are listed in the Status block.
   Control Center. One switch reached three running apps (windows, widgets and nav) in the phone's
   log. Not done: the swipe and the keyboard corners on the build with their fixes; the top edge's
   deferral with the status bar hidden; experiment K2's result
-  ([ATL-144](general-todo.md#atl-144)).
+  (:=general-todo::ATL-144=:).
 - Open: theme attributes keep their values after a night change
-  ([ATL-73](general-todo.md#atl-73)), and an activity without uiMode keeps its look until
-  recreation (multi-app MA5); an app's Resources share one AssetManager, so a configuration
-  context that overrides night resolves at the app's ([ATL-94](bug-tracker.md#atl-94));
+  (:=general-todo::ATL-73=:), and an activity without uiMode keeps its look until
+  recreation (:=multi-app::MA5=:); an app's Resources share one AssetManager, so a configuration
+  context that overrides night resolves at the app's (:=bug-tracker::ATL-94=:);
   non-sticky immersive never clears (iOS reports no revealed indicator;
-  [ATL-164](general-todo.md#atl-164)); a text cursor's `requestRectangleOnScreen` doesn't pan
-  ([ATL-95](bug-tracker.md#atl-95)); no cutout shape ([ATL-69](general-todo.md#atl-69));
-  a popup's own soft input mode is unchecked (ATL-164); the IME inset includes a pad's return button
-  (ATL-95); [ATL-71](bug-tracker.md#atl-71),
-  [ATL-72](bug-tracker.md#atl-72).
+  :=general-todo::ATL-164=:); a text cursor's `requestRectangleOnScreen` doesn't pan
+  (:=bug-tracker::ATL-95=:); no cutout shape (:=general-todo::ATL-69=:);
+  a popup's own soft input mode is unchecked (:=general-todo::ATL-164=:); the IME inset includes a pad's return button
+  (:=bug-tracker::ATL-95=:); :=bug-tracker::ATL-71=:,
+  :=bug-tracker::ATL-72=:.
 
-### M6c: search ahead of M7
+### M6c: search ahead of :=atl-port::M7=:
 
-A search that fixes nothing: it finds what M7 and later stages will hit. The triage APKs outside M9
+A search that fixes nothing: it finds what :=atl-port::M7=: and later stages will hit. The triage APKs outside :=atl-port::M9=:
 run past their M6 stops on headless, with `-c` input where a stop needs it, and a dexdump read of
 each APK lists the platform features it calls and the methods that call them. Each finding goes,
 with how to reproduce it, to the stage that needs it fixed (an item of `notes/platform-features.md`,
-an M8 stage, M9); one that blocks nothing gets a code in `notes/bug-tracker.md` (a defect) or
+an :=atl-port::M8=: stage, :=atl-port::M9=:); one that blocks nothing gets a code in `notes/bug-tracker.md` (a defect) or
 `notes/general-todo.md`. A platform feature's findings also go into its item in
 `notes/platform-features.md`.
 
@@ -1743,21 +1743,21 @@ Gravity Defied's Play Menu only.
 
 | APK | What it hits | Found by | Owner |
 |---|---|---|---|
-| accelerometerdemo | `MainActivity.initViews` (from `onCreate`): `SensorManager.registerListener` throws `UnsatisfiedLinkError` for `register_accelerometer_listener_native`, exit 10 | headless; gtk reaches `onResume` with no IIO device | [sensors](platform-features.md#2-sensors) (M7a), done: an expected fail where no sensor exists |
-| multitouch | `MultiTouch.onTouchEvent`: `Vibrator.vibrate` | headless | [vibrator](platform-features.md#3-vibrator) (M7a), done |
-| Gravity Defied | keypad, `KeyboardController.press`: `View.performHapticFeedback` | headless | [vibrator](platform-features.md#3-vibrator) (M7a), done |
-| Gravity Defied | `Mods>`, `Download mods>`: `Helpers.isOnline` throws `UnsatisfiedLinkError` for `ConnectivityManager.nativeGetNetworkAvailable`, cleared by the touch listener's caller | headless; gtk shows `Waiting for network connection…` | [connectivity](platform-features.md#4-connectivity) (M7a), done; the next stop is [ATL-183](bug-tracker.md#atl-183) |
-| Gravity Defied | past `isOnline`: `API.getLevels` (apache `DefaultHttpClient`) and a level's `DownloadFile` (`URL.openConnection`); neither HTTP stack has run on ATL | static | [connectivity](platform-features.md#4-connectivity) (M7a) unblocks it |
-| Gravity Defied | a level download, `DownloadFile$AsyncDownloadTask.onPreExecute`: `PowerManager.newWakeLock` | static | [ATL-184](general-todo.md#atl-184) |
-| Gravity Defied | Full Reset, `finish()`, then `GDActivity.doRestartApp`'s `AlarmManager.set`; ATL exits and the alarm with it, so the app doesn't come back | headless, gtk | [jobs](platform-features.md#15-jobs-and-foreground-services-jobscheduler-workmanager-alarmmanager-service) (M8f) |
-| Gravity Defied | `Mods>`, `Installed mods>`: `NoClassDefFoundError` for `LeadingMarginSpan$LeadingMarginSpan2`, exit 10 | headless, gtk | [ATL-183](bug-tracker.md#atl-183) |
-| Gravity Defied | its file browser (`Install levels.mrg`) over `Environment.getExternalStorageDirectory()`, the app's data dir, goes up to the prefix's `data/` | headless | [ATL-103](general-todo.md#atl-103), [ATL-32](general-todo.md#atl-32) |
-| Gravity Defied, multitouch | the options menu never shows; MENU opens nothing | headless | [ATL-42](general-todo.md#atl-42) |
-| flower_finder | the detail screen's "Remove this flower" is missing on gtk (9 px tall on headless) | gtk, headless | [ATL-84](bug-tracker.md#atl-84) |
-| AdaptiveIconDemo | a v2-only signature: installs as unsigned | headless | [ATL-35](bug-tracker.md#atl-35) |
-| (layer) | `Build.MODEL` and most other `Build` fields say "unknown" | code | [ATL-185](general-todo.md#atl-185) |
-| (input) | `-c`'s `tap` reports a tap on a text node outside the window | headless | [ATL-186](bug-tracker.md#atl-186), fixed in TS2a |
-| (input) | gtk's `dbg ui` has no point tap or drag; `activate` misses a row out of view | gtk | [TOOL-28](general-todo.md#tool-28) |
+| accelerometerdemo | `MainActivity.initViews` (from `onCreate`): `SensorManager.registerListener` throws `UnsatisfiedLinkError` for `register_accelerometer_listener_native`, exit 10 | headless; gtk reaches `onResume` with no IIO device | sensors (:=platform-features::2=:) (:=atl-port::M7a=:), done: an expected fail where no sensor exists |
+| multitouch | `MultiTouch.onTouchEvent`: `Vibrator.vibrate` | headless | vibrator (:=platform-features::3=:) (:=atl-port::M7a=:), done |
+| Gravity Defied | keypad, `KeyboardController.press`: `View.performHapticFeedback` | headless | vibrator (:=platform-features::3=:) (:=atl-port::M7a=:), done |
+| Gravity Defied | `Mods>`, `Download mods>`: `Helpers.isOnline` throws `UnsatisfiedLinkError` for `ConnectivityManager.nativeGetNetworkAvailable`, cleared by the touch listener's caller | headless; gtk shows `Waiting for network connection…` | connectivity (:=platform-features::4=:) (:=atl-port::M7a=:), done; the next stop is :=bug-tracker::ATL-183=: |
+| Gravity Defied | past `isOnline`: `API.getLevels` (apache `DefaultHttpClient`) and a level's `DownloadFile` (`URL.openConnection`); neither HTTP stack has run on ATL | static | connectivity (:=platform-features::4=:) (:=atl-port::M7a=:) unblocks it |
+| Gravity Defied | a level download, `DownloadFile$AsyncDownloadTask.onPreExecute`: `PowerManager.newWakeLock` | static | :=general-todo::ATL-184=: |
+| Gravity Defied | Full Reset, `finish()`, then `GDActivity.doRestartApp`'s `AlarmManager.set`; ATL exits and the alarm with it, so the app doesn't come back | headless, gtk | jobs (:=platform-features::15=:) (:=atl-port::M8f=:) |
+| Gravity Defied | `Mods>`, `Installed mods>`: `NoClassDefFoundError` for `LeadingMarginSpan$LeadingMarginSpan2`, exit 10 | headless, gtk | :=bug-tracker::ATL-183=: |
+| Gravity Defied | its file browser (`Install levels.mrg`) over `Environment.getExternalStorageDirectory()`, the app's data dir, goes up to the prefix's `data/` | headless | :=general-todo::ATL-103=:, :=general-todo::ATL-32=: |
+| Gravity Defied, multitouch | the options menu never shows; MENU opens nothing | headless | :=general-todo::ATL-42=: |
+| flower_finder | the detail screen's "Remove this flower" is missing on gtk (9 px tall on headless) | gtk, headless | :=bug-tracker::ATL-84=: |
+| AdaptiveIconDemo | a v2-only signature: installs as unsigned | headless | :=bug-tracker::ATL-35=: |
+| (layer) | `Build.MODEL` and most other `Build` fields say "unknown" | code | :=general-todo::ATL-185=: |
+| (input) | `-c`'s `tap` reports a tap on a text node outside the window | headless | :=bug-tracker::ATL-186=:, fixed in :=new-test-suite::TS2a=: |
+| (input) | gtk's `dbg ui` has no point tap or drag; `activate` misses a row out of view | gtk | :=general-todo::TOOL-28=: |
 
 demo_app and AdaptiveIconDemo call no platform-feature class and run every step without a fault;
 so do flower_finder's list, detail, remove, Add Flower and scrolling.
@@ -1777,7 +1777,7 @@ No owner, since no app path reaches them:
 
 Not run: Gravity Defied's level list scroll and level download (behind the connectivity stop and the
 network), and `API.sendKeyboardLogs`, which no menu element found starts. On gtk, the keypad, the game and
-multitouch's canvas ([TOOL-28](general-todo.md#tool-28)).
+multitouch's canvas (:=general-todo::TOOL-28=:).
 
 Limits: on headless a path ends at its first gtk-only native, so what lies past it comes from the
 static read; gtk's answers depend on this PC (no IIO device, no vibra device); a call made by
@@ -1807,34 +1807,34 @@ Repro:
 Four slots by kind, `device`, `media`, `system` and `shell`, and one item per platform feature, each
 with `desktop-linux`, `none` and `ios` backends and a section in a test APK:
 `notes/platform-features.md`. Its notifications, media session, downloads and jobs items need parts
-of M8: they are stage [M8f](#m8f-background-platform-features).
+of :=atl-port::M8=:: they are stage :=atl-port::M8f=:.
 
 The other items form five stages, grouped by reach and by the iOS work they share. A stage's target is its
 items' test APK sections on headless and their phone checks.
-- **M7a:** the `device` slot, sensors, vibrator, connectivity: what the triage APKs reach. Done:
-  [below](#m7a-the-device-slot-sensors-vibrator-and-connectivity).
-- **M7b:** the `shell` slot (open links and files, share, file picker, MIME lookup) and the
+- **:=atl-port::M7a=::** the `device` slot, sensors, vibrator, connectivity: what the triage APKs reach. Done
+  (:=atl-port::M7a=:).
+- **:=atl-port::M7b=::** the `shell` slot (open links and files, share, file picker, MIME lookup) and the
   `system` slot with the clipboard: the pasteboard, types, and the sheets and pickers shown from
   UIKit's thread; with them AOSP 10's intent-filter matching
-  ([ATL-34](bug-tracker.md#atl-34)), one resolution answer for `resolveActivity` and
-  `startActivity`, and the D-Bus intent helpers in the gtk host backend. Done:
-  [below](#m7b-the-shell-and-system-slots).
-- **M7c:** keystore (`system`), location with runtime permissions, the motion sensors behind iOS's
+  (:=bug-tracker::ATL-34=:), one resolution answer for `resolveActivity` and
+  `startActivity`, and the D-Bus intent helpers in the gtk host backend. Done
+  (:=atl-port::M7b=:).
+- **:=atl-port::M7c=::** keystore (`system`), location with runtime permissions, the motion sensors behind iOS's
   Motion prompt (pressure, step counter, step detector) and the Info.plist merge (`device`; with it
-  Save Image in the share sheet, [ATL-218](general-todo.md#atl-218), and the bundle's languages,
-  [DINE-17](bug-tracker.md#dine-17)), and the wallpaper and push stubs (`system`). A temporary
+  Save Image in the share sheet, :=general-todo::ATL-218=:, and the bundle's languages,
+  :=bug-tracker::DINE-17=:), and the wallpaper and push stubs (`system`). A temporary
   "Reset app permissions" item in Dine's launcher clears every app's kept permission answers until
   a per-app permissions screen in the launcher's app info replaces it. Plan:
-  `notes/M7c-keystore-location.md`. Done: [below](#m7c-keystore-location-and-the-motion-sensors).
-- **M7d:** the `media` slot with audio output and microphone: AVAudioSession and AVAudioEngine.
-- **M7e:** media playback, media codecs: AVPlayer, AudioToolbox, VideoToolbox.
+  `notes/M7c-keystore-location.md`. Done (:=atl-port::M7c=:).
+- **:=atl-port::M7d=::** the `media` slot with audio output and microphone: AVAudioSession and AVAudioEngine.
+- **:=atl-port::M7e=::** media playback, media codecs: AVPlayer, AudioToolbox, VideoToolbox.
 
 #### M7a: the `device` slot, sensors, vibrator and connectivity
 
 Plan: `notes/M7-base.md`. Each item of `notes/platform-features.md` holds what it built and how that
-differs from the plan: [base](platform-features.md#1-base-the-device-slot-its-test-apk-and-runners),
-[sensors](platform-features.md#2-sensors), [vibrator](platform-features.md#3-vibrator),
-[connectivity](platform-features.md#4-connectivity).
+differs from the plan: base (:=platform-features::1=:),
+sensors (:=platform-features::2=:), vibrator (:=platform-features::3=:),
+connectivity (:=platform-features::4=:).
 
 **Status: done (2026-11-30).** Built:
 - The `device` slot (`dine-atl/src/slots/device.h`; backends `desktop-linux`, `none`, `ios`) and the
@@ -1847,53 +1847,53 @@ differs from the plan: [base](platform-features.md#1-base-the-device-slot-its-te
 - Permissions: a normal permission is granted when the package requests it (AOSP 10's table,
   generated); VIBRATE, ACCESS_NETWORK_STATE and CHANGE_NETWORK_STATE are enforced as AOSP 10 does.
 - Dine links CoreMotion, CoreHaptics and Network (`apps/Dine/Sources/CArtBridge/module.modulemap`);
-  no M7a feature needs an Info.plist key.
+  no :=atl-port::M7a=: feature needs an Info.plist key.
 - Tests: the `device` APK with the interpreter rows `device:main` (headless, gtk) and
   `device:main-ios`, plus `ByHandActivity` behind the "device by hand" tile; the framework suites
   `device` and `device-noperm`; seven native tests. Each new check failed once on its mutation, on
   the phone too (the accelerometer's sign, the quaternion's z, a 180° turn of the world frame).
 - Checks (2026-11-30): framework 624/627 on headless and one VM (the known three:
-  [ATL-46](bug-tracker.md#atl-46), ink bounds, [ATL-114](bug-tracker.md#atl-114)), 626/627 on gtk
-  ([ATL-128](bug-tracker.md#atl-128)); interpreter 94/94, gtk 34/34; native 8/8, gtk 9/9; apps 4/5
+  :=bug-tracker::ATL-46=:, ink bounds, :=bug-tracker::ATL-114=:), 626/627 on gtk
+  (:=bug-tracker::ATL-128=:); interpreter 94/94, gtk 34/34; native 8/8, gtk 9/9; apps 4/5
   on headless and gtk (`accelerometer` expected: no sensors there), 5/5 on the phone; package 72/72;
   runtime 586 pass with the 20 expected failures; `apps --gtk -f '^gd$'` 1/1; `test unit`
   OK. On the iPhone 13: `test interpreter --ios` 31/31, `test smoke` (on a rerun,
-  [TOOL-23](bug-tracker.md#tool-23)), `test runtime --ios` 6 pass and 1 skip; the release build
+  :=bug-tracker::TOOL-23=:), `test runtime --ios` 6 pass and 1 skip; the release build
   installs and passes its bundle check.
 - Hand checks (iPhone 13, once): the sensors' signs and the heading against the Compass app, the
   vibrate and the keypad haptic, iOS's System Haptics switch, Wi-Fi and cellular switches; their
   results are in the items.
-- Open: the sensors' [ATL-193](general-todo.md#atl-193), [ATL-194](general-todo.md#atl-194),
-  [ATL-195](general-todo.md#atl-195), [ATL-196](general-todo.md#atl-196) and
-  [ATL-204](general-todo.md#atl-204); the vibrator's [ATL-197](general-todo.md#atl-197),
-  [ATL-198](general-todo.md#atl-198) and [ATL-206](bug-tracker.md#atl-206); connectivity's
-  [ATL-199](bug-tracker.md#atl-199), [ATL-200](general-todo.md#atl-200),
-  [ATL-201](general-todo.md#atl-201), [ATL-202](general-todo.md#atl-202) and
-  [ATL-203](bug-tracker.md#atl-203); `none`'s log per app, [ATL-205](general-todo.md#atl-205); the
-  checks nobody ran, [ATL-207](general-todo.md#atl-207); on the phone, the log capture's
-  [TOOL-35](bug-tracker.md#tool-35) and the `windows:popup-ios` flake,
-  [TOOL-36](bug-tracker.md#tool-36) (fixed in M7c). A frozen app's device events are
-  [MA4](multi-app-support/todo.md#ma4-freeze-drop-memory-ledger)'s. Gravity Defied's `Download
-  mods>` passes its network check and ends on [ATL-183](bug-tracker.md#atl-183).
+- Open: the sensors' :=general-todo::ATL-193=:, :=general-todo::ATL-194=:,
+  :=general-todo::ATL-195=:, :=general-todo::ATL-196=: and
+  :=general-todo::ATL-204=:; the vibrator's :=general-todo::ATL-197=:,
+  :=general-todo::ATL-198=: and :=bug-tracker::ATL-206=:; connectivity's
+  :=bug-tracker::ATL-199=:, :=general-todo::ATL-200=:,
+  :=general-todo::ATL-201=:, :=general-todo::ATL-202=: and
+  :=bug-tracker::ATL-203=:; `none`'s log per app, :=general-todo::ATL-205=:; the
+  checks nobody ran, :=general-todo::ATL-207=:; on the phone, the log capture's
+  :=bug-tracker::TOOL-35=: and the `windows:popup-ios` flake,
+  :=bug-tracker::TOOL-36=: (fixed in :=atl-port::M7c=:). A frozen app's device events are
+  :=multi-app::MA4=:'s. Gravity Defied's `Download
+  mods>` passes its network check and ends on :=bug-tracker::ATL-183=:.
 
 #### M7b: the `shell` and `system` slots
 
 Plan: `notes/M7b-shell-system.md`. Each item of `notes/platform-features.md` holds what it built and
-how that differs from the plan: [clipboard](platform-features.md#11-clipboard),
-[open links and files](platform-features.md#18-open-links-and-files),
-[share](platform-features.md#19-share), [file picker](platform-features.md#20-file-picker),
-[MIME lookup](platform-features.md#21-mime-lookup).
+how that differs from the plan: clipboard (:=platform-features::11=:),
+open links and files (:=platform-features::18=:),
+share (:=platform-features::19=:), file picker (:=platform-features::20=:),
+MIME lookup (:=platform-features::21=:).
 
 **Status: done (2026-12-06).** Built:
 - The `system` slot with the clipboard and the `shell` slot with links, files, the share sheet, the
   file picker and MIME types (`dine-atl/src/slots/system.h`, `shell.h`; backends `desktop-linux`,
   `none`, `ios`), and the ui slot's `ui_window_host_view`, over which the shell shows. Headless and
-  iOS answer every M7b feature through `none` and `ios`; the gtk-only natives that served them are
+  iOS answer every :=atl-port::M7b=: feature through `none` and `ios`; the gtk-only natives that served them are
   gone, and another app's service is a host call.
 - `resolveActivity` and `startActivity` give one answer, except for another package's entry
-  (listed, not started until multi-app MA7) and a hand-built chooser
-  ([ATL-230](bug-tracker.md#atl-230)): AOSP 10's intent-filter matching
-  ([ATL-34](bug-tracker.md#atl-34)), the host's entries `atl.browser`, `atl.viewer`, `atl.share`
+  (listed, not started until :=multi-app::MA7=:) and a hand-built chooser
+  (:=bug-tracker::ATL-230=:): AOSP 10's intent-filter matching
+  (:=bug-tracker::ATL-34=:), the host's entries `atl.browser`, `atl.viewer`, `atl.share`
   and `atl.picker` among the packages' own, `ActivityNotFoundException` and
   `PendingIntent.CanceledException` as AOSP 10.
 - AOSP 10 ports (`dine-atl/doc/AOSP.md`): `ClipData`, `ClipDescription`, both `ClipboardManager`s
@@ -1903,8 +1903,8 @@ how that differs from the plan: [clipboard](platform-features.md#11-clipboard),
 - Picked files as per-app `content://atl.picked` grants, in place on iOS; `getCacheDir()` as AOSP
   10's `<data dir>/cache` on every build (the iOS sandbox can't create `/tmp/atl_cache`). The
   GVariant intent helpers sit in the gtk host backend.
-- Dine links UniformTypeIdentifiers (`apps/Dine/Sources/CArtBridge/module.modulemap`); no M7b
-  feature needs an Info.plist key: Save Image stayed out of the share sheet until M7c's merge.
+- Dine links UniformTypeIdentifiers (`apps/Dine/Sources/CArtBridge/module.modulemap`); no :=atl-port::M7b=:
+  feature needs an Info.plist key: Save Image stayed out of the share sheet until :=atl-port::M7c=:'s merge.
 - Tests: the `system` and `shell` APKs with the interpreter rows `system:main`, `system:main-ios`,
   `shell:main`, `shell:main-ios`, `shell:sheet-ios`, `shell:picker-ios`, `shell:service` and
   `shell:service-gtk`, plus their "by hand" tiles; the framework suites `system`, `intents` and
@@ -1913,42 +1913,42 @@ how that differs from the plan: [clipboard](platform-features.md#11-clipboard),
   `PackageContextTest#testCacheDirIsThePackages`. Each new check failed once on its mutation (https
   left out of the iOS schemes, no type registry, no completion handler on the share sheet, no answer
   from a deallocated picker, no tokens given back at an app's end), on the phone too, except the two
-  phone checks in [ATL-228](general-todo.md#atl-228).
+  phone checks in :=general-todo::ATL-228=:.
 - Checks (2026-12-06): framework 712/716 on headless and one VM (the known three and
-  [ATL-209](bug-tracker.md#atl-209)), 714/716 on gtk ([ATL-128](bug-tracker.md#atl-128),
-  ATL-209); interpreter 97/97, gtk 37/37; native 14/14, gtk 15/15; apps 4/5 on headless and gtk
+  :=bug-tracker::ATL-209=:), 714/716 on gtk (:=bug-tracker::ATL-128=:,
+  :=bug-tracker::ATL-209=:); interpreter 97/97, gtk 37/37; native 14/14, gtk 15/15; apps 4/5 on headless and gtk
   (`accelerometer` expected); package 74/74; runtime 586 pass with the 20 expected failures;
   `apps --gtk -f '^gd$'` 1/1; `test unit` OK. On the iPhone 13: `test interpreter --ios` 35/35,
-  `test apps --ios` 5/5, `test smoke` (on a rerun, [TOOL-37](bug-tracker.md#tool-37)),
+  `test apps --ios` 5/5, `test smoke` (on a rerun, :=bug-tracker::TOOL-37=:),
   `test runtime --ios` 6 pass and 1 skip; the release build installs and passes its bundle check.
 - Hand checks (2026-12-06, the iPhone 13 and gtk on WSLg): the clipboard both ways with Notes and
   Notepad, iOS's paste prompt and its Settings row; links and files opened by the host; the share
   sheet's and dialog's Copy, Save to Files and the sheet's list; picks and creates in iCloud Drive,
   On My iPhone and GtkFileDialog. Their results are in the items.
-- Open: the clipboard's [ATL-208](bug-tracker.md#atl-208), [ATL-221](bug-tracker.md#atl-221) and
-  [ATL-231](bug-tracker.md#atl-231); resolution's [ATL-209](bug-tracker.md#atl-209),
-  [ATL-210](bug-tracker.md#atl-210), [ATL-211](bug-tracker.md#atl-211),
-  [ATL-212](bug-tracker.md#atl-212), [ATL-217](bug-tracker.md#atl-217) and
-  [ATL-230](bug-tracker.md#atl-230); files' [ATL-213](bug-tracker.md#atl-213),
-  [ATL-215](general-todo.md#atl-215), [ATL-219](bug-tracker.md#atl-219),
-  [ATL-223](general-todo.md#atl-223), [ATL-225](bug-tracker.md#atl-225),
-  [ATL-226](bug-tracker.md#atl-226) and [ATL-229](bug-tracker.md#atl-229); folder picks wait for
-  [ATL-103](general-todo.md#atl-103); the share sheet's [ATL-224](bug-tracker.md#atl-224) and
-  [ATL-227](bug-tracker.md#atl-227) ([ATL-218](general-todo.md#atl-218) and
-  [DINE-17](bug-tracker.md#dine-17) closed in M7c); D-Bus's [ATL-173](general-todo.md#atl-173) and
-  [ATL-220](bug-tracker.md#atl-220); the host sheets' order, [ATL-216](general-todo.md#atl-216); one
-  helper for ended apps, [ATL-222](general-todo.md#atl-222); the checks nobody ran,
-  [ATL-228](general-todo.md#atl-228); gtk's unreadable Button labels,
-  [ATL-214](bug-tracker.md#atl-214).
+- Open: the clipboard's :=bug-tracker::ATL-208=:, :=bug-tracker::ATL-221=: and
+  :=bug-tracker::ATL-231=:; resolution's :=bug-tracker::ATL-209=:,
+  :=bug-tracker::ATL-210=:, :=bug-tracker::ATL-211=:,
+  :=bug-tracker::ATL-212=:, :=bug-tracker::ATL-217=: and
+  :=bug-tracker::ATL-230=:; files' :=bug-tracker::ATL-213=:,
+  :=general-todo::ATL-215=:, :=bug-tracker::ATL-219=:,
+  :=general-todo::ATL-223=:, :=bug-tracker::ATL-225=:,
+  :=bug-tracker::ATL-226=: and :=bug-tracker::ATL-229=:; folder picks wait for
+  :=general-todo::ATL-103=:; the share sheet's :=bug-tracker::ATL-224=: and
+  :=bug-tracker::ATL-227=: (:=general-todo::ATL-218=: and
+  :=bug-tracker::DINE-17=: closed in :=atl-port::M7c=:); D-Bus's :=general-todo::ATL-173=: and
+  :=bug-tracker::ATL-220=:; the host sheets' order, :=general-todo::ATL-216=:; one
+  helper for ended apps, :=general-todo::ATL-222=:; the checks nobody ran,
+  :=general-todo::ATL-228=:; gtk's unreadable Button labels,
+  :=bug-tracker::ATL-214=:.
 
 #### M7c: keystore, location and the motion sensors
 
 Plan: `notes/M7c-keystore-location.md`. Each item of `notes/platform-features.md` holds what it built
-and how that differs from the plan: [location](platform-features.md#5-location) (with the host's
-access, runtime permissions and the Info.plist merge), [sensors](platform-features.md#2-sensors)
-(pressure and the step sensors), [keystore](platform-features.md#12-keystore),
-[wallpaper](platform-features.md#14-wallpaper-stub), [push](platform-features.md#17-push-stub),
-and [share](platform-features.md#19-share) (Save Image, the sheet's language).
+and how that differs from the plan: location (:=platform-features::5=:) (with the host's
+access, runtime permissions and the Info.plist merge), sensors (:=platform-features::2=:)
+(pressure and the step sensors), keystore (:=platform-features::12=:),
+wallpaper (:=platform-features::14=:), push (:=platform-features::17=:),
+and share (:=platform-features::19=:) (Save Image, the sheet's language).
 
 **Status: done (2026-12-09).** Built:
 - The `system` slot's keystore, wallpaper and push, and the `device` slot's host access (location,
@@ -1961,7 +1961,7 @@ and [share](platform-features.md#19-share) (Save Image, the sheet's language).
   review for apps targeting below 23, and FINE requesting COARSE (`PackageCodec.PARSE_VERSION` 3).
   `PackageManager.checkPermission` asks `ATLPermissions` for those groups; on gtk
   `ATL_UGLY_ENABLE_LOCATION` is `desktop-linux`'s host access for location, not a grant.
-- Temporary, [DINE-18](general-todo.md#dine-18): "Reset app permissions" behind the "…" button at
+- Temporary, :=general-todo::DINE-18=:: "Reset app permissions" behind the "…" button at
   the bottom of Dine's Apps screen clears every app's kept answers (Swift, artbridge's
   `dine_atl_reset_permissions`, `atl_embedded_reset_permissions`, the `permissions-reset` marker
   ATL takes at its next read), until a per-app permissions screen in the launcher's app info
@@ -1972,10 +1972,10 @@ and [share](platform-features.md#19-share) (Save Image, the sheet's language).
   SensorService check in Java.
 - Dine's own Info.plist keys sit in `apps/Dine/Resources/Info.plist`, which `tools/dine ios run`
   merges into accord's plist: location and motion usage strings, the Photos add string (Save Image,
-  [ATL-218](general-todo.md#atl-218)) and `CFBundleAllowMixedLocalizations` (system UI in the
-  phone's language, [DINE-17](bug-tracker.md#dine-17)).
+  :=general-todo::ATL-218=:) and `CFBundleAllowMixedLocalizations` (system UI in the
+  phone's language, :=bug-tracker::DINE-17=:).
 - dine-art: on Apple a freed large object's pages are zeroed (`ZeroAndReleasePages` in
-  `FreeListSpace::Free`), [ART-34](bug-tracker.md#art-34): a reused chunk's stale lock word crashed
+  `FreeListSpace::Free`), :=bug-tracker::ART-34=:: a reused chunk's stale lock word crashed
   `test apps --ios`'s `accelerometer` 4 times in 4.
 - AOSP 10 ports (`dine-atl/doc/AOSP.md`): the keystore's provider layout and SPIs; `Location`,
   `LocationListener`, `Criteria`, `LocationProvider`, `LocationRequest`, `ProviderProperties`;
@@ -2017,60 +2017,60 @@ and [share](platform-features.md#19-share) (Save Image, the sheet's language).
   wait (whether a sensor start shows it too is unchecked); `CFBundleAllowMixedLocalizations` puts
   the share sheet in the phone's language; answering iOS's prompt makes Dine active again; AOSP 10
   keeps `passive` with no other provider. Not tried: `simulate-location`, and xtool's precedence for
-  a key in both plists (they share none): [ATL-255](general-todo.md#atl-255).
-- Open: the keystore's [ATL-232](general-todo.md#atl-232), [ATL-233](general-todo.md#atl-233),
-  [ATL-234](general-todo.md#atl-234), [ATL-235](general-todo.md#atl-235) (user authentication),
-  [ATL-236](bug-tracker.md#atl-236), [ATL-237](bug-tracker.md#atl-237) and
-  [ART-35](bug-tracker.md#art-35); location's [ATL-238](general-todo.md#atl-238) to
-  [ATL-247](bug-tracker.md#atl-247); the sensors' [ATL-248](general-todo.md#atl-248),
-  [ATL-249](bug-tracker.md#atl-249), [ATL-250](bug-tracker.md#atl-250) and
-  [ATL-251](bug-tracker.md#atl-251); wallpaper's [ATL-252](general-todo.md#atl-252); push's
-  [ATL-253](general-todo.md#atl-253) and [ATL-254](bug-tracker.md#atl-254); the permission question
-  not pausing its activity, [ATL-216](general-todo.md#atl-216); the temporary reset,
-  [DINE-18](general-todo.md#dine-18); a launch hang seen once, [DINE-19](bug-tracker.md#dine-19);
-  the checks nobody ran, [ATL-255](general-todo.md#atl-255); tooling's
-  [TOOL-37](bug-tracker.md#tool-37), [TOOL-38](bug-tracker.md#tool-38),
-  [TOOL-39](bug-tracker.md#tool-39) and [TOOL-40](bug-tracker.md#tool-40).
+  a key in both plists (they share none): :=general-todo::ATL-255=:.
+- Open: the keystore's :=general-todo::ATL-232=:, :=general-todo::ATL-233=:,
+  :=general-todo::ATL-234=:, :=general-todo::ATL-235=: (user authentication),
+  :=bug-tracker::ATL-236=:, :=bug-tracker::ATL-237=: and
+  :=bug-tracker::ART-35=:; location's :=general-todo::ATL-238=: to
+  :=bug-tracker::ATL-247=:; the sensors' :=general-todo::ATL-248=:,
+  :=bug-tracker::ATL-249=:, :=bug-tracker::ATL-250=: and
+  :=bug-tracker::ATL-251=:; wallpaper's :=general-todo::ATL-252=:; push's
+  :=general-todo::ATL-253=: and :=bug-tracker::ATL-254=:; the permission question
+  not pausing its activity, :=general-todo::ATL-216=:; the temporary reset,
+  :=general-todo::DINE-18=:; a launch hang seen once, :=bug-tracker::DINE-19=:;
+  the checks nobody ran, :=general-todo::ATL-255=:; tooling's
+  :=bug-tracker::TOOL-37=:, :=bug-tracker::TOOL-38=:,
+  :=bug-tracker::TOOL-39=: and :=bug-tracker::TOOL-40=:.
 
 ### M8: inside Dine
 
 The launcher installs and starts APKs; iOS foreground and background drive the Activity
 lifecycle (what runs once Dine is backgrounded: `notes/background-tasks.md`); Back, Home and
 the running apps list are in `notes/nav-gestures.md`; what is left of them is in the stages
-below. The Dine-only stages M8b to M8d are left for later ([Milestones](#milestones)).
+below. The Dine-only stages :=atl-port::M8b=: to :=atl-port::M8d=: are left for later ([Milestones](#milestones)).
 
 #### M8a: APK import and launch
 
-Runs after multi-app MA1 and MA3 and builds on MA1's registry: an import installs the package (its registry
+Runs after :=multi-app::MA1=: and :=multi-app::MA3=: and builds on :=multi-app::MA1=:'s registry: an import installs the package (its registry
 row, its APK in `apps/<pkg>/`), and the launcher reads the registry's rows (`notes/multi-app-support/design.md` "Registry",
 `notes/filesystem/proposal.md` "Layout").
 
 - Import from Files, with document types through Dine's Info.plist fragment
-  (`apps/Dine/Resources/Info.plist`, merged since M7c).
+  (`apps/Dine/Resources/Info.plist`, merged since :=atl-port::M7c=:).
   From the PC an APK reaches Files by a Safari download over the LAN (untried), or `pymobiledevice3
   apps push --documents` puts it in Dine's Documents (needs `UIFileSharingEnabled`; unverified for a
   development-signed app on iOS 27).
 - The APK goes to `apps/<pkg>/` and the app's data to `data/<pkg>/`, both in the prefix
-  `Application Support/dine` that MA1's dev-screen runs already use (`dine_atl_run`'s
+  `Application Support/dine` that :=multi-app::MA1=:'s dev-screen runs already use (`dine_atl_run`'s
   `prefix_dir`).
 - The launcher reads the registry's rows (package, label, icon, launcher activity) in place of
   `AppLibrary`'s `apps` table, which stores `id` and `name`. The registry has no label or icon
   column yet: this stage adds them (a schema version 2), its launcher being their only reader.
-- Install parses the APK and writes its row in one transaction (`ATLInstaller`, MA1). On iOS the
+- Install parses the APK and writes its row in one transaction (`ATLInstaller`, :=multi-app::MA1=:). On iOS the
   VM starts to install, so a VM-free reader is needed only if the rows can't hold labels and icons
   (`notes/multi-app-support/design.md` "Further points"). Such a reader would be shared C in
   dine-atl over androidfw's C API (already linked into Dine), so the package suite grades on
   headless the code Dine runs; the API has no `AssetManager_delete` or `ApkAssets_delete`: each
   parse leaks until they exist. Adaptive icons resolve to XML: that reader can't draw one and falls
-  back to a PNG, the VM draws them (AdaptiveIconDrawable, M6b1).
+  back to a PNG, the VM draws them (AdaptiveIconDrawable, :=atl-port::M6b1=:).
 - An APK without a launcher activity installs (an extension) and gets no tile; import warns about
   native libraries (`lib/*/*.so`), which iOS won't load.
 - At start `dine_atl_run` passes no activity and Java picks the launcher one
   (`Activity.createMainActivity`). With none it calls `System.exit(1)`, which ends only that app
-  (multi-app MA3).
+  (:=multi-app::MA3=:).
 - The running apps list (`RunningApps`) and the run states that `notes/nav-gestures.md` Behaviour
   specifies, on the launcher's tiles. Several apps' list (an entry per task, each app's state, a
-  close action) is MA8.
+  close action) is :=multi-app::MA8=:.
 - Release builds (`DINE_RELEASE=1`, `-c release`) start no app yet: only the dev atl screen calls
   `dine_atl_run`, and such a build keeps no `Java_*` symbol (`llvm-nm` count 0). ART finds those
   with dlsym, so once the launcher starts APKs, a release build must keep them: check the count,
@@ -2078,7 +2078,7 @@ row, its APK in `apps/<pkg>/`), and the launcher reads the registry's rows (`not
   release link must never reach a dev archive: `DINE_RELEASE=1 tools/dine ios run` removes them and
   fails on a dev part in the bundle it built (`release_problems`, `tools/py/dine/ios.py`), and
   `-export_dynamic` would keep every symbol of one that got in.
-- The package suite (`dine-atl/tests/package`, from MA1) grades the label and icon columns.
+- The package suite (`dine-atl/tests/package`, from :=multi-app::MA1=:) grades the label and icon columns.
 
 **Done when:** the package suite passes on headless (the label and icon columns of the test APKs,
 launcher resolution through the cli host without `-l`); on the phone a dev
@@ -2088,11 +2088,11 @@ imports `demo_app.apk` and shows both strings (by hand).
 #### M8b: iOS lifecycle
 
 - Dine leaving the front calls `atl_nav_home` and coming back calls `atl_nav_front` (for every
-  running app with several apps: multi-app MA8): onPause and onStop, then onRestart, onStart and
+  running app with several apps: :=multi-app::MA8=:): onPause and onStop, then onRestart, onStart and
   onResume, the paths the `nav` scenarios grade on headless. The
   container stays presented, a background task (`beginBackgroundTask`) keeps Dine running until
   the Android thread has run them, and Dine remembers whether the app was in front.
-- The Dialogs and Home race: [DINE-1](bug-tracker.md#dine-1).
+- The Dialogs and Home race: :=bug-tracker::DINE-1=:.
 - A pause without a stop (`willResignActive`: Control Center, the app switcher) would be new task
   state in `src/shared/activity.c`, with a cli `-c` command and a `nav` scenario step: decided here.
 - Phone check known so far: the nav APK's lifecycle lines around an iOS background and foreground.
@@ -2103,7 +2103,7 @@ imports `demo_app.apk` and shows both strings (by hand).
 
 - `notes/nav-gestures.md` Settings: the `navigation` store, the observable `NavigationSettings`
   model, agent `ui defaults`, `nav:main-ios`'s `defaults` steps (a verb the ios target lacks
-  today), and the Dine setting that hides the home indicator for every app over M6b3's immersive
+  today), and the Dine setting that hides the home indicator for every app over :=atl-port::M6b3=:'s immersive
   mode.
 - Phone check known so far: the settings steps of `nav:main-ios` (`notes/nav-gestures.md` Tests).
 
@@ -2113,23 +2113,23 @@ A dev screen answers the open questions in `notes/background-tasks.md` on the ph
 3 and question 2's "exists and submits" take one log line each, question 5 one tap on the prompt;
 question 1 needs days of runs, question 4 the user's hands (another app playing audio); questions
 6 to 8 are code reads or the user's decisions. The task identifiers and background modes come
-through Dine's Info.plist fragment (`apps/Dine/Resources/Info.plist`, since M7c). The answers go into
+through Dine's Info.plist fragment (`apps/Dine/Resources/Info.plist`, since :=atl-port::M7c=:). The answers go into
 `notes/background-tasks.md` and set the iOS design of
-[M8f](#m8f-background-platform-features)'s items.
+:=atl-port::M8f=:'s items.
 
 #### M8e: several apps
 
 Several apps at once on every backend: the roadmap is `notes/multi-app-support/todo.md`, its
 design (approved 2026-11-02) and findings sit next to it, and `notes/steps.md` orders its stages
-against this file's. Its stages replace this one; M8a's import builds on its registry (stage
-MA1).
+against this file's. Its stages replace this one; :=atl-port::M8a=:'s import builds on its registry (stage
+:=multi-app::MA1=:).
 
 #### M8f: background platform features
 
 The notifications, media session, downloads and jobs items of `notes/platform-features.md`, one
-stage each under that file's rules. Each needs parts of M8a, M8b or M8d (its item says which), so
-they run after M8d, whose answers set their iOS design. Background location is M8f's too:
-[ATL-239](general-todo.md#atl-239).
+stage each under that file's rules. Each needs parts of :=atl-port::M8a=:, :=atl-port::M8b=: or :=atl-port::M8d=: (its item says which), so
+they run after :=atl-port::M8d=:, whose answers set their iOS design. Background location is :=atl-port::M8f=:'s too:
+:=general-todo::ATL-239=:.
 
 ### M9: heavy
 
@@ -2138,7 +2138,7 @@ by a webkitgtk widget (`android_webkit_WebView.c`, gtk-only), a ui node kind on 
 RenderNode on the records backends: its natives build GskRenderNodes and are gtk-only;
 a node would record into a display list that an op of its parent's list draws, with its
 transform, alpha and clip ([Java](#java)). Layout's spans, line spacing and `StaticLayout.Builder`
-setters, which Compose's text needs: [ATL-17](bug-tracker.md#atl-17). The cli host (headless)
+setters, which Compose's text needs: :=bug-tracker::ATL-17=:. The cli host (headless)
 doesn't unpack an APK's `lib/<arch>/`; only the gtk host does, so a native-library app's headless
 stop is that gap.
 
@@ -2147,9 +2147,9 @@ stop is that gap.
 | Suite | Home | Builds | Oracle | From |
 |---|---|---|---|---|
 | runtime | `dine-art/tests/runtime` | Linux; on the phone `corpus.toml`'s `[ios]` list, seven authored tests, each in a fresh Dine (`test runtime --ios`) | expected output and per-platform expectations | now |
-| framework | `dine-atl/tests/framework` | headless, gtk; not on iOS: Dine's embedded ATL host has no instrumentation ([TOOL-31](general-todo.md#tool-31)) | JUnit through `--instrument` and `test_runner.jar`; later CTS subsets at Android 10 (graphics, text, content, view) | M2 |
-| package | `dine-atl/tests/package` | headless; not on iOS: its CLI rows check host-side files and Dine has no install path before M8a (the interpreter suite's `installer:app-context` runs an in-app install on the phone) | expected parse results | MA1 |
-| apps | `tests/android-compat/apps` | headless, gtk; on the phone all five, each in a fresh Dine (`test apps --ios`) | reaches `onResume`, no crash, log markers | M5d |
+| framework | `dine-atl/tests/framework` | headless, gtk; not on iOS: Dine's embedded ATL host has no instrumentation (:=general-todo::TOOL-31=:) | JUnit through `--instrument` and `test_runner.jar`; later CTS subsets at Android 10 (graphics, text, content, view) | :=atl-port::M2=: |
+| package | `dine-atl/tests/package` | headless; not on iOS: its CLI rows check host-side files and Dine has no install path before :=atl-port::M8a=: (the interpreter suite's `installer:app-context` runs an in-app install on the phone) | expected parse results | :=multi-app::MA1=: |
+| apps | `tests/android-compat/apps` | headless, gtk; on the phone all five, each in a fresh Dine (`test apps --ios`) | reaches `onResume`, no crash, log markers | :=atl-port::M5d=: |
 
 - **Expectations per build:** `linux-x86_64-gtk`, `linux-x86_64-headless`, and `ios-arm64-uikit`
   for the interpreter and apps suites; the runtime suite's are per platform (`linux-x86_64`,
@@ -2160,17 +2160,17 @@ stop is that gap.
   Rasterizers get their own golden images with a tolerance (anti-aliasing differs between GSK,
   CoreGraphics and Skia).
 - **Test-APK tool:** builds authored APKs from a manifest, resources and Java with `aapt2`,
-  `javac` and `d8`, in the harness. Its first users are `looper.apk` (M1) and M2's dialog APK.
+  `javac` and `d8`, in the harness. Its first users are `looper.apk` (:=atl-port::M1=:) and :=atl-port::M2=:'s dialog APK.
 - **Ground truth:** an Android 10 x86_64 emulator on `/dev/kvm` (present in WSL; the emulator is
   not installed) for screenshots and view bounds of the same APKs.
-- **Phone runner for the AOSP run-tests** ([TOOL-14](general-todo.md#tool-14)), shaped by one VM
+- **Phone runner for the AOSP run-tests** (:=general-todo::TOOL-14=:), shaped by one VM
   per process, an ART FATAL killing Dine, and no fork. The phone suites above start one fresh Dine
   per test through its dev control and run no AOSP run-test. The runner:
   - a test mode in Dine, selected with `dvt launch --env`; the free account's 3-app limit rules
     out a separate test app;
   - tests pushed with `pymobiledevice3 apps push`, run in batches in one VM, results written to a
     file and pulled with `apps pull` (`apps push`, `pull` and `rm` work on the development-signed
-    Dine on iOS 27.2, measured 2026-11-29: TOOL-14); syslog markers only for progress and crash
+    Dine on iOS 27.2, measured 2026-11-29: :=general-todo::TOOL-14=:); syslog markers only for progress and crash
     detection;
   - after a crash the harness relaunches Dine and resumes at the next test; Dine also restarts
     every N tests, because tests change VM-wide state;

@@ -59,7 +59,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   edits there; its Java edits don't apply.
 - Permissions: `PackageManager.checkPermission` grants AOSP 10's normal permissions to a package
   that requests them (`PlatformPermissions`, generated); upstream's grants for storage, microphone
-  and c2dm stay (location's went to `ATLPermissions` in M7c, above).
+  and c2dm stay (location's went to `ATLPermissions` in :=atl-port::M7c=:, above).
 - Intent filters: AOSP 10's `IntentFilter` and `PatternMatcher`, `Intent.resolveType`, and
   `parseIntent`'s `<data>` and priority (the filter keeps it; `IntentInfo` has no `priority`).
   PackageManager and broadcasts match with the type a content URI's provider gives. Upstream's
@@ -71,12 +71,12 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   counterpart (a machine without IIO lists no sensors).
 - The cli host's `-c` (ours): `back`, `minimize`, `restore` and the input lines, read with read(2),
   since stdio's stdin lock held by `getline` hung an app that exited between lines
-  ([ATL-188](bug-tracker.md#atl-188)); `tap <text>` skips a node whose middle an ancestor's bounds cut
-  off and says `tap: off screen` ([ATL-186](bug-tracker.md#atl-186)); with test hooks,
+  (:=bug-tracker::ATL-188=:); `tap <text>` skips a node whose middle an ancestor's bounds cut
+  off and says `tap: off screen` (:=bug-tracker::ATL-186=:); with test hooks,
   `ATL_DBG_ATTACH` lets a sibling lldb attach (`PR_SET_PTRACER_ANY`). Its `dump` waits until no Java
-  message is due (`atl_upcall_looper_message_due`, test hooks; [ATL-189](bug-tracker.md#atl-189)).
+  message is due (`atl_upcall_looper_message_due`, test hooks; :=bug-tracker::ATL-189=:).
 - `Window.atlSoftInputState` (ours) posts the window's soft-input state; it skips its hide when the
-  IMM got a show request after the post ([ATL-190](bug-tracker.md#atl-190)).
+  IMM got a show request after the post (:=bug-tracker::ATL-190=:).
 - Touch input follows AOSP's input stack where upstream's toolkit-driven input doesn't. A gesture
   goes to the window its DOWN went to (records: `ui_window.touched`, an activity's root or a window
   over it); a window that is removed or hidden (`ui_window_remove_activity`,
@@ -94,7 +94,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   (`ui_scroll_disallow_intercept`) and keeps the gesture until its end, a vertical node with
   nothing to scroll takes no drag, a horizontal one does. headless carries all three; gtk's scrolled
   window never sees a gesture Java took; uikit's `alwaysBounceVertical` is off and the refusal is
-  not carried (ATL-142).
+  not carried (:=bug-tracker::ATL-142=:).
 - The main Looper yields to the platform loop: after each message `nativePollOnce(0)` asks
   `loop_main_yield`, and with posts queued (layout, frames, input; on glib any waiting source)
   `Looper.loop()` returns, the posts run and the dispatch comes again. A dispatch's first poll
@@ -122,7 +122,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Shared graphics follow Skia where the toolkits differ: gradient stops go through `shader_ramp`
   (a pair of stops with different alpha is cut into pieces, so the blend follows Android's
   premultiplied one), strokes get miter limit 4, fill-and-stroke covers the union once
-  (`draw_shape`, `draw_path`, gsk's `paint_draw` for a plain color; ATL-123), `Path.arcTo` takes its sweep mod 360,
+  (`draw_shape`, `draw_path`, gsk's `paint_draw` for a plain color; :=bug-tracker::ATL-123=:), `Path.arcTo` takes its sweep mod 360,
   a round rect's radii follow SkRRect on every backend (`path_fit_round_rect_radii`), a new Paint's
   stroke width is 0, `drawCircle` of a radius of 0 or less draws nothing, `drawOval` sorts its rect.
 - `Paint.FILTER_BITMAP_FLAG` is the gfx paint's `filter_bitmap` (`gfx_paint_set_filter_bitmap`),
@@ -132,7 +132,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   and a BitmapDrawable's paint flag, from `setFilterBitmap`, `getPaint`, `android:filter` and a copy of
   its constant state, follow it too). A draw with no Paint is Skia's default
   one, so nearest, as AOSP's `SkiaCanvas::drawBitmap` with a null paint at matching densities
-  ([ATL-24](bug-tracker.md#atl-24) for the density cases; `ATLCanvas`'s own default paint);
+  (:=bug-tracker::ATL-24=: for the density cases; `ATLCanvas`'s own default paint);
   `Bitmap.createScaledBitmap`'s filter argument
   sets the flag. Upstream's `setFilterBitmap` is empty: port its Paint flag code onto this.
   `ATLCanvas.drawBitmap` takes a float destination (`native_drawBitmap`:
@@ -140,7 +140,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   that native.
 - `Paint.getFlags` reports AOSP's hidden defaults (`DEV_KERN_TEXT_FLAG`, `EMBEDDED_BITMAP_TEXT_FLAG`,
   `FILTER_BITMAP_FLAG`; the constructor and `reset` set them) and the bits `setFlags` was given
-  (`isAntiAlias` reads its flag, which no backend honours: [ATL-137](bug-tracker.md#atl-137));
+  (`isAntiAlias` reads its flag, which no backend honours: :=bug-tracker::ATL-137=:);
   `getLetterSpacing` is what was set, 0 by default (upstream's answers 1 and so does TextPaint's).
   `Canvas.drawPoint` draws what Skia's `SkDraw::drawPoints` does (a device pixel for a hairline, a
   square of the stroke width, a circle with a round cap), `drawARGB` is `drawColor`, and
@@ -164,8 +164,8 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   is 0, its maximum kept.
 - Night is per app (`atl_nav_set_night`, each host for each app): the app's configuration and every
   Resources it made (a weak list in `ATLLoadedApp`) take it, then Application and the activities
-  whose manifest's `configChanges` covers uiMode hear it; others keep theirs (recreation: multi-app
-  MA5). The Resources caches get Java change bits, as AOSP 10's, and drop a drawable on any change,
+  whose manifest's `configChanges` covers uiMode hear it; others keep theirs (recreation:
+  :=multi-app::MA5=:). The Resources caches get Java change bits, as AOSP 10's, and drop a drawable on any change,
   since ATL's drawables keep no changing configurations (`CONFIG_NATIVE_BITS` is empty).
 - Bitmaps are ours: `struct gfx_bitmap` (`src/shared/bitmap.c`) holds premultiplied ARGB words
   that never move, stored per config as Android 10's Skia does (lowp rounding; ARGB_4444 made as
@@ -180,9 +180,9 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   AOSP's), and every draw, layer, ComposeShader and color filter takes them; `src/shared/blend.h`
   holds Skia's formulas for the CPU paths. A view's blend mode reaches only the view's own drawing
   (on gsk its children's too), a layer by default: gsk pushes an isolation for each Java-drawn view
-  (`WrapperWidget`; unverified: no run shows its effect, [ATL-127](general-todo.md#atl-127)), CoreGraphics draws each view in its own layer. Android without a layer reaches
+  (`WrapperWidget`; unverified: no run shows its effect, :=general-todo::ATL-127=:), CoreGraphics draws each view in its own layer. Android without a layer reaches
   the window (the draw app's CLEAR rect shows black on a device). gsk's PLUS and MODULATE are GSK's
-  arithmetic node, which GTK makes only through its node parser (`parse_arithmetic`). Gaps: ATL-52
+  arithmetic node, which GTK makes only through its node parser (`parse_arithmetic`). Gaps: :=bug-tracker::ATL-52=:
   (phone views).
 - Several apps per VM: the loop slot has an instance per Android main thread (`struct loop_main`,
   `app->loop`; glib keeps one, gtk runs one app); the cli host runs each `-l`/`--instrument` group
@@ -225,7 +225,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   file-path NinePatchDrawable and `Drawable.native_paintable_from_path` are gone.
 - `src/api-impl/build.xml` (the ant path) runs `<depend closure="true">`: javac `-h` rewrites only
   the headers of classes it compiles, and a header holds inherited constants. Its gap:
-  [ATL-1](bug-tracker.md#atl-1).
+  :=bug-tracker::ATL-1=:.
 - Ours, no upstream counterpart: the gtk agent (`src/backends/ui/gtk/agent.c`, test hooks,
   `ATL_DBG_AGENT`, started from `main.c`'s window-ready poll) and `input_tap` in gtk `input.c`. Its
   `dump` prints `ui_window_dump` from a DEFAULT_IDLE idle reposted while
@@ -268,7 +268,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   `src/backends/ui/gtk/edit.c`; the legacy EditText natives are gone: port upstream EditText fixes
   into the Java or that file. InputMethodManager's keyboard state is Java; only a view with its
   own InputConnection reaches the gtk IM context (`nativeInit`, lazily; its natives are gtk-only,
-  [ATL-96](bug-tracker.md#atl-96)).
+  :=bug-tracker::ATL-96=:).
 - A tap the toolkit takes on a field follows Android's rule, which `ui_edit_config` carries as
   `tap_focus`, `tap_keyboard` and `editable` (`EditText.atlSendConfig`, sent again when an input
   changes): no focus without `tap_focus`, no keyboard without `tap_keyboard` (uikit: an empty
@@ -411,7 +411,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   `main.c`, now `startup.c`) is gone; a minSdk above it logs and runs (`PackageParser`). Drop
   upstream SDK_INT edits there. bionic_translation's native `ro.build.version.sdk` (`libc.c`, Linux
   only) still says 21: a plain clone, so matching ours needs a local patch
-  ([ATL-44](bug-tracker.md#atl-44)). Behaviour may
+  (:=bug-tracker::ATL-44=:). Behaviour may
   follow a later Android version where that is easier or saner (implicit broadcasts reach running
   apps only, as on Android 8 and later).
 - `Window` keeps the system bar state (`styleBars`, `updateFrame`, real `addFlags`/`setFlags`);
@@ -462,7 +462,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Native lifecycle calls go through `Activity.atlPerformCreate` and the other `atlPerform*`
   wrappers (`handle_cache.c`), which call the API 29 pre and post lifecycle callbacks around the
   app's methods; port upstream lifecycle edits behind them. `getActionBar()` is `ATLActionBar`,
-  Android's API drawing nothing ([ATL-42](general-todo.md#atl-42)).
+  Android's API drawing nothing (:=general-todo::ATL-42=:).
 - The cli host has `--instrument`; `test_runner.jar` builds in the headless build dir.
 - The C targets depend on hax.jar (order-only), so javac rewrites the JNI headers first.
 - Insets are ours: `WindowInsets` stores per type; View/ViewGroup `dispatchApplyWindowInsets` is the
@@ -470,7 +470,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   `atl_nav_set_insets` and `Window.dispatchInsets`; exclusion rects through the Window's tracker and
   `src/shared/insets.c`. Port upstream insets edits there. A host's insets and window size wait in
   `atl_app.host_*` until the posted dispatch takes them over, so no main-thread pass sees one before
-  the app does ([ATL-187](bug-tracker.md#atl-187)).
+  the app does (:=bug-tracker::ATL-187=:).
 - Windows follow AOSP 10's window manager more closely (overhaul A7). `windows_place` takes each
   window's container and display frame from `DisplayPolicy.layoutWindowLw`: a window with no parent and
   no `FLAG_LAYOUT_IN_SCREEN` lies in the content frame (the app's window inside the bars the host shows;
@@ -510,7 +510,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - gtk maps a key to Android's code from its hardware keycode's keyval without modifiers in the first
   layout: Shift+1 is KEYCODE_1 (with META_SHIFT_ON and '!'), Shift is SHIFT_LEFT, the keypad's keys are
   NUMPAD_* in both NumLock states, any other key KEYCODE_UNKNOWN; a first layout that isn't Latin gives
-  its letters no code ([ATL-168](bug-tracker.md#atl-168)). The codes and metas of both toolkits'
+  its letters no code (:=bug-tracker::ATL-168=:). The codes and metas of both toolkits'
   maps are `src/shared/keys.h`.
 - `enabled` stops a view's own toolkit input, not its children's, and alpha stops none, as Android's
   dispatch: gtk keeps a disabled scroll node sensitive and leaves alpha out of the sensitivity; uikit
@@ -534,7 +534,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   `getPackageArchiveInfo` reads certificates for GET_SIGNING_CERTIFICATES alone too (AOSP 10 only for
   GET_SIGNATURES; Android 11 for either). `getDir(name)` is `app_<name>` in the data dir. Shared user
   ids aren't built: each package keeps its own uid and `sharedUserId` only reports the manifest
-  ([ATL-170](general-todo.md#atl-170)).
+  (:=general-todo::ATL-170=:).
 - An uninstall that fails, or is killed before its commit, keeps the package: its dirs come back from
   the trash in the call, or at the next registry open, whose sweep puts back a trash dir that holds
   its row's files.
@@ -545,7 +545,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   resolves to nothing, a component of a package that is neither the test APK's nor its instrumentation
   target's ("resolved to different process", a package standing for the process), and a creation that
   fails (with the cause). An implicit intent resolves through the package manager. Its resolution is
-  looser than AOSP's ([ATL-181](bug-tracker.md#atl-181)). Upstream's swallows the exception and
+  looser than AOSP's (:=bug-tracker::ATL-181=:). Upstream's swallows the exception and
   returns null.
 - The test hooks' Java class (`android.atl.ATLTestHooks`) is in every `api-impl.jar`, release
   builds' too: the Linux build compiles the one jar that dev and release bundles share. Its natives
@@ -561,7 +561,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   `6cca99b3` (merge `8d50ac90`, 2026-10-16); hand ports start there.
 - The large object space's `FreeListSpace::Free` releases a freed object's pages with
   `ZeroAndReleasePages` (a memset off Linux), since `madvise(MADV_DONTNEED)` zeroes only on Linux
-  and `Alloc` hands the chunk out as it is ([ART-34](bug-tracker.md#art-34)). Keep it when porting
+  and `Alloc` hands the chunk out as it is (:=bug-tracker::ART-34=:). Keep it when porting
   upstream's edits to `large_object_space.cc`.
 - `OatFileAssistant::GetBestOatFile` returns null, like the dex open path: no oat file, no
   dex2oat. Don't port upstream's dex2oat block there (`79ab0c15`, `d58f96f9`).
@@ -584,20 +584,20 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Park's platform calls live in `ParkWait`/`ParkWake` (`art/runtime/thread.cc`): futex on Linux,
   os_sync on Apple. Port upstream edits to `Thread::Park/Unpark` there.
 - Apple `parkUntil` becomes a timeout at entry: no wall-clock tracking, device sleep delays it
-  ([ART-18](bug-tracker.md#art-18)).
+  (:=bug-tracker::ART-18=:).
 - Apple keeps pthread mutexes, condvars and RW locks; only park uses os_sync.
 - `System.nanoTime` (`ojluni/.../System.c`) reads `CLOCK_UPTIME_RAW` on Apple: it is the clock of ATL's
   `SystemClock.uptimeMillis` (`android_os_SystemClock.c`), as on Android, where both are
   `CLOCK_MONOTONIC`. Darwin's `CLOCK_MONOTONIC` counts sleep, which stalled ATL's Choreographer
   (it schedules from nanoTime against uptimeMillis). `art::NanoTime` in libartbase is a different
-  function ([ART-29](bug-tracker.md#art-29)). Port upstream edits to that file onto it.
+  function (:=bug-tracker::ART-29=:). Port upstream edits to that file onto it.
 
 ## dine
 
 - Dine's own Info.plist keys live in `apps/Dine/Resources/Info.plist`, merged into accord's partial
   plist by `tools/dine ios run` (`merge_info_plist`); a key in both stops the build. A stage adds its
   keys there.
-- Temporary ([DINE-18](general-todo.md#dine-18)): the launcher's "Reset app permissions" (the
+- Temporary (:=general-todo::DINE-18=:): the launcher's "Reset app permissions" (the
   bottom bar's "…": a second top-bar item folds "Add App" into iOS's overflow) leaves a marker ATL
   takes; it goes with its four layers when a per-app permissions screen replaces it.
 - The launcher's path changes only when no presentation runs: Home pops after the container's

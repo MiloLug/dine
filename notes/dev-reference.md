@@ -107,7 +107,7 @@ the server reaches it through usbmux.
   hears as a trait change and sends to every running app as its night (`atl_nav_set_night`).
 - The walk sees the key window only: a keyboard's `inputAccessoryView` (the pads' round return
   button) sits in the keyboard's window, so `ls` doesn't list it and a screenshot may not show it
-  ([TOOL-9](general-todo.md#tool-9)).
+  (:=general-todo::TOOL-9=:).
 - Host-side AX `perform_press` is ignored by our apps, and the host AX inspector's walk
   (`developer accessibility list-items`) highlights every element on the phone as it moves its
   focus. UI work goes through the agent.
@@ -189,7 +189,7 @@ interpreter, which is why Python is pinned to 3.12. What makes Swift `expr`/`po`
 - `target.preload-symbols false` and `symbols.load-on-demand true` don't shorten the attach.
 - Don't enable `symbols.enable-lldb-index-cache`: with a warm cache, attach crashes in
   `Symbol::ResolveReExportedSymbol` (from `AppleObjCTrampolineHandler`);
-  [TOOL-1](bug-tracker.md#tool-1).
+  :=bug-tracker::TOOL-1=:.
 - `target.memory-module-load-level` `minimal` and `partial` read no nlist from device memory (only
   `complete` does, `ObjectFileMachO::ParseSymtab`), so `po`, which JITs calls into libswiftCore,
   needs the local symbols from `tools/dine ios symbols`.
@@ -198,7 +198,7 @@ interpreter, which is why Python is pinned to 3.12. What makes Swift `expr`/`po`
   stabs needed.
 - `ios lldb-offline` stops a synthetic core at the breakpoint: module setup and `type lookup` work,
   `expr` can't finish (a core has no OS version, so `@available(iOS 0, *)` fails to parse, and
-  no JIT); the fallback `SwiftASTContext` it hits: [TOOL-2](bug-tracker.md#tool-2).
+  no JIT); the fallback `SwiftASTContext` it hits: :=bug-tracker::TOOL-2=:.
 - `expression --top-level` definitions belong to the lldb target: they can't be redefined
   (`redefinition of …`), and their globals keep the first process's addresses. A body with an ObjC
   message send compiles but later expressions can't see it (`use of undeclared identifier`;

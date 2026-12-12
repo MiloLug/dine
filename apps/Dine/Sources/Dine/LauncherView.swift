@@ -45,7 +45,7 @@ struct LauncherView: View {
                     }
                     .accessibilityLabel("Add App")
                 }
-                // Temporary (DINE-18): until a per-app permissions screen in the app info replaces it.
+                // Temporary (:=general-todo::DINE-18=:): until a per-app permissions screen in the app info replaces it.
                 // Not beside Add App: with the dev build's leading buttons the top bar overflows.
                 ToolbarItem(placement: .bottomBar) {
                     Menu {
@@ -72,7 +72,7 @@ struct LauncherView: View {
         }
     }
 
-    // Temporary (DINE-18)
+    // Temporary (:=general-todo::DINE-18=:)
     private func resetPermissions() {
         guard let prefix = dinePrefix() else {
             log.error("permissions: no Application Support dir")

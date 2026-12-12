@@ -3,7 +3,7 @@
 Port mterp, ART's assembly interpreter, to dine-art's heap-base references, so dine-art can drop
 the C++ switch interpreter on Linux and on the phone; plus the other ways found to speed up
 interpreted code. State: proposed, nothing built, nothing decided by the user. The facts it rests
-on are `findings.md`; the backlog item is [ART-19](../general-todo.md#art-19).
+on are `findings.md`; the backlog item is :=general-todo::ART-19=:.
 
 ## Goal
 
@@ -44,7 +44,7 @@ with the switch interpreter; the gain on the phone is unmeasured.
   call them is a smaller change that helps before mterp lands; mterp uses them anyway. Unchecked
   whether they work there unchanged; the gain is unmeasured.
 - **Hot ATL code rewritten in C**, with its data moved to C and calls batched:
-  [ATL-6](../general-todo.md#atl-6). Methods apps
+  :=general-todo::ATL-6=:. Methods apps
   override (`onMeasure`, `onDraw`) and the framework code that calls them stay Java. A normal JNI
   call changes the thread state on every call, so a small method moved alone can get slower.
   `@FastNative` cuts that cost but keeps the thread `kRunnable`, so a fault there ends Dine instead
@@ -54,7 +54,7 @@ with the switch interpreter; the gain on the phone is unmeasured.
   Dine is built. Blockers (`findings.md` "Compiled code (AOT)"): the code generator, its intrinsics
   and the entrypoint stubs use references as addresses; the oat code has to become a signed Mach-O
   ART can load; references to boot objects have to go through tables patched at load time, which
-  ties in with the prebuilt boot image of [ART-22](../general-todo.md#art-22). `-Xint` would go.
+  ties in with the prebuilt boot image of :=general-todo::ART-22=:. `-Xint` would go.
   Before any of it, measure the share of time spent in boot-classloader methods under `-Xint` on
   Linux.
 

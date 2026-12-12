@@ -1,36 +1,36 @@
-- atl-port::everything before M6a - done
+- everything in atl-port before :=atl-port::M6a=: - done
 - parallel:
-  - atl-port::M6a - done
-  - multi-app::MA0 - done
-- multi-app::MA1 - done
-- multi-app::MA2a - done
-- multi-app::MA2b - done
-- atl-port::M6b1 - done
-- atl-port::M6b2 - done
-- atl-port::M6b3a - done
-- atl-port::M6b3b - done
-- atl-port::M6b3c - done
-- bugs::ATL-40, ATL-13, ATL-16, ATL-37 - done
-- bugs::ATL-8, ATL-12, ATL-11, ATL-9, ATL-75 - done
-- bugs::ART-6, ART-23, ART-5, ART-2, ART-8 - done
-- todos::TOOL-8, TOOL-4 (uidrive, ../dine-uidrive) - done
-- todos::TOOL-5 - done
-- atl-port::M6c - done
-- new-test-suite::TS1 - done
-- new-test-suite::TS2a - done
-- new-test-suite::TS2b - done
-- new-test-suite::TS3 - done
-- new-test-suite::TS5 - done
-- new-test-suite::TS4 - done
-- atl-port::M7a (`notes/M7-base.md`) - done
-- atl-port::M7b (`notes/M7b-shell-system.md`) - done
-- atl-port::M7c (`notes/M7c-keystore-location.md`) - done
-- bugs::ATL-256, ATL-257, ATL-258 - done
-- atl-port::M7d - next
-- atl-port::M7e - planned
-- multi-app::MA3 - planned
-- atl-port::M8a - planned
-- multi-app::MA4 - planned
-- multi-app::B1 - planned
+  - :=atl-port::M6a=: - done
+  - :=multi-app::MA0=: - done
+- :=multi-app::MA1=: - done
+- :=multi-app::MA2a=: - done
+- :=multi-app::MA2b=: - done
+- :=atl-port::M6b1=: - done
+- :=atl-port::M6b2=: - done
+- :=atl-port::M6b3a=: - done
+- :=atl-port::M6b3b=: - done
+- :=atl-port::M6b3c=: - done
+- :=bug-tracker::ATL-40=:, :=bug-tracker::ATL-13=:, :=bug-tracker::ATL-16=:, :=bug-tracker::ATL-37=: - done
+- :=bug-tracker::ATL-8=:, :=bug-tracker::ATL-12=:, :=bug-tracker::ATL-11=:, :=bug-tracker::ATL-9=:, :=bug-tracker::ATL-75=: - done
+- :=bug-tracker::ART-6=:, :=bug-tracker::ART-23=:, :=bug-tracker::ART-5=:, :=bug-tracker::ART-2=:, :=bug-tracker::ART-8=: - done
+- :=general-todo::TOOL-8=:, :=general-todo::TOOL-4=: (uidrive, ../dine-uidrive) - done
+- :=general-todo::TOOL-5=: - done
+- :=atl-port::M6c=: - done
+- :=new-test-suite::TS1=: - done
+- :=new-test-suite::TS2a=: - done
+- :=new-test-suite::TS2b=: - done
+- :=new-test-suite::TS3=: - done
+- :=new-test-suite::TS5=: - done
+- :=new-test-suite::TS4=: - done
+- :=atl-port::M7a=: (`notes/M7-base.md`) - done
+- :=atl-port::M7b=: (`notes/M7b-shell-system.md`) - done
+- :=atl-port::M7c=: (`notes/M7c-keystore-location.md`) - done
+- :=bug-tracker::ATL-256=:, :=bug-tracker::ATL-257=:, :=bug-tracker::ATL-258=: - done
+- :=atl-port::M7d=: - next
+- :=atl-port::M7e=: - planned
+- :=multi-app::MA3=: - planned
+- :=atl-port::M8a=: - planned
+- :=multi-app::MA4=: - planned
+- :=multi-app::B1=: - planned
 
 ...

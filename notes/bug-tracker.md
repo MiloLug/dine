@@ -3,19 +3,19 @@
 Open defects in Dine, dine-art and dine-atl: misbehaviour of what is built, suspected defects nobody
 has checked, startup noise of our own, and fixes that wait on upstream. Non-defect work (ideas,
 checks to run) is in `notes/general-todo.md`. Work a stage of `notes/atl-port.md` owns stays in
-that stage; atl-port and the other notes link an entry here by its code.
+that stage; atl-port and the other notes cite an entry here by its ID (`notes/README.md`).
 
 - **A new find:** a defect found outside a stage's own work gets a code here, with an Owner line
-  when a stage will fix it. A stage's own leftovers stay in its section (its "Open:" lines, M6a's
+  when a stage will fix it. A stage's own leftovers stay in its section (its "Open:" lines, :=atl-port::M6a=:'s
   findings).
 - **Codes:** `ART-` dine-art, `ATL-` dine-atl, `DINE-` the app and its native libraries (artbridge,
   wolfSSL, the bundle), `TOOL-` dev tools (lldb, builds, accord). Numbers per area are shared with
   `notes/general-todo.md` and never reused: a new entry takes the highest number of its area in
   either file, Fixed and Done included, plus one. An item that moves between the two files keeps
-  its code.
+  its code; its mentions take the other file's namespace.
 - **Fixed:** the entry moves under `## Fixed`, keeps its heading, and shrinks to one line: title,
   date, commit.
-- **Links:** `[ART-3](bug-tracker.md#art-3)`.
+- **References:** `:=bug-tracker::ART-3=:`, in the format of `notes/README.md`.
 
 Entry lines, where they apply: State (open; unchecked: suspected, never tested; blocked: waits on
 upstream), Where, Repro, Workaround, Fix, Owner (the stage that fixes it), Also in (another doc
@@ -153,7 +153,7 @@ after the call doesn't move it.**
 - Effect (unchecked): `Socket.close()` from another thread (OkHttp's `Call.cancel`, a timeout)
   leaves the reader blocked until data arrives or its socket timeout fires.
 - Fix: a signal below 32 that nothing else uses, or `shutdown(fd, SHUT_RDWR)` before the close.
-- Owner: `notes/multi-app-support/todo.md` MA4 (dropping an app needs it).
+- Owner: :=multi-app::MA4=: (dropping an app needs it).
 
 ### ART-26
 
@@ -166,12 +166,12 @@ left `phys_footprint` where it was; `MADV_FREE_REUSABLE` lowers it.
 - Where: `dine-art/art/libartbase/base/mem_map.cc:810-822` (`MadviseDontNeedAndZero`),
   `mem_map.h:42-46`; the large object space releases through `ZeroAndReleasePages`
   (`mem_map.cc:1249`, a memset on Apple) from `FreeListSpace::Free`
-  (`art/runtime/gc/space/large_object_space.cc`, [ART-34](#art-34)), so a fix in
+  (`art/runtime/gc/space/large_object_space.cc`, :=bug-tracker::ART-34=:), so a fix in
   `MadviseDontNeedAndZero` alone doesn't reach it.
 - Effect (unchecked): heap trims and freed GC spaces stay counted against Dine's memory limit
   (2097 MB on the iPhone 13), which iOS enforces by killing Dine.
 - Fix: `MADV_FREE_REUSABLE` on Apple, and `MADV_FREE_REUSE` before the pages are used again.
-- Owner: `notes/multi-app-support/todo.md` MA4 (a dropped app's heap must leave the footprint).
+- Owner: :=multi-app::MA4=: (a dropped app's heap must leave the footprint).
 - Also in: `notes/multi-app-support/findings-runtime.md` "Memory".
 
 ### ART-28
@@ -184,7 +184,7 @@ interface's `Method`, which holds its class and the app's loader, so a dropped a
 - Where: `dine-art/libcore/ojluni/src/main/java/java/lang/invoke/LambdaProxy.java:62,148-156`
   (upstream cf073354).
 - Fix: cache per call site (a map on `LambdaProxy.Factory`) instead of a boot static.
-- Owner: `notes/multi-app-support/todo.md` MA4 (dropping an app needs its loader unloaded).
+- Owner: :=multi-app::MA4=: (dropping an app needs its loader unloaded).
 
 ### ART-29
 
@@ -211,7 +211,7 @@ grew the pool.** The worker keeps that app's thread group and embedder tag, so i
   `notes/multi-app-support/design.md` records the sharing as decided, not this consequence.
 - Where: `dine-art/libcore/ojluni/src/main/java/java/util/concurrent/ForkJoinPool.java`.
 - Fix: the common pool per app, as AsyncTask's executors are (the calling thread's group picks it).
-- Owner: multi-app MA3.
+- Owner: :=multi-app::MA3=:.
 
 ### ART-32
 
@@ -227,9 +227,9 @@ gives none is unknown. A null one would end Dine.
 **`Cipher.getParameters()` of an AES cipher throws: no provider in this runtime has AES or GCM
 `AlgorithmParameters`.** Android gets them from Conscrypt, and its copy of Bouncy Castle leaves
 BC's out; dine-art ships BC and wolfSSL's JSSE-only provider. Bouncy Castle's own AES ciphers throw
-the same, so it predates M7c; the keystore's ciphers (`AndroidKeyStoreCipherSpiBase`) meet it
+the same, so it predates :=atl-port::M7c=:; the keystore's ciphers (`AndroidKeyStoreCipherSpiBase`) meet it
 through `getParameters`.
-- State: open, found 2026-12-08 (M7c T3). The keystore tests read `getIV()` instead.
+- State: open, found 2026-12-08 (:=M7c::T3=:). The keystore tests read `getIV()` instead.
 - Where: dine-art's provider list (`libcore/luni/src/main/java/java/security/security.properties`)
   and its Bouncy Castle (`external/bouncycastle`).
 
@@ -274,7 +274,7 @@ bytecode and, if it has native methods, in its JNI header.
 - Workaround (untested): after changing the value of a constant other classes read, delete
   `hax.jar` and `hax.jar.p` in `out/linux/build/dine-atl/src/api-impl/` and
   `out/linux/build/dine-atl-headless/src/api-impl/`, then build. Deleting `hax.jar.p` alone doesn't
-  rerun ant: meson sees `hax.jar` up to date (M7c T3).
+  rerun ant: meson sees `hax.jar` up to date (:=M7c::T3=:).
 - Fix: a full javac on every Java edit closes the gap: 5.0 s, against 1.36 s for a leaf class and
   4.06 s for View with the closure (scratch runs of the hax build), and every edit then rewrites
   all 83 headers and recompiles the C files that include them.
@@ -282,7 +282,7 @@ bytecode and, if it has native methods, in its JNI header.
   natives; hax's `depend_files` (`dine-atl/src/api-impl/meson.build`) leaves out dine-art's boot
   jars, so a changed libcore superclass reruns neither hax nor the headers; a deleted Java source
   leaves its `.class` in `hax.jar.p` and `hax.jar` and its header in `hax.jar.p.h`, which the copy
-  puts back into `generated_headers/` (seen in M7c T3, with the keystore's old classes; deleting
+  puts back into `generated_headers/` (seen in :=M7c::T3=:, with the keystore's old classes; deleting
   `hax.jar` and `hax.jar.p` cleared it).
 - Also in: `notes/decisions.md` (dine-atl), the closure rule.
 
@@ -341,7 +341,7 @@ the default font on every build, and the `fontFamily` attribute isn't read; Pain
 `setLineSpacing` moves no line, and Builder's `setMaxLines`, `setEllipsize` and `setAlignment` do
 nothing: `obtain` builds the layout at once.
 - Where: `dine-atl/src/shared/android_text_Layout.c`, `src/api-impl/android/text/StaticLayout.java`.
-- Owner: M9: Compose lays out its text through `StaticLayout.Builder`.
+- Owner: :=atl-port::M9=:: Compose lays out its text through `StaticLayout.Builder`.
 
 ### ATL-24
 
@@ -361,7 +361,7 @@ Defied's buttons and their borders).
 **On the phone text with a shader draws in the paint's color.** coregraphics' `draw_text` sets
 the text drawing mode only, so a shader never reaches the glyphs (the paint's color, through its
 color filter, draws them); gsk masks the shader's colors with them, and the headless painter draws
-no text (ATL-46).
+no text (:=bug-tracker::ATL-46=:).
 - Where: `dine-atl/src/backends/gfx/coregraphics/draw.c` (`draw_text`).
 
 ### ATL-26
@@ -381,7 +381,7 @@ mode (gsk opens the layer's blend before its isolation and opacity pushes, `comp
 
 **View work off the Android main thread races the records beyond uikit's queue.** Apps build views
 on their own threads (Gravity Defied's `game_thread` builds `MenuHelmetView`); uikit's queue takes
-any thread since M5d, but `schedule_draw`/`schedule_layout` change the window's `draw_pending` and
+any thread since :=atl-port::M5d=:, but `schedule_draw`/`schedule_layout` change the window's `draw_pending` and
 `layout_pending` unlocked from any view's `drawables_changed` or `requestLayout`; a view changed
 off-thread while attached (text, children) races the main thread's tree walks; and a drawable's
 last unref in `hold()` can run on an app thread.
@@ -396,7 +396,7 @@ matches it in the install rules, and `checkSignatures` calls it not signed. APKs
 of 24 or more may carry no v1 signature (apksigner's default).
 - State: open. AdaptiveIconDemo (minimum SDK 26) is one: an APK Signing Block and no v1 files in
   `META-INF/`; its install logs `Package com.example.adaptiveicondemo has no certificates at entry
-  AndroidManifest.xml; ignoring!` and goes on (M6c, headless).
+  AndroidManifest.xml; ignoring!` and goes on (:=atl-port::M6c=:, headless).
 - Where: `dine-atl/src/api-impl/android/content/pm/PackageParser.java` `collectCertificates`.
 
 ### ATL-36
@@ -440,7 +440,7 @@ Code that takes it as "am I on the main thread" then touches UI state from that 
 - State: open; no suite reaches it (native-library apps run only on the gtk build).
 - Where: `third_party/bionic_translation/libc/libc.c:68`, a plain clone, not a fork
   (`notes/decisions.md`), so a fix is a local patch the build applies.
-- Owner: M9 (native-library apps).
+- Owner: :=atl-port::M9=: (native-library apps).
 
 ### ATL-45
 
@@ -590,7 +590,7 @@ ATL's Button takes no theme style, so it has none of Android's default button pa
 push or toggle button with an app background keeps UIKit's insets until that background (or the app)
 gives it padding. Also: gtk's Spinner gets its padding on the dropdown while its background goes on
 the inner toggle.
-- State: open; found 2026-11-08 (ATL-64's fix, code read only).
+- State: open; found 2026-11-08 (:=bug-tracker::ATL-64=:'s fix, code read only).
 - Where: `dine-atl/src/backends/ui/uikit/view.m` `ATLButton`, `src/backends/ui/gtk/view.c`
   `ui_view_set_padding`, `src/api-impl-jni/widgets/android_widget_Spinner.c`.
 
@@ -599,7 +599,7 @@ the inner toggle.
 **uikit's keyboard field is one per process.** `keyboard_field`, the edit view that holds the
 keyboard, is a static of `view.m`, not per app: with two apps running, a window one app shows over
 its activity (a dialog, a popup) can give the keys back to the other app's field.
-- State: unchecked; found 2026-11-08 (M6b3b's planning, code read only).
+- State: unchecked; found 2026-11-08 (:=atl-port::M6b3b=:'s planning, code read only).
 - Where: `dine-atl/src/backends/ui/uikit/view.m` (`keyboard_field`, `root_take_responder`).
 
 ### ATL-71
@@ -608,16 +608,16 @@ its activity (a dialog, a popup) can give the keys back to the other app's field
 A form in a fill-viewport ScrollView that is shorter than the screen keeps its own height, so
 content meant to sit at the bottom sits under the rest. `HorizontalScrollView(Context)` and
 `(Context, AttributeSet)` pass no `horizontalScrollViewStyle` (ScrollView's pass `scrollViewStyle`).
-- State: open; found 2026-11-08 (M6b3c's keyboard tests, code read only).
+- State: open; found 2026-11-08 (:=atl-port::M6b3c=:'s keyboard tests, code read only).
 - Where: `dine-atl/src/api-impl/android/widget/ScrollView.java`, `HorizontalScrollView.java`.
 
 ### ATL-72
 
 **`PackageManager.getActivityInfo` replaces an activity's `configChanges` with uiMode.** It sets
 `info.configChanges = CONFIG_UI_MODE` for AppCompat's own check, which drops every flag the manifest
-has; `NativeActivity` reads them from there. M6b3c's night dispatch reads the manifest's
+has; `NativeActivity` reads them from there. :=atl-port::M6b3c=:'s night dispatch reads the manifest's
 (`PackageParser.Activity.info`) for this reason.
-- State: open; found 2026-11-08 (M6b3c planning, code read only).
+- State: open; found 2026-11-08 (:=atl-port::M6b3c=: planning, code read only).
 - Where: `dine-atl/src/api-impl/android/content/pm/PackageManager.java:1632`.
 
 ### ATL-76
@@ -627,7 +627,7 @@ has; `NativeActivity` reads them from there. M6b3c's night dispatch reads the ma
 and a `schedule` of its id does nothing. An app that schedules, cancels and schedules one `JobInfo` object
 passes both start runnables' check, so the job starts twice. An `onStartJob` that throws leaves the
 job marked running.
-- State: open; found 2026-11-09 (ATL-40's reviews, code read only).
+- State: open; found 2026-11-09 (:=bug-tracker::ATL-40=:'s reviews, code read only).
 - Where: `dine-atl/src/api-impl/android/app/job/JobScheduler.java` `schedule`, `JobService.java`
   `jobFinished`.
 
@@ -645,7 +645,7 @@ itself.
 - Where: `dine-atl/src/api-impl/android/view/ViewConfiguration.java`,
   `src/api-impl-jni/views/android_view_View.c` `scroll_cb`. Sibling: `AbsListView.java:3185`
   scrolls a fixed 100 px per unit, not scaled by density.
-- Also in: [ATL-51](general-todo.md#atl-51): a native scroll node per list would take the wheel
+- Also in: :=general-todo::ATL-51=:: a native scroll node per list would take the wheel
   from GTK, but that item is undecided.
 
 ### ATL-78
@@ -669,12 +669,12 @@ move into its place.** flower_finder: after Lilac is removed in its detail scree
 ### ATL-79
 
 **TextView ignores its gravity.** No build places a TextView's text by `setGravity` or the
-`gravity` attribute (M4b in `notes/atl-port.md`: GRAVITY alignment is start, a Button's text stays
+`gravity` attribute (:=atl-port::M4b=: in `notes/atl-port.md`: GRAVITY alignment is start, a Button's text stays
 centered). Both reach View's fallback gravity for layout children, and `getGravity()` returns the
 private `gravity`, which nothing sets: always `Gravity.CENTER`. Material's TextInputLayout places
 its hint from `editText.getGravity()`, so the hint sits centered in the field (flower_finder's Add
 Flower screen on gtk).
-- State: open; ignored on purpose in M4b, to be implemented (the user, 2026-11-09).
+- State: open; ignored on purpose in :=atl-port::M4b=:, to be implemented (the user, 2026-11-09).
 - Where: `dine-atl/src/api-impl/android/widget/TextView.java` (`gravity`, `getGravity`,
   `getLayoutAlignment`), `src/api-impl/android/view/View.java` (`setGravity`, `setTextAlignment`),
   the ui slot's `ui_text_set_alignment`.
@@ -685,7 +685,7 @@ Flower screen on gtk).
 around TextInputEditText): the hint stays on the text's line instead of floating above it, in the
 primary color in both fields, focused or not; a short dark segment sits under the hint at the
 field's center; the text sits right on the field's underline, with no filled box. The hint's
-horizontal place is [ATL-79](#atl-79).
+horizontal place is :=bug-tracker::ATL-79=:.
 - State: open, cause unchecked; seen 2026-11-09 on gtk (the user's screenshot). The phone is
   unchecked.
 - Suspect: TextInputLayout's focused underline grows from the center by the hint's expansion
@@ -700,7 +700,7 @@ has no archive path: `new JarFile(null)` throws in `new File(null)`
 (`W/PackageParser: Exception reading null`). The half-built ZipFile's finalizer then throws
 `Uncaught exception thrown by finalizer … CloseGuard.close() on a null object reference`: its
 `guard` initializer never ran, and dine-art's `ZipFile.close` doesn't null-check `guard`.
-- State: open; found 2026-11-09 (flower_finder on gtk). M6c's headless runs of the six triage APKs
+- State: open; found 2026-11-09 (flower_finder on gtk). :=atl-port::M6c=:'s headless runs of the six triage APKs
   log neither line; uikit unchecked.
 - Where: `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java:137`,
   `src/api-impl/android/content/pm/PackageParser.java` `collectCertificates`;
@@ -742,7 +742,7 @@ to 18 when it goes from 10 to 9), and on each keystroke in Add Flower for a view
   wrong beyond the warning: unchecked.
 - Also: on gtk flower_finder's detail screen at 960x540 shows no "Remove this flower" button, after
   `gtk_widget_size_allocate()` warnings with heights -22 and -20 and this warning for 320 and 240
-  (M6c; repro `tap Rose`). On headless, which doesn't run `ui_view_measure`, the button gets the
+  (:=atl-port::M6c=:; repro `tap Rose`). On headless, which doesn't run `ui_view_measure`, the button gets the
   9 px that the title, image and text leave of 484 (`MaterialButton 360,475 240x9`). What Android's
   vertical LinearLayout gives it at that size: unchecked.
 - Where: `dine-atl/src/backends/ui/gtk/view.c` `ui_view_measure`.
@@ -764,7 +764,7 @@ GtkSettings:gtk-interface-color-scheme instead`.
 
 **Compound drawables and a Button's drawables and tints aren't drawn on headless and iOS.**
 `setCompoundDrawables` reaches `ui_text_set_drawables`; gtk draws them, and the records backends
-(headless, uikit) have an empty body. M4b in `notes/atl-port.md` says they are drawn from M5b, whose
+(headless, uikit) have an empty body. :=atl-port::M4b=: in `notes/atl-port.md` says they are drawn from :=atl-port::M5b=:, whose
 section doesn't list them. On headless and uikit a compound drawable takes no space, so
 `getLineCount` counts for a narrower width than the label has (it subtracts the drawables' bounds).
 A CompoundButton's `android:button` and `android:buttonTint` are ignored on every build (the
@@ -787,8 +787,8 @@ and `getButtonTintMode` return null: gtk draws no button drawable either.
 native alignment when its parent's changes.** `ui_text_set_alignment` takes start, center or end;
 start also means "not set", so a push button's text stays centered under
 `setTextAlignment(TEXT_ALIGNMENT_VIEW_START)`. A child that resolved INHERIT before its parent's
-alignment changed isn't updated. The gravity half is [ATL-79](#atl-79).
-- State: open; from M4b's Open line in `notes/atl-port.md`, not checked in code.
+alignment changed isn't updated. The gravity half is :=bug-tracker::ATL-79=:.
+- State: open; from :=atl-port::M4b=:'s Open line in `notes/atl-port.md`, not checked in code.
 - Where: `dine-atl/src/slots/ui.h` `ui_text_set_alignment`, `src/api-impl/android/view/View.java`
   (`setTextAlignment`), `src/backends/ui/uikit/view.m`.
 
@@ -816,7 +816,7 @@ WebP or GIF has no decoder there. gsk (GdkPixbuf) and coregraphics (ImageIO) dec
 **In a dialog's content `getRawX` and `getRawY` are window-local.** `getLocationOnScreen` adds the
 window's origin and the raw coordinates don't, because `struct atl_pointer` carries none. An app
 that mixes the two in a dialog is off by the window's origin.
-- State: open; from M6b2's Open line in `notes/atl-port.md`, not checked in code.
+- State: open; from :=atl-port::M6b2=:'s Open line in `notes/atl-port.md`, not checked in code.
 - Wayland (WSLg, the hidden sway): the user expects problems there (2026-11-09). A Wayland client
   can't read or set its window's global position (xdg-shell has no call for it; unchecked here), so
   a window origin that matches the screen may have no source on gtk. The origin
@@ -830,9 +830,9 @@ that mixes the two in a dialog is off by the window's origin.
 - "Dismiss" shows also when the dialog doesn't cancel on an outside touch.
 - An app's own `getListView().setItemChecked` after `show` doesn't reach the native rows.
 - It ignores the width in `Window.setLayout`.
-- A cancelable dialog's container takes no `accessibilityPerformEscape` (M6b3a's step; only Dine's
+- A cancelable dialog's container takes no `accessibilityPerformEscape` (:=atl-port::M6b3a=:'s step; only Dine's
   app container has one, `EscapeView`).
-- State: open; from M6b3a's Open line in `notes/atl-port.md`, not checked in code.
+- State: open; from :=atl-port::M6b3a=:'s Open line in `notes/atl-port.md`, not checked in code.
 - Where: `dine-atl/src/backends/ui/uikit/panel.m`, `dialog.m`.
 
 ### ATL-93
@@ -845,7 +845,7 @@ that mixes the two in a dialog is off by the window's origin.
   (`android_widget_Toast.c`), and `windows:toast`'s absence check of it cannot fail.
 - On gtk a toast's label goes above an application overlay (AOSP keeps toasts under them).
 - A popup that goes with its removed dialog keeps its tree observers on the app window.
-- State: open; from M6b3b's Open line in `notes/atl-port.md`, not checked in code.
+- State: open; from :=atl-port::M6b3b=:'s Open line in `notes/atl-port.md`, not checked in code.
 - Where: `dine-atl/src/api-impl/android/widget/PopupWindow.java`,
   `src/backends/ui/uikit/toast.m`.
 
@@ -853,14 +853,14 @@ that mixes the two in a dialog is off by the window's origin.
 
 **A configuration context that overrides night resolves at the app's night.** An app's Resources
 share one AssetManager.
-- State: open; from M6b3c's Open line in `notes/atl-port.md`, not checked in code.
+- State: open; from :=atl-port::M6b3c=:'s Open line in `notes/atl-port.md`, not checked in code.
 - Where: `ATLLoadedApp.applyNight`, `dine-atl/src/api-impl/android/content/res/Resources.java`.
 
 ### ATL-95
 
 **A text cursor's `requestRectangleOnScreen` doesn't pan, and the IME inset includes a pad's return
 button.**
-- State: open; from M6b3c's Open line in `notes/atl-port.md`, not checked in code.
+- State: open; from :=atl-port::M6b3c=:'s Open line in `notes/atl-port.md`, not checked in code.
 - Where: `dine-atl/src/api-impl/android/view/View.java` (`requestRectangleOnScreen`); the keyboard
   inset in Dine's `Navigator`.
 
@@ -871,16 +871,16 @@ button.**
   shadows `android.text.Editable`) aren't implemented. A view that returns an InputConnection from
   its own `onCreateInputConnection` still throws `UnsatisfiedLinkError` at
   `InputMethodManager.showSoftInput` on headless and iOS: `nativeInit` and `nativeShowSoftInput` are
-  gtk-only natives (`legacy_srcs`, moved behind a slot by M7). A view with none (the default)
+  gtk-only natives (`legacy_srcs`, moved behind a slot by :=atl-port::M7=:). A view with none (the default)
   gets false.
 - A hardware keyboard types only into the field that holds the keyboard (no KeyListener, which is
-  [ATL-21](general-todo.md#atl-21) in part). A keypad Enter in a field reaches Java as
+  :=general-todo::ATL-21=: in part). A keypad Enter in a field reaches Java as
   `NUMPAD_ENTER`, and `View.onKeyDown` consumes it as a confirm key (the EditText is
   long-clickable), so the keymap's fallback to ENTER never runs. AOSP 10's `TextView.doKeyDown`
   handles `KEYCODE_ENTER` only in its switch and offers the other keys to the editor's key
   listener first (`out/handoff/aosp/fw/TextView.java:8303-8447`), so its EditText doesn't reach
   the fallback either; what the key listener does with a keypad Enter (a newline in a multi-line
-  field) is not read, and ATL has none. The `KeyTest` case the old M6a plan names (160 to an
+  field) is not read, and ATL has none. The `KeyTest` case the old :=atl-port::M6a=: plan names (160 to an
   EditText through its key listener and the keymap) can only assert the key listener's two lines
   (`0:160, 1:160`, `out/handoff/overhaul/a5b/i6-keytest-numpad-edittext.log`) and was dropped.
 - Java's click and touch listeners on a field or a selectable TextView aren't reached where the
@@ -888,24 +888,24 @@ button.**
 - Multi-line EditText on gtk: the notes name it as open and say no more.
 - On headless a field whose activity another one covers keeps the keyboard until Java's next Back
   hides it.
-- State: open; from M4c's Open line in `notes/atl-port.md`, not checked in code.
+- State: open; from :=atl-port::M4c=:'s Open line in `notes/atl-port.md`, not checked in code.
 - Where: `dine-atl/src/api-impl/android/widget/EditText.java`,
   `src/api-impl/android/view/inputmethod/BaseInputConnection.java`.
 
 ### ATL-97
 
 **gtk behaviours the notes mark as open.**
-- Touches on popovers (M4a).
-- A GtkText's Tab moves GTK's focus, not Java's (M4a).
+- Touches on popovers (:=atl-port::M4a=:).
+- A GtkText's Tab moves GTK's focus, not Java's (:=atl-port::M4a=:).
 - On gsk, ContainerPaintable keeps the selected child's paintable, so a child that swaps its
   paintable later (`BitmapDrawable.setBitmap`) draws the old one until the container selects again
-  (M5a).
+  (:=atl-port::M5a=:).
 - The activity's decor attaches before `onStart` and detaches before `onDestroy`: gtk's points, not
-  Android's; gtk has no `notify::root` path (M3).
+  Android's; gtk has no `notify::root` path (:=atl-port::M3=:).
 - Not gtk's, the records backends' (headless, iOS): a missing native's stack trace prints on every
-  redraw of the view that calls it (M5a; the draw upcall in `src/shared/upcall.c` prints and
+  redraw of the view that calls it (:=atl-port::M5a=:; the draw upcall in `src/shared/upcall.c` prints and
   clears).
-- State: open; from the Open lines and Status text of M3, M4a and M5a in `notes/atl-port.md`, not
+- State: open; from the Open lines and Status text of :=atl-port::M3=:, :=atl-port::M4a=: and :=atl-port::M5a=: in `notes/atl-port.md`, not
   checked in code.
 - Where: `dine-atl/src/backends/ui/gtk/`, `src/backends/gfx/gsk/`, `src/shared/upcall.c`.
 
@@ -914,14 +914,14 @@ button.**
 **coregraphics clips under a perspective matrix, and Choreographer is timer-based.** The notes name
 the clip as open without saying what goes wrong. Choreographer fires on a 10 ms timer, not on the
 display's frame clock.
-- State: open; from M5b's Open line in `notes/atl-port.md`, not checked in code.
+- State: open; from :=atl-port::M5b=:'s Open line in `notes/atl-port.md`, not checked in code.
 - Where: `dine-atl/src/backends/gfx/coregraphics/`,
   `src/api-impl/android/view/Choreographer.java`.
 
 ### ATL-99
 
 **A black bar across the top of Gravity Defied's screen on the phone.**
-- State: unchecked; from M5d's Open line in `notes/atl-port.md` ("not looked into").
+- State: unchecked; from :=atl-port::M5d=:'s Open line in `notes/atl-port.md` ("not looked into").
 - Repro: Gravity Defied on the phone (`tools/dine test apps --ios -f '^gd$'`, or the AtlView tile
   by hand).
 
@@ -951,7 +951,7 @@ payload is `(sssa{sv}s)`, which has no place for them.
 - State: open; from `notes/multi-app-support/findings-hosting.md` (read in code when written), not
   rechecked.
 - Where: `dine-atl/src/main-executable/actions.c`, `dine-atl/doc/DBusIntentApi.md`.
-- Also in: multi-app MA7 keeps this API.
+- Also in: :=multi-app::MA7=: keeps this API.
 
 ### ATL-107
 
@@ -979,7 +979,7 @@ main-thread only.
 - State: unchecked: read from the code, not seen failing.
 - Where: `dine-atl/src/api-impl/android/view/View.java` and `widget/TextView.java` constructors,
   `src/backends/ui/gtk/`.
-- Also in: [ATL-28](#atl-28) (the records side).
+- Also in: :=bug-tracker::ATL-28=: (the records side).
 
 ### ATL-110
 
@@ -1055,7 +1055,7 @@ called from an unnamed frame, and no more.
     `ImageView.setImageDrawable` taken out 6 runs, 0 crashes (each of those runs had the one
     regression the missing relayout causes, `WidgetsTest#testImageViewResizesToItsImage`). Neither
     set shows the crash, so the 12 runs say nothing for or against the relayout.
-  - 2026-12-09 (M7c T10): once in a full `--gtk --update-expectations` run, the same test and
+  - 2026-12-09 (:=M7c::T10=:): once in a full `--gtk --update-expectations` run, the same test and
     signature (run dir `out/tests/framework/runs/20261209-143331-19277`); the rerun was green.
 - State: open, cause unchecked. No core dump: ART's handler ends the process.
 - Where: `dine-atl/src/backends/gfx/gsk/bitmap.c` (`gdk_pixbuf_loader`), `/usr/lib/libglycin-2.so.0`.
@@ -1129,7 +1129,7 @@ fills the rest (a 6 px period over 2400 px: rows from 1536 on).
 ### ATL-125
 
 **`Path.isConvex` always answers false.**
-- State: open; found 2026-11-14 (overhaul stage claims, M5d). Nothing in api-impl calls it.
+- State: open; found 2026-11-14 (overhaul stage claims, :=atl-port::M5d=:). Nothing in api-impl calls it.
 - Where: `dine-atl/src/api-impl/android/graphics/Path.java`.
 - Fix: one closed contour whose flattened edges turn one way (`path_flatten`).
 
@@ -1252,7 +1252,7 @@ HorizontalScrollView takes a drag whatever its content.
 
 ### ATL-145
 
-**gtk limits of M4a and M4b that were never listed.**
+**gtk limits of :=atl-port::M4a=: and :=atl-port::M4b=: that were never listed.**
 - GtkScrolledWindow can't drag-scroll when the press lands on a clickable child: the capture
   controller returns `claimed` for a DOWN Java took, so GTK's scrolled window never sees the
   gesture (`gtk/input.c`, `input_pointer`).
@@ -1260,8 +1260,8 @@ HorizontalScrollView takes a drag whatever its content.
   while `View.atlScrollTo` moves Java's scroll offset at once; Java's hit test and GTK's picture
   then disagree (uikit moves `bounds.origin`).
 - `can_target` is off on the GtkButton of a push or toggle control (`gtk/widgets.c`), so GTK's
-  `:hover` styling is lost on controls (M4b's by-hand check).
-- The widgets APK's controls were never checked by hand for their look on gtk (M4b's Status:
+  `:hover` styling is lost on controls (:=atl-port::M4b=:'s by-hand check).
+- The widgets APK's controls were never checked by hand for their look on gtk (:=atl-port::M4b=:'s Status:
   "Not checked by hand"); a tap reaching Java, the shown checked state and the border dropped under
   a background (`gtk/widgets.c`, `button_set_has_background`) have no gtk run either (`linux smoke
   controls` is headless only; `input-gtk` doesn't reach them).
@@ -1429,7 +1429,7 @@ overlap the new frame (and the window a pan for the old one) until the `requestI
 `atlSetFrame` settles it. An `OnApplyWindowInsetsListener` or a global layout listener of a dialog
 reads the stale value; the window line of the dump is right after the next pass.
 - State: open; found 2026-11-21 (overhaul A7 correction round 1), not fixed.
-- Repro: `dine-atl/tests/interpreter/keyboard.py`, the rows after the comment naming ATL-165 (`dialogpan ime 65 ... top -45`,
+- Repro: `dine-atl/tests/interpreter/keyboard.py`, the rows after the comment naming :=bug-tracker::ATL-165=: (`dialogpan ime 65 ... top -45`,
   then `ime 0 ... top 20`; the same for `dialogbottom`, `dialogtall`, `dialogover`, `dialogresize`).
 - Fix: clip the insets after the placement, in the pass that places the window, or place before dispatching.
 - Where: `dine-atl/src/api-impl/android/view/Window.java` (`dispatchInsets`, `atlSetFrame`),
@@ -1470,7 +1470,7 @@ commit) or removed (its APKs and data dir go to the trash and are deleted) keeps
 loader and paths. Android kills that app's process.
 - State: open; found 2026-11-21 (overhaul A9), from the code; no `--one-vm` run installs over a
   running app.
-- Owner: MA7 (`notes/multi-app-support/todo.md`, "An app whose package another app or process
+- Owner: :=multi-app::MA7=: (`notes/multi-app-support/todo.md`, "An app whose package another app or process
   replaced or removed ends").
 - Where: `dine-atl/src/api-impl/android/atl/ATLInstallerUi.java` (`announce`),
   `ATLLoadedAppManager.java`, `ATLInstaller.java` (`commit`, `uninstall`).
@@ -1485,7 +1485,7 @@ or country in the `ResTable_config`, and libandroidfw's C entry
 commented out. AOSP 10 calls `setBcp47Locale` with it (`core/jni/android_util_AssetManager.cpp`,
 `NativeSetConfiguration`). The other fields Java passes (touchscreen, navigation, keyboardHidden as
 `inputFlags`) reach the config as in AOSP 10, which passes no navigationHidden either; that Java sets
-none of them is [ATL-117](#atl-117).
+none of them is :=bug-tracker::ATL-117=:.
 - State: open; found 2026-11-21 (overhaul A9), from the code; no run with a `values-<lang>`
   resource. What `Configuration.locale` holds on each host: unchecked.
 - Fix: a locale argument on the C entry that calls `setBcp47Locale`, the native passing the string;
@@ -1511,7 +1511,7 @@ own dir.** `PackageParser.validateName` takes any name with a dot and no bad cha
 into the prefix itself, and `.staging` into the staging dir, whose sweep deletes what is a day old,
 the installed APKs with it.
 - State: open, from a code read; no run installs such an APK. Found by the overhaul's A9 audit
-  (A9-7), which left it to [ATL-32](general-todo.md#atl-32), whose entry is file isolation.
+  (A9-7), which left it to :=general-todo::ATL-32=:, whose entry is file isolation.
 - Where: `dine-atl/src/api-impl/android/content/pm/PackageParser.java` `validateName`,
   `src/api-impl/android/atl/ATLInstaller.java`, `ATLRegistry.java`.
 - Fix: the install refuses a name that isn't one path component of its own (a leading dot, `..`).
@@ -1552,10 +1552,10 @@ the field; whether it reaches the view's `pressesBegan:` is unmeasured. Keys tag
 loading the class in `LevelsMenuScreen$AsyncAddElements.doInBackground` throws
 `NoClassDefFoundError: Failed resolution of: Landroid/text/style/LeadingMarginSpan$LeadingMarginSpan2;`
 on an AsyncTask thread, and the uncaught handler exits 10. "Open installed" after installing a
-levels pack takes the same path, and so does "Download mods" once its network check passes (M7a
-T5, headless: `device: none connectivity get`, then this exit). API 29 declares the interface as extending `LeadingMarginSpan`
+levels pack takes the same path, and so does "Download mods" once its network check passes (:=M7a::T5=:,
+headless: `device: none connectivity get`, then this exit). API 29 declares the interface as extending `LeadingMarginSpan`
 and `WrapTogetherSpan`, and api-impl has no `WrapTogetherSpan` either (`current-10.txt`).
-- State: open; found 2026-11-26 (M6c, headless and gtk).
+- State: open; found 2026-11-26 (:=atl-port::M6c=:, headless and gtk).
 - Repro: headless, `-c`, `-l org/happysanta/gd/GDActivity`; `tap Mods>`, `tap Installed mods>`.
 - Where: `dine-atl/src/api-impl/android/text/style/LeadingMarginSpan.java`.
 - Fix: add both interfaces; whether Layout applies a LeadingMarginSpan2's line count is unchecked.
@@ -1563,10 +1563,10 @@ and `WrapTogetherSpan`, and api-impl has no `WrapTogetherSpan` either (`current-
 ### ATL-191
 
 **A headless view-tree dump came with a node whose parent line was missing.** One plain
-`tools/dine test interpreter` run of about 30 in TS2a (2026-11-29) stopped in `Tree.parse`; the row
+`tools/dine test interpreter` run of about 30 in :=new-test-suite::TS2a=: (2026-11-29) stopped in `Tree.parse`; the row
 and its log were pruned before they were read. Now such a dump fails its row (`a node at depth N
 under no parent in the dump: '<line>'`) and the `dbg` command (`dump is broken`), quoting the line.
-- State: open; found 2026-11-29 (TS2a), cause not checked. A guess, unverified: `ui_window_dump`
+- State: open; found 2026-11-29 (:=new-test-suite::TS2a=:), cause not checked. A guess, unverified: `ui_window_dump`
   writes to the fully buffered stdout and flushes at its end, so a dump over the buffer's size goes
   out in pieces, and a line another thread writes to stderr meanwhile can land inside a node line.
 - Where: `dine-atl/src/backends/ui/records/dump.c` (`ui_window_dump`), the cli host's stdout.
@@ -1581,7 +1581,7 @@ after reopening Options, while the rows' GTK positions and the screenshots showe
 In that state `dbg ui activate "Perspective: "` toggled Bike sprite, and `activate "Input: "`
 opened Confirm Clear: Java's hit test fits an offset near the adjustment's (Java's own scroll value
 was not read). One keypad move put them back in step.
-- State: open; found 2026-11-29 (TS2b, TOOL-28's recheck through dine-debugger), cause not checked,
+- State: open; found 2026-11-29 (:=new-test-suite::TS2b=:, :=general-todo::TOOL-28=:'s recheck through dine-debugger), cause not checked,
   nor whether a real pointer hits the same wrong row.
 - Where: `dine-atl/src/backends/ui/gtk/widgets.c` (`ui_scroll_new`, `scroll_apply`, `on_scrolled`).
 - Repro: `tools/dine dbg start-server --target gtk --app third_party/apks/org.happysanta.gd_29.apk`,
@@ -1599,7 +1599,7 @@ reads an empty intent.
 - State: open (code-checked).
 - Where: `dine-atl/src/api-impl/android/content/Context.java` `registerReceiver`; the senders of
   sticky broadcasts (`ConnectivityManager`'s `CONNECTIVITY_ACTION`).
-- Found 2026-11-30 (M7a T5, the plan's open question on sticky `CONNECTIVITY_ACTION`).
+- Found 2026-11-30 (:=M7a::T5=:, the plan's open question on sticky `CONNECTIVITY_ACTION`).
 
 ### ATL-203
 
@@ -1610,7 +1610,7 @@ phone was being handled (0.5 s to 10 s each), and the first read of `device:main
 `metered true`. With the phone at rest for 12 minutes, and as cellular data went off (the log ends
 there), every path read `expensive 0`, `uses-cell 0`, interfaces `en0 en0 pdp_ip0` (the Wi-Fi first;
 without `pdp_ip0` once cellular was off).
-- State: open; found 2026-11-30 (M7a T6). Not reproduced, so what the path held at a flip
+- State: open; found 2026-11-30 (:=M7a::T6=:). Not reproduced, so what the path held at a flip
   (`nw_path_uses_interface_type` cellular, the interface list) is unchecked.
 - Where: `dine-atl/src/backends/device/ios/connectivity.m` `update`.
 - Repro: the "device by hand" tile (`ByHandActivity`) open while the phone is handled; its log
@@ -1632,7 +1632,7 @@ holds other values than AOSP 10's `core/res/res/values/config.xml` at android-se
 - Where: `dine-atl/res/framework-res/res/values/config.xml`;
   `dine-atl/src/api-impl/android/os/SystemVibrator.java` (the calendar-date constant).
 - Fix: AOSP 10's four arrays in framework-res (and `R.java`), and the constant goes.
-- Found 2026-11-30 (M7a T4).
+- Found 2026-11-30 (:=M7a::T4=:).
 
 ### ATL-208
 
@@ -1644,7 +1644,7 @@ the order sent) may see an older notice last.
 - State: unchecked (seen once in a trace; no repro of its own).
 - Where: `dine-atl/src/backends/loop/glib/` `loop_main_post`.
 - Workaround: the clipboard service carries a growing count, so its managers skip an older one.
-- Found 2026-12-06 (M7b T2).
+- Found 2026-12-06 (:=M7b::T2=:).
 
 ### ATL-209
 
@@ -1654,7 +1654,7 @@ gets defaults. CTS's `PatternMatcherTest#testConstructor` parcels a pattern with
 array and reads it back: ATL throws in `createIntArray`, AOSP's answers an empty array.
 - State: open; what apps meet it is unchecked.
 - Where: `dine-atl/src/api-impl/android/os/Parcel.java` (`readByte` and the reads over it).
-- Found 2026-12-06 (M7b T3); the `intents` framework suite lists the test as expected to fail.
+- Found 2026-12-06 (:=M7b::T3=:); the `intents` framework suite lists the test as expected to fail.
 
 ### ATL-210
 
@@ -1667,13 +1667,13 @@ from an app targeting 21 or later; ATL looks for it in the caller's own package.
 - State: open, read from the code.
 - Where: `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` `startOrBindService`,
   `dine-atl/src/api-impl/android/app/ContextImpl.java` `startService`, `bindService`.
-- Found 2026-12-06 (M7b T3).
+- Found 2026-12-06 (:=M7b::T3=:).
 
 ### ATL-211
 
 **The executable's launch matchers skip AOSP's resolution.** `Context.resolveActivityInternal`
 (the gtk window's file drop, `main.c`) matches the app's filters with the intent's own type: the
-drop's `SEND` carries a `file:` URI and no type, so since M7b T3 a filter naming both a scheme and a
+drop's `SEND` carries a `file:` URI and no type, so since :=M7b::T3=: a filter naming both a scheme and a
 mimeType no longer takes it (before, types were not parsed). `Activity.createMainActivity` (a
 launch with a URI) takes the first activity whose filter has the URI's scheme and `DEFAULT`,
 without action, host, path or type.
@@ -1681,7 +1681,7 @@ without action, host, path or type.
 - Where: `dine-atl/src/api-impl/android/content/Context.java` `resolveActivityInternal`,
   `dine-atl/src/main-executable/main.c`, `dine-atl/src/api-impl/android/app/Activity.java`
   `createMainActivity`.
-- Found 2026-12-06 (M7b T3).
+- Found 2026-12-06 (:=M7b::T3=:).
 
 ### ATL-212
 
@@ -1692,7 +1692,7 @@ read them from the intent; the host's take a `mailto:` URI's `subject` and `body
 - State: open, read from the code; the old `nativeOpenURI` dropped them too.
 - Where: `dine-atl/src/api-impl/android/atl/ATLShell.java` `start`.
 - Fix: fold the extras into the URI (`mailto:` `?subject=&body=&cc=`, `sms:` `?body=`).
-- Found 2026-12-06 (M7b T4 review).
+- Found 2026-12-06 (:=M7b::T4=: review).
 
 ### ATL-213
 
@@ -1700,12 +1700,12 @@ read them from the intent; the host's take a `mailto:` URI's `subject` and `body
 `query` asks the host's picker for a file and waits for it on the calling thread, while the pick
 runs and answers on the app's main thread: called there, the wait never ends. Called on another
 thread, it never ends either when the main looper quits before the posted pick runs, or when the
-app ends by finishing its last activity ([ATL-229](#atl-229)).
+app ends by finishing its last activity (:=bug-tracker::ATL-229=:).
 - State: open, read from the code; the old GTK dialog's wait was the same.
 - Where: `dine-atl/src/api-impl/android/atl/ATLMediaContentProvider.java` `openFileChooser`.
-- Fix: a MediaStore provider over the app's own media (ATL-103's DocumentsProvider work), or answer
+- Fix: a MediaStore provider over the app's own media (:=general-todo::ATL-103=:'s DocumentsProvider work), or answer
   null on the main thread instead of waiting.
-- Found 2026-12-06 (M7b T8).
+- Found 2026-12-06 (:=M7b::T8=:).
 
 ### ATL-214
 
@@ -1713,8 +1713,8 @@ app ends by finishing its last activity ([ATL-229](#atl-229)).
 background.** The test APKs' `ByHandActivity` windows (`shell`, `system`) show a dark window, light
 GTK buttons and labels in the theme's light text colour: the labels can't be read. The window's
 plain TextViews and GTK's own dialogs read fine.
-- State: open, seen 2026-12-06 on WSLg and in a hidden-sway screenshot (M7b T6, T9); cause
-  unchecked: the dark theme is [ATL-45](#atl-45)'s; the button background looks like GTK's light
+- State: open, seen 2026-12-06 on WSLg and in a hidden-sway screenshot (:=M7b::T6=:, :=M7b::T9=:); cause
+  unchecked: the dark theme is :=bug-tracker::ATL-45=:'s; the button background looks like GTK's light
   Adwaita.
 - Where: `dine-atl/src/backends/ui/gtk/` (Button), `src/api-impl/android/content/res/Resources.java`.
 - Workaround: tap the buttons by their order.
@@ -1726,11 +1726,11 @@ plain TextViews and GTK's own dialogs read fine.
 activities, finds another installed package's, posts the start, and the class then fails to load
 in the caller's class loader: the exception is printed and nothing starts. AOSP starts the other
 package's activity; implicit starts skip other packages until then.
-- State: open, read from the code (M7b T4 review).
+- State: open, read from the code (:=M7b::T4=: review).
 - Where: `dine-atl/src/api-impl/android/app/ContextImpl.java` `atlStartActivity`.
-- Owner: multi-app [MA7](multi-app-support/todo.md#ma7-calls-between-apps) (starts into another
+- Owner: multi-app :=multi-app::MA7=: (starts into another
   package).
-- Found 2026-12-06 (M7b T4).
+- Found 2026-12-06 (:=M7b::T4=:).
 
 ### ATL-219
 
@@ -1741,16 +1741,16 @@ clipboard's file list or an open iOS sheet may still name the old one.
 - State: open, read from the code.
 - Where: `dine-atl/src/api-impl/android/atl/ATLShell.java` (`hostFiles`, the copy).
 - Fix: a directory per share or open.
-- Found 2026-12-06 (M7b T6 review).
+- Found 2026-12-06 (:=M7b::T6=: review).
 
 ### ATL-220
 
 **`intent_serialize` and `intent_deserialize` leave local refs.** Inside a native call they go with
 the call's frame; run from the gtk executable's actions (`actions.c`) or a notification's action,
 which run in the main thread's base JNI frame, they leak for the process's life.
-- State: open, read from the code; the helpers predate M7b, which moved them unchanged.
+- State: open, read from the code; the helpers predate :=atl-port::M7b=:, which moved them unchanged.
 - Where: `dine-atl/src/backends/host/gtk/intents.c`.
-- Found 2026-12-06 (M7b T5 review).
+- Found 2026-12-06 (:=M7b::T5=: review).
 
 ### ATL-221
 
@@ -1759,7 +1759,7 @@ which run in the main thread's base JNI frame, they leak for the process's life.
 desktop-linux backend's first fill moves the count but calls no upcall: a delivery that reads the
 count after it, for another refresh's upcall, may count it as a change (a lead, unchecked).
 - State: unchecked, seen once.
-- Found 2026-12-06 (M7b T9).
+- Found 2026-12-06 (:=M7b::T9=:).
 - Where: `dine-atl/src/backends/system/desktop-linux/clipboard.c`.
 
 ### ATL-224
@@ -1770,7 +1770,7 @@ Explorer and Thunar pasted nothing. Whether the file list reaches other apps as 
 WSLg's clipboard bridge carries only text is unchecked.
 - State: unchecked; seen by hand on WSLg.
 - Where: `dine-atl/src/backends/shell/desktop-linux/share.c`.
-- Found 2026-12-06 (M7b T9).
+- Found 2026-12-06 (:=M7b::T9=:).
 
 ### ATL-225
 
@@ -1779,7 +1779,7 @@ WSLg's clipboard bridge carries only text is unchecked.
 then reaches an abstract method in ATL, where Android answers the exception.
 - State: open, read from the code; no run, and what apps meet it is unchecked.
 - Where: `dine-atl/src/api-impl/android/content/ContentProvider.java`.
-- Found 2026-12-06 (M7b T3 review).
+- Found 2026-12-06 (:=M7b::T3=: review).
 
 ### ATL-226
 
@@ -1788,7 +1788,7 @@ change to its fields doesn't move `FIELDS_HASH`, so `CodecTest#testFieldsHash` d
 new parse version and stored rows keep the old layout.
 - State: open, read from the code.
 - Where: `dine-atl/src/api-impl/android/content/pm/PackageCodec.java`.
-- Found 2026-12-06 (M7b T3 review).
+- Found 2026-12-06 (:=M7b::T3=: review).
 
 ### ATL-227
 
@@ -1797,7 +1797,7 @@ gets the file's URL, so it shows the base name of the shared file or of its copy
 provider's `_display_name` differs.
 - State: open, read from the code.
 - Where: `dine-atl/src/backends/shell/ios/share.m`.
-- Found 2026-12-06 (M7b T6).
+- Found 2026-12-06 (:=M7b::T6=:).
 
 ### ATL-229
 
@@ -1813,7 +1813,7 @@ in `ATLMediaContentProvider.openFileChooser` never gets its null. No result reac
 - Where: `dine-atl/src/api-impl/android/atl/ATLShell.java` `appEnded`, `ATLLoadedApp.java` `end`,
   `src/shared/app.c` `atl_app_end`.
 - Fix: `ATLShell.appEnded` on every app end.
-- Found 2026-12-06 (M7b whole-run review).
+- Found 2026-12-06 (:=atl-port::M7b=: whole-run review).
 
 ### ATL-230
 
@@ -1826,12 +1826,12 @@ they answer null unless an installed app declares CHOOSER: an app that checks
 `Intent.createChooser` returns the target itself, so apps that use it aren't hit.
 - A CHOOSER without `EXTRA_INTENT` throws a NullPointerException in the unwrap (`getExtras()`
   null, or a null target in `resolveStart`).
-- State: open, read from the code; both predate M7b (at dine-atl 247dfabc `PackageManager.query`
+- State: open, read from the code; both predate :=atl-port::M7b=: (at dine-atl 247dfabc `PackageManager.query`
   matched declared actions and the unwrap was the same).
 - Where: `dine-atl/src/api-impl/android/app/ContextImpl.java` `atlStartActivity`,
   `src/api-impl/android/content/pm/PackageManager.java` `query`.
 - Fix: resolve a CHOOSER as its `EXTRA_INTENT`.
-- Found 2026-12-06 (M7b whole-run review).
+- Found 2026-12-06 (:=atl-port::M7b=: whole-run review).
 
 ### ATL-231
 
@@ -1845,7 +1845,7 @@ rejects: that text drops from the host item (`clipboard.m` `string_of` answers n
 - State: unchecked: read from the code, not run on a device.
 - Where: `dine-atl/src/shared/android_atl_ATLClipboard.c` `utf8_or_null`, `string_or_null`.
 - Fix: util.c's helpers.
-- Found 2026-12-06 (M7b whole-run review).
+- Found 2026-12-06 (:=atl-port::M7b=: whole-run review).
 
 ### ATL-236
 
@@ -1853,7 +1853,7 @@ rejects: that text drops from the host item (`clipboard.m` `string_of` answers n
 workaround provider registers AOSP 10's names (`PKCS7Padding`), so this one goes to Bouncy
 Castle's cipher, which takes the key class and fails on its missing encoded bytes. Android throws
 `InvalidKeyException` (Conscrypt refuses the key first; unchecked on a device).
-- State: open, found 2026-12-08 (M7c T3); `KeyStoreTest#testPkcs5PaddingTakesNoKeystoreKey`
+- State: open, found 2026-12-08 (:=M7c::T3=:); `KeyStoreTest#testPkcs5PaddingTakesNoKeystoreKey`
   checks today's exception.
 - Where: `dine-atl/src/api-impl/android/security/keystore/AndroidKeyStoreBCWorkaroundProvider.java`.
 
@@ -1864,21 +1864,21 @@ success.** libsecret's clear without `SECRET_SEARCH_UNLOCK` doesn't reach locked
 `system_keystore_delete` is the same call with an alias, so an uninstall or a row-less install
 leaves the package's keys for its next install. A get on a locked collection waits for the unlock
 prompt on the calling thread (the app's main thread for the by-hand button).
-- State: open, seen on gnome-keyring 51.1 in a private D-Bus session (M7c T10): with no display
+- State: open, seen on gnome-keyring 51.1 in a private D-Bus session (:=M7c::T10=:): with no display
   for the prompt, "decrypt" logged nothing in 20 s; a fresh-prefix install went through, and its
   key was still there after the unlock.
-- Unchecked (M7c T3's review): a put whose clear skipped a locked item leaves two items with one
+- Unchecked (:=M7c::T3=:'s review): a put whose clear skipped a locked item leaves two items with one
   alias, and a get returns either; with no Secret Service, `generateKey` throws `ProviderException`
-  and `getKey` throws, where the code before M7c handed back an in-session key.
+  and `getKey` throws, where the code before :=atl-port::M7c=: handed back an in-session key.
 - Where: `dine-atl/src/backends/system/desktop-linux/keystore.c`.
 
 ### ATL-242
 
 **GNSS status is a fake.** `registerGnssStatusCallback` posts one empty `GnssStatus` and returns
 true, `addGpsStatusListener` sends no events and `getGpsStatus` returns an empty status. The first
-two have AOSP 10's FINE check and app op (M7c T8). AOSP returns false with no GNSS provider and
+two have AOSP 10's FINE check and app op (:=M7c::T8=:). AOSP returns false with no GNSS provider and
 reports the satellites otherwise.
-- State: open; the fake predates M7c.
+- State: open; the fake predates :=atl-port::M7c=:.
 - Where: `dine-atl/src/api-impl/android/location/LocationManager.java`.
 
 ### ATL-244
@@ -1895,7 +1895,7 @@ reports the satellites otherwise.
 - the last fixes aren't cleared when a provider turns unusable;
 - the app op is checked against the provider's minimum level, not the level the request was
   registered at (`dine-atl/doc/AOSP.md`, the `LocationManager.java` row).
-- State: open, found 2026-12-08 (M7c T8 and its review).
+- State: open, found 2026-12-08 (:=M7c::T8=: and its review).
 - Where: `dine-atl/src/api-impl/android/location/LocationManager.java`,
   `src/shared/location_service.c`.
 
@@ -1906,8 +1906,8 @@ SDK says iOS reports an app's authorization as denied while Location Services ar
 (`kCLAuthorizationStatusDenied`: "or location services are disabled in Settings",
 `CLLocationManager.h`), and `access.m` maps that to `DEVICE_ACCESS_DENIED`, so `checkPermission`
 would answer DENIED where Android keeps the grant and reports location off.
-- State: unchecked: read from `CLLocationManager.h` and `access.m`'s mapping (M7c T7), never
-  seen. The one run on the phone (M7c T10: Location Services off, Dine on Ask Next Time) showed an
+- State: unchecked: read from `CLLocationManager.h` and `access.m`'s mapping (:=M7c::T7=:), never
+  seen. The one run on the phone (:=M7c::T10=:: Location Services off, Dine on Ask Next Time) showed an
   iOS alert, which one unchecked; the user tapped "al usarse la app", and FINE then read granted
   (`location provider gps`). Whether Location Services were still off at that read is unrecorded.
 - Where: `dine-atl/src/backends/device/ios/access.m`; the switch is `location.m`'s
@@ -1918,7 +1918,7 @@ would answer DENIED where Android keeps the grant and reports location off.
 **`desktop-linux` location doesn't watch the portal's `Session.Closed`.** A session the portal
 closes by itself stays marked on in the backend until the wanted providers change, and no fix
 comes meanwhile.
-- State: unchecked: read from the code (M7c T7), not run.
+- State: unchecked: read from the code (:=M7c::T7=:), not run.
 - Where: `dine-atl/src/backends/device/desktop-linux/location.c`.
 
 ### ATL-247
@@ -1927,9 +1927,9 @@ comes meanwhile.
 marks a request of an app that already ended (it runs nothing, gets nothing) but never calls its
 release, so a registration or a single update's renewal racing the app's end keeps its
 `LocationManager` record (a global ref) until the process ends.
-- State: unchecked: the review's reading (M7c T8), not run.
+- State: unchecked: the review's reading (:=M7c::T8=:), not run.
 - Where: `dine-atl/src/shared/location_service.c` `location_service_request`. Related:
-  [ATL-222](general-todo.md#atl-222).
+  :=general-todo::ATL-222=:.
 
 ### ATL-249
 
@@ -1945,7 +1945,7 @@ release, so a registration or a single update's renewal racing the app's end kee
 - with Motion off in iOS Settings the three register and send nothing: one `device: CoreMotion
   <sensor>: <error>` line per run (`CMErrorDomain Code=105`), no accuracy change.
 - Also: `permission_of` gives `TYPE_HEART_RATE` no BODY_SENSORS (no backend lists heart rate).
-- State: open, found 2026-12-09 (M7c T9, T10).
+- State: open, found 2026-12-09 (:=M7c::T9=:, :=M7c::T10=:).
 - Where: `dine-atl/src/backends/device/ios/sensors.m`;
   `src/shared/android_hardware_SystemSensorManager.c` `permission_of`.
 
@@ -1955,13 +1955,13 @@ release, so a registration or a single update's renewal racing the app's end kee
 service keeps no last value per on-change sensor, so a second listener (or app) of a running step
 counter waits for the next step; AOSP 10's SensorService sends it the cached event
 (`SensorService.cpp:1462-1490` at the tag).
-- State: open, found 2026-12-09 (M7c T10's review).
+- State: open, found 2026-12-09 (:=M7c::T10=:'s review).
 - Where: `dine-atl/src/shared/sensor_service.c`.
 
 ### ATL-251
 
 **Pressure stayed NaN once on the phone with Motion allowed.** In the user's first by-hand round
-(M7c T10, B2), in the Dine process where Motion had just been allowed through activity recognition,
+(:=M7c::T10=:, B2), in the Dine process where Motion had just been allowed through activity recognition,
 "motion sensors" left the readout at "pressure NaN hPa". Every later process gave pressure within
 2 s, also a replay from a fresh Motion state (Dine deleted and reinstalled). The handlers dropped
 errors then; each run now logs its first (`device: CoreMotion pressure: <error>`).
@@ -1972,8 +1972,8 @@ errors then; each run now logs its first (`device: CoreMotion pressure: <error>`
 
 **The UnifiedPush connector ignores `Unregistered`, and an app's UNREGISTER isn't passed on.** On
 gtk the exported connector has no handler for the D-Bus `Unregistered` method, and only a REGISTER
-broadcast reaches `ATLPush`, so a distributor never hears an app unregister; as before M7c.
-- State: open; read from the code (M7c T4).
+broadcast reaches `ATLPush`, so a distributor never hears an app unregister; as before :=atl-port::M7c=:.
+- State: open; read from the code (:=M7c::T4=:).
 - Where: `dine-atl/src/backends/system/desktop-linux/push.c`,
   `src/api-impl/android/content/Context.java` (`sendBroadcast`).
 
@@ -1984,16 +1984,16 @@ was written, and a breakpoint on `ATLPermissions.nativeAccess` got 0 hits. Wheth
 `onClick` ran is unknown.
 - State: open; seen on gtk 2026-12-09 (osmdroid), cause unknown.
 - Repro: osmdroid (`docs/first-run.md` §8) on gtk with `ATL_SKIP_NATIVES_EXTRACTION=1` (else it
-  aborts at start: [ATL-106](general-todo.md#atl-106)), intro's permissions page, Ask for
+  aborts at start: :=general-todo::ATL-106=:), intro's permissions page, Ask for
   Permissions.
 
 ### ATL-260
 
 **On the phone a fast short drag on osmdroid's ViewPager moves nothing.** A 150 pt drag in 80 ms
 through uidrive gave no `scrollTo`, no `computeScroll` and no page change; a 250 pt flick in 200 ms
-and slower drags page and settle. ATL-258's earlier "a 100 ms, 150 pt flick moved nothing" (2 of 2)
+and slower drags page and settle. :=bug-tracker::ATL-258=:'s earlier "a 100 ms, 150 pt flick moved nothing" (2 of 2)
 may be this rather than the missing `computeScroll`.
-- State: open; seen once on the phone (2026-12-11, osmdroid's intro, after ATL-258's fix), cause
+- State: open; seen once on the phone (2026-12-11, osmdroid's intro, after :=bug-tracker::ATL-258=:'s fix), cause
   unknown. Unchecked: whether a finger does the same, and which touch events uidrive sends for an
   80 ms drag.
 - Repro: osmdroid (`docs/first-run.md` §8) in Dine, the intro's pager, a 150 pt horizontal drag in
@@ -2047,8 +2047,8 @@ in between presents over the launcher until Java's close reaches it, and a tap w
 reaches Java after Home is dropped: the alert comes back on front.
 - Where: `apps/Dine/Sources/Dine/Navigation.swift` `home()`: `dismissToRoot` starts the
   container's dismissal before `atl_nav_home`. It handles one container; with several apps there is one per task
-  (multi-app MA6).
-- Owner: M8b.
+  (:=multi-app::MA6=:).
+- Owner: :=atl-port::M8b=:.
 
 ### DINE-2
 
@@ -2062,7 +2062,7 @@ width.
 **Unchecked by hand: whether the edge pans win against Android-hosted `UIScrollView`s.**
 - Where: `apps/Dine/Sources/Dine/EdgeGestures.swift` (`shouldBeRequiredToFailBy`).
 - Fix if they lose: intercept edge touches in `UIWindow.sendEvent` before hit-testing.
-- Also in: `notes/atl-port.md` M4a "Open:".
+- Also in: :=atl-port::M4a=: "Open:".
 
 ### DINE-4
 
@@ -2084,7 +2084,7 @@ requires.** Its `licenses` folder (`out/ios/assets/Dine/licenses`) holds only th
 **Dine hung once at launch, before its own code ran.** After a `tools/dine ios run`, Dine (pid
 27837) waited in dyld and libSystem's init (a libxpc wait) with the home screen showing; `dbg fresh
 --attach` relaunched it fine. Nothing calls M7c's `location.m` at launch.
-- State: seen once (M7c T7), cause unchecked.
+- State: seen once (:=M7c::T7=:), cause unchecked.
 - Where: Dine's process start.
 
 ## TOOL
@@ -2214,8 +2214,8 @@ back` afterwards went to the launcher.
 - State: open, cause unknown; seen in 2 of 14 runs of the `lldb` scenario with the UI agent
   injected (2026-11-25), both on a fresh server whose first `expression` took 2.66 s and 2.8 s
   (three fresh-server runs that passed: 1.8-1.9 s). A run without the UI agent injected gave the
-  same early reply once, and its navigation finished. 2026-11-30 (M7a T6): 2 of 4 `test smoke` runs,
-  `expression` 2.2-2.3 s. 2026-12-08 and 09 (M7c T3, T6, T10): once each in a full `test smoke`;
+  same early reply once, and its navigation finished. 2026-11-30 (:=M7a::T6=:): 2 of 4 `test smoke` runs,
+  `expression` 2.2-2.3 s. 2026-12-08 and 09 (:=M7c::T3=:, :=M7c::T6=:, :=M7c::T10=:): once each in a full `test smoke`;
   `test smoke lldb` passed on the rerun.
 - Where: `tools/py/dine/smoke.py` (the `lldb` scenario), Dine's navigation after a detach.
 - Workaround: rerun.
@@ -2243,7 +2243,7 @@ point on to the agent.
 ### TOOL-27
 
 **`dbg ui press` sends `key down` and `key up` as two requests, so a stall between them holds the
-key.** A usbmux connect that times out (TOOL-13), or an lldb stop that makes the server refuse the
+key.** A usbmux connect that times out (:=bug-tracker::TOOL-13=:), or an lldb stop that makes the server refuse the
 `up`, leaves the key down until the next `key up` of that usage.
 - State: unchecked, never seen; whether UIKit repeats a synthesized held key is unmeasured.
 - Where: `tools/py/dine/dbg/targets/ios.py` (`do_ui_press`), uidrive's `key` verb.
@@ -2253,7 +2253,7 @@ key.** A usbmux connect that times out (TOOL-13), or an lldb stop that makes the
 
 **`tools/dine test <suite> --help` prints tools/dine's own usage, never the suite runner's flags.**
 `tools/dine test interpreter -- --help` fails with `unrecognized arguments: -- --help`.
-- State: open; found 2026-11-28 (TS1 review).
+- State: open; found 2026-11-28 (:=new-test-suite::TS1=: review).
 - Repro: `tools/dine test package --help`, `tools/dine test interpreter --help`.
 - Where: `tools/py/dine/cli.py`: the subparsers' own `-h` answers first, so `_test_harness`'s
   `-h`/`--help` branch is never reached; only `test runtime` is in `PASSTHROUGH`.
@@ -2263,7 +2263,7 @@ key.** A usbmux connect that times out (TOOL-13), or an lldb stop that makes the
 
 **`dbg ui back` with the apps list's sheet up escapes on the screen under it.** The atl screen under
 the sheet popped (`went back (escape handled by SwiftUI.UIKitNavigationBar)`), and the list stayed
-up (2026-11-29, TS4's probe).
+up (2026-11-29, :=new-test-suite::TS4=:'s probe).
 - State: unchecked whether real VoiceOver does the same or only the agent's escape does: the
   agent's walk lists the launcher's elements under the sheet. The list's view has no
   `accessibilityPerformEscape` (`AppsListController`, unlike the container's `EscapeView`); if
@@ -2287,16 +2287,16 @@ while Dine kept running and a person went on toggling Wi-Fi and cellular data: t
 read on screen never reached the log, and nothing said the stream ended. It came back only when a
 suite restarted the capture. Both stops came right after the phone's cellular data went off (the
 app's `lost 103`; the path losing `pdp_ip0`).
-- State: open; seen twice (2026-11-30, M7a T6's by-hand rounds). The cause is unchecked.
+- State: open; seen twice (2026-11-30, :=M7a::T6=:'s by-hand rounds). The cause is unchecked.
 - Where: `tools/py/dine/dbg/targets/ios.py` (the syslog stream).
 
 ### TOOL-37
 
 **`test smoke` can fail at its lldb attach.** `lldb: attach: FAILED server closed the connection
 without answering`, after every touch, launcher and gestures step passed; each rerun passed.
-- State: unchecked, seen three times: M7b T9, while `test runtime` ran on Linux; M7c T4, right
-  after a `test apps --ios` run, the server logging `attaching to pid 26330` and nothing after; M7c
-  T6, after the smoke started a stopped debug server.
+- State: unchecked, seen three times: :=M7b::T9=:, while `test runtime` ran on Linux; :=M7c::T4=:, right
+  after a `test apps --ios` run, the server logging `attaching to pid 26330` and nothing after;
+  :=M7c::T6=:, after the smoke started a stopped debug server.
 - Where: `tools/py/dine/smoke.py` (the `lldb` steps), `tools/dine dbg`.
 
 ### TOOL-38
@@ -2307,14 +2307,14 @@ without answering`, after every touch, launcher and gestures step passed; each r
   exec` refuses the main thread ("waits in the kernel (None)"), by an agent's reading because lldb
   doesn't see the `com.apple.main-thread` queue name its check reads
   (`tools/py/dine/dbg/targets/ios.py`). `dbg cmd settings set target.memory-module-load-level
-  complete` before attaching made the `SecItem*` calls work (M7c T1, T5);
+  complete` before attaching made the `SecItem*` calls work (:=M7c::T1=:, :=M7c::T5=:);
 - `dbg exec --lang c` with a function cast as an argument fails `IRForTarget: Couldn't rewrite one
   of the arguments` (a load address works); an ObjC expression such as `[CMPedometer
   authorizationStatus]` fails `IRForTarget: Couldn't change a static reference to an Objective-C
-  selector`, and Swift can't find `_OBJC_CLASS_$_CMPedometer` (M7c T5, T10);
+  selector`, and Swift can't find `_OBJC_CLASS_$_CMPedometer` (:=M7c::T5=:, :=M7c::T10=:);
 - `dbg exec` refuses a thread waiting in the kernel (`mach_msg2_trap`); with `--force` C calls into
-  Dine's own code run there (M7c T5, T10);
-- a breakpoint command's (`-C`) output isn't in the dbg log (M7c T5).
+  Dine's own code run there (:=M7c::T5=:, :=M7c::T10=:);
+- a breakpoint command's (`-C`) output isn't in the dbg log (:=M7c::T5=:).
 - State: open; whether 24B156's symbols (`tools/dine ios symbols`, about 7 GB) fix the first two is
   unchecked.
 - Where: `tools/py/dine/dbg/`.
@@ -2324,7 +2324,7 @@ without answering`, after every touch, launcher and gestures step passed; each r
 **`tools/dine ios run` failed once at xtool's provisioning:** HTTP 409 `ENTITY_ERROR` "There are no
 current IOS devices on this team matching the provided device IDs." (exit 1); the rerun right after
 installed.
-- State: seen once (2026-12-07, M7c T1), cause unchecked.
+- State: seen once (2026-12-07, :=M7c::T1=:), cause unchecked.
 - Workaround: rerun once.
 - Where: xtool's provisioning, from `tools/py/dine/ios.py` `cmd_install`.
 
@@ -2332,8 +2332,8 @@ installed.
 
 **`nav:immersive-ios` activates right after a log wait, with no wait for the screen.** Its
 `activate("windowed")` follows `nav: container shown nav` with no `shows`, the shape that failed
-`windows:popup-ios` ([TOOL-36](#tool-36), fixed by a `shows` first).
-- State: unchecked: it passed in every run (M7c T4's reading).
+`windows:popup-ios` (:=bug-tracker::TOOL-36=:, fixed by a `shows` first).
+- State: unchecked: it passed in every run (:=M7c::T4=:'s reading).
 - Where: `dine-atl/tests/interpreter/nav.py` (`immersive-ios`).
 
 ## Fixed
@@ -2359,60 +2359,60 @@ since its last call.** 2026-12-11, dine-atl 10c8e2ae.
 ### TOOL-36
 
 **`windows:popup-ios` could find the launcher instead of the app: its `activate` read the screen
-once, before UIKit had the views; it now waits with `shows("anchor")` first.** 2026-12-08, M7c T4
+once, before UIKit had the views; it now waits with `shows("anchor")` first.** 2026-12-08, :=M7c::T4=:
 (`notes/M7c-keystore-location.md`), dine-atl 58c826dc.
 
 ### ART-34
 
 **On Apple a reused large-object chunk kept its old bytes, a stale lock word among them, and the
 first `synchronized` on the new object crashed in `MonitorPool::LookupMonitor`; `FreeListSpace::Free`
-now zeroes it (`ZeroAndReleasePages`).** 2026-12-08, M7c T4, dine-art e2986d8a.
+now zeroes it (`ZeroAndReleasePages`).** 2026-12-08, :=M7c::T4=:, dine-art e2986d8a.
 
 ### DINE-17
 
 **The iOS share sheet showed in English on a Spanish phone; with `CFBundleAllowMixedLocalizations`
-it shows in Spanish (by hand, M7c T10; the picker not rechecked).** 2026-12-08, M7c T2, dine
+it shows in Spanish (by hand, :=M7c::T10=:; the picker not rechecked).** 2026-12-08, :=M7c::T2=:, dine
 19bc895.
 
 ### ATL-172
 
 **A share resolved to no activity: SEND went to the gtk dialog before resolution.** 2026-12-06,
-M7b T6 (`notes/M7b-shell-system.md`), dine-atl 01f3a409.
+:=M7b::T6=: (`notes/M7b-shell-system.md`), dine-atl 01f3a409.
 
 ### TOOL-19
 
 **A signal during a `linux smoke` check may leave ATL and its work dir behind; gone with `linux
 smoke` and its scripts, whose checks now run in the test harness's `spawn` sessions.** 2026-11-29,
-TS2b (`notes/new-test-suite.md`).
+:=new-test-suite::TS2b=: (`notes/new-test-suite.md`).
 
 ### ATL-190
 
 **A window's soft-input state, applied in a posted message, hid the keyboard a tap had brought up
 meanwhile; AOSP applies it before input reaches the window, so a later show request now keeps its
-keyboard.** 2026-11-29, TS2a (`notes/new-test-suite.md`), dine-atl 2b56c3a0.
+keyboard.** 2026-11-29, :=new-test-suite::TS2a=: (`notes/new-test-suite.md`), dine-atl 2b56c3a0.
 
 ### ATL-189
 
 **The cli host's `dump` could run between two Java messages and show a press that a posted
 `UnsetPressedState` was about to clear; it waits until no Java message is due (1 s at most).**
-2026-11-29, TS2a (`notes/new-test-suite.md`), dine-atl 2b56c3a0.
+2026-11-29, :=new-test-suite::TS2a=: (`notes/new-test-suite.md`), dine-atl 2b56c3a0.
 
 ### ATL-188
 
 **Under `-c`, an app that exited while the cli host waited for its next line hung: `exit()`'s
-flush waited for stdin's lock, which `getline` held.** 2026-11-29, TS2a (`notes/new-test-suite.md`),
+flush waited for stdin's lock, which `getline` held.** 2026-11-29, :=new-test-suite::TS2a=: (`notes/new-test-suite.md`),
 dine-atl 2b56c3a0.
 
 ### ATL-186
 
 **The cli host's `tap <text>` tapped a text node cut off by an ancestor's bounds (a scrolled
-parent) and reported it as tapped; it says `tap: off screen <text>` now.** 2026-11-29, TS2a
+parent) and reported it as tapped; it says `tap: off screen <text>` now.** 2026-11-29, :=new-test-suite::TS2a=:
 (`notes/new-test-suite.md`), dine-atl 2b56c3a0.
 
 ### ATL-187
 
 **A host's insets or window size reached main-thread work (a pending traversal, the exclusion
-update) before the posted dispatch that tells the app.** 2026-11-28, TS1 (`notes/new-test-suite.md`),
+update) before the posted dispatch that tells the app.** 2026-11-28, :=new-test-suite::TS1=: (`notes/new-test-suite.md`),
 dine-atl ba61ff9e.
 
 ### ART-33
@@ -2467,7 +2467,7 @@ when no dalvik cache dir existed.** 2026-11-09, bugs step, dine-art a29f9375.
 
 ### ATL-4
 
-**framework-res said 3-button navigation.** 2026-11-03, M6b1, dine-atl cff73b6f.
+**framework-res said 3-button navigation.** 2026-11-03, :=atl-port::M6b1=:, dine-atl cff73b6f.
 
 ### ATL-8
 
@@ -2499,11 +2499,11 @@ dine-atl e7a207c6.
 
 ### ATL-33
 
-**gsk drew some PorterDuff color filters as SRC_IN.** 2026-11-04, M6b review, dine-atl 73077776.
+**gsk drew some PorterDuff color filters as SRC_IN.** 2026-11-04, :=atl-port::M6b=: review, dine-atl 73077776.
 
 ### ATL-34
 
-**Intent filters kept only the data scheme.** 2026-12-06, M7b T3 (`notes/M7b-shell-system.md`), dine-atl c22bba54.
+**Intent filters kept only the data scheme.** 2026-12-06, :=M7b::T3=: (`notes/M7b-shell-system.md`), dine-atl c22bba54.
 
 ### ATL-37
 
@@ -2516,7 +2516,7 @@ dine-atl e7a207c6.
 
 ### ATL-64
 
-**A background drawable gave its view no padding.** 2026-11-08, with M6b3a, dine-atl 79754ea9.
+**A background drawable gave its view no padding.** 2026-11-08, with :=atl-port::M6b3a=:, dine-atl 79754ea9.
 
 ### ATL-75
 

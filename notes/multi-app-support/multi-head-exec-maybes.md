@@ -43,7 +43,7 @@ second VM from bundled ART copies is rejected ("too complicated").
 ## Several apps in one VM
 
 A second app needs no second VM: apps share one VM, each in its own class loader and app record,
-with its own Android main thread and main loop (multi-app MA2b: the cli and embedded hosts, the
+with its own Android main thread and main loop (:=multi-app::MA2b=:: the cli and embedded hosts, the
 headless test mode). This is the model `notes/meta.md` assumes; `multi-app-support/design.md` "App
 record" is the design.
 
@@ -54,8 +54,8 @@ Upstream ATL has groundwork:
   into the running VM, each as its own record; a record that no host started has no Application
   (a package context, a service).
 
-What still limits apps side by side is staged in `todo.md`: one task stack per app (MA6), the
-Binder stub and guests without `Application.onCreate` (MA7).
+What still limits apps side by side is staged in `todo.md`: one task stack per app (:=multi-app::MA6=:), the
+Binder stub and guests without `Application.onCreate` (:=multi-app::MA7=:).
 
 Risks no ATL change removes:
 - Crash isolation is as `notes/meta.md` describes; `System.exit` in any app also ends Dine and

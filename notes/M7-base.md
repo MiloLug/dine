@@ -1,6 +1,6 @@
-# M7 base: the `device` slot, sensors, vibrator, connectivity
+# :=atl-port::M7=: base: the `device` slot, sensors, vibrator, connectivity
 
-Stage M7a of `notes/atl-port.md`, written for an orchestrated run (`/orchestrate notes/M7-base.md`):
+Stage :=atl-port::M7a=: of `notes/atl-port.md`, written for an orchestrated run (`/orchestrate notes/M7-base.md`):
 one background session per task below, each starting with no context but this file. A task reads
 the shared sections (everything before "Tasks") and its own section. Facts carry their evidence
 (`path:line`, a command, a fetched AOSP file); what nobody checked is under "Unverified" and is
@@ -22,7 +22,7 @@ State at writing (2026-11-30): dine `a3656b8`, dine-atl `7c22d7cc`, dine-art `bd
 
 ## Decisions (the user's answers, verbatim labels)
 
-1. Taxonomy: "4 slots by kind (Recommended)": `device`, `media`, `system`, `shell`; M7a builds
+1. Taxonomy: "4 slots by kind (Recommended)": `device`, `media`, `system`, `shell`; :=atl-port::M7a=: builds
    only `device`; `notes/os-features.md` becomes `notes/platform-features.md`.
 2. The Linux backend's name: "desktop-linux (Recommended)".
 3. Haptics: "AOSP 10's path (Recommended)": `View.performHapticFeedback` checks the view's flag,
@@ -39,8 +39,8 @@ State at writing (2026-11-30): dine `a3656b8`, dine-atl `7c22d7cc`, dine-art `bd
    NetworkCallback with every callback, default callbacks with the first onAvailable, null network
    info when offline; normal permissions granted when the manifest declares them; vibrate without
    VIBRATE throws as on Android.
-6. Info.plist key merge: "With its first user, M7c (Recommended)": no M7a feature needs a key; the
-   merge moves to location (M7c) in the notes.
+6. Info.plist key merge: "With its first user, M7c (Recommended)": no :=atl-port::M7a=: feature needs a key; the
+   merge moves to location (:=atl-port::M7c=:) in the notes.
 
 ## Taxonomy: four slots
 
@@ -63,8 +63,8 @@ build mixed backends.
 
 - Each slot has one meson option and the backends `desktop-linux`, `ios`, `none`.
 - Runtime permissions have no slot: the grant table stays in shared Java (`PackageManager`); each
-  feature's backend asks the host for its own access (location's in M7c, then the microphone's).
-- Wake locks: [ATL-184](general-todo.md#atl-184) decides (the host's idle timer or `system`'s
+  feature's backend asks the host for its own access (location's in :=atl-port::M7c=:, then the microphone's).
+- Wake locks: :=general-todo::ATL-184=: decides (the host's idle timer or `system`'s
   background time); not `device`.
 - `desktop-linux` for `device` requires `ui=gtk` (glib main context, gio, gudev); for `system`
   and `media` it will require `host=gtk` (GApplication for notifications, its bus for MPRIS:
@@ -74,7 +74,7 @@ build mixed backends.
   window attributes in Android); toast stays in `ui` (it draws).
 - `media_` as a C prefix meets NDK's `media_status_t` (`dine-atl/src/libandroid/media.c`, 22 hits):
   the media item picks its prefix.
-- Only `device` is built in M7a; the other slots get headers when their items extract them ("How
+- Only `device` is built in :=atl-port::M7a=:; the other slots get headers when their items extract them ("How
   the interface grows", `notes/atl-port.md`).
 
 ## Architecture of the `device` slot
@@ -155,7 +155,7 @@ All in `dine-atl/src/shared/`, in the `atl_shared` library (no GTK, no glib: `di
   through `device_vibrator_on/off/set_amplitude`, with AOSP's `VibrateThread` semantics (port from
   `services/core/java/com/android/server/VibratorService.java`); the last vibration wins; cancel
   by token; an ending app's vibration stops. Rejected first design: one Java VibratorService per VM
-  (its thread and receiver would join the first app's thread group, and freezing that app in MA4
+  (its thread and receiver would join the first app's thread group, and freezing that app in :=multi-app::MA4=:
   would stop vibration for all).
 - **Connectivity service** (`connectivity_service.c`): the apps with callbacks or receivers; on
   `atl_upcall_network_changed` the delivery thread tells each such app's `ConnectivityManager`,
@@ -238,7 +238,7 @@ services.
   VIBRATE is enforced in `SystemVibrator` (`SecurityException`, AOSP's text from
   `VibratorService.java:556-558`); ACCESS_NETWORK_STATE in ConnectivityManager reads (AOSP's
   `enforceAccessPermission` text). Dangerous permissions (location, microphone, storage) stay as
-  today; they are M7c's.
+  today; they are :=atl-port::M7c=:'s.
 
 ### Backends: `dine-atl/src/backends/device/<backend>/`
 
@@ -299,7 +299,7 @@ services.
     `link framework "Network"` in `apps/Dine/Sources/CArtBridge/module.modulemap:40-46` (the only
     place Dine links system frameworks; ATL's archives carry no autolink).
 - iPhone sensors left out, each with its owner: pressure, step counter and detector, significant
-  motion (need the motion-usage prompt: they join location's Info.plist merge in M7c; whether
+  motion (need the motion-usage prompt: they join location's Info.plist merge in :=atl-port::M7c=:; whether
   CMAltimeter needs it is unverified); uncalibrated accelerometer, gyroscope and magnetic field
   (raw streams, no prompt; a new `notes/general-todo.md` code); proximity (enabling it blanks the
   screen on iOS; a code); light, temperature, humidity (no iOS API: answered absent, noted).
@@ -405,7 +405,7 @@ services.
   `sensors/android_hardware_SensorManager.c` (`:252`); legacy deps include `gudev-1.0` (`:276`).
   Non-desktop builds take the no-op `src/shared/android_os_Vibrator.c` (`meson.build:139`). On
   headless and iOS, the sensor and connectivity natives throw `UnsatisfiedLinkError` today.
-- Java at M7a's start (`dine-atl/src/api-impl/android/`): `hardware/SensorManager.java` (60 lines;
+- Java at :=atl-port::M7a=:'s start (`dine-atl/src/api-impl/android/`): `hardware/SensorManager.java` (60 lines;
   `getDefaultSensor` always returns `new Sensor(type)`; the 4-argument `registerListener` returns
   true and never calls back; the 3-argument one serves TYPE_ORIENTATION from
   `LocationManager.requestLocationUpdates`'s bearing (1 value, off unless
@@ -458,13 +458,13 @@ services.
   headless and gtk need no list; the phone needs the name in
   `tools/libexec/build-ios-dev.sh:29` (`for name in looper dialog nav views widgets windows`) and
   an AtlView tile (`apps/Dine/Sources/Dine/Dev/AtlView.swift:14-54`, `tile(_:activity:)` at
-  `:61-67`; 36 tiles fit the iPhone 13 screen, TOOL-15: a 37th may land off screen; rows use the
+  `:61-67`; 36 tiles fit the iPhone 13 screen, :=general-todo::TOOL-15=:: a 37th may land off screen; rows use the
   dev control, not tiles).
 - iOS SDK (`$DINE_IOS_SDK`, iPhoneOS 27.0; `DINE_IOS_MIN=17.4`, `env.sh:25`): CoreMotion,
   CoreHaptics, Network (`path_monitor.h`), UIKit feedback headers present; `CMMotionManager` has no
   authorization API (the classes that do: `CMMotionActivityManager`, `CMPedometer`, `CMAltimeter`,
-  `CMSensorRecorder`, `CMHeadphoneMotionManager`); no M7a framework needs an Info.plist key.
-- Upstream ATL (GitLab API, no fetch, 2026-11-30): since our merge base `d658957d` the M7a files
+  `CMSensorRecorder`, `CMHeadphoneMotionManager`); no :=atl-port::M7a=: framework needs an Info.plist key.
+- Upstream ATL (GitLab API, no fetch, 2026-11-30): since our merge base `d658957d` the :=atl-port::M7a=: files
   got only `4704f93e` (Export annotations) and `b17fe9a5` (generated upcall wrappers), refactors;
   nothing to port. `notes/decisions.md:156-158` (port upstream Vibrator edits into the gtk file)
   goes stale with this stage.
@@ -472,18 +472,18 @@ services.
 ## Unverified (the task that meets one checks it and records the answer)
 
 - CoreMotion's timestamp clock (excludes sleep?) and its acceleration sign against Android's
-  (T3, the numeric ios row).
+  (:=M7a::T3=:, the numeric ios row).
 - Gyroscope and magnetic-field axes and signs against Android's; the reference-frame conversion
-  of the rotation vector (T3, ios row with the phone flat and turned).
-- Whether `UIFeedbackGenerator` and Core Haptics follow iOS's System Haptics switch (T6, by hand).
-- `CHHapticEngine` behaviour on background and the restart (T6).
+  of the rotation vector (:=M7a::T3=:, ios row with the phone flat and turned).
+- Whether `UIFeedbackGenerator` and Core Haptics follow iOS's System Haptics switch (:=M7a::T6=:, by hand).
+- `CHHapticEngine` behaviour on background and the restart (:=M7a::T6=:).
 - AOSP 10 details named above beyond the ones quoted with a line: each port reads the file at the
   tag first.
-- Whether ATL's Java can read `com.android.internal.R.array.config_*VibePattern` (T4).
-- Whether ATL's broadcasts support sticky intents for `CONNECTIVITY_ACTION` (T5; if not: send to
+- Whether ATL's Java can read `com.android.internal.R.array.config_*VibePattern` (:=M7a::T4=:).
+- Whether ATL's broadcasts support sticky intents for `CONNECTIVITY_ACTION` (:=M7a::T5=:; if not: send to
   registered receivers on change, a code for the sticky part).
-- Whether `PackageParser` keeps an app's own `<permission>` declarations with their levels (T4).
-- Whether CMAltimeter needs the motion-usage prompt (owner: M7c).
+- Whether `PackageParser` keeps an app's own `<permission>` declarations with their levels (:=M7a::T4=:).
+- Whether CMAltimeter needs the motion-usage prompt (owner: :=atl-port::M7c=:).
 
 ## Rejected (and why)
 
@@ -502,9 +502,9 @@ services.
 
 ## Tasks
 
-Order: T1, T2, T3, T4, T5, T6, T7, one at a time (T2-T5 share `meson.build`, `upcall.h`,
+Order: :=M7a::T1=:, :=M7a::T2=:, :=M7a::T3=:, :=M7a::T4=:, :=M7a::T5=:, :=M7a::T6=:, :=M7a::T7=:, one at a time (:=M7a::T2=: to :=M7a::T5=: share `meson.build`, `upcall.h`,
 `device.h`, the delivery thread, the test APK and its rows). Every task that builds holds the
-Linux build slot; T6 also holds the phone. Each task ends with both Linux builds green and its
+Linux build slot; :=M7a::T6=: also holds the phone. Each task ends with both Linux builds green and its
 checks run; each starts by rereading the result files of the tasks before it ("Notes for later
 tasks", "Interfaces").
 
@@ -512,21 +512,21 @@ tasks", "Interfaces").
 
 Repos: superproject only (notes). No build.
 1. `notes/os-features.md` -> `notes/platform-features.md`. Rewrite its intro around the four
-   slots: the table and rules of "Taxonomy" above, per-slot sections holding today's items 2-21
-   (renumber or keep numbers; keep every item's content), item 1 becomes "the `device` slot
-   base" (slot, test APK `device`, runners), the Info.plist merge moved under location (M7c) with
+   slots: the table and rules of "Taxonomy" above, per-slot sections holding today's items :=platform-features::2=: to :=platform-features::21=:
+   (renumber or keep numbers; keep every item's content), item :=platform-features::1=: becomes "the `device` slot
+   base" (slot, test APK `device`, runners), the Info.plist merge moved under location (:=atl-port::M7c=:) with
    the reason, the `none` log line as `<slot>: none <feature> <call>`, the Rules section reworded
    per slot (one option per slot; `desktop-linux` requires `ui=gtk` for `device`, `host=gtk` for
-   `system` and `media`). Items 2-4 keep their "Today" and "Reach" text; their "as built" comes in
-   T7.
-2. `notes/atl-port.md`: stage table rows M7, M7a-e (`:36-42`; M7a: "`device` slot, sensors,
+   `system` and `media`). Items :=platform-features::2=: to :=platform-features::4=: keep their "Today" and "Reach" text; their "as built" comes in
+   :=M7a::T7=:.
+2. `notes/atl-port.md`: stage table rows :=atl-port::M7=:, :=atl-port::M7a=: to :=atl-port::M7e=: (`:36-42`; :=atl-port::M7a=:: "`device` slot, sensors,
    vibrator, connectivity: `notes/M7-base.md`"); the slot table's `os` row (`:127`) becomes four
    rows; the build table's `os` column (`:129-133`) becomes `device` (gtk `desktop-linux`,
    headless `none`, iOS `ios`) with the planned slots named; the Java table's three `os` cells
    (`:239-242`: file picker and open links -> `shell`, location's provider name -> `device`);
-   `:211` (GVariant intent helpers -> `shell`'s `desktop-linux`; their M7b home:
+   `:211` (GVariant intent helpers -> `shell`'s `desktop-linux`; their :=atl-port::M7b=: home:
    `notes/M7b-shell-system.md`) and `:217` (content-type lookup
-   -> `shell`, the network monitor -> `device`); the M7 section (`:1793-1807`).
+   -> `shell`, the network monitor -> `device`); the :=atl-port::M7=: section (`:1793-1807`).
 3. Every other reader of `os-features`, `` `os` `` (the slot), "os slot", "OS feature(s)": grep
    both repos excluding `out/`, `.git`, `third_party`; at writing 14 files: `notes/meta.md`,
    `notes/background-tasks.md`, `notes/general-todo.md`, `notes/bug-tracker.md`,
@@ -536,7 +536,7 @@ Repos: superproject only (notes). No build.
    (`:26`), `notes/multi-app-support/{todo,design,findings-hosting}.md`, `notes/atl-port.md`,
    `notes/os-features.md`. Use "platform features" as the umbrella term. Update link anchors
    (`os-features.md#…` -> `platform-features.md#…`).
-4. `notes/steps.md`: M7a's line points at `notes/M7-base.md`.
+4. `notes/steps.md`: :=atl-port::M7a=:'s line points at `notes/M7-base.md`.
 Done when: the grep finds no reader of the old names (expected 0 hits outside this file), every
 markdown link to the renamed file resolves (check anchors with a grep of each `#anchor` against
 the headings), and the slot tables in `notes/atl-port.md` agree with "Taxonomy".
@@ -550,7 +550,7 @@ Repos: dine-atl, superproject (tools, modulemap, AtlView, docs). Holds the Linux
    Permission dump of every APK in `third_party/apks`, `third_party/atl_test_apks` and the test
    APKs (`aapt2 dump permissions`), crossed with dexdump callers of `Vibrator.vibrate` and
    ConnectivityManager reads; an app that calls without declaring goes to the orchestrator before
-   T4's enforcement.
+   :=M7a::T4=:'s enforcement.
 2. `dine-atl/meson_options.txt`: `option('device', type: 'combo', choices: ['desktop-linux',
    'ios', 'none'], value: 'desktop-linux')` beside the others. `dine-atl/meson.build`: read the
    option with the others (`:28-31`); `error()`s in the style of `:35-46`: `desktop-linux` needs
@@ -571,7 +571,7 @@ Repos: dine-atl, superproject (tools, modulemap, AtlView, docs). Holds the Linux
    fill them). The legacy natives stay until each feature task proves its replacement.
 6. Native test `device-none` (`dine-atl/tests/device/none_test.c`, `test('device-none', …)` for
    both Linux builds) and its rows in `dine-atl/tests/native/expectations/*.tests.txt`.
-7. Test APK `device` logging only `device done` (sections come with T3-T5);
+7. Test APK `device` logging only `device done` (sections come with :=M7a::T3=: to :=M7a::T5=:);
    `dine-atl/tests/interpreter/device.py` with `device:main` (headless, gtk) and
    `device:main-ios`; `tools/libexec/build-ios-dev.sh:29` gets `device`; AtlView tile
    `tile("device", activity: "dev/dine/device/MainActivity")`; `tests/README.md` and
@@ -606,8 +606,8 @@ Repos: dine-atl (+ superproject expectations if touched). Holds the Linux build 
 8. `tools/dine ios build-atl` compiles.
 Done when: both Linux builds; `device-sensors` passes and fails on its mutations (max instead of
 min period; the ring drops the newest); the framework cases pass and each fails on its mutation;
-`device:main` passes on headless and gtk; no regressions against T2's baseline except the apps
-`accelerometer` rows, whose new reasons go to T6.
+`device:main` passes on headless and gtk; no regressions against :=M7a::T2=:'s baseline except the apps
+`accelerometer` rows, whose new reasons go to :=M7a::T6=:.
 
 ### T4: Vibrator, haptics, permissions
 
@@ -627,7 +627,7 @@ Repos: dine-atl. Holds the Linux build slot.
    then the legacy entry (`:222`); fix `View.java:2354`'s stale comment.
 5. Permissions ("Java: Permissions"): the generated normal-permission table (its generator
    command in `dine-atl/doc/AOSP.md`), `checkPermission`, VIBRATE in `SystemVibrator`; the
-   ACCESS_NETWORK_STATE enforcement lands with T5's reads (put the shared check here).
+   ACCESS_NETWORK_STATE enforcement lands with :=M7a::T5=:'s reads (put the shared check here).
 6. APK section vibrator: headless `hasVibrator` false, `hasAmplitudeControl` false, a one-shot
    `vibrate` returns quietly, an attached view's `performHapticFeedback(VIRTUAL_KEY,
    FLAG_IGNORE_GLOBAL_SETTING)` false; iOS as "Tests".
@@ -679,7 +679,7 @@ Repos: dine-atl, superproject. Holds the phone and the Linux build slot.
    `initViews` throws), on ios (passes now: the stale entry goes), on gtk (expected fail, reason
    "this PC has no IIO accelerometer; passes on a machine with one", the same note in
    `notes/platform-features.md`); the interpreter, framework and native lists.
-5. Full Linux run of T2's baseline set and `tools/dine test apps --gtk -f '^gd$'`.
+5. Full Linux run of :=M7a::T2=:'s baseline set and `tools/dine test apps --gtk -f '^gd$'`.
 Done when: every row named passes on the phone, the release build installs and passes its check,
 the by-hand answers are recorded, and the expectation files hold no stale entry.
 
@@ -689,14 +689,14 @@ Repos: dine-atl, superproject.
 1. `dine-atl/doc/AOSP.md` rows for every port and `hardware/Sensor.java`; the permission table's
    generator command.
 2. `dine-atl/doc/Architecture.md` slot list (`:5-7`) with `device`.
-3. `notes/platform-features.md` items 1-4: "as built" status with what differs from this file;
-   `notes/atl-port.md` M7a status "done" with its as-built lines; `notes/decisions.md` (the
+3. items :=platform-features::1=: to :=platform-features::4=:: "as built" status with what differs from this file;
+   :=atl-port::M7a=: status "done" with its as-built lines; `notes/decisions.md` (the
    Vibrator entry `:156-158` replaced: the `device` slot owns the vibrator; upstream Vibrator edits
    port into `desktop-linux/vibrator.c`).
 4. Codes in `notes/general-todo.md` (its header has the rules): the NDK `ASensor` stub
    (`dine-atl/src/libandroid/sensor.c`) not routed through `device`; device events for frozen apps
-   (MA4; the rings bound them); `none`'s log once per process, not per app; the uncalibrated
-   sensors; proximity; the sticky `CONNECTIVITY_ACTION` if T5 left it. Pressure, step counter and
+   (:=multi-app::MA4=:; the rings bound them); `none`'s log once per process, not per app; the uncalibrated
+   sensors; proximity; the sticky `CONNECTIVITY_ACTION` if :=M7a::T5=: left it. Pressure, step counter and
    significant motion go under location in `notes/platform-features.md`.
 5. A reread of this file's Unverified list against the result files: each answered item moves to
    the notes with its evidence.
@@ -708,7 +708,7 @@ Done when: every link resolves, every code has an entry, and a grep for `os-feat
 - `tools/dine linux build atl`, then `tools/dine linux build atl-headless`.
 - `tools/dine test runtime`, `test framework` (+`--gtk`, `--one-vm`), `test interpreter`
   (+`--gtk`, `--ios`), `test native` (+`--gtk`), `test apps` (+`--gtk`, `--ios`), `test package`,
-  `test unit`, `test smoke`, `test runtime --ios`: no regressions against T2's baseline; the new
+  `test unit`, `test smoke`, `test runtime --ios`: no regressions against :=M7a::T2=:'s baseline; the new
   rows pass; each new check failed once on its mutation.
 - `tools/dine test apps --gtk -f '^gd$'` (the milestone rule).
 - The iOS release build installs and passes its bundle check.

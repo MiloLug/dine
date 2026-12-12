@@ -1,10 +1,10 @@
 # Findings: ART and libcore for several apps in one VM
 
 What dine-art (Android 10 ART, libcore 8.1/9) allows and blocks when several apps share one
-runtime, as needed by `design.md`. A snapshot read on 2026-10-31, with what MA2a and MA2b changed
+runtime, as needed by `design.md`. A snapshot read on 2026-10-31, with what :=multi-app::MA2a=: and :=multi-app::MA2b=: changed
 where it says so; line numbers drift. Paths are
 under `dine-art/` unless they start with `native/` or `dine-atl/`. **C**: read in code. **U**:
-inference, unchecked. **M**: measured by MA0's probe (`tests/probes/multi-app/`, run with
+inference, unchecked. **M**: measured by :=multi-app::MA0=:'s probe (`tests/probes/multi-app/`, run with
 `run.sh all`) on 2026-11-02: host ART on Linux x86_64 under WSL2 with artbridge's VM flags, not the
 phone. The one-runtime rule and the second-VM options are in
 `multi-head-exec-maybes.md`.
@@ -165,7 +165,7 @@ phone. The one-runtime rule and the second-VM options are in
   pending. C that clears it and detaches ends cleanly; C that makes another JNI call first aborts
   the process under `-Xcheck:jni` ("JNI DETECTED ERROR ... called with pending exception"). M
 - libcore's wakeup signal for a socket closed under a blocked reader can't exist on Apple
-  ([ART-24](../bug-tracker.md#art-24)); NIO uses SIGIO on Darwin and is not affected
+  (:=bug-tracker::ART-24=:); NIO uses SIGIO on Darwin and is not affected
   (`ojluni/src/main/native/NativeThread.c:50-54`). C. On the phone the kernel wakes the reader
   anyway: `close()` from another thread ends its `read()` at once with `EBADF`, `shutdown(SHUT_RDWR)`
   with 0. M (phone); through libcore U.
@@ -236,7 +236,7 @@ phone. The one-runtime rule and the second-VM options are in
 - On Apple `kMadviseZeroes` is false, so ART releases memory with a memset then `MADV_DONTNEED`
   (`libartbase/base/mem_map.h:42-46`, `mem_map.cc:810-822`). C. On the phone those two calls left
   a touched 64 MB mapping's `phys_footprint` at 84 MB; `MADV_FREE_REUSABLE` brought it to 20 MB
-  ([ART-26](../bug-tracker.md#art-26)). M (phone)
+  (:=bug-tracker::ART-26=:). M (phone)
 - Dine's memory limit on the iPhone 13 is 2097 MB: `phys_footprint` plus `limit_bytes_remaining`
   (`TASK_VM_INFO`) gives it at every step, and `os_proc_available_memory()` equals
   `limit_bytes_remaining` within 3 MB. Touching 32 MB steps, the one memory-pressure event (critical)

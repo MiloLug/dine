@@ -7,4 +7,4 @@
 
 The launcher's UI on the phone (Add App's dialog, its swipes, the apps list) is `tools/dine test
 smoke`'s (`tools/py/dine/smoke.py`). Adding an app, the library database and the settings have no
-test yet ([DINE-15](../../notes/general-todo.md#dine-15)).
+test yet (:=general-todo::DINE-15=:).

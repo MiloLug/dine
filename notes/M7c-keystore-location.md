@@ -1,11 +1,11 @@
-# M7c: keystore, location with runtime permissions, motion sensors, the Info.plist merge, wallpaper and push
+# :=atl-port::M7c=:: keystore, location with runtime permissions, motion sensors, the Info.plist merge, wallpaper and push
 
-Stage M7c of `notes/atl-port.md`: the `system` slot's keystore and its wallpaper and push stubs
-(`notes/platform-features.md` items 12, 14, 17), the `device` slot's location with runtime
-permissions and the Info.plist merge (item 5; with it Save Image in the share sheet,
-[ATL-218](general-todo.md#atl-218), and the bundle's languages,
-[DINE-17](bug-tracker.md#dine-17)), and the motion sensors behind iOS's Motion prompt (pressure,
-step counter, step detector; item 2's iPhone list). Written for an orchestrated run
+Stage :=atl-port::M7c=: of `notes/atl-port.md`: the `system` slot's keystore and its wallpaper and push stubs
+(items :=platform-features::12=:, :=platform-features::14=:, :=platform-features::17=:), the `device` slot's location with runtime
+permissions and the Info.plist merge (item :=platform-features::5=:; with it Save Image in the share sheet,
+:=general-todo::ATL-218=:, and the bundle's languages,
+:=bug-tracker::DINE-17=:), and the motion sensors behind iOS's Motion prompt (pressure,
+step counter, step detector; item :=platform-features::2=:'s iPhone list). Written for an orchestrated run
 (`/orchestrate notes/M7c-keystore-location.md`): one background session per task below, each
 starting with no context but this file. A task reads the shared sections (everything before
 "Tasks") and its own section. Facts carry their evidence (`path:line`, a command); what nobody
@@ -38,31 +38,31 @@ prefix are in the superproject `/static/projects/mine/dine`; `dine-atl/` is the 
 5. Execution: "Orchestrated run (Recommended)".
 6. Language: "Follow the phone, one key (Recommended)": `CFBundleAllowMixedLocalizations`;
    if the share sheet stays English on the Spanish phone, `CFBundleLocalizations` with iOS's
-   languages (T10 makes that edit).
+   languages (:=M7c::T10=: makes that edit).
 7. Undoing a denial: the user's words above: one temporary button in Dine's launcher that clears
    every app's stored permission answers; marked temporary at every level (Swift, the C call, Java,
    the notes, a tracker code naming its replacement: a per-app permissions screen in the
    launcher's app info).
 
 Defaults taken without asking (the user may object at the gate):
-8. Info.plist keys in M7c: only its own: `NSLocationWhenInUseUsageDescription`,
+8. Info.plist keys in :=atl-port::M7c=:: only its own: `NSLocationWhenInUseUsageDescription`,
    `NSMotionUsageDescription`, `NSPhotoLibraryAddUsageDescription`,
    `CFBundleAllowMixedLocalizations`. Usage strings in English, one sentence each, naming
    "Android apps in Dine". No "Always" location key; `UIFileSharingEnabled`,
    `LSSupportsOpeningDocumentsInPlace`, document types and background modes stay with their
-   stages (filesystem proposal, M8a, M8d).
+   stages (filesystem proposal, :=atl-port::M8a=:, :=atl-port::M8d=:).
 9. Fine and coarse: COARSE when the host allows any accuracy; FINE only with full accuracy (iOS's
    Precise switch on). No temporary-full-accuracy request. Coarse-only apps get the host's fixes
    unfudged; AOSP 10's LocationFudger gets an ATL code.
 10. Background location: `ACCESS_BACKGROUND_LOCATION` stays denied and is never asked; an ATL code
-    for M8f.
+    for :=atl-port::M8f=:.
 11. Legacy apps (targetSdk < 23): Android 10's permission review: the same per-app question shows
     over their first activity at first launch, for each handled group they declare.
 12. A revoke in iOS Settings reads DENIED at the next check; running apps are not ended (Android
     ends them; an ATL code). Location delivery stops and providers report disabled. iOS's "Allow
     Once" falls back to undetermined; the app's next request asks iOS again with no Dine question.
 13. gtk: `ATL_UGLY_ENABLE_LOCATION` stays as `desktop-linux`'s host access for location (unset:
-    denied, after the question). `RECORD_AUDIO`'s env branch stays until M7d, which moves the
+    denied, after the question). `RECORD_AUDIO`'s env branch stays until :=atl-port::M7d=:, which moves the
     microphone into the same ask path.
 14. Keystore on the phone: "the key survives a relaunch" is checked by hand (the ios target can't
     relaunch inside a row, and a row that reads an earlier row's key breaks `-f`).
@@ -77,7 +77,7 @@ Defaults taken without asking (the user may object at the gate):
 17. The keystore blob keeps today's layout (`[int32 len][algorithm][key bytes]`,
     `AndroidKeyStore.java:65-71`), so gtk's existing keys stay readable; the creation date is slot
     metadata (libsecret attribute, Keychain `kSecAttrCreationDate`, `none`'s map), null for a gtk
-    key stored before M7c.
+    key stored before :=atl-port::M7c=:.
 18. Significant motion stays absent on the iPhone (no iOS source chosen); an ATL code.
 19. The pressure sensor needs no Android permission, and AOSP 10 gives the step sensors to apps
     targeting 28 or lower without ACTIVITY_RECOGNITION (SensorService `canAccessSensor` at the
@@ -93,7 +93,7 @@ The grant table stays in shared Java; each group's host access comes from the `d
 
 - Handled groups, one table in a new `J/android/atl/ATLPermissions.java` (the process-wide service
   role, as `ATLClipboard`): LOCATION (`ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`; host access
-  LOCATION) and ACTIVITY_RECOGNITION (host access MOTION). M7d adds MICROPHONE. Other dangerous
+  LOCATION) and ACTIVITY_RECOGNITION (host access MOTION). :=atl-port::M7d=: adds MICROPHONE. Other dangerous
   permissions answer as today (`PackageManager.java:1864-1896`).
 - Stored per package in the registry: table `permissions(pkg TEXT NOT NULL, name TEXT NOT NULL,
   flags INTEGER NOT NULL, PRIMARY KEY(pkg, name))`, flags AOSP 10's
@@ -122,7 +122,7 @@ The grant table stays in shared Java; each group's host access comes from the `d
 - The dialog is an `AlertDialog`, so headless answers it with `answer`, gtk with
   `ATL_DIALOG_ANSWERS`, the phone with `activate` (in-process `UIAlertController`,
   `notes/dev-reference.md:98-100`). It doesn't pause the activity (AOSP's is an activity): a note
-  beside [ATL-216](general-todo.md#atl-216).
+  beside :=general-todo::ATL-216=:.
 - Temporary reset (decision 7): `ATLPermissions` honours a marker file in the prefix
   (`permissions-reset`): at the registry's open and at each handled check, a present marker makes
   `ATLInstaller` delete every row of `permissions`, then the marker. ATL's embedded host exports
@@ -148,7 +148,7 @@ Sketch; the task fixes the exact shapes and records them.
   `none`: GRANTED for both (no host gate; Android grants the permission without the hardware),
   logged once. `desktop-linux`: LOCATION from `ATL_UGLY_ENABLE_LOCATION`, MOTION GRANTED. `ios`:
   LOCATION from CLLocationManager's authorization and accuracy authorization; MOTION from
-  CMPedometer's (whether CMAltimeter shares it: T9).
+  CMPedometer's (whether CMAltimeter shares it: :=M7c::T9=:).
 - Location: the backend's providers (`ios`: `gps` best accuracy, `network` hundred metres, both one
   CLLocationManager; `desktop-linux`: `gps` and `network` over the location portal at EXACT and
   NEIGHBORHOOD; `none`: none), the host switch (`device_location_enabled`), start/stop per provider
@@ -226,7 +226,7 @@ Sketch; the task fixes the exact shapes and records them.
 - `ios.py` merges it into accord's partial plist (`out/ios/assets/Dine/Info.plist`) right after
   `build-ios-assets.sh` in `cmd_install` (`ios.py:423`), with `plistlib` (no plutil here). A key
   in both is an error; output XML. Unit tests in `tools/py/dine/test_ios.py`.
-- `share.m:92-93`'s `excludedActivityTypes` goes with the photo key (ATL-218).
+- `share.m:92-93`'s `excludedActivityTypes` goes with the photo key (:=general-todo::ATL-218=:).
 
 ### Tests
 
@@ -257,18 +257,18 @@ Sketch; the task fixes the exact shapes and records them.
 
 - Once for Dine (iOS's prompt only): the user chose per app.
 - AppOps split (grant apart from host access): `checkPermission` would read GRANTED while iOS
-  denies, against item 5's "answering `checkPermission` from iOS's answer".
+  denies, against item :=platform-features::5=:'s "answering `checkPermission` from iOS's answer".
 - A launcher sheet with per-app toggles, no runtime ask: a first request is denied silently.
 - AOSP's GrantPermissionsActivity port: an activity of a system package; an AlertDialog gives the
   same question and is answered by every target's existing verbs.
 - Grants in the app's data dir: the app can write there, and PackageManager state belongs in the
   registry it already reads.
 - The reset as a VM call from Swift: the VM may not be up, and UIKit's thread must not enter it.
-- Keystore keys as registry rows, iOS Data Protection only: spec item 12 names the Keychain, and
+- Keystore keys as registry rows, iOS Data Protection only: spec item :=platform-features::12=: names the Keychain, and
   the file goes into backups.
 - Keys derived from one host root secret: one leak gives every app's keys; imports need storage
   anyway.
-- AOSP keystore daemon layout with per-uid masters: two layers for no key type M7c ships.
+- AOSP keystore daemon layout with per-uid masters: two layers for no key type :=atl-port::M7c=: ships.
 - Host-side crypto with handle-only keys: three C crypto engines and GCM gaps for AES/HMAC that BC
   already does.
 - Extractable `SecretKeySpec` keys straight into BC: a 16-byte GCM IV where Android gives 12, and
@@ -327,7 +327,7 @@ Sketch; the task fixes the exact shapes and records them.
   CoreLocation isn't.
 - Phone suites: the ios target launches a fresh Dine per row and has no relaunch or system-alert
   verb (`tests/harness/scenario.py:507-511`); uidrive sees only Dine's windows; SpringBoard's
-  prompts are by hand (M7b T1 result).
+  prompts are by hand (:=M7b::T1=: result).
 - Stale cites the recon found: `notes/M7-base.md:231` (`PackageManager.java:1858-1896` now),
   `:411-413` (SensorManager no longer reads LocationManager), `:430` (`ATLLoadedApp.java:76`);
   `notes/M7b-shell-system.md:327` and `notes/multi-app-support/findings-hosting.md:62` (push at
@@ -339,26 +339,26 @@ Sketch; the task fixes the exact shapes and records them.
 ## Unverified (the task that meets one checks it and records the answer)
 
 - The Keychain under xtool's free-account signing (`-34018` without an access group?) and after a
-  relaunch (T1 probe; a failure stops and asks).
-- libcore's delayed Cipher provider selection with `SupportedKeyClasses` on this ART (T3, first:
+  relaunch (:=M7c::T1=: probe; a failure stops and asks).
+- libcore's delayed Cipher provider selection with `SupportedKeyClasses` on this ART (:=M7c::T3=:, first:
   `Cipher.getInstance("AES/GCM/NoPadding")` with no provider picks the workaround provider for a
   keystore key and BC for a `SecretKeySpec`).
 - Whether the hidden sway has a Secret Service (and whether its collection is locked), a session
-  bus where `g_bus_own_name` works (push export) and the location portal (T1); without them the
-  gtk by-hand checks go to the user in T10.
+  bus where `g_bus_own_name` works (push export) and the location portal (:=M7c::T1=:); without them the
+  gtk by-hand checks go to the user in :=M7c::T10=:.
 - CLLocationManager created on the main queue: delegate callbacks there; the first
-  `locationManagerDidChangeAuthorization` at creation (T5, status reads only, no prompt). What iOS
+  `locationManagerDidChangeAuthorization` at creation (:=M7c::T5=:, status reads only, no prompt). What iOS
   does with a request while DENIED or in the background is moot: the backend answers those at once.
-- Whether CMAltimeter and CMPedometer wait for the Motion prompt and what triggers it (T9 reads
-  their authorization status without starting anything; the first start is a T10 hand check).
-- Whether `CFBundleAllowMixedLocalizations` changes the share sheet's language (T10, by hand).
+- Whether CMAltimeter and CMPedometer wait for the Motion prompt and what triggers it (:=M7c::T9=: reads
+  their authorization status without starting anything; the first start is a :=M7c::T10=: hand check).
+- Whether `CFBundleAllowMixedLocalizations` changes the share sheet's language (:=M7c::T10=:, by hand).
 - `pymobiledevice3 developer dvt simulate-location` on this phone, to feed fixes after the hand
-  grant (T10).
-- xtool's precedence for a key in both plists (no overlap planned; T2 checks the built plist).
+  grant (:=M7c::T10=:).
+- xtool's precedence for a key in both plists (no overlap planned; :=M7c::T2=: checks the built plist).
 - Whether dismissing iOS's prompt counts as become-active (extra clipboard upcalls,
-  `clipboard.m:26-27`) (T10 notes it).
+  `clipboard.m:26-27`) (:=M7c::T10=: notes it).
 - Whether AOSP 10's LocationManagerService keeps `passive` with no other provider (decides `none`'s
-  provider list; T8 fetches it).
+  provider list; :=M7c::T8=: fetches it).
 
 ## Rules every task follows
 
@@ -384,7 +384,7 @@ Sketch; the task fixes the exact shapes and records them.
   themselves in `@autoreleasepool`. Posted code runs in the thread's base JNI frame: free local
   refs.
 - A framework an `ios` backend uses goes into `apps/Dine/Sources/CArtBridge/module.modulemap` in
-  the same task (CoreLocation in T5).
+  the same task (CoreLocation in :=M7c::T5=:).
 - A test or check counts only after a run where it fails without its change (mutate the guarded
   line, run, see it fail, restore); name that run in the result file.
 - Comments state only what the code can't show (`~/.claude/rules/comments.md`); sweep every
@@ -398,17 +398,17 @@ Sketch; the task fixes the exact shapes and records them.
   | base64 -d`; PermissionController and SensorService from their repos at the same tag, else
   `android-10.0.0_r47`) and get rows in `dine-atl/doc/AOSP.md`.
 - No task session triggers an iOS prompt: they are one-time answers SpringBoard draws, out of
-  uidrive's reach, and T10 needs them fresh. Location's can be reset (Settings > Dine > Location >
+  uidrive's reach, and :=M7c::T10=: needs them fresh. Location's can be reset (Settings > Dine > Location >
   Ask Next Time); Motion's only by resetting the phone's Location & Privacy or deleting Dine (which
-  wipes the prefix). Phone rows stay prompt-free; prompts are T10's hand checks.
+  wipes the prefix). Phone rows stay prompt-free; prompts are :=M7c::T10=:'s hand checks.
 - A task that changes what the iOS build runs ends with `tools/dine ios run` and its `-ios` rows
   on the phone (it holds the phone for that).
 
 ## Tasks
 
-Order: T1 to T11, one at a time (shared `meson.build`, `system.h`, `device.h`, `upcall.h`,
-`ATLTestHooks`, the test APKs and rows). Every task that builds holds the Linux build slot; T1,
-T2 and T10 hold the phone, and T3 to T9 hold it for their closing `-ios` rows and probes. Each
+Order: :=M7c::T1=: to :=M7c::T11=:, one at a time (shared `meson.build`, `system.h`, `device.h`, `upcall.h`,
+`ATLTestHooks`, the test APKs and rows). Every task that builds holds the Linux build slot; :=M7c::T1=:,
+:=M7c::T2=: and :=M7c::T10=: hold the phone, and :=M7c::T3=: to :=M7c::T9=: hold it for their closing `-ios` rows and probes. Each
 task starts by rereading the result files of the tasks before it and ends with both Linux builds
 green, its checks run, and, when it touched an `ios` backend or anything the iOS build compiles,
 `tools/dine ios build-atl` green.
@@ -434,14 +434,14 @@ Repos: superproject (notes); no fork edits. Holds the Linux build slot and the p
    Dine`), read it again; delete it. A failure (`-34018` or a lost item) stops and asks.
 3. On this machine: whether the hidden sway session has a Secret Service (locked or not), a session
    bus where `g_bus_own_name` works and the location portal.
-4. Spec corrections: `notes/platform-features.md` items 2 (iPhone sensor list), 5, 12, 14, 17 and
+4. Spec corrections: items :=platform-features::2=: (iPhone sensor list), :=platform-features::5=:, :=platform-features::12=:, :=platform-features::14=:, :=platform-features::17=: and
    the Slots/Rules lines on runtime permissions and on `system` calls naming a package;
-   `notes/atl-port.md` M7c bullet (motion sensors, the temporary reset) and the `"xdgportal"`
+   :=atl-port::M7c=: bullet (motion sensors, the temporary reset) and the `"xdgportal"`
    row; the stale cites in "Facts from the code".
 Done when: the baseline and the probe answers are in the result file; a probe answer that breaks a
 decision went to the orchestrator; the notes say what this file decided.
 
-### T2: The Info.plist merge, DINE-17, ATL-218
+### T2: The Info.plist merge, :=bug-tracker::DINE-17=:, :=general-todo::ATL-218=:
 
 Repos: superproject (`tools/py/dine/ios.py`, `test_ios.py`, `apps/Dine/Resources/Info.plist`,
 `docs/first-run.md` if it names the plist), dine-atl (`S/backends/shell/ios/share.m`). Holds the
@@ -456,7 +456,7 @@ Linux build slot and the phone.
    `DINE_RELEASE=1 tools/dine ios run`; `tools/dine ios build-atl` and `ios run` again: a
    `plistlib` dump of `apps/Dine/xtool/Dine.app/Info.plist` shows the four keys each time.
 Done when: both bundles carry the keys; `test unit` green; `test interpreter --ios -f shell`
-green; Save Image and the Spanish share sheet are listed for T10.
+green; Save Image and the Spanish share sheet are listed for :=M7c::T10=:.
 
 ### T3: Keystore
 
@@ -474,7 +474,7 @@ Repos: dine-atl, superproject (only if a build script or doc names libsecret).
    native `system-none` keystore cases (two packages don't see each other's aliases; clear).
 Done when: headless generates an AES key and encrypts and decrypts with it; gtk row no fault under
 the test keystore; `ios run` and `system:main-ios` green (the Keychain path); the relaunch check
-listed for T10.
+listed for :=M7c::T10=:.
 
 ### T4: Wallpaper and push
 
@@ -488,8 +488,8 @@ Repos: dine-atl.
 3. Tests: system APK sections, the MESSAGE receiver and the REGISTER broadcast; native
    `system-none` lines.
 Done when: headless logs `none`'s answers, an app with a UnifiedPush receiver starts, and a
-REGISTER broadcast gets no message; gtk row no fault (the D-Bus path by hand if T1 found no
-distributor: to T10); `system:main-ios` green.
+REGISTER broadcast gets no message; gtk row no fault (the D-Bus path by hand if :=M7c::T1=: found no
+distributor: to :=M7c::T10=:); `system:main-ios` green.
 
 ### T5: Host access in the `device` slot
 
@@ -512,7 +512,7 @@ Repos: dine-atl, superproject (`native/artbridge`, `apps/Dine/Sources/Dine/Launc
    the legacy first-launch review; the env branch for location goes from `PackageManager` (it
    stays as `desktop-linux`'s access).
 2. The reset: marker, `atl_embedded_reset_permissions`, `dine_atl_reset_permissions`, the launcher
-   menu item and confirmation; temporary comments naming the tracker code (T11 files the code; this
+   menu item and confirmation; temporary comments naming the tracker code (:=M7c::T11=: files the code; this
    task takes the next free DINE number and records it).
 3. Tests: framework `permissions` suite; `basics` `PermissionTest` unchanged and green; device APK
    permission section; the target-22 APK row; the reset marker; `test smoke launcher`.
@@ -537,7 +537,7 @@ Repos: dine-atl.
 2. Tests: device APK location section, `device-noperm` additions, framework `device` location
    tests; `device:main-ios` stays prompt-free (no permission: answers and exceptions only).
 Done when: headless logs no providers and passes the hook-driven fix delivery; gtk row no fault;
-`ios run` and `device:main-ios` green; the phone's prompt-and-fix check listed for T10.
+`ios run` and `device:main-ios` green; the phone's prompt-and-fix check listed for :=M7c::T10=:.
 
 ### T9: Motion sensors
 
@@ -548,7 +548,7 @@ Repos: dine-atl.
    permission (decision 19); `IOS_SENSORS` and `phone_sensors` follow; the rows only list the new
    sensors, never start them; significant motion's code.
 Done when: `test interpreter --ios -f device` passes with the new list; the readings listed for
-T10.
+:=M7c::T10=:.
 
 ### T10: Phone runs, by-hand checks, expectations
 
@@ -563,7 +563,7 @@ Repos: dine-atl (expectations), superproject (`apps/Dine/Resources/Info.plist` o
    sensors' first start (iOS's Motion prompt), steps counting, pressure; the reset button, then the
    question shows again; keystore make, relaunch, decrypt; Save Image from the share sheet; the
    share sheet in Spanish (if English: add `CFBundleLocalizations` per decision 6, reinstall,
-   recheck); gtk keystore (libsecret), location and push checks T1 couldn't automate.
+   recheck); gtk keystore (libsecret), location and push checks :=M7c::T1=: couldn't automate.
 3. Release build: `DINE_RELEASE=1 tools/dine ios build-atl`, `DINE_RELEASE=1 tools/dine ios run`
    passes its bundle check, the launcher shows the reset item; then the dev build again.
 Done when: every row and hand check is recorded with its answer.
@@ -571,20 +571,20 @@ Done when: every row and hand check is recorded with its answer.
 ### T11: Docs as built
 
 Repos: superproject notes, dine-atl `doc/`.
-`dine-atl/doc/AOSP.md` rows; items 2, 5, 12, 14, 17 "as built"; `notes/atl-port.md` M7c status
-(Built, Checks, Open) as M7a and M7b, naming the reset as temporary; `notes/multi-app-support/
+`dine-atl/doc/AOSP.md` rows; items :=platform-features::2=:, :=platform-features::5=:, :=platform-features::12=:, :=platform-features::14=:, :=platform-features::17=: "as built"; :=atl-port::M7c=: status
+(Built, Checks, Open) as :=atl-port::M7a=: and :=atl-port::M7b=:, naming the reset as temporary; `notes/multi-app-support/
 design.md` Registry (the `permissions` table, a second kind of write, the reset marker);
 `notes/decisions.md`; codes in `general-todo.md` and `bug-tracker.md` (the temporary reset and its
 replacement, RSA/EC, KeyInfo, LocationFudger, background location, ending apps on revoke, purposes
 not enforced, PendingIntent location requests, GNSS's fake status, significant motion, the dialog
-not pausing); ATL-218 and DINE-17 closed; `notes/steps.md` M7c done, M7d next; the Unverified list
+not pausing); :=general-todo::ATL-218=: and :=bug-tracker::DINE-17=: closed; `notes/steps.md` :=atl-port::M7c=: done, :=atl-port::M7d=: next; the Unverified list
 reread against the result files.
 
 ## Checks for the whole stage
 
 - `tools/dine linux build atl`, then `atl-headless`; `tools/dine ios build-atl`, dev and
   `DINE_RELEASE=1`.
-- No regressions against T1's baseline: `test runtime`, `test framework` (+`--gtk`, `--one-vm`),
+- No regressions against :=M7c::T1=:'s baseline: `test runtime`, `test framework` (+`--gtk`, `--one-vm`),
   `test interpreter` (+`--gtk`), `test native` (+`--gtk`), `test apps` (+`--gtk`), `test package`,
   `test unit`; on the phone `test interpreter --ios`, `test apps --ios`, `test smoke`,
   `test runtime --ios`.
@@ -611,20 +611,20 @@ reread against the result files.
 - Frame HEADs: dine `c870522`, dine-atl `7db84e84`, dine-art `bd1d1f4a`; all three trees clean at
   the frame (no changes snapshot needed).
 - Plan file: `/home/liava/.claude/plans/jiggly-herding-cook-of-c4f44127-88c7-401b-a1fb-fc95653935ed.md`;
-  becomes `notes/M7c-keystore-location.md` in T0.
+  becomes `notes/M7c-keystore-location.md` in :=M7c::T0=:.
 
 ## Review notes
 
 Reviewer round 1 (verdict: fix first, 2 major, 15 minor, pre-mortem): all applied.
-- Prompts in the T5 and T7 probes: probes read status only; every first prompt is a T10 hand
+- Prompts in the :=M7c::T5=: and :=M7c::T7=: probes: probes read status only; every first prompt is a :=M7c::T10=: hand
   check, in order, with the reset that each needs.
 - The unreachable fallback Cipher: replaced by AOSP 10's provider layout (non-extractable keys,
   the BC workaround provider), after BC's 16-byte GCM IV was confirmed in its source.
-- Keychain after Dine's deletion: dropped from T1; a row-less install clears keys and grants.
+- Keychain after Dine's deletion: dropped from :=M7c::T1=:; a row-less install clears keys and grants.
 - Old gtk keys: the blob keeps today's layout; the creation date became slot metadata.
 - "Allow Once", a host request never answered, `device_access_get`'s thread contract, the step
-  sensors for targets up to 28, the keystore section's aliases, push REGISTER, T2's phone hold
+  sensors for targets up to 28, the keystore section's aliases, push REGISTER, :=M7c::T2=:'s phone hold
   and release order, the owner of the `CFBundleLocalizations` fallback, the undo path (asked:
   the temporary reset), GNSS status, `SET_WALLPAPER`, the phone baseline, `-ios` rows per task.
-- Pre-mortem: T5 split into host access (T5) and Java permissions (T6), location into slot (T7)
-  and Java (T8); gtk rows use a test keystore instead of the user's keyring.
+- Pre-mortem: :=M7c::T5=: split into host access (:=M7c::T5=:) and Java permissions (:=M7c::T6=:), location into slot (:=M7c::T7=:)
+  and Java (:=M7c::T8=:); gtk rows use a test keystore instead of the user's keyring.

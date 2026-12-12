@@ -12,7 +12,7 @@ through the cli host.
 
 ## Status (2026-11-30)
 
-Back and Home are implemented with M2, insets, exclusion and immersive mode by M6b3c
+Back and Home are implemented with :=atl-port::M2=:, insets, exclusion and immersive mode by :=atl-port::M6b3c=:
 (`notes/atl-port.md`); the running apps list is an orange
 "under construction" sheet with a "back to app" button. Linux `test interpreter -f nav`, iOS
 `test interpreter --ios -f '^nav:'` and `test smoke gestures` pass.
@@ -34,21 +34,21 @@ waits for the front, and backend results count only while it is drawn. The nav A
 amended there): the window stays full height with no padding; apps get the side strips and the
 home indicator as insets and decide. Linux `test interpreter -f nav` checks the insets on every show and
 the exclusion spans; `framework` has `WindowInsetsTest`; iOS `nav:main-ios` checks B's insets and its
-exclusion span. M6b3b and M6b3c added the status-bar insets for a window that covers the whole
+exclusion span. :=atl-port::M6b3b=: and :=atl-port::M6b3c=: added the status-bar insets for a window that covers the whole
 screen and the insets and exclusion of Dialog and WindowManager roots. Left:
-[ATL-3](bug-tracker.md#atl-3), and the check on the phone that the recognizer ignores an excluded
-span ([DINE-7](general-todo.md#dine-7); the classifier is tested off the device by
+:=bug-tracker::ATL-3=:, and the check on the phone that the recognizer ignores an excluded
+span (:=general-todo::DINE-7=:; the classifier is tested off the device by
 `tests/launcher/`, `nav:main-ios` checks the count line).
 
-**Left to do:** stages in `notes/atl-port.md`: settings (M8c: the `navigation` UserDefaults
+**Left to do:** stages in `notes/atl-port.md`: settings (:=atl-port::M8c=:: the `navigation` UserDefaults
 store, the observable `NavigationSettings`, today a constant value with the defaults in
 `apps/Dine/Sources/Dine/EdgeGesture.swift`, agent `ui defaults`, `nav:main-ios`'s
-`defaults` steps through a verb the ios target lacks today), the running apps list and the run states on the launcher's tiles (M8a; several apps: multi-app
-MA8, `notes/multi-app-support/todo.md`), and [Immersive mode](#immersive-mode)'s Dine-wide setting
-(M8c; the mode itself was built in M6b3c). The by-hand default
-bindings fire their actions; the other phone checks are [DINE-7](general-todo.md#dine-7) and M8c's
-settings steps. Open elsewhere: [DINE-1](bug-tracker.md#dine-1) (Dialogs and Home),
-[DINE-9](general-todo.md#dine-9) (the AtlView run states).
+`defaults` steps through a verb the ios target lacks today), the running apps list and the run states on the launcher's tiles (:=atl-port::M8a=:; several apps:
+:=multi-app::MA8=:), and [Immersive mode](#immersive-mode)'s Dine-wide setting
+(:=atl-port::M8c=:; the mode itself was built in :=atl-port::M6b3c=:). The by-hand default
+bindings fire their actions; the other phone checks are :=general-todo::DINE-7=: and :=atl-port::M8c=:'s
+settings steps. Open elsewhere: :=bug-tracker::DINE-1=: (Dialogs and Home),
+:=general-todo::DINE-9=: (the AtlView run states).
 
 **Corrections from building it:**
 - The container's escape is on its view (`EscapeView`), not on the view controller: escape and
@@ -113,7 +113,7 @@ Every binding is a setting (see [Settings](#settings)).
   ```
 
   On iOS the host accepts the move, so Back on the root activity is Home
-  ([DINE-16](general-todo.md#dine-16) will tell them apart: Back leaves the launcher as it was). On
+  (:=general-todo::DINE-16=: will tell them apart: Back leaves the launcher as it was). On
   gtk the host refuses it and the activity finishes, which keeps the desktop behaviour. Back while
   the task is in the back does nothing.
 - **Home:** Dine starts the app container's dismissal and tells ATL, which runs `onPause` and
@@ -122,24 +122,24 @@ Every binding is a setting (see [Settings](#settings)).
   container with an alert over it ("the navigation stack will not be updated", iOS 27), and the
   empty path would then claim a root that doesn't show. Home never waits for the Android main
   thread, so a hung app can't trap the user. A Home before the app runs holds for its start.
-  Wanted ([DINE-16](general-todo.md#dine-16)): the launcher resets when the Home gesture begins.
+  Wanted (:=general-todo::DINE-16=:): the launcher resets when the Home gesture begins.
 - **Running apps list:** a Dine screen over the launcher, newest first, one entry per running app
   labelled with its name. Opening it from an app moves the app to the back. Tapping an entry brings
   that app to the front and presents its container. Dismissing the running apps list returns to the
   app that was in front, else to the launcher. It has no close action: an app starts once per Dine
-  process (until multi-app MA4 drops apps), so a closed app couldn't start again. With several apps
-  (multi-app MA8) the list has one entry per task with its app's state (running, frozen, dropped,
+  process (until :=multi-app::MA4=: drops apps), so a closed app couldn't start again. With several apps
+  (:=multi-app::MA8=:) the list has one entry per task with its app's state (running, frozen, dropped,
   crashed) and a close action.
 - **Runs:** ATL runs several apps in Dine's one VM. While an app runs, its AtlView button brings it
   to the front; another button starts its own app. A package that ran and ended can't start again
-  in this process ([DINE-9](general-todo.md#dine-9)).
+  in this process (:=general-todo::DINE-9=:).
 - **App exit:** when an app's last activity finishes, the app ends and the others run on. Dine
   removes it from the running apps list and dismisses its container if it is in front, leaving the
   screen below it.
 
 ## Settings
 
-Changes apply while Dine runs. A settings screen ([DINE-8](general-todo.md#dine-8)) binds to the
+Changes apply while Dine runs. A settings screen (:=general-todo::DINE-8=:) binds to the
 same model.
 
 - **Store:** UserDefaults key `navigation`, a String holding JSON. A missing key, field or map
@@ -159,7 +159,7 @@ same model.
   immersive mode: `"homeIndicatorAutoHidden": "app"` (follow the app's flags) or `"always"`.
 - **Model:** one `@MainActor` observable `NavigationSettings`, owned by `DineMain`. It reads the
   key, writes through it, and reloads on `UserDefaults.didChangeNotification`, so a write from the
-  UI agent's `defaults` (M8c adds that verb to uidrive's protocol) shows up like a write from a
+  UI agent's `defaults` (:=atl-port::M8c=: adds that verb to uidrive's protocol) shows up like a write from a
   settings screen.
 - **Use:** recognizers read the model at touch-down, so a change applies to the next touch without
   rebuilding anything. Every change recomputes the gesture insets and sends them to ATL.
@@ -230,20 +230,20 @@ then sends the new size (`atl_nav_set_window_size`) and the status-bar inset.
 ### Reach
 
 androidx reads gesture insets and sets exclusion rects only at SDK 29 and above; ATL's `SDK_INT`
-is its fixed level (`ro.build.version.sdk` in `SystemProperties.java`), 29 since M6b1. At 33 or
+is its fixed level (`ro.build.version.sdk` in `SystemProperties.java`), 29 since :=atl-port::M6b1=:. At 33 or
 more androidx calls `getOnBackInvokedDispatcher`, which ATL lacks
-([ATL-43](general-todo.md#atl-43)).
+(:=general-todo::ATL-43=:).
 
 ### Immersive mode
 
-Built in M6b3c; the Dine-wide setting is M8c's. The shown windows' flags reach Dine in
+Built in :=atl-port::M6b3c=:; the Dine-wide setting is :=atl-port::M8c=:'s. The shown windows' flags reach Dine in
 `struct ui_frame` (`ATLSurface atlFrameChanged:`): the immersive flags map to
 `preferredScreenEdgesDeferringSystemGestures` (`.bottom` with the navigation bar hidden, `.top` with
 the status bar hidden: a first swipe there only reveals), and `SYSTEM_UI_FLAG_HIDE_NAVIGATION`
 without them to the container's `prefersHomeIndicatorAutoHidden`. On iOS 27 a hidden indicator lets
 the first swipe through a deferred bottom edge, and the deferral alone keeps the indicator away
 until a swipe (both seen on the phone, 2026-11-08, with the auto-hide turned off by the debugger;
-the swipe on the built rule and the top edge are [DINE-7](general-todo.md#dine-7)). `InsetsController`'s `hide`, `show` and
+the swipe on the built rule and the top edge are :=general-todo::DINE-7=:). `InsetsController`'s `hide`, `show` and
 `setSystemBarsBehavior` map onto the same flags. A hidden bar's visible inset is 0, its maximum kept
 (`getInsetsIgnoringVisibility`).
 
@@ -252,7 +252,7 @@ the swipe on the built rule and the top edge are [DINE-7](general-todo.md#dine-7
 unless its cutout mode is `NEVER`, or a fullscreen one whose cutout mode is `SHORT_EDGES` or `ALWAYS`
 (the user: "Extend under the notch"). Dine then pins the window to the screen's top. Fullscreen
 alone (`FLAG_FULLSCREEN`) hides the status bar and keeps the window below the notch, Android's
-default cutout mode. Apps get no cutout shape yet ([ATL-69](general-todo.md#atl-69)).
+default cutout mode. Apps get no cutout shape yet (:=general-todo::ATL-69=:).
 
 A Dine setting forces `prefersHomeIndicatorAutoHidden` on for every app, so the indicator doesn't
 cover apps on iPhones that keep it shown (newer iOS hides it by default); it lives in the
@@ -363,7 +363,7 @@ struct atl_embedded_listener {
 ## Dine
 
 - **`AppContainerController`:** UIKit, full screen, presented outside the launcher's
-  `NavigationStack`, so no pop gesture competes with the left edge. It holds ATL's window (M3), with
+  `NavigationStack`, so no pop gesture competes with the left edge. It holds ATL's window (:=atl-port::M3=:), with
   the shown activity's frame color (`ATLSurface`) behind the status bar.
 - **Recognizers:** `UIPanGestureRecognizer` with a delegate that checks the start point, since
   `UIScreenEdgePanGestureRecognizer` has no adjustable width. `cancelsTouchesInView` is on; the
@@ -408,7 +408,7 @@ for a result; a tap on S's "answer" sets it and finishes, and R logs `nav: R res
 - **cli host option `-c`:** a reader thread takes commands on stdin for the app it runs and calls
   `atl_nav_*`: `back`,
   `minimize`, `restore`, `insets` with 12 or 20 dp (system gestures, mandatory gestures, navigation bars,
-  then status bars and the IME, each left top right bottom), `size W H` (dp) and `night 0|1`; M4a's
+  then status bars and the IME, each left top right bottom), `size W H` (dp) and `night 0|1`; :=atl-port::M4a=:'s
   `touch` and `key` lines go to the headless backend. The loop
   slot has no fd watch, hence the thread. It is opt-in, so runs without it that inherit a
   terminal's stdin are unaffected.
@@ -439,7 +439,7 @@ for a result; a tap on S's "answer" sets it and finishes, and R logs `nav: R res
 - **UI agent:**
   - `action "Name"`: walks like `back` (content last, climbing `accessibilityContainer` and
     `nextResponder`) and runs the first custom action with that name.
-  - `defaults <key> <json>`, a verb uidrive's protocol doesn't have yet (M8c adds it): on the main
+  - `defaults <key> <json>`, a verb uidrive's protocol doesn't have yet (:=atl-port::M8c=: adds it): on the main
     queue, stores the JSON text as the key's String value; `null` removes the key.
   - Both set `gBefore`/`gResult` like `activate` and `back`, so `settle` works.
   - Register them in `tools/py/dine/dbg/server.py` and the `cli.py` choices as
@@ -452,7 +452,7 @@ for a result; a tap on S's "answer" sets it and finishes, and R logs `nav: R res
   second container), in `dine-atl/tests/interpreter/nav.py`
   (`tools/dine test interpreter --ios -f '^nav:'`). They open the apps list through Dine's dev
   control, not the launcher's action.
-  M8c adds the `defaults navigation` steps, with a `defaults` verb on the ios target: strips of
+  :=atl-port::M8c=: adds the `defaults navigation` steps, with a `defaults` verb on the ios target: strips of
   30 pt reach the app as insets, and clearing the key brings 20 back.
 - **The smoke:** `tools/dine test smoke launcher` and `gestures` (`tools/py/dine/smoke.py`) make
   the swipes as real touches at the iPhone 13's points, reach the nav APK from its atl tile and the
@@ -492,18 +492,18 @@ scenarios). These stay by hand:
 ## Out of scope
 
 - `OnBackInvokedDispatcher` and predictive back.
-- Real window size and density on iOS (M3).
-- Closing apps from the running apps list (multi-app MA8).
+- Real window size and density on iOS (:=atl-port::M3=:).
+- Closing apps from the running apps list (:=multi-app::MA8=:).
 
 ## Risks
 
-- [DINE-2](bug-tracker.md#dine-2): a vertical scroll near the left edge can fire Home.
-- [DINE-3](bug-tracker.md#dine-3): edge pans against Android-hosted `UIScrollView`s, unchecked by
+- :=bug-tracker::DINE-2=:: a vertical scroll near the left edge can fire Home.
+- :=bug-tracker::DINE-3=:: edge pans against Android-hosted `UIScrollView`s, unchecked by
   hand.
 
 ## Unverified
 
-- [ATL-5](bug-tracker.md#atl-5): whether gtk keeps every view's left and top current after the
+- :=bug-tracker::ATL-5=:: whether gtk keeps every view's left and top current after the
   root's layout.
-- On the phone: [DINE-7](general-todo.md#dine-7). (The agent's up-walk reaching the container and
+- On the phone: :=general-todo::DINE-7=:. (The agent's up-walk reaching the container and
   the hosting view's custom action: verified, see Status.)

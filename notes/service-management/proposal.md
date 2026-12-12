@@ -4,8 +4,8 @@ Letting the user choose which Android apps run as services: start at login on Li
 starts on iOS, stop, restart after a crash, show their state. A proposal, not planned and not
 part of multi-app support: those stages start an app only when it is opened or called
 (`notes/multi-app-support/design.md`), and their bar for services is that microG started by hand
-serves an app started after it. Tracked as [ATL-30](../general-todo.md#atl-30); alarms of apps that
-aren't running are [ATL-29](../general-todo.md#atl-29).
+serves an app started after it. Tracked as :=general-todo::ATL-30=:; alarms of apps that
+aren't running are :=general-todo::ATL-29=:.
 
 ## The request
 
@@ -58,7 +58,7 @@ Proposed:
 
 Later options on the same backend: socket activation of the app's socket in the runtime dir, so a
 connect starts the app through systemd instead of the static model's exec; transient timers
-(`systemd-run --user --on-calendar`) for alarms of apps that aren't running (ATL-29); `freeze` and
+(`systemd-run --user --on-calendar`) for alarms of apps that aren't running (:=general-todo::ATL-29=:); `freeze` and
 `thaw` for background apps; per-app resource limits (`MemoryMax=`).
 
 ## internal
