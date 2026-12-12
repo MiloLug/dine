@@ -1181,9 +1181,11 @@ until `startTransition`, then cross-fades.
 **Canvas and NinePatch calls that draw nothing or don't exist.** `Canvas.drawTextOnPath` and
 `drawBitmap(int[] colors, ...)` log a STUB and draw nothing; `Canvas.quickReject(float, ...)`
 answers false. Missing, so an app that calls them gets a `NoSuchMethodError` (each checked against
-`Canvas.java`): `drawTextRun`, `clipOutRect`, `clipOutPath`, `drawVertices`, `drawBitmapMesh`,
-`drawPosText`, `quickReject(RectF, ...)`, `quickReject(Path, ...)`, `setDensity` and `getDensity`;
-`NinePatch` has no `draw`, `setPaint` or `getPaint`. AOSP 10 has all of them. Also: a hairline
+`Canvas.java`): `drawTextRun`, `drawVertices`, `drawBitmapMesh`, `drawPosText`,
+`quickReject(RectF, ...)`, `quickReject(Path, ...)`, `setDensity` and `getDensity`; `NinePatch` has
+no `draw`, `setPaint` or `getPaint`. AOSP 10 has all of them. `clipOutRect` and `clipOutPath` go
+through `clipRect` and `clipPath` with `Region.Op.DIFFERENCE`; rework them with the methods above so
+the set stays optimized and consistent. Also: a hairline
 `drawPoint` recorded into a Picture is one device pixel under the matrix of the recording (a rect
 under that matrix's inverse), so it scales when the Picture is replayed under another matrix.
 - State: open; found 2026-11-15 (overhaul A4), from the code.
@@ -1984,6 +1986,57 @@ was written, and a breakpoint on `ATLPermissions.nativeAccess` got 0 hits. Wheth
 - Repro: osmdroid (`docs/first-run.md` §8) on gtk with `ATL_SKIP_NATIVES_EXTRACTION=1` (else it
   aborts at start: [ATL-106](general-todo.md#atl-106)), intro's permissions page, Ask for
   Permissions.
+
+### ATL-260
+
+**On the phone a fast short drag on osmdroid's ViewPager moves nothing.** A 150 pt drag in 80 ms
+through uidrive gave no `scrollTo`, no `computeScroll` and no page change; a 250 pt flick in 200 ms
+and slower drags page and settle. ATL-258's earlier "a 100 ms, 150 pt flick moved nothing" (2 of 2)
+may be this rather than the missing `computeScroll`.
+- State: open; seen once on the phone (2026-12-11, osmdroid's intro, after ATL-258's fix), cause
+  unknown. Unchecked: whether a finger does the same, and which touch events uidrive sends for an
+  80 ms drag.
+- Repro: osmdroid (`docs/first-run.md` §8) in Dine, the intro's pager, a 150 pt horizontal drag in
+  80 ms through uidrive.
+- Where: unknown; the gesture never started the pager's drag (no `scrollTo` during the touch).
+
+### ATL-261
+
+**`TextView.setError` shows nothing, and typing doesn't clear the error.** The error is stored and
+`getError` returns it, but no error icon or popup appears. AOSP's `TextView.hideErrorIfUnchanged`
+isn't ported: there a typed key or an IME edit clears the error unless the app set it during that
+edit, here it stays until the app clears it.
+- State: open; found 2026-12-12 while adding `getError` for osmdroid's settings screen.
+- Where: `dine-atl/src/api-impl/android/widget/TextView.java` (`setError`).
+
+### ATL-262
+
+**ATL's PopupMenu shows no submenu header and no item icons.** `SubMenu`'s `setHeaderTitle`,
+`setHeaderIcon` and `setHeaderView` return the submenu and keep nothing, `clearHeader` does nothing,
+and `setIcon` reaches the item's `setIcon`, which keeps nothing either. The ui slot's menu takes
+titles and states only.
+- State: open; found 2026-12-12 while adding the AOSP 10 `SubMenu` methods for osmdroid.
+- Where: `dine-atl/src/api-impl/android/widget/PopupMenu.java` (`SubMenuImpl`, `MenuItemImpl`).
+
+### ATL-263
+
+**osmdroid's asset tiles fail to decode into a reused bitmap.** On gtk, at the Start Here map's
+start, `BitmapTileSourceBase.getDrawable` (from `MapTileAssetsProvider$TileLoader.loadTile`) logged
+`IllegalArgumentException: Problem decoding into existing bitmap` 6 times; the map still drew.
+`BitmapFactory.decodeStream` throws it when the decode returns null with `inBitmap` set, so those
+decodes failed; why is not checked. In Dine it came once, at the marker animation sample's map,
+after `W/asset: unexpected whence -1`.
+- State: open, unchecked; seen once on gtk and once on the phone 2026-12-12 (osmdroid,
+  `docs/first-run.md` §8).
+- Where: `dine-atl/src/api-impl/android/graphics/BitmapFactory.java` (`decodeStreamInternal`).
+
+### ATL-264
+
+**A button of osmdroid's marker animation sample shows no label.** "Start/Stop Animation"
+draws as an empty white bar, while `dbg ui ls` lists its text.
+- State: open, unchecked; seen once on gtk and once on the phone 2026-12-12 (More Samples >
+  Animations > Marker Animation (ICS+)).
+- Where: unknown.
 
 ## DINE
 

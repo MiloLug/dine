@@ -776,6 +776,7 @@ no direct channels would throw `UncheckedIOException` from it, as the `MemoryFil
 `LegacySensorManager`, which reads it at each event in place of `IWindowManager.watchRotation`,
 never remaps the deprecated `SensorListener`'s values, and apps that turn sensor axes by the
 display's rotation (`remapCoordinateSystem` after `getRotation`) keep the natural orientation's.
+The deprecated `getOrientation` returns `getRotation`, as AOSP's, so it answers `ROTATION_0` too.
 - Found 2026-11-30 (M7a T3; code-checked, `dine-atl/src/api-impl/android/view/Display.java`).
 - Where: `Display.java`; `dine-atl/src/api-impl/android/hardware/LegacySensorManager.java`.
 
