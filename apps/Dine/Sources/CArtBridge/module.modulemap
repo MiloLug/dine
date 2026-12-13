@@ -37,6 +37,7 @@ module CArtBridge [system] {
     link "graphene-1.0"
     link "wolfssl"
     link "c++"
+    link framework "AVFAudio"
     link framework "CoreFoundation"
     link framework "CoreGraphics"
     link framework "CoreHaptics"
