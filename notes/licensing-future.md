@@ -44,6 +44,7 @@ shows the file timestamp category (`stat`, `fstat`, `lstat`) and the disk space 
 | `libart*.a`, `libdexfile.a`, `libandroidfw.a` and the other AOSP libs; `core-libart-hostdex.jar` (mostly, not checked file by file); `okhttp`, `apache-xml`, `apachehttp` jars | ART, AOSP | Apache 2.0 | notice |
 | `bouncycastle-hostdex.jar` | Bouncy Castle | Bouncy Castle License (MIT-style) | notice |
 | `libgraphene-1.0.a` | graphene | MIT | notice |
+| `stb_vorbis.c`, compiled into `libtranslation_layer_main.a` (dine-atl's `subprojects/stb.wrap`) | stb_vorbis | MIT or public domain (the Unlicense), the user's choice | nothing (public domain) |
 | `libfdlibm.a` | fdlibm | Sun notice (`dine-art/external/fdlibm/NOTICE`) | notice |
 | `libicu*.a` | ICU | Unicode License v3, plus the third-party licenses appended to its `LICENSE` | notice |
 | `liblz4.a` | lz4 (`lib/` only) | BSD 2-Clause | notice |

@@ -104,7 +104,8 @@ paru -S --needed swift-bin ipsw-bin wolfssl-jni bsd-compat-headers android-sdk-b
   it through gtk4 already.
 - The desktop ATL build links pacman's `graphene`; the headless and iOS builds clone graphene
   1.10.8 through dine-atl's meson wrap (`subprojects/graphene.wrap`, built without GObject), so
-  their first setup needs network.
+  their first setup needs network. The iOS build clones stb, pinned to one commit, the same way
+  (`subprojects/stb.wrap`) for SoundPool's Ogg Vorbis decoder, `stb_vorbis.c`.
 - `swift-bin` installs into `/usr/lib/swift/usr` and only symlinks `swift`, `swiftc` and
   `sourcekit-lsp`, so it doesn't clash with system clang/lldb. **The Swift version must match
   the Xcode version** xtool expects (Swift 6.4 ↔ Xcode 27). Check xtool's docs when either one
