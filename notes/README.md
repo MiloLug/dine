@@ -17,6 +17,7 @@ A reference is `:=ns::ID=:`: the namespace, then the ID as its definition spells
 | `new-test-suite` | none | `notes/done/new-test-suite.md` | stages `TS1` to `TS5` |
 | `platform-features` | `notes/platform-features.md` | `notes/done/platform-features.md` | items `1` to `21` |
 | `M7a`, `M7b`, `M7c` | none | `notes/done/M7a.md`, `notes/done/M7b.md`, `notes/done/M7c.md` | the stage plan's tasks `T0` to `T11` |
+| `M7d` | `notes/M7d-audio.md` | `notes/done/M7d.md` | the stage plan's tasks `T0` to `T10` |
 
 A definition is a heading: `### ATL-3`, `#### M7a: …`, `## MA0: …`, `## TS1: …`, `### T4: …`,
 `### 18. …`. Three kinds have none of their own: `M7d` and `M7e` are rows of the Stages table in

@@ -38,7 +38,7 @@ its row here changes when that block does. A done stage's section is in `notes/d
 | :=atl-port::M7a=: | `device` slot, sensors, vibrator, connectivity: `notes/done/M7a.md` | done |
 | :=atl-port::M7b=: | `shell` slot: open links and files, share, file picker, MIME lookup; `system` slot: clipboard: `notes/done/M7b.md` | done |
 | :=atl-port::M7c=: | `system`: keystore, wallpaper and push stubs; `device`: location with runtime permissions, the motion sensors and the Info.plist merge: `notes/done/M7c.md` | done |
-| :=atl-port::M7d=: | `media` slot: audio output, microphone | planned |
+| :=atl-port::M7d=: | `media` slot: audio output, microphone: `notes/M7d-audio.md` | planned |
 | :=atl-port::M7e=: | `media`: media playback, media codecs | planned |
 | :=atl-port::M8a=: | APK import and launch | planned |
 | :=atl-port::M8b=: | iOS lifecycle | planned |
@@ -307,7 +307,10 @@ items' test APK sections on headless and their phone checks.
   "Reset app permissions" item in Dine's launcher clears every app's kept permission answers until
   a per-app permissions screen in the launcher's app info replaces it. Plan:
   `notes/done/M7c.md`. Done (`notes/done/atl-port.md`).
-- **:=atl-port::M7d=::** the `media` slot with audio output and microphone: AVAudioSession and AVAudioEngine.
+- **:=atl-port::M7d=::** the `media` slot: AudioTrack, SoundPool (:=bug-tracker::ATL-101=:), AudioManager's
+  volume and audio focus across Dine's apps, and AudioRecord behind the MICROPHONE runtime
+  permission; on iOS AVAudioEngine, AVAudioSession's category from focus, stb_vorbis for Ogg
+  Vorbis and AVAudioApplication's microphone prompt. Plan: `notes/M7d-audio.md`.
 - **:=atl-port::M7e=::** media playback, media codecs: AVPlayer, AudioToolbox, VideoToolbox.
 
 ### M8: inside Dine

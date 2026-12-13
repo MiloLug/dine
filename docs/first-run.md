@@ -12,7 +12,7 @@ go to gitignored dirs **inside the repo** (`out/`), never to `~/.local` or other
 
 | Source | Tools |
 |---|---|
-| **pacman** | `base-devel` (gcc, make, binutils, pkgconf), `git`, `curl`, `clang`, `lld`, `llvm` (llvm-ar/ranlib/otool/nm, dsymutil), `cmake`, `ninja`, `socat`, `libimobiledevice`, `fuse2`, `uv`, `rustup` (cargo for accord), `jdk8-openjdk`, `jdk21-openjdk` (runs d8), `ant` (ATL's incremental Java build), `patchelf`, ATL build libraries (below); for runtime tests: `smali`; for gtk runs on a hidden display: `sway`, `grim`, `dbus` (`dbus-run-session`) |
+| **pacman** | `base-devel` (gcc, make, binutils, pkgconf), `git`, `curl`, `clang`, `lld`, `llvm` (llvm-ar/ranlib/otool/nm, dsymutil), `cmake`, `ninja`, `socat`, `libimobiledevice`, `fuse2`, `uv`, `rustup` (cargo for accord), `jdk8-openjdk`, `jdk21-openjdk` (runs d8), `ant` (ATL's incremental Java build), `patchelf`, ATL build libraries (below); for runtime tests: `smali`; for gtk runs on a hidden display: `sway`, `grim`, `dbus` (`dbus-run-session`); for the gtk build's sound on WSL: `pulseaudio-alsa`, `gst-plugins-base`, `gst-plugins-good` |
 | **AUR (paru)** | `swift-bin` (Swift 6.4 + its lldb), `ipsw-bin` (splits the phone's dyld shared cache), `wolfssl-jni`, `bsd-compat-headers`, `android-sdk-build-tools` (d8 for the ART/ATL dex build, zipalign; aapt2 for test APKs); for runtime tests: `jasmin` |
 | **uv → `.venv`** (`pyproject.toml`, `uv.lock`) | CPython 3.12, `pymobiledevice3`, `meson`, `uidrive` (from `github.com/MiloLug/dine-uidrive`, pinned to a commit) |
 | **cargo** | `accord` (`cargo install --git https://github.com/MiloLug/dine-accord`, into `~/.cargo/bin`, which must be on `PATH`): the `actool` that `ios run` calls |
@@ -76,7 +76,7 @@ sudo pacman -S --needed base-devel git curl clang lld llvm cmake ninja socat lib
   zip alsa-lib ffmpeg gtk4 gtk4-layer-shell graphene libgudev libportal libsecret sqlite \
   vulkan-icd-loader vulkan-headers wayland wayland-protocols webkitgtk-6.0 openxr glib2-devel \
   libglvnd libdrm \
-  smali sway grim dbus
+  smali sway grim dbus pulseaudio-alsa gst-plugins-base gst-plugins-good
 paru -S --needed swift-bin ipsw-bin wolfssl-jni bsd-compat-headers android-sdk-build-tools jasmin
 ```
 
@@ -93,6 +93,11 @@ paru -S --needed swift-bin ipsw-bin wolfssl-jni bsd-compat-headers android-sdk-b
 - `dbus` gives `test interpreter --gtk` `dbus-run-session`: its `windows:keyboard-dialog` row runs on a
   private session bus (`dine-atl/tests/interpreter/private-bus.conf`), since the keyboard dialog's
   natives take the D-Bus name `sm.puri.OSK0`.
+- `pulseaudio-alsa`, `gst-plugins-base` and `gst-plugins-good` give the gtk build sound on WSL:
+  ALSA's `default` (AudioTrack, AudioRecord) goes to WSLg's PulseAudio server (`PULSE_SERVER`),
+  and GStreamer, which GtkMediaFile (SoundPool) plays through, gets decoders for Ogg Vorbis, Opus,
+  WAV, FLAC and MP3. Without `pulseaudio-alsa`, ALSA's `default` doesn't open: WSL has no sound
+  card (`/proc/asound`).
 - The desktop ATL build needs gtk4 4.22 or later (its blend modes use GSK's composite, copy and paste
   nodes); Arch ships it.
 - `cairo` draws the headless ATL build's bitmaps (`Canvas(Bitmap)` pixels); the desktop build has

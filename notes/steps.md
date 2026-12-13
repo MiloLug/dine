@@ -26,7 +26,7 @@
 - :=atl-port::M7b=: (`notes/done/M7b.md`) - done
 - :=atl-port::M7c=: (`notes/done/M7c.md`) - done
 - :=bug-tracker::ATL-256=:, :=bug-tracker::ATL-257=:, :=bug-tracker::ATL-258=: - done
-- :=atl-port::M7d=: - next
+- :=atl-port::M7d=: (`notes/M7d-audio.md`) - next
 - :=atl-port::M7e=: - planned
 - :=multi-app::MA3=: - planned
 - :=atl-port::M8a=: - planned

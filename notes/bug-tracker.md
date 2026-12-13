@@ -937,8 +937,8 @@ warning.** `play` passes the sound id to `nativePlay` and drops its other argume
 `WARNING: … not implemented yet`. `Builder.setAudioAttributes` and `setMaxStreams` store nothing.
 - State: open; code-checked.
 - Where: `dine-atl/src/api-impl/android/media/SoundPool.java`.
-- Also in: the audio output item of `notes/platform-features.md` describes a silent, fixed-volume
-  pool on `none` and AVAudioEngine on `ios`, and names none of these calls.
+- Owner: :=atl-port::M7d=:.
+- Also in: the audio output item of `notes/platform-features.md` names it in its scope line.
 
 ### ATL-102
 

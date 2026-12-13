@@ -63,9 +63,9 @@ HALs and system apps, with one slot per kind:
   - `system`: meson requires the desktop build, `ui=gtk` (the display's GdkClipboard; the
     GApplication behind notifications comes with it). Downloads and jobs share one in-process
     source with `none`.
-  - `media`: meson requires `host=gtk` (MPRIS is exported under a session-bus name that
-    `app/android_app_NotificationManager.c` owns). The slot's C prefix is its first item's
-    choice: `media_` meets the NDK's `media_status_t` (`dine-atl/src/libandroid/media.c`).
+  - `media`: meson requires the desktop build, `ui=gtk`. Its C prefix is `media_`: libandroid's
+    own `media_status_t` is a typedef in `dine-atl/src/libandroid/media.c`, and no slot function is
+    named `media_status*`.
   - `shell`: meson requires the desktop build, `ui=gtk` (GtkFileDialog, the share dialog, GIO and
     libportal).
 - `none` answers what Android answers when the hardware or feature is absent, where Android has
@@ -103,8 +103,16 @@ Native paths below are under `dine-atl/src/api-impl-jni/`.
   holds the ALSA helpers.
 - `none`: AudioTrack consumes writes at the real-time rate, so a game's audio loop keeps its
   timing; SoundPool loads and plays silently; the volume is fixed.
-- `ios`: AVAudioEngine for AudioTrack and SoundPool; AVAudioSession for volume and focus, its
-  category picked from the app's audio usage (a game mixes with other audio, media takes over).
+- `ios`: AVAudioEngine for AudioTrack and SoundPool (iOS's decoders, and stb_vorbis for Ogg
+  Vorbis); AVAudioSession's category follows audio focus and recording across Dine's apps: with
+  no focus holder apps mix with other iPhone apps' audio and obey the silent switch; a holder
+  plays through the switch and takes over, or ducks the others; a recording app plays and records
+  (:=atl-port::M7d=:'s plan, decision 9). Apps read the phone's volume and can't change it.
+- Focus: Android's focus stack in shared Java, across Dine's apps; an iOS interruption reaches
+  them as a transient focus loss, and its end as a regain, or a loss when iOS says not to resume.
+- Scope: AudioTrack, SoundPool's whole API (:=bug-tracker::ATL-101=:), AudioManager's volume and
+  focus, AudioFormat's constants. ToneGenerator, Ringtone, `playSoundEffect` and the rest of the
+  plan's decision 19 stay out, each with a code.
 - Reach: no triage APK plays audio. AppCompat's `onKeyUpPanel` in accelerometerdemo and
   flower_finder calls `AudioManager.playSoundEffect` when the MENU key opens a panel, and neither
   app defines an options menu (:=atl-port::M6c=:, static).
@@ -116,11 +124,15 @@ Native paths below are under `dine-atl/src/api-impl-jni/`.
 - Today: `audio/android_media_AudioRecord.c` captures through ALSA, off unless
   `ATL_UGLY_ENABLE_MICROPHONE` is set.
 - `none`: AudioRecord stays uninitialized, as on a device without a microphone.
-- `ios`: AVAudioEngine's input, with the iOS permission prompt (through location's runtime
-  permissions) and a usage string in Info.plist (location's merge).
+- `ios`: a capture AVAudioEngine of its own, running only while an app records (the output engine
+  never touches the input, so the microphone indicator shows only then), with
+  `NSMicrophoneUsageDescription` in location's Info.plist merge.
 - Permission: `PackageManager.checkPermission` grants `RECORD_AUDIO` only under
   `ATL_UGLY_ENABLE_MICROPHONE`; this item moves it into `ATLPermissions`' ask path as the
-  MICROPHONE group (:=atl-port::M7c=:'s plan, decision 13 and the handled groups).
+  MICROPHONE group (:=atl-port::M7c=:'s plan, decision 13 and the handled groups), with the host's
+  access `DEVICE_ACCESS_MICROPHONE` in the `device` slot: iOS's prompt through
+  AVAudioApplication; `desktop-linux` reads `ATL_UGLY_ENABLE_MICROPHONE`, `none` grants
+  (:=atl-port::M7d=:'s plan, decision 14).
 - Done when: headless logs an uninitialized recorder; on the phone, after the prompt, 1 s of
   recording has a level above silence (by hand).
 
