@@ -43,7 +43,7 @@ meson_stage() {
 atl_headless_stage() {
   local dir="$BUILD/dine-atl-headless"
   # every run: an option added since the dir's setup would take its default, the desktop build's
-  local options=(-Dhost=cli -Dloop=poll -Dui=headless -Dgfx=record -Ddevice=none -Dsystem=none -Dshell=none)
+  local options=(-Dhost=cli -Dloop=poll -Dui=headless -Dgfx=record -Ddevice=none -Dsystem=none -Dshell=none -Dmedia=none)
   echo "==> dine-atl-headless"
   if [[ ! -f "$dir/build.ninja" ]]; then
     meson setup "$dir" "$ROOT/dine-atl" --prefix="$PREFIX" --libdir=lib --buildtype=debugoptimized \

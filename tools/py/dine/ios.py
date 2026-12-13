@@ -356,7 +356,8 @@ DEV_MARKERS = {
               "Dine native: ", "probe done ", "dine-0002-jni-args", "atl: can't create ",  # Sources/Dine/Dev
               "control: listening on 127.0.0.1:",   # Sources/Dine/Dev/DevControl.swift
               "nav: surface ",          # Navigation.swift's #if DEBUG
-              "ATL_DIALOG_ANSWERS", "ATL_DUMP_VIEWTREE", "Java_android_atl_ATLTestHooks_"),  # ATL's test_hooks
+              "ATL_DIALOG_ANSWERS", "ATL_DUMP_VIEWTREE", "ATL_TEST_MEDIA_SINK",
+              "Java_android_atl_ATLTestHooks_"),  # ATL's test_hooks
     "Assets.car": ("ProbeBadge",),      # Dev.xcassets
     "dev/libuidrive.dylib": ("uidrive: injected into ",),   # uidrive's agent, built by build-ios-dev.sh
 }
