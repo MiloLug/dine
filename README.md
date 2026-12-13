@@ -4,6 +4,7 @@ Goal: run Android apps on iPhone via ATL + ART. Most work happens on Linux (ATL/
 `-Xint` reproduces the no-JIT iPhone situation); only iOS-specific parts need the device.
 
 <img src="docs/assets/launcher-preview.gif" alt="Dine launcher on iPhone: ATL test apps" width="240">
+<img src="docs/assets/osmdroid-wip.gif" alt="Dine apps list on iPhone: ATL test apps" width="240">
 
 ```sh
 source env.sh          # for direct tool use; tools/dine sources it itself
