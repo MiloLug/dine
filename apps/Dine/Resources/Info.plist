@@ -5,6 +5,8 @@
 <dict>
 	<key>CFBundleAllowMixedLocalizations</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Android apps in Dine that you allow can record audio with the microphone.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Android apps in Dine that you allow can use your location while you use Dine.</string>
 	<key>NSMotionUsageDescription</key>
