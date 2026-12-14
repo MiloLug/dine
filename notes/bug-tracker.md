@@ -235,6 +235,19 @@ through `getParameters`.
 - Where: dine-art's provider list (`libcore/luni/src/main/java/java/security/security.properties`)
   and its Bouncy Castle (`external/bouncycastle`).
 
+### ART-36
+
+**A `record` in dex built with min API 35 fails: libcore has no `java.lang.Record`.** `d8` leaves the
+record on that superclass there, and ATL runs an app whose minSdk is above 29 with a warning
+(`PackageParser`), so such an app gets as far as the class.
+- State: open, found 2026-12-14 on the Linux `dalvikvm`; iOS unchecked.
+- Where: `dine-art/libcore/ojluni/src/main/java/java/lang/` has no `Record.java`.
+- Repro: a class with `record P(int x, int y)` and a `main` that makes one, `javac --release 17`,
+  `d8 --min-api 35` (9.2.4), `dalvikvm -Xint -cp classes.dex T`: `NoClassDefFoundError: Failed
+  resolution of: Ljava/lang/Record;`. Built with `--min-api 27` it runs.
+- Fix: `java.lang.Record` in libcore. The failing dex names no `ObjectMethods`; whether the class
+  alone is enough is untested.
+
 ## ATL
 
 ### ATL-1
