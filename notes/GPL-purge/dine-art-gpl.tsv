@@ -1,0 +1,13 @@
+folder	license	files	lines
+art/dt_fd_forward	GPL, Classpath exception	3	975
+art/openjdkjvm	GPL, Classpath exception	2	508
+art/openjdkjvmti	GPL, Classpath exception	60	17688
+art/openjdkjvmti/include	GPL, Classpath exception	1	2534
+build/tools/droiddoc	LGPL	5	1385
+external/libunwind/aux	GPL-2 per header, no Classpath exception	3	7871
+external/wolfssljni/native	GPL-2 per header, no Classpath exception	10	12766
+external/wolfssljni/src	GPL-2 per header, no Classpath exception	75	29474
+libcore	GPL, version not in header	1	347
+libcore/ojluni/src	GPL, Classpath exception	1918	709832
+libcore/ojluni/src	GPL-2 per header, no Classpath exception	233	75696
+system/core/include	Apache-2.0 or GPL-2 (dual)	2	126

@@ -1,0 +1,11 @@
+component	path	license	in_ios_app	work	size	evidence
+superproject	./ (Swift, native/, tools, tests, notes)	MIT	yes	none	-	LICENSE
+ATL	dine-atl/	GPL-3.0; AOSP parts Apache-2.0	yes	rewrite, or restore from AOSP	dine-atl-files.tsv	dine-atl/LICENSE.txt
+wolfSSL	third_party/wolfssl	GPL-3.0 (commercial license offered)	yes	replace	whole library	third_party/wolfssl/LICENSING
+wolfssljni	dine-art/external/wolfssljni	GPL-2.0 or later	yes	replace together with wolfSSL	dine-art-gpl.tsv	file headers
+OpenJDK code in libcore	dine-art/libcore/ojluni	GPL-2.0, Classpath exception	yes	open decision	dine-art-gpl.tsv	file headers
+OpenJDK code in ART	dine-art/art/openjdkjvm, openjdkjvmti	GPL-2.0, Classpath exception	openjdkjvm yes; openjdkjvmti not listed as shipped	open decision	dine-art-gpl.tsv	file headers; notes/licensing-future.md
+art_standalone build glue	dine-art/Makefile, art-standalone.pc.in	no license stated	no (build only)	rewrite	not sized (the two files: 144 and 10 lines)	no top-level LICENSE; git blame
+libopensles-standalone	third_party/libopensles-standalone	Apache-2.0 per file headers	not listed as shipped	keep	-	file headers; notes/licensing-future.md
+bionic_translation	third_party/bionic_translation, dine-art/bionic_translation	no top-level LICENSE; per-file notices vary	not listed as shipped (Linux)	check per file	-	README.md, NOTE, file headers
+Wayland protocols	dine-atl/protocol/*.xml	permissive notice in each XML	no (Linux)	keep	-	file headers

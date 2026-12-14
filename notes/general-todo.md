@@ -1232,6 +1232,11 @@ four layers (Swift, artbridge, ATL C, Java) go with it, each marked "Temporary (
   confirmation, then dismisses it.
 - Found 2026-12-08 (:=M7c::T6=:).
 
+### DINE-20
+
+**Move the GPL code to MIT by a clean rewrite.** AOSP and other permissive code keeps its license;
+our own files are relicensed as they stand. Inventory, sizes and open decisions: `notes/GPL-purge/`.
+
 ## TOOL
 
 ### TOOL-6
