@@ -24,6 +24,7 @@ merge `d658957d`), dine-art `85da4ad6`. Nobody with legal training has reviewed 
 | `java-hotspots.tsv` | `src/api-impl` Java files with over 100 ATL lines not found in AOSP |
 | `dine-art-gpl.tsv` | dine-art files whose header names the GPL or LGPL, by folder and license |
 | `inventory.py` | regenerates the four generated TSVs (all but `components.tsv`) |
+| `future-dirty-ATL-upstream-spec.md` | what to build for the upstream ATL updates, for a clean-room implementer |
 
 ## Summary
 
