@@ -8,6 +8,9 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Upstream isn't merged: read its commits since the last merge and reimplement the wanted ones
   by hand.
 - Last merge: upstream d658957d (2026-10-20); hand ports start there.
+- A file whose header says `From <AOSP path> at android-security-10.0.0_r75, unmodified.` is AOSP
+  10's text as it stands (`doc/AOSP.md`). An upstream edit to one is not ported, and a change the
+  fork needs goes to its callers, so the file stays AOSP's.
 - Keystore: AOSP 10's provider layout (`AndroidKeyStoreProvider`, `AndroidKeyStoreBCWorkaroundProvider`,
   the SPIs) over `ATLKeystore` and the `system` slot; upstream's `AndroidKeyStore.java` and
   `KeyGenerator.java` are gone. Its libsecret native (`android_security_keystore_AndroidKeyStore.c`)
@@ -559,6 +562,9 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   by hand. Keeping our diff small or merge-friendly is not a goal: refactor freely.
 - Last merge: `upstream/master` `7ead96be` (merge `2d03190c`, 2026-11-09) and `upstream/d8`
   `6cca99b3` (merge `8d50ac90`, 2026-10-16); hand ports start there.
+- `build/tools/droiddoc/`, `external/libunwind/aux/` and `art/dt_fd_forward/` but `export/` are
+  deleted: no build uses them, and they hold GPL or LGPL code. Upstream edits to them are not
+  ported.
 - The large object space's `FreeListSpace::Free` releases a freed object's pages with
   `ZeroAndReleasePages` (a memset off Linux), since `madvise(MADV_DONTNEED)` zeroes only on Linux
   and `Alloc` hands the chunk out as it is (:=bug-tracker::ART-34=:). Keep it when porting

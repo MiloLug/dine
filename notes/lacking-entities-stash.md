@@ -230,8 +230,6 @@ calls it.
     `inflate(Resources, XmlPullParser, AttributeSet)`
   - androidx.core: `applyTheme(Resources.Theme)`, `canApplyTheme()`, `getDirtyBounds()`,
     `isAutoMirrored()`
-  - androidx.vectordrawable: `clearAnimationCallbacks()` on AnimatedVectorDrawable, `isRunning()` on
-    AnimatedVectorDrawable
   - material: `getColorStateList()` on ColorStateListDrawable, `onLayoutDirectionChanged(int)`,
     `setLayerSize(int, int, int)` on LayerDrawable
 - `android.graphics.drawable.Drawable$ConstantState`
@@ -461,5 +459,3 @@ calls it.
     int)`
 - `android.widget.EdgeEffect`
   - androidx.core, androidx.recyclerview, androidx.viewpager: `draw(Canvas)`
-- `android.widget.ThemedSpinnerAdapter`
-  - androidx.appcompat: `getDropDownViewTheme()`, `setDropDownViewTheme(Resources.Theme)`

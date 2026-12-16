@@ -2047,6 +2047,34 @@ draws as an empty white bar, while `dbg ui ls` lists its text.
   Animations > Marker Animation (ICS+)).
 - Where: unknown.
 
+### ATL-266
+
+**Apps targeting API 28 or lower get an exception from `SparseArray` past its size.** The
+`util/` `SparseArray`, `LongSparseArray`, `SparseBooleanArray`, `SparseIntArray` and
+`SparseLongArray` are AOSP 10's: `keyAt` and `valueAt`, `setValueAt` in all but
+`SparseLongArray` and `removeAt` in `SparseArray` and `LongSparseArray` throw
+`ArrayIndexOutOfBoundsException` for an index at or past `size()` while
+`UtilConfig.sThrowExceptionForUpperArrayOutOfBounds` is true, its default. AOSP's
+`ActivityThread.handleBindApplication` sets it to `targetSdkVersion >= Q`; nothing in ATL sets it.
+The flag is one static for the whole VM, and Dine runs several apps in one VM.
+- State: open, unchecked: no suite reaches it.
+- Where: `dine-atl/src/api-impl/android/util/UtilConfig.java`, the five `Sparse*Array.java`.
+- Fix: the check per app, from the calling app's target SDK. `ArraySet` throws for every app
+  (`/*UtilConfig...*/ true`).
+
+### ATL-267
+
+**iOS: the device-motion sensors sent no events in `device:main-ios`.** With the six registered
+together the accelerometer sent 50 events, and gravity, linear acceleration, rotation vector,
+magnetic field and orientation sent 0 ("a motion sensor sent no events while the six ran
+together"). The five come from one device-motion handler with the magnetic-north frame, which
+drops an `NSError` unlogged, so why nothing came is unseen.
+- State: open, unchecked; failed 4 runs of 4 on 2026-12-17, one of them with dine-atl's `src/`
+  at `527df9a4`, so the cause predates that day's dine-atl change. Whether the phone lay still,
+  face up, is unchecked.
+- Where: `dine-atl/src/backends/device/ios/sensors.m` `update_motion` (the handler's `if (data)`).
+- Fix: first log the handler's error; then by its cause.
+
 ## DINE
 
 ### DINE-1
@@ -2330,10 +2358,10 @@ without answering`, after every touch, launcher and gestures step passed; each r
 
 ### TOOL-39
 
-**`tools/dine ios run` failed once at xtool's provisioning:** HTTP 409 `ENTITY_ERROR` "There are no
+**`tools/dine ios run` fails at times at xtool's provisioning:** HTTP 409 `ENTITY_ERROR` "There are no
 current IOS devices on this team matching the provided device IDs." (exit 1); the rerun right after
 installed.
-- State: seen once (2026-12-07, :=M7c::T1=:), cause unchecked.
+- State: seen twice (2026-12-07, :=M7c::T1=:; 2026-12-17), cause unchecked; each rerun installed.
 - Workaround: rerun once.
 - Where: xtool's provisioning, from `tools/py/dine/ios.py` `cmd_install`.
 

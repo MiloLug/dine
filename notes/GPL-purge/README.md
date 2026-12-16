@@ -7,6 +7,11 @@ of shipped libraries are in `../licensing-future.md`.
 Snapshot of 2026-12-14: dine `ed5918e`, dine-atl `527df9a4` (`upstream/master` `2db81583`, last
 merge `d658957d`), dine-art `85da4ad6`. Nobody with legal training has reviewed it.
 
+Since then (2026-12-17; the dine-atl counts below predate it): 79 `src/api-impl` files are AOSP
+10's own, unmodified, 76 of them in place of upstream's (`dine-atl/doc/AOSP.md`, the rows after
+`annotation/StringDef.java`); dine-art's `build/tools/droiddoc`, `external/libunwind/aux` and
+`art/dt_fd_forward` (but its Apache `export/`) are deleted.
+
 ## Scope
 
 - GPL code becomes MIT through a clean rewrite. Asking copyright holders for consent is not the
@@ -144,11 +149,13 @@ Upstream lines in `src/`, generated JNI headers left out. Builds are read from e
 | What | Files | Lines | State |
 |---|---|---|---|
 | superproject | - | - | MIT already |
-| `ours_no_signal` | 59 | 10,005 | relicense |
-| `ours` (tests and build files) | 224 | 12,381 | relicense |
-| `ours_review_cut` | 150 | 20,251 | review each, then relicense |
-| `ours_review_jni` | 6 | 1,247 | review each, then relicense |
+| `ours_no_signal` | 59 | 10,005 | MIT (the forks' READMEs) |
+| `ours` (tests and build files) | 224 | 12,381 | MIT (the forks' READMEs) |
+| `ours_review_cut` | 150 | 20,251 | review each: MIT unless ported or moved from upstream |
+| `ours_review_jni` | 6 | 1,247 | review each: MIT unless ported or moved from upstream |
 
+- Both forks' READMEs ("License") and `LICENSE-MIT.txt` put the code Lia Va wrote under MIT,
+  except code ported or moved from upstream, which keeps upstream's license until reviewed.
 - In a file with a "Portions Copyright" header our lines can go MIT; the marked AOSP blocks stay
   Apache-2.0.
 - The two `review` categories are screens, not findings. A commit that cut 20 or more lines from
@@ -183,10 +190,8 @@ Counted by header (`dine-art-gpl.tsv`); the folders include test sources.
 |---|---|---|---|---|
 | `libcore/ojluni/src` | GPL, Classpath exception | 1918 | 709,832 | |
 | `libcore/ojluni/src` | GPL-2, no exception | 233 | 75,696 | all under `src/test/` |
-| `art/openjdkjvm`, `openjdkjvmti`, `dt_fd_forward` | GPL, Classpath exception | 66 | 21,705 | |
+| `art/openjdkjvm`, `openjdkjvmti` | GPL, Classpath exception | 63 | 20,730 | |
 | `external/wolfssljni` | GPL-2 or later | 85 | 42,240 | |
-| `external/libunwind/aux` | GPL-2 | 3 | 7,871 | |
-| `build/tools/droiddoc` | LGPL | 5 | 1,385 | |
 | `system/core/include` | Apache-2.0 or GPL-2 | 2 | 126 | Apache applies |
 
 - art_standalone has no top-level `LICENSE`. Its build glue (`Makefile` 144 lines, 31 of them
@@ -218,8 +223,8 @@ The first option of each is this analysis's recommendation; none is decided.
 3. **TLS.** Conscrypt over BoringSSL: AOSP's own provider, permissive (from memory; not built for
    iOS here). Or a provider over Apple's Security framework. Or a commercial wolfSSL license, which
    leaves it outside MIT.
-4. **Marking.** How a relicensed file is told apart from the GPL files around it (per-file header,
-   license file).
+4. **Marking.** Whether a relicensed file also carries its own header, beside the forks' README
+   statement and `LICENSE-MIT.txt`.
 
 ## Method and limits
 
