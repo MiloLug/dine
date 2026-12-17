@@ -72,6 +72,9 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   slot's `src/backends/device/desktop-linux/sensors.c`. Port upstream's IIO edits there; its
   `SensorManager` Java edits don't apply, and its TYPE_ORIENTATION from the location bearing has no
   counterpart (a machine without IIO lists no sensors).
+- The NDK's sensors, configuration and trace (`src/libandroid/{sensor,configuration,trace}.c`, gtk
+  builds only) are C ports of AOSP 10's: sensors over the same service, `AConfiguration` over
+  libandroidfw's `ResTable_config`. Upstream's edits to its stubs don't apply.
 - The cli host's `-c` (ours): `back`, `minimize`, `restore` and the input lines, read with read(2),
   since stdio's stdin lock held by `getline` hung an app that exited between lines
   (:=bug-tracker::ATL-188=:); `tap <text>` skips a node whose middle an ancestor's bounds cut
@@ -360,6 +363,15 @@ Short entries that steer porting upstream changes into our forks. Newest first w
     generator and the runtime. They name files of ours (`handle_cache`, `defines.h`, build files),
     hold no code and don't say how the old layer works. The user accepted the result as clean room
     (2026-12-17).
+- `XmlBlock.java` and `StringBlock.java` are AOSP 10's, unmodified, over natives ported from AOSP
+  (2026-12-17). `TypedArray.setXml` reads an array's XML strings when it gets them: AOSP frees a
+  document's string pool at its parser's end. Upstream's `XmlBlock` edits don't apply.
+- Natives found by their exported `Java_...` name may be `@FastNative` (`XmlBlock`'s are): a release
+  `libart` calls them directly, and ART's own tests call the pair unsupported.
+- SQLite gets no process-wide settings (AOSP's `SQLiteGlobal` sets a thread mode, a log callback and
+  a heap limit): on iOS Dine opens a database before any VM runs, and SQLite refuses them after that.
+- `Process.getThreadPriority` answers 0 on iOS, where no call reads another thread's priority.
+- The gtk build stays (decided 2026-12-17).
 - `Dialog.finalize` → `nativeDestroy` → `ui_dialog_free`, posted to the main loop. gtk's
   `ui_window_set_java` frees the old ref (data destroy notify), and `WrapperWidget`'s root-change
   callback skips collected views.

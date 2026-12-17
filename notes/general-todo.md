@@ -189,10 +189,10 @@ need an offset-at-point call per backend (Pango `xy_to_index`, TextKit's glyph l
 ### ATL-50
 
 **Styled resource strings.** A string resource with `<b>`, `<i>` or `<u>` reaches apps as plain
-text: `AssetManager.getResourceText` (`AssetManager.java:191`) returns `TypedValue.coerceToString`,
-and `StringBlock.get`'s span code (`StringBlock.java:60`) is commented out. Restoring it needs
-dine-art's androidfw style data (`nativeGetStyle`) and spans built as AOSP's `applyStyles`; the
-runs then reach TextView as :=atl-port::M6b1=:'s do.
+text: `AssetManager.getResourceText` returns `TypedValue.coerceToString`. AOSP's `StringBlock`, which
+builds the spans (`applyStyles`), and its natives are in the tree, but only `XmlBlock` uses them: the
+resource tables' string pools need a `StringBlock` each, as AOSP's `AssetManager.getPooledStringForCookie`
+has (`ApkAssets`). The runs then reach TextView as :=atl-port::M6b1=:'s do.
 
 ### ATL-51
 
@@ -843,17 +843,6 @@ the ios backend fills from its path's interfaces.
 - Where: `dine-atl/src/slots/device.h`, `dine-atl/src/backends/device/ios/connectivity.m`,
   `ConnectivityManager.java` `rematchRequests`.
 
-### ATL-204
-
-**The NDK's `ASensorManager` answers no sensors.** `libandroid`'s sensor calls are stubs: every
-`ASensorManager_getDefaultSensor` is NULL and `ASensorManager_getSensorList` counts 0, so an app's
-native code sees no sensors on a machine whose Java `SensorManager` lists some. Routing them
-through the `device` slot's sensor service (an `ASensorEventQueue` as one more queue, its events
-through the app's `ALooper`) would give native code the same sensors.
-- Found 2026-11-30 (:=M7a::T7=:; code-checked).
-- Where: `dine-atl/src/libandroid/sensor.c` (built only in the desktop build, with libandroid);
-  `dine-atl/src/shared/sensor_service.c`.
-
 ### ATL-205
 
 **`none` logs each call once per process, not once per app.** `device: none <feature> <call>` is
@@ -1084,6 +1073,15 @@ GMS package-name list (:=multi-app::MA1=:); whether current GmsCore declares tha
 unchecked.
 - Owner: :=multi-app::MA9=: (microG).
 - Found 2026-11-02 (:=multi-app::MA1=:).
+
+### ATL-273
+
+**An app's native code never sees the step sensors.** `ASensorManager` leaves out every sensor for which
+`sensor_service_permission` names a permission. AOSP leaves it out only for an app without the
+permission; here that check lives in Java (`SystemSensorManager`). No machine shows the difference today:
+the desktop backend, the only one with libandroid, has no such sensor.
+- Found 2026-12-17.
+- Where: `dine-atl/src/libandroid/sensor.c`, `src/shared/sensor_service.c`.
 
 ## DINE
 

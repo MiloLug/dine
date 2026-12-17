@@ -809,10 +809,20 @@ that mixes the two in a dialog is off by the window's origin.
 
 ### ATL-94
 
-**A configuration context that overrides night resolves at the app's night.** An app's Resources
-share one AssetManager.
-- State: open; from :=atl-port::M6b3c=:'s Open line in `notes/done/atl-port.md`, not checked in code.
-- Where: `ATLLoadedApp.applyNight`, `dine-atl/src/api-impl/android/content/res/Resources.java`.
+**A context's resources resolve at the configuration any context of the app set last.** An app's
+Resources share one AssetManager, and each new Resources and `updateConfiguration` writes its
+configuration into it.
+- Language, since :=bug-tracker::ATL-171=: (2026-12-17, seen in a framework test written for it and
+  removed): after `updateConfiguration` to German, `createConfigurationContext` with Hebrew makes the
+  first context's `getString` answer Hebrew. From the code, a new activity or service does the same with
+  the app's own language, so an app that set another one falls back to English.
+- Night: a configuration context that overrides it resolves at the app's. From :=atl-port::M6b3c=:'s Open
+  line in `notes/done/atl-port.md`, not checked by a run.
+- Fix: an AssetManager per distinct configuration, as AOSP's `ResourcesManager` keeps one `ResourcesImpl`
+  for each.
+- State: open.
+- Where: `ATLLoadedApp.createResources` and `applyNight`,
+  `dine-atl/src/api-impl/android/content/res/Resources.java` (`updateConfiguration`).
 
 ### ATL-95
 
@@ -1038,14 +1048,6 @@ fields and not these.
   A9-22).
 - State: open; found 2026-11-09 (keyboard configuration), from the code.
 - Where: `dine-atl/src/shared/android_content_Context.c` `atl_display_apply`.
-
-### ATL-118
-
-**libandroid's `AConfiguration` is all stubs.** `AConfiguration_new` returns 0,
-`AConfiguration_fromAssetManager` does nothing and all 19 getters return -1: native code
-(NativeActivity, SDL, engines) sees no configuration.
-- State: open; found 2026-11-09 (keyboard configuration), from the code.
-- Where: `dine-atl/src/libandroid/configuration.c`.
 
 ### ATL-119
 
@@ -1430,23 +1432,6 @@ loader and paths. Android kills that app's process.
   replaced or removed ends").
 - Where: `dine-atl/src/api-impl/android/atl/ATLInstallerUi.java` (`announce`),
   `ATLLoadedAppManager.java`, `ATLInstaller.java` (`commit`, `uninstall`).
-
-### ATL-171
-
-**No locale-qualified resource is ever chosen: the native `setConfiguration` drops the locale.**
-`Resources.updateConfiguration` passes `Configuration.locale` as a BCP 47 string to
-`AssetManager.setConfiguration`; `android_content_res_AssetManager.c` takes it and sets no language
-or country in the `ResTable_config`, and libandroidfw's C entry
-(`dine-art/libandroidfw/androidfw_c_api.cpp`, `AssetManager_setConfiguration`) has the parameter
-commented out. AOSP calls `setBcp47Locale` with it (`core/jni/android_util_AssetManager.cpp`,
-`NativeSetConfiguration`). The other fields Java passes (touchscreen, navigation, keyboardHidden as
-`inputFlags`) reach the config as in AOSP, which passes no navigationHidden either; that Java sets
-none of them is :=bug-tracker::ATL-117=:.
-- State: open; found 2026-11-21 (overhaul A9), from the code; no run with a `values-<lang>`
-  resource. What `Configuration.locale` holds on each host: unchecked.
-- Fix: a locale argument on the C entry that calls `setBcp47Locale`, the native passing the string;
-  a framework test with a `values-de` string under a German configuration.
-- Where: as named.
 
 ### ATL-174
 
@@ -1903,10 +1888,10 @@ release, so a registration or a single update's renewal racing the app's end kee
 - pressure comes at CoreMotion's own rate, whatever period the app asks;
 - with Motion off in iOS Settings the three register and send nothing: one `device: CoreMotion
   <sensor>: <error>` line per run (`CMErrorDomain Code=105`), no accuracy change.
-- Also: `permission_of` gives `TYPE_HEART_RATE` no BODY_SENSORS (no backend lists heart rate).
+- Also: `sensor_service_permission` gives `TYPE_HEART_RATE` no BODY_SENSORS (no backend lists heart rate).
 - State: open, found 2026-12-09 (:=M7c::T9=:, :=M7c::T10=:).
 - Where: `dine-atl/src/backends/device/ios/sensors.m`;
-  `src/shared/android_hardware_SystemSensorManager.c` `permission_of`.
+  `src/shared/sensor_service.c` `sensor_service_permission`.
 
 ### ATL-250
 
@@ -2055,6 +2040,35 @@ commented out and always sets left-to-right.
   `ROOT` (`android.icu.util.ULocale` is in `core-all_classes.jar`), and the call in `Configuration`.
   What a right-to-left configuration then does to ATL's layouts is unchecked; `Layout` ignores
   right-to-left text (:=bug-tracker::ATL-17=:).
+
+### ATL-271
+
+**Apps never see the device's language: every app runs as `en_US`.** Two causes:
+`Configuration.setToDefaults` hardcodes `en_US`, which `Context.sys_config` and every app's configuration
+start from; and no host passes `user.locale` or `user.language` to the VM, from which libcore's
+`Locale.initDefault` takes `Locale.getDefault()`.
+- `Configuration.setLocales` is empty and `getLocales` answers `LocaleList.getDefault()`, so an app that
+  picks its language with them stays English. With `setLocale` or the `locale` field it gets its translated
+  resources.
+- `new Configuration()` carries `en_US` as if it were set, so `createConfigurationContext` with such an
+  override puts an app that chose another language back to English.
+- State: open; the last two seen 2026-12-17 in framework tests written for them and removed, the rest from
+  the code. Found with :=bug-tracker::ATL-171=:.
+- Where: `dine-atl/src/api-impl/android/content/res/Configuration.java` (`setToDefaults`, `setLocales`,
+  `getLocales`); the hosts' VM options (`dine-atl/src/shared/startup.c`, `native/artbridge`); on iOS the
+  source is `NSLocale.preferredLanguages`, on Linux `LANG`.
+- Unchecked: what a change of the device's language does to a running app (on Android a
+  configuration change).
+
+### ATL-272
+
+**`Process.setThreadPriority` does nothing.** Both methods are empty, so an app that sets a priority and
+reads it back with `getThreadPriority` sees the default, and its background threads run like the rest.
+AOSP's native is `androidSetThreadPriority`, a `setpriority` on the thread. On iOS that names
+processes only; a thread can set its own QoS class (`pthread_set_qos_class_self_np`), and
+`getThreadPriority` answers 0 for every thread there.
+- State: open, from the code. Found 2026-12-17.
+- Where: `dine-atl/src/api-impl/android/os/Process.java`, `src/api-impl-jni/os/android_os_Process.c`.
 
 ## DINE
 

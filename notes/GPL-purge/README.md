@@ -21,6 +21,11 @@ annotations came with them); the Java build files and `protocol/meson.build` com
 author (1,078 lines); `gdkarrayimpl.c`, `DecompiledXmlResourceParser.java`, `hacks/` and
 `.gitlab-ci.yml` are deleted (340 lines), and so are seven test-runner sources no build compiled.
 
+A third batch of the same day replaced the nine native files of
+`session-17-12-26-findings-4-5-clean-room.md` (442 lines not found in AOSP, and their header's 15)
+with C ports of AOSP's, and `XmlBlock.java`, `StringBlock.java` and `LineHeightSpan.java` with AOSP's
+own files.
+
 ## Scope
 
 - GPL code becomes MIT through a clean rewrite. Asking copyright holders for consent is not the
@@ -47,7 +52,9 @@ author (1,078 lines); `gdkarrayimpl.c`, `DecompiledXmlResourceParser.java`, `hac
 | `future-dirty-ATL-upstream-spec.md` | what to build for the upstream ATL updates, for a clean-room implementer |
 | `jni-calls-spec.md` | the generator of typed C wrappers for calls into Java (:=general-todo::ATL-268=:), for its clean-room author; done 2026-12-17 |
 | `java-jar-spec.md` | the builder of the Java jars and the five `meson.build` files around it, as its clean-room author got it; done 2026-12-17 |
-| `session-17-12-26-findings-4-5-clean-room.md` | interfaces, spec sources and tests for rewriting six small natives and three NDK stubs (442 lines); not for the implementer as it stands |
+| `session-17-12-26-findings-4-5-clean-room.md` | interfaces, spec sources and tests for rewriting six small natives and three NDK stubs (442 lines); not for the implementer as it stands; done 2026-12-17 |
+| `natives-spec.md` | Log, SystemClock, Process, SQLiteGlobal, SQLiteCommon, XmlBlock and StringBlock as C ports of AOSP's, as their clean-room author got it; done 2026-12-17 |
+| `ndk-stubs-spec.md` | libandroid's trace, configuration and sensor functions, as their clean-room author got it; done 2026-12-17 |
 
 ## Summary
 
@@ -236,6 +243,8 @@ Done in the clean room:
 |---|---|---|---|
 | `build-aux/jni_calls.py`, `src/jni_calls/jni_calls_rt.{h,c}` (dine-atl), `tools/py/dine/test_jni_calls.py`; MIT | `jni-calls-spec.md` | `handle_cache.{c,h}`, the lookup macros of `defines.h` | 2026-12-17, dine-atl 566bb558; accepted as clean room by the user (`../decisions.md` has the author's isolation) |
 | `build-aux/java_jar.py`, `src/{api-impl,ghax,gstub,test-runner}/meson.build`, `protocol/meson.build` (dine-atl), `tools/py/dine/test_java_jar.py`; MIT | `java-jar-spec.md` | the old files of the same names, the four `build.xml` | 2026-12-17, dine-atl 3e3dcbc4 |
+| `src/api-impl-jni/` `android_util_Log.c`, `android_os_SystemClock.c`, `os/android_os_Process.c`, `database/android_database_SQLiteCommon.{c,h}`, `database/android_database_SQLiteGlobal.c`, `content/android_content_res_{XmlBlock,StringBlock}.c` (dine-atl); Apache-2.0, ports of AOSP | `natives-spec.md` | the old files of the same names; `StringBlock.c` is new | 2026-12-17, dine-atl c0805798 |
+| `src/libandroid/{trace,configuration,sensor}.c`, `tests/libandroid/` (dine-atl); Apache-2.0, ports of AOSP, the tests MIT | `ndk-stubs-spec.md` | the old files of the same names | 2026-12-17, dine-atl c0805798 |
 
 The author of the second row was a separate session with no project instructions, in a folder
 outside dine, with dine's tree, transcripts and plans hidden from it (`bwrap`). Its transcript was
@@ -243,15 +252,26 @@ checked: it opened its own folder, scratch folders, the JDK and the JDK's, meson
 docs, and nothing of dine or ATL. The session that ran it had read the old build files; it placed the
 files, changed the test's constants and imports, and wired the top `meson.build`.
 
+The two authors of the last two rows worked the same way, in a folder each, with more hidden (other
+sessions' messages, file histories). Their transcripts were checked, the correction rounds included:
+one read `developer.android.com`'s page of `Sensor`, the other disassembled functions of dine-art's
+`libandroidfw.so`, which its folder held, and neither opened anything of dine or ATL.
+
+The session that ran them had not read the old files. It started its similarity check before the NDK
+files were in place, so the check printed it old lines of `sensor.c`, `configuration.c` and `trace.c`,
+mostly signatures and constant answers. Both authors had delivered by then. After that it sent the NDK
+author two requests (another origin line and tests that don't depend on timing; the test's own
+`struct atl_app` gone) and corrected a header of ours in that author's folder.
+
 The upstream files whose calls now go through the wrappers are still upstream's, and still to be
 rewritten.
 
 ## Open decisions
 
-The first option of each is this analysis's recommendation; none is decided.
+The first option of each open one is this analysis's recommendation.
 
-1. **gtk build.** Drop it: saves 8,958 native lines and loses the `--gtk` test runs and the `gtk`
-   debug target. Or rewrite it too.
+1. **gtk build.** Decided 2026-12-17: it stays, so its 8,958 native lines (2026-12-14) get rewritten
+   too. Dropping it would have lost the `--gtk` test runs and the `gtk` debug target.
 2. **TLS.** Conscrypt over BoringSSL: AOSP's own provider, permissive (from memory; not built for
    iOS here). Or a provider over Apple's Security framework. Or a commercial wolfSSL license, which
    leaves it outside MIT.

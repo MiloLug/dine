@@ -10,6 +10,15 @@ the files swapped in `e0cad0ab`; docs, tests and resources left out). The clean-
 Read at: dine `515014d`, dine-atl `49d7f741`, AOSP `android-security-10.0.0_r75` unless another
 tag is named. No code was written and no test was run for this file.
 
+## Result
+
+All nine files are replaced (2026-12-17, dine-atl c0805798): the authors' specs are `natives-spec.md` and
+`ndk-stubs-spec.md`, the record is in `README.md`, "Clean room". The "Today" parts below describe the old
+files. Choices the findings left open: `XmlBlock` took option 2, with AOSP's `StringBlock`; SQLite's
+message is read as UTF-8; SQLite gets no process-wide settings; `setCurrentTimeMillis` always answers
+false; `getThreadPriority` answers 0 on iOS and the priority setters stay empty
+(:=bug-tracker::ATL-272=:); CPU time stays the process's.
+
 ## Who may use this file
 
 - The session that wrote it has read ATL's C: `XmlBlock.c`, `SystemClock.c`, `Process.c`, `Log.c`
@@ -32,10 +41,10 @@ tag is named. No code was written and no test was run for this file.
 | `os/android_os_Process.c` | 16 | now | |
 | `database/android_database_SQLiteGlobal.c` | 6 | now | |
 | `content/android_content_res_XmlBlock.c` | 99 | now | choice between two interfaces, below |
-| `database/android_database_SQLiteCommon.c` | 87 | after the wrapper generator | :=general-todo::ATL-268=: rewrites its exception lookups |
-| `libandroid/trace.c` | 3 | after the gtk decision | `README.md`, "Open decisions" 1 |
-| `libandroid/configuration.c` | 107 | after the gtk decision | a getter in dine-art's libandroidfw |
-| `libandroid/sensor.c` | 70 | after the gtk decision | the `ALooper` functions it needs stay as they are |
+| `database/android_database_SQLiteCommon.c` | 87 | now | |
+| `libandroid/trace.c` | 3 | now (the gtk build stays) | |
+| `libandroid/configuration.c` | 107 | now (the gtk build stays) | a getter in dine-art's libandroidfw |
+| `libandroid/sensor.c` | 70 | now (the gtk build stays) | the `ALooper` functions it needs stay as they are |
 
 "Lines" is the inventory's count of upstream code lines not found in AOSP. Paths of item 4 are
 under `dine-atl/src/api-impl-jni/`, of item 5 under `dine-atl/src/`.
@@ -64,8 +73,9 @@ Compiled XML (layouts, menus, the manifest) read for `android.content.res.XmlBlo
 
 ### Interface
 
-`src/api-impl/android/content/res/XmlBlock.java` declares 22 static natives. 16 match AOSP's
-signature; the rest differ because ATL's Java has no `StringBlock`:
+`src/api-impl/android/content/res/XmlBlock.java` declares 22 static natives, 17 of them defined:
+`nativeGetText`, `nativeGetNamespace`, `nativeGetAttributeNamespace`, `nativeGetIdAttribute` and
+`nativeGetStringBlock` throw `UnsatisfiedLinkError`. 16 match AOSP's signature; the rest differ because ATL's Java has no `StringBlock`:
 
 | Native | Declared here | AOSP 10 |
 |---|---|---|
@@ -102,9 +112,9 @@ Same in both: `nativeCreate(byte[], int, int)`, `nativeNext`, `nativeGetNamespac
 
 - `core/jni/android_util_XmlBlock.cpp` (436 lines).
 - `dine-art/libandroidfw/include/androidfw/androidfw_c_api.h`: `ResXMLTree_*`, `ResXMLParser_*`,
-  `ResStringPool_*`, `enum event_code_t`, `struct Res_value`. It has no getter for a tree's or
-  parser's error state and no `setSourceResourceId`; AOSP uses both. Each is a one-line addition
-  to dine-art's C API if the spec wants it.
+  `ResStringPool_*`, `enum event_code_t`, `struct Res_value`. It had no getter for a tree's
+  error, the IDs of the text and the two namespaces or a pool string's styles, and no
+  `setSourceResourceId`; dine-art's C API has them since 2026-12-17.
 
 Behaviour AOSP's file fixes, which a port must keep:
 - `nativeCreate`: null array throws `NullPointerException`; `off < 0`, `off >= length`, `len < 0`
@@ -114,7 +124,8 @@ Behaviour AOSP's file fixes, which a port must keep:
 - `nativeNext` maps START_DOCUMENT 0, END_DOCUMENT 1, START_TAG 2, END_TAG 3, TEXT 4 (the
   `XmlPullParser` constants), skips every other event, answers END_DOCUMENT for a null state, and
   throws `XmlPullParserException("Corrupt XML binary file")` on BAD_DOCUMENT.
-- Every other native throws `NullPointerException` for a null state.
+- For a null state `nativeGetNamespace`, `nativeGetName` and `nativeGetText` answer -1 and
+  `nativeGetSourceResId` 0; every other native throws `NullPointerException`.
 - `nativeGetAttributeIndex`: a null name throws, a null namespace matches as no namespace; both
   strings are compared as UTF-16.
 - `nativeGetStyleAttribute` answers the value of `style` only when its type is a reference or an
@@ -127,7 +138,8 @@ Behaviour AOSP's file fixes, which a port must keep:
 - Strings: the pool may be UTF-8 or UTF-16; `ResStringPool_stringAt` answers UTF-16 with a length
   either way. A `jstring` built from it must use that length (`NewString`), since pool strings can
   hold NUL or unpaired surrogates.
-- An index of -1 or an unknown one answers `null`, not a crash.
+- An index of -1 answers `null` (in Java); an unknown one throws `IndexOutOfBoundsException`, as
+  AOSP's `StringBlock.nativeGetString` does.
 - Parsers outlive their `XmlBlock`'s Java reference: the tree is freed when the last parser closes
   (`XmlBlock.java`'s open count). The natives need no count of their own.
 - Any thread; a parser is used by one thread at a time.
@@ -278,8 +290,8 @@ private static native boolean native_is_loggable(int priority, String tag);
 ```
 
 AOSP 10 has `isLoggable(String, int)` itself as the native, and
-`logger_entry_max_payload_native()`. Taking AOSP's `Log.java` (9 upstream lines here) would change
-this interface; check it first.
+`logger_entry_max_payload_native()`. AOSP's `Log.java` (9 upstream lines here) needs four classes
+that are missing here, so the two natives stay.
 
 ### Spec source
 
@@ -298,8 +310,8 @@ this interface; check it first.
   format breaks them all at once.
 - liblog comes from dine-art on Linux and iOS. On Linux an app's own native code may log through
   bionic_translation's liblog; whether both are loaded in one process is unchecked.
-- Strings: `GetStringUTFChars` gives modified UTF-8, so an emoji in a message reaches the log as
-  two 3-byte surrogates. AOSP does the same.
+- Strings: ART's `GetStringUTFChars` writes an emoji as one 4-byte sequence, so it reaches the log
+  as plain UTF-8.
 - Called from any thread, inside lifecycle code, with no exception pending.
 
 ### Today
@@ -456,7 +468,7 @@ and `endSection` are API 23, the async and counter ones API 29.
 
 Test: a native test that resolves the six names and calls them.
 
-## configuration.c (ATL-118)
+## configuration.c (ATL-118, done)
 
 Today: 425 lines, 107 of them upstream lines not in AOSP. By :=bug-tracker::ATL-118=:,
 `AConfiguration_new` answers NULL, `AConfiguration_fromAssetManager` does nothing and every getter
@@ -489,7 +501,7 @@ and `diff`. `fromAssetManager` needs an app process: an activity whose Java side
 suite's `graphics/BitmapNdkTest` is the pattern: it reaches `libandroid`'s bitmap functions through
 our test hooks on the gtk build, with no native code in the test app.
 
-## sensor.c (ATL-204)
+## sensor.c (ATL-204, done)
 
 Today: 156 lines, 70 of them upstream lines not in AOSP. By :=general-todo::ATL-204=:, the default
 sensor is always NULL and the list is empty, while Java's `SensorManager` lists the machine's

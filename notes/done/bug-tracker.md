@@ -12,6 +12,17 @@ compile-time constant it reads from it; every Java edit now runs a full javac
 (`dine-atl/build-aux/java_jar.py`), which also drops deleted classes and their JNI headers and follows
 the boot jars.** 2026-12-17, GPL purge items 1 to 3, dine-atl 3e3dcbc4.
 
+### ATL-118
+
+**libandroid's `AConfiguration` was all stubs; it now holds the asset manager's configuration, in an
+author's clean-room port of AOSP's file.** 2026-12-17, dine-atl c0805798.
+
+### ATL-171
+
+**No locale-qualified resource was ever chosen; the locale reaches the asset manager as AOSP's
+language tag.** 2026-12-17, dine-atl c0805798. What is left: :=bug-tracker::ATL-271=: (the device's
+language, `setLocales`) and :=bug-tracker::ATL-94=: (contexts share the language set last).
+
 ### ATL-256
 
 **`AccessibilityManager.getRecommendedTimeoutMillis` (API 29) was missing, so a material Snackbar's

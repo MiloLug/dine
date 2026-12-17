@@ -56,6 +56,12 @@ field's text as its `accessibilityValue`, `atl-text` asserts it, and `text-gtk` 
 **An app's screen brightness on iOS.** 2026-11-04, a no-op: no public API withdraws an app's
 request (findings: `~/.claude/plans/dine-brightness-restore.md`); dine-atl 73077776.
 
+### ATL-204
+
+**The NDK's `ASensorManager` answered no sensors; it lists the `device` slot's, and an
+`ASensorEventQueue` is one more queue of the shared sensor service.** 2026-12-17,
+dine-atl c0805798. What is left: :=general-todo::ATL-273=:.
+
 ### ATL-268
 
 **Generate the C code's calls into Java.** 2026-12-17, our own clean-room generator
