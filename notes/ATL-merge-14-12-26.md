@@ -196,9 +196,8 @@ since a wrong one loses an upstream fix silently: the view rows (b52baa89 to f47
   `notes/atl-port.md` "Backend slots", "Interface rules", "How the interface grows" (backends hold
   no JNI; a slot function lands with an implementation in every backend; no GTK or glib outside the
   desktop build; headless links with `-Wl,--no-undefined`).
-- New Java files are added to `src/api-impl/meson.build`. A task that adds or changes a native
-  lists the regenerated `src/api-impl-jni/generated_headers` files in its result's Files: the iOS
-  build reads them from the tree.
+- A task that adds or changes a native lists the regenerated `src/api-impl-jni/generated_headers`
+  files in its result's Files: the iOS build reads them from the tree.
 - A task that changes what the iOS build runs (the jar or C it compiles; every task from
   :=ATL-merge-14-12-26::T2=: on) ends with `tools/dine ios run`, `tools/dine test interpreter --ios` and
   `tools/dine test smoke` (it holds the phone for that). A launch failure after days of running is

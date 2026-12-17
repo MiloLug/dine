@@ -250,57 +250,6 @@ record on that superclass there, and ATL runs an app whose minSdk is above 29 wi
 
 ## ATL
 
-### ATL-1
-
-**The incremental hax.jar build doesn't recompile a class whose only link to another class is a
-compile-time constant it reads from it.** The class keeps the constant's old value in its
-bytecode and, if it has native methods, in its JNI header.
-- State: unchecked: it follows from how the two tools work; no repro was run and no real case is
-  known.
-- Cause:
-  - With ant installed, meson builds hax.jar through `dine-atl/src/api-impl/build.xml`. Its
-    `<depend closure="true">` deletes the class files of every class that depends, directly or
-    transitively, on a changed class, and javac recompiles them.
-  - `<depend>` takes dependencies from the `Class` entries in each class file's constant pool
-    (ant 1.10.18's `ClassFile.getClassRefs`).
-  - javac inlines compile-time constants (`static final` primitives and Strings with a constant
-    initializer) and records no reference to the class that declares them. A class that uses only
-    `Other.Y` from `Other` has no `Class` entry for `Other`, so `<depend>` never links the two.
-- Repro shape:
-
-  ```java
-  // A.java
-  public class A { public static final int Y = 1; }
-
-  // B.java: no other use of A
-  public class B { static final int X = A.Y; native void f(); }
-  ```
-
-  Change `A.Y` to 2 and run an incremental build: A recompiles, B doesn't. `B.class` and `B.h`
-  (`#define B_X 1L`) keep 1.
-- Not affected:
-  - a class that uses `A` in any other way (a method call, a field of type `A`, `extends A`): it
-    has the `Class` entry. View's `LAYOUT_DIRECTION_* = LayoutDirection.*` constants are safe for
-    that reason: the ant dependency cache lists `LayoutDirection` as a dependency of View;
-  - a build dir with no compiled classes yet (fresh `meson setup`, deleted `hax.jar` and
-    `hax.jar.p`): javac compiles every source;
-  - the meson `jar()` path, used when ant isn't installed: one javac run over all sources on every
-    change.
-- Workaround (untested): after changing the value of a constant other classes read, delete
-  `hax.jar` and `hax.jar.p` in `out/linux/build/dine-atl/src/api-impl/` and
-  `out/linux/build/dine-atl-headless/src/api-impl/`, then build. Deleting `hax.jar.p` alone doesn't
-  rerun ant: meson sees `hax.jar` up to date (:=M7c::T3=:).
-- Fix: a full javac on every Java edit closes the gap: 5.0 s, against 1.36 s for a leaf class and
-  4.06 s for View with the closure (scratch runs of the hax build), and every edit then rewrites
-  all 83 headers and recompiles the C files that include them.
-- Three more gaps of the same build: `javac -h` never deletes the header of a class that lost its
-  natives; hax's `depend_files` (`dine-atl/src/api-impl/meson.build`) leaves out dine-art's boot
-  jars, so a changed libcore superclass reruns neither hax nor the headers; a deleted Java source
-  leaves its `.class` in `hax.jar.p` and `hax.jar` and its header in `hax.jar.p.h`, which the copy
-  puts back into `generated_headers/` (seen in :=M7c::T3=:, with the keystore's old classes; deleting
-  `hax.jar` and `hax.jar.p` cleared it).
-- Also in: `notes/decisions.md` (dine-atl), the closure rule.
-
 ### ATL-2
 
 **gtk startup prints `gdk_monitor_get_geometry: assertion 'GDK_IS_MONITOR (monitor)' failed`.**
@@ -1368,7 +1317,7 @@ against the old one, or not at all. The C targets depend on `hax.jar` order-only
   it was not run for this case.
 - Effect: a constant Java and C share can differ in a build that reports success until the next
   build; the asserts that guard them fire a build late.
-- Where: `dine-atl/meson.build` (the `hax_jar` dependency, line 71 on, and the C targets), the tracked
+- Where: `dine-atl/meson.build` (`jni_headers_dep` and the C targets), the tracked
   `src/api-impl-jni/generated_headers/`.
 
 ### ATL-158
@@ -1573,11 +1522,14 @@ and `WrapTogetherSpan`, and api-impl has no `WrapTogetherSpan` either (`current-
 `tools/dine test interpreter` run of about 30 in :=new-test-suite::TS2a=: (2026-11-29) stopped in `Tree.parse`; the row
 and its log were pruned before they were read. Now such a dump fails its row (`a node at depth N
 under no parent in the dump: '<line>'`) and the `dbg` command (`dump is broken`), quoting the line.
-- State: open; found 2026-11-29 (:=new-test-suite::TS2a=:), cause not checked. A guess, unverified: `ui_window_dump`
-  writes to the fully buffered stdout and flushes at its end, so a dump over the buffer's size goes
-  out in pieces, and a line another thread writes to stderr meanwhile can land inside a node line.
-- Where: `dine-atl/src/backends/ui/records/dump.c` (`ui_window_dump`), the cli host's stdout.
-- Repro: none yet; the quoted line in the next failure shows which.
+- State: open; found 2026-11-29 (:=new-test-suite::TS2a=:). Seen again 2026-12-17: `views:removed`, 1 of 3 full
+  headless runs, then 6 of 6 runs of the row alone passed.
+- Cause, from that log (run dir `out/tests/interpreter/runs/20261217-142626-458566`): a log line of
+  another thread goes out in two pieces, and the dump landed between them. `W/AssetManager(462145): `
+  stands before the dump's first line, and its message, `AssetManager.destroy(): STUB`, after
+  `viewtree: end`. The root's line then no longer starts with `viewtree:`.
+- Where: the log writer of the host build (liblog, not read), `dine-atl/src/backends/ui/records/dump.c`
+  (`ui_window_dump`).
 
 ### ATL-192
 
@@ -2072,6 +2024,37 @@ drops an `NSError` unlogged, so why nothing came is unseen.
   face up, is unchecked.
 - Where: `dine-atl/src/backends/device/ios/sensors.m` `update_motion` (the handler's `if (data)`).
 - Fix: first log the handler's error; then by its cause.
+
+### ATL-269
+
+**`PropertyValuesHolder` takes keyframes and can't animate them.** `ofKeyframe` stores them, its first
+value is the first `Keyframe` object, and `calculateValue` knows float, int and object values only:
+it logs "No values set" and keeps that object.
+- By property name, `ObjectAnimator` gets a `NullPointerException`: `setupSetterAndGetter` reads
+  `values_object[0]`, which is null, and catches only `ReflectiveOperationException`.
+- With a `Property`, `setAnimatedValue` hands the `Keyframe` to `Property.set`. With a `ValueAnimator`,
+  `getAnimatedValue()` returns the `Keyframe`.
+- Keyframes in XML animators never get that far: `AnimatorInflater`'s `loadPvh` is commented out.
+- State: open, unchecked: from the code, no run. Found 2026-12-17, when `Keyframe` became AOSP's; the
+  holder is older.
+- Where: `dine-atl/src/api-impl/android/animation/PropertyValuesHolder.java`, `AnimatorInflater.java`
+  (`loadPvh` and its call).
+- Fix: AOSP's `PropertyValuesHolder` with `KeyframeSet` and its parts, then `loadPvh` back in.
+
+### ATL-270
+
+**The layout direction of a locale is always left-to-right.** `TextUtils.getLayoutDirectionFromLocale`
+returns 0 for every locale (a `FIXME` of upstream's), so `TextDirectionHeuristics.LOCALE` answers
+left-to-right under Arabic or Hebrew too. `Configuration.setLayoutDirection(Locale)` has its call
+commented out and always sets left-to-right.
+- State: open, unchecked: from the code, no run. Found 2026-12-17, when `TextDirectionHeuristics` became
+  AOSP's; the stub is older.
+- Where: `dine-atl/src/api-impl/android/text/TextUtils.java`,
+  `dine-atl/src/api-impl/android/content/res/Configuration.java` `setLayoutDirection`.
+- Fix: AOSP's body, `ULocale.forLocale(locale).isRightToLeft()` for a locale other than null and
+  `ROOT` (`android.icu.util.ULocale` is in `core-all_classes.jar`), and the call in `Configuration`.
+  What a right-to-left configuration then does to ATL's layouts is unchecked; `Layout` ignores
+  right-to-left text (:=bug-tracker::ATL-17=:).
 
 ## DINE
 

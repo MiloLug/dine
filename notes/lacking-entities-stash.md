@@ -130,9 +130,6 @@ calls it.
 
 - `android.animation.Animator`
   - androidx.transition: `ofObject(Object, Property, TypeConverter, Path)` on ObjectAnimator
-- `android.animation.Keyframe`
-  - androidx.vectordrawable: `getType()`, `ofInt(float)`, `ofInt(float, int)`, `ofObject(float)`,
-    `setInterpolator(TimeInterpolator)`
 - `android.animation.LayoutTransition`
   - androidx.transition: `isRunning()`
 - `android.animation.PropertyValuesHolder`
@@ -253,8 +250,6 @@ calls it.
   - androidx.activity: `getPickImagesMaxLimit()`
 - `android.provider.Settings$NameValueTable`
   - acra: `getString(ContentResolver, String)` on Settings$System
-- `android.text.TextDirectionHeuristics`
-  - androidx.core: `ANYRTL_LTR`, `LOCALE`
 - `android.text.TextUtils`
   - androidx.fragment, material: `CHAR_SEQUENCE_CREATOR`
 - `android.text.format.Time`

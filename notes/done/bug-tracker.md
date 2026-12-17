@@ -5,6 +5,13 @@ Entries of `notes/bug-tracker.md` that are fixed or discarded, in its namespace 
 
 ## Fixed
 
+### ATL-1
+
+**The incremental hax.jar build didn't recompile a class whose only link to another class is a
+compile-time constant it reads from it; every Java edit now runs a full javac
+(`dine-atl/build-aux/java_jar.py`), which also drops deleted classes and their JNI headers and follows
+the boot jars.** 2026-12-17, GPL purge items 1 to 3, dine-atl 3e3dcbc4.
+
 ### ATL-256
 
 **`AccessibilityManager.getRecommendedTimeoutMillis` (API 29) was missing, so a material Snackbar's

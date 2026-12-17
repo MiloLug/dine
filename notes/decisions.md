@@ -151,11 +151,12 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - gsk's Paint text takes `\n`, `\r`, U+2028 and U+2029 as zero-width spaces (`to_utf8`), so
   `measureText` and `drawText` stay on one line as record's do; Pango would break the layout there.
   `android.text.Layout` splits its paragraphs before asking.
-- JNI headers: each Java target's `javac -h` writes into its own `<target>.p.h`, and ant copies
-  into `src/api-impl-jni/generated_headers` only the headers whose text changed (the `build.xml` of
-  `src/api-impl`, `ghax`, `gstub`, `test-runner`). Upstream writes them straight into the source
-  dir; with our two Linux build dirs each build's Java step then aged the other's objects. An
-  upstream change to a `build.xml` or to a Java target's `java_args` is ported onto this.
+- The Java jars are built by our own clean-room `build-aux/java_jar.py`
+  (`GPL-purge/java-jar-spec.md`): one full javac over every source in the target's folder on
+  each Java edit, no source list, no ant. It writes into `src/api-impl-jni/generated_headers` only
+  the headers whose text changed, because our two Linux build dirs share them, and deletes a header
+  whose class lost its natives. Upstream's `build.xml` files and Java source lists aren't taken; a
+  changed javac flag is ported onto the script.
 - The keyboard is the host's IME inset (`atl_window_insets.ime`). adjustResize lays a window out
   above it (`windows_area`) and clips its insets there; adjustPan moves its root by a per-window
   offset in `windows.c`, which `View.getLocationInWindow` subtracts (AOSP's `mCurScrollY`);
@@ -226,9 +227,6 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Nine-patches load as AOSP's: BitmapFactory reads `npTc` into `Bitmap.getNinePatchChunk`
   (`src/shared/ninepatch.c`) and Drawable makes the NinePatchDrawable from the chunk; upstream's
   file-path NinePatchDrawable and `Drawable.native_paintable_from_path` are gone.
-- `src/api-impl/build.xml` (the ant path) runs `<depend closure="true">`: javac `-h` rewrites only
-  the headers of classes it compiles, and a header holds inherited constants. Its gap:
-  :=bug-tracker::ATL-1=:.
 - Ours, no upstream counterpart: the gtk agent (`src/backends/ui/gtk/agent.c`, test hooks,
   `ATL_DBG_AGENT`, started from `main.c`'s window-ready poll) and `input_tap` in gtk `input.c`. Its
   `dump` prints `ui_window_dump` from a DEFAULT_IDLE idle reposted while
@@ -360,7 +358,8 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   - Its author's session opened no file of dine or ATL (its transcript was checked). Two messages of
     another session about work in dine-atl reached it by mistake, the first before it wrote the
     generator and the runtime. They name files of ours (`handle_cache`, `defines.h`, build files),
-    hold no code and don't say how the old layer works.
+    hold no code and don't say how the old layer works. The user accepted the result as clean room
+    (2026-12-17).
 - `Dialog.finalize` → `nativeDestroy` → `ui_dialog_free`, posted to the main loop. gtk's
   `ui_window_set_java` frees the old ref (data destroy notify), and `WrapperWidget`'s root-change
   callback skips collected views.

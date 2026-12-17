@@ -10,7 +10,16 @@ merge `d658957d`), dine-art `85da4ad6`. Nobody with legal training has reviewed 
 Since then (2026-12-17; the dine-atl counts below predate it): 79 `src/api-impl` files are AOSP
 10's own, unmodified, 76 of them in place of upstream's (`dine-atl/doc/AOSP.md`, the rows after
 `annotation/StringDef.java`); dine-art's `build/tools/droiddoc`, `external/libunwind/aux` and
-`art/dt_fd_forward` (but its Apache `export/`) are deleted.
+`art/dt_fd_forward` (but its Apache `export/`) are deleted. `handle_cache.{c,h}` (323 upstream
+lines) and the lookup macros of `defines.h` are gone, replaced by a clean-room generator ("Clean
+room", below).
+
+A second batch of the same day took 3,020 more upstream lines not found in AOSP out of dine-atl's
+code and build files, of 23,537 that were left (docs, tests and resources not counted):
+65 more `src/api-impl` files are AOSP's own, from releases 4.4 to 15 (1,602 lines; five small AOSP
+annotations came with them); the Java build files and `protocol/meson.build` come from a clean-room
+author (1,078 lines); `gdkarrayimpl.c`, `DecompiledXmlResourceParser.java`, `hacks/` and
+`.gitlab-ci.yml` are deleted (340 lines), and so are seven test-runner sources no build compiled.
 
 ## Scope
 
@@ -18,6 +27,12 @@ Since then (2026-12-17; the dine-atl counts below predate it): 79 `src/api-impl`
   route.
 - Files that hold only our own lines are relicensed as they stand.
 - AOSP code and other permissive code keep their licenses.
+- Code under the GPL-2.0 with the Classpath exception (OpenJDK code in libcore and ART) stays as it is,
+  not rewritten and not relicensed (decided 2026-12-17: using it carries no risk we take). Our edits
+  to those files keep that license.
+- Tests under a GPL license stay as they are (decided 2026-12-17: no build we distribute ships them).
+  `core-ojtests-hostdex`, which would build the ojluni tests, appears only in
+  `dine-art/libcore/JavaLibrary.mk` (grep of Makefiles, `.mk`, `.py`, `.sh`, `.md`).
 
 ## Files
 
@@ -30,7 +45,9 @@ Since then (2026-12-17; the dine-atl counts below predate it): 79 `src/api-impl`
 | `dine-art-gpl.tsv` | dine-art files whose header names the GPL or LGPL, by folder and license |
 | `inventory.py` | regenerates the four generated TSVs (all but `components.tsv`) |
 | `future-dirty-ATL-upstream-spec.md` | what to build for the upstream ATL updates, for a clean-room implementer |
-| `jni-calls-spec.md` | the generator of typed C wrappers for calls into Java (:=general-todo::ATL-268=:), for its clean-room author |
+| `jni-calls-spec.md` | the generator of typed C wrappers for calls into Java (:=general-todo::ATL-268=:), for its clean-room author; done 2026-12-17 |
+| `java-jar-spec.md` | the builder of the Java jars and the five `meson.build` files around it, as its clean-room author got it; done 2026-12-17 |
+| `session-17-12-26-findings-4-5-clean-room.md` | interfaces, spec sources and tests for rewriting six small natives and three NDK stubs (442 lines); not for the implementer as it stands |
 
 ## Summary
 
@@ -39,7 +56,7 @@ Since then (2026-12-17; the dine-atl counts below predate it): 79 `src/api-impl`
 | superproject | MIT (`LICENSE`) | none |
 | dine-atl (ATL) | GPL-3.0, AOSP parts Apache-2.0 | 719 `android.*` Java files to replace, ~12k upstream native lines |
 | wolfSSL, wolfssljni | GPL-3.0; GPL-2.0 or later | replace the component |
-| OpenJDK code in libcore and ART | GPL-2.0 with the Classpath exception | open decision |
+| OpenJDK code in libcore and ART | GPL-2.0 with the Classpath exception | none, stays (decided 2026-12-17) |
 | art_standalone's own code | no license stated | rewrite; not sized |
 | libopensles-standalone, Wayland protocol XML | Apache-2.0, permissive | keep |
 | bionic_translation (Linux) | no top-level `LICENSE` | check file by file |
@@ -143,7 +160,7 @@ Upstream lines in `src/`, generated JNI headers left out. Builds are read from e
 - **Resources:** 2535 files under `res/` are identical to AOSP files, 15 are `aosp_clean`, 36 hold
   546 upstream lines not in AOSP, one (`public-final.xml`) lacks an AOSP header. Upstream's own:
   `framework-res/meson.build`, `remove_unused_resources.py`, and the tracked `framework-res.apk`.
-- **Docs and tests:** 3,759 upstream lines in `doc/`, 1,560 in `tests/`. Neither is in a release build.
+- **Docs and tests:** 3,759 upstream lines in `doc/`, 1,560 in `tests/`. Neither is in a release build; the tests stay (decided 2026-12-17).
 
 ## Our own code
 
@@ -190,7 +207,7 @@ Counted by header (`dine-art-gpl.tsv`); the folders include test sources.
 | Code | License in header | Files | Lines | Note |
 |---|---|---|---|---|
 | `libcore/ojluni/src` | GPL, Classpath exception | 1918 | 709,832 | |
-| `libcore/ojluni/src` | GPL-2, no exception | 233 | 75,696 | all under `src/test/` |
+| `libcore/ojluni/src` | GPL-2, no exception | 233 | 75,696 | all under `src/test/`; stay (decided 2026-12-17) |
 | `art/openjdkjvm`, `openjdkjvmti` | GPL, Classpath exception | 63 | 20,730 | |
 | `external/wolfssljni` | GPL-2 or later | 85 | 42,240 | |
 | `system/core/include` | Apache-2.0 or GPL-2 | 2 | 126 | Apache applies |
@@ -213,18 +230,32 @@ wolfSSL). The whole component goes; no line of it is ours to rewrite.
 - The behaviour oracle is the test suites (`tests/README.md`).
 - A model's training data may contain ATL; this can't be controlled.
 
+Done in the clean room:
+
+| What | Spec | Replaces | Done |
+|---|---|---|---|
+| `build-aux/jni_calls.py`, `src/jni_calls/jni_calls_rt.{h,c}` (dine-atl), `tools/py/dine/test_jni_calls.py`; MIT | `jni-calls-spec.md` | `handle_cache.{c,h}`, the lookup macros of `defines.h` | 2026-12-17, dine-atl 566bb558; accepted as clean room by the user (`../decisions.md` has the author's isolation) |
+| `build-aux/java_jar.py`, `src/{api-impl,ghax,gstub,test-runner}/meson.build`, `protocol/meson.build` (dine-atl), `tools/py/dine/test_java_jar.py`; MIT | `java-jar-spec.md` | the old files of the same names, the four `build.xml` | 2026-12-17, dine-atl 3e3dcbc4 |
+
+The author of the second row was a separate session with no project instructions, in a folder
+outside dine, with dine's tree, transcripts and plans hidden from it (`bwrap`). Its transcript was
+checked: it opened its own folder, scratch folders, the JDK and the JDK's, meson's and ninja's public
+docs, and nothing of dine or ATL. The session that ran it had read the old build files; it placed the
+files, changed the test's constants and imports, and wired the top `meson.build`.
+
+The upstream files whose calls now go through the wrappers are still upstream's, and still to be
+rewritten.
+
 ## Open decisions
 
 The first option of each is this analysis's recommendation; none is decided.
 
 1. **gtk build.** Drop it: saves 8,958 native lines and loses the `--gtk` test runs and the `gtk`
    debug target. Or rewrite it too.
-2. **OpenJDK code.** Keep it: AOSP ships it and ATL didn't write it. Or replace it; no complete
-   permissive substitute is known to us (unchecked).
-3. **TLS.** Conscrypt over BoringSSL: AOSP's own provider, permissive (from memory; not built for
+2. **TLS.** Conscrypt over BoringSSL: AOSP's own provider, permissive (from memory; not built for
    iOS here). Or a provider over Apple's Security framework. Or a commercial wolfSSL license, which
    leaves it outside MIT.
-4. **Marking.** Whether a relicensed file also carries its own header, beside the forks' README
+3. **Marking.** Whether a relicensed file also carries its own header, beside the forks' README
    statement and `LICENSE-MIT.txt`.
 
 ## Method and limits

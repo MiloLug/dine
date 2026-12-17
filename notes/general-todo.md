@@ -1335,11 +1335,6 @@ broken (found 2026-11-14 to 2026-11-21: the instruments audit, the A9 review, th
 ### TOOL-17
 
 **Test gaps of builds, tools and test mode (overhaul A10, from the stage claims).**
-- Nothing fails when `<depend closure="true">` is dropped from `dine-atl/src/api-impl/build.xml`:
-  the tracked generated headers turn dirty only after a from-scratch build (M5a-10). Wanted: a
-  check that they are clean after a build.
-- Nothing compares `src/api-impl/meson.build`'s list with the Java files in the tree: a file left
-  out compiles and an edit to it rebuilds nothing (M6b3b-15).
 - An expected failure of `test apps` keeps its reason when the app stops earlier
   (`tests/harness/expect.py` compares statuses only) (M6a-4).
 - gtk: no check reads the GApplication id of `--package`, and gtk's `--install` and `--uninstall`
@@ -1351,8 +1346,7 @@ broken (found 2026-11-14 to 2026-11-21: the instruments audit, the A9 review, th
 - gtk's debug target: no check attaches lldb, sets a breakpoint and reads an expression
   (app-tools-3).
 - Test mode with several apps: no run has two apps answered from `ATL_DIALOG_ANSWERS` (each main
-  thread reads the whole list with its own cursor), and test-runner's
-  `SingleLaunchActivityTestCase` keeps VM-wide statics in a jar every app shares (MA2-10).
+  thread reads the whole list with its own cursor) (MA2-10).
 - Code-path proof only (overhaul A10): Home before an app's start on uikit, `LldbHost.kill` against
   a real lldb, `stop-server --kill-app` on the phone, gtk `shutdown`'s failed kill; removing the
   dismissal's IME zero alone fails nothing (the keyboard's hide notification sends it too).
