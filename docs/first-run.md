@@ -336,8 +336,9 @@ tools/dine ios build-atl              # dine-atl uikit → out/ios/lib, its jars
 - dine-atl builds for iOS as a meson cross build (`-Dhost=embedded -Dloop=cfrunloop -Dui=uikit
   -Dgfx=coregraphics -Ddevice=ios -Dsystem=ios -Dshell=ios -Dmedia=ios`, build dir
   `out/ios/build/dine-atl`).
-  It compiles no Java: the jars and the JNI headers in `src/api-impl-jni/generated_headers` come
-  from the Linux build, so `tools/dine linux build atl` runs first. Bitmaps decode with ImageIO
+  It compiles no Java: the jars, the JNI headers in `src/api-impl-jni/generated_headers` and C's
+  wrappers for calling Java (`jni_calls.{h,c}`, in the Linux prefix's `include/atl`) come from the
+  Linux build, so `tools/dine linux build atl` runs first. Bitmaps decode with ImageIO
   there; the headless build's `record` backend decodes PNGs with the system libpng.
 - ICU's data is built into `libicudata.a` (`--with-data-packaging=static`, ~33 MB), as in Linux's
   system ICU; libcore never opens a data file.

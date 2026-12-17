@@ -1159,9 +1159,7 @@ from its frame clock, whose timer is no waiting source for `g_main_context_pendi
 code, not checked by a run):
 - `startActivityForResult` ignores `FLAG_ACTIVITY_CLEAR_TOP`, which `Context.startActivity` honours;
 - `recreate()` focuses the activity underneath (restart, start, resume) and unfocuses it again
-  before the new instance starts;
-- native code reads `finishing`, `window` and `lifecycle` by name through the object's class, so a
-  field of the same name and type in an app's subclass is read instead.
+  before the new instance starts.
 - State: open.
 - Where: `dine-atl/src/api-impl/android/app/Activity.java`, `src/shared/activity.c`.
 

@@ -38,10 +38,10 @@ Defaults taken without asking (from the code or the rules):
   that says the run is under way (namespace row, `notes/steps.md`, M7d's run notes) moves to
   :=ATL-merge-14-12-26::T1=:, so it lands when the user starts the run with
   `/orchestrate notes/ATL-merge-14-12-26.md`.
-- The generated-upcall layer (b17fe9a5, 2507a605, 4704f93e, 37b8ed08) gets a general-todo `ATL-n`
-  whose Owner is "its own stage, planned before the next upstream sync", and a "planned" line at
-  the end of `notes/steps.md`; until then upstream `J__` calls are ported as our
-  `handle_cache`/`_METHOD` calls and `@Export` annotations are dropped (a decisions.md entry).
+- The generated-upcall layer (b17fe9a5, 2507a605, 4704f93e, 37b8ed08) is not taken: ours is
+  :=general-todo::ATL-268=:, a generator of our own. Upstream `J__` calls are ported as its `jc_*`
+  wrappers, each new member with an entry in `src/jni_calls/jni_calls.list`, and `@Export`
+  annotations are dropped (a decisions.md entry).
 - fb78f901 (CookieManager drops the NewPipe special case) is not ported (answer 7): our WebView
   is gtk-only, and on headless and iOS the special case keeps NewPipe off the WebView path
   (recon's reading, unverified). A general-todo code, owner :=atl-port::M9=:.
@@ -149,7 +149,7 @@ since a wrong one loses an upstream fix silently: the view rows (b52baa89 to f47
 | b47453e9 | TextToSpeech via libspeechd | ADAPT | T7 |
 | 6db66279 | Bitmap.getGenerationId | ADAPT | T4: `gfx_bitmap.generation` (`shared/bitmap.h:20`, bumped at `bitmap.c:130`) counts per bitmap from 0; ids unique across bitmaps need a process-wide atomic counter that each bump draws from |
 | be728420 | SizeF | PORT | T4: AOSP's `SizeF` |
-| 37b8ed08 | generator dependency paths | SKIP | generator ticket (T9) |
+| 37b8ed08 | generator dependency paths | SKIP | :=general-todo::ATL-268=: |
 | c65b2723 | MediaCodec output buffer size | PORT | T4: `MediaCodec.java:59` |
 | 099f77f3 | SoundPool init hack | SKIP | moot: M7d's SoundPool (`shared/android_media_SoundPool.c`) |
 | 08cb8a48 | WhatsApp voice-note stubs | PORT | T4: `Icon.loadDrawable`, `PowerManager.WakeLock.release(int)` |
@@ -159,10 +159,10 @@ since a wrong one loses an upstream fix silently: the view rows (b52baa89 to f47
 | 45a80eb4 | ALooper_addFd on the main thread | ADAPT | T4: `libandroid/looper.c`, main looper set in `backends/loop/glib/loop.c:38`; `tests/loop/loop_test.c` stubs |
 | 83226db3 | openAssetFd non-existing paths | PORT | T4: `android_content_res_AssetManager.c:68-71` |
 | 4e0a1f77 | CoMaps stubs | PORT 3 of 4 | T4: `Environment.isExternalStorageEmulated(File)`, `View.setZ`, `RotateAnimation` |
-| b17fe9a5 | upcalls use generated wrappers | SKIP now | generator ticket (T9) |
-| 2507a605 | tools: jni_upcall_gen | SKIP now | generator ticket (T9) |
-| 4704f93e | Export annotations | SKIP now | generator ticket (T9) |
-| 62e45efd | MediaSession.Callback methods | PORT | T4: `MediaSession.java:18` empty `Callback {}` |
+| b17fe9a5 | upcalls use generated wrappers | SKIP | :=general-todo::ATL-268=: |
+| 2507a605 | tools: jni_upcall_gen | SKIP | :=general-todo::ATL-268=: |
+| 4704f93e | Export annotations | SKIP | :=general-todo::ATL-268=: |
+| 62e45efd | MediaSession.Callback methods | PORT rest | T4: `MediaSession.Callback` has `onPlay`, `onPause`, `onSkipToNext`, `onSkipToPrevious`, `onSeekTo` (:=general-todo::ATL-268=:); T4 adds AOSP's other empty methods |
 
 ## Rules every task follows
 
@@ -176,7 +176,8 @@ since a wrong one loses an upstream fix silently: the view rows (b52baa89 to f47
   row's verdict and "where" against our code before porting; a row that turns out wrong goes to
   the orchestrator in the gate.
 - `notes/decisions.md` dine-atl section decides where upstream edits land. Upstream `J__` upcall
-  wrappers are written as our `handle_cache`/`_METHOD` calls; `@Export` annotations are dropped.
+  wrappers are written as our `jc_*` ones (:=general-todo::ATL-268=:); `@Export` annotations are
+  dropped.
 - Ports reimplement; where AOSP has the code, AOSP's (Apache-2.0, any release) is taken over
   upstream ATL's lines (the GPL inventory `notes/GPL-purge/` counts ATL lines to rewrite later).
 - A stub upstream added gets AOSP's implementation when it is small and its dependencies exist
@@ -312,8 +313,8 @@ Repos: dine-atl. Rows: 4cd0a7d7, cd576667, 08cb8a48, 41960847, 4e0a1f77, be72842
   `test native --gtk` row where an fd added with `ALooper_addFd` on the main looper fires its
   callback; the loop test's `ALooper_*` stubs (`tests/loop/loop_test.c:19-22`) get the new symbol.
   58384f7c builds; whether MapLibre draws through Vulkan stays unverified (no Vulkan test app).
-- 62e45efd: `MediaSession.Callback` gets AOSP's empty methods, so the MPRIS native's
-  `GetMethodID` finds them on a subclass that overrides none.
+- 62e45efd: `MediaSession.Callback` has the rest of AOSP's empty methods, so a subclass that calls
+  `super` in one, or overrides none, works.
 Done when: as T2.
 
 ### T5a: AOSP's Fragment stack
@@ -418,9 +419,7 @@ Repos: superproject notes, dine-atl `doc/`.
   (2026-12-14); hand ports start there"; entries for the `J__` rule, preference from AOSP,
   AccountManager's store, TextToSpeech in the `media` slot, upstream's event-propagation commits
   moot under our AOSP dispatch.
-- `notes/general-todo.md`: an `ATL-n` for the generated-upcall layer (b17fe9a5, 2507a605,
-  4704f93e, 37b8ed08; Owner: its own stage, planned before the next upstream sync) with a
-  "planned" line at the end of `notes/steps.md`; an `ATL-n` for CookieManager's NewPipe special
+- `notes/general-todo.md`: an `ATL-n` for CookieManager's NewPipe special
   case (fb78f901; Owner :=atl-port::M9=:; recon's reason marked unverified); codes for any task's open
   items and stubs.
 - The TextToSpeech item "as built" to `notes/done/platform-features.md`, under a `media` section

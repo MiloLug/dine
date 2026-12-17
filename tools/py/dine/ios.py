@@ -299,9 +299,9 @@ def check_atl_build() -> None:
     if problem := atl_hooks_problem(build_dir, release()):
         raise DineError(problem)
     from . import linux   # not at the top: the debug server imports this module, and linux.py is the client's
-    # of the Linux build iOS takes the jars and the JNI headers their javac writes
+    # of the Linux build iOS takes the jars, the JNI headers their javac writes and jni_calls.{h,c}
     linux.require_fresh(paths.ATL_GTK_BUILD, "tools/dine linux build atl, then " + want,
-                        "api-impl.jar", "gstub.jar", "ghax.jar", default=False)
+                        "api-impl.jar", "gstub.jar", "ghax.jar", "jni_calls.h", default=False)
     linux.require_fresh(build_dir, want)
     jars = Path(paths.env("DINE_LINUX_PREFIX")) / "lib/java/dex/android_translation_layer"
     if problem := atl_jars_problem(jars, paths.OUT / "ios/share/atl"):

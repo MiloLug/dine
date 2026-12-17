@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Cross-compile dine-atl's iOS build (out/ios/lib/libtranslation_layer_main.a) and stage ATL's
-# jars in out/ios/share/atl. Needs `tools/dine linux build atl` first: the jars and the JNI headers
-# come from that build. Without DINE_RELEASE=1: with test_hooks.
+# jars in out/ios/share/atl. Needs `tools/dine linux build atl` first: the jars, the JNI headers and
+# jni_calls.{h,c} come from that build. Without DINE_RELEASE=1: with test_hooks.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -10,10 +10,12 @@ JOBS="${JOBS:-$(nproc)}"
 OUT="$ROOT/out/ios"
 BUILD="$OUT/build/dine-atl"
 LINUX_JARS="$DINE_LINUX_PREFIX/lib/java/dex/android_translation_layer"
+JNI_CALLS="$DINE_LINUX_PREFIX/include/atl"
 hooks=true
 [[ ${DINE_RELEASE:-} == 1 ]] && hooks=false
 
-for f in "$LINUX_JARS/api-impl.jar" "$LINUX_JARS/framework-res.apk" "$OUT/include/jni.h" \
+for f in "$LINUX_JARS/api-impl.jar" "$LINUX_JARS/framework-res.apk" "$JNI_CALLS/jni_calls.h" "$JNI_CALLS/jni_calls.c" \
+         "$OUT/include/jni.h" \
          "$OUT/include/androidfw/androidfw_c_api.h" "$OUT/include/art_embedder.h"; do
   [[ -e $f ]] || { echo "missing $f: run tools/dine linux build atl and tools/dine ios build-art" >&2; exit 1; }
 done
@@ -51,7 +53,8 @@ endian = 'little'
 EOF
 
 options=(--prefix="$OUT" --libdir=lib --buildtype=debugoptimized
-         -Dhost=embedded -Dloop=cfrunloop -Dui=uikit -Dgfx=coregraphics -Ddevice=ios -Dsystem=ios -Dshell=ios -Dmedia=ios -Dtest_hooks=$hooks)
+         -Dhost=embedded -Dloop=cfrunloop -Dui=uikit -Dgfx=coregraphics -Ddevice=ios -Dsystem=ios -Dshell=ios -Dmedia=ios -Dtest_hooks=$hooks
+         -Djni_calls_dir="$JNI_CALLS")
 if [[ ! -f $BUILD/build.ninja ]]; then
   mv "$cross.new" "$cross"
   meson setup "$BUILD" "$ROOT/dine-atl" --cross-file "$cross" "${options[@]}"

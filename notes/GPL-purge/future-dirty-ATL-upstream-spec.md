@@ -19,7 +19,8 @@ does was read at `android-security-10.0.0_r75`, the tag dine-art's ART is on.
 - A new native called from shared Java exists in every build (gtk, headless, iOS). Platform code
   goes behind a backend slot, implemented in every backend, with no JNI in a backend and no gtk or
   glib outside the desktop build.
-- Natives call Java the way our tree already does. No generated upcall layer or export annotations.
+- Natives call Java through our generated wrappers: an entry in `src/jni_calls/jni_calls.list` and its
+  `jc_*` call (`doc/QuickHelp.md`). No raw JNI lookups and no export annotations.
 
 "Expected to hold" lists behaviour our tree is believed to have already. Nobody has run it: check
 each, and build what is missing.
@@ -237,5 +238,6 @@ column is the least it may answer as a stub.
 
 ## Not taken
 
-- The generated upcall layer and its export annotations: a later stage of its own.
+- Upstream's generated upcall layer and its export annotations: our own generated wrappers
+  (:=general-todo::ATL-268=:) do that job.
 - `CookieManager` keeps its current refusal, with a `general-todo` code.

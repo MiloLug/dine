@@ -30,6 +30,7 @@ Since then (2026-12-17; the dine-atl counts below predate it): 79 `src/api-impl`
 | `dine-art-gpl.tsv` | dine-art files whose header names the GPL or LGPL, by folder and license |
 | `inventory.py` | regenerates the four generated TSVs (all but `components.tsv`) |
 | `future-dirty-ATL-upstream-spec.md` | what to build for the upstream ATL updates, for a clean-room implementer |
+| `jni-calls-spec.md` | the generator of typed C wrappers for calls into Java (:=general-todo::ATL-268=:), for its clean-room author |
 
 ## Summary
 

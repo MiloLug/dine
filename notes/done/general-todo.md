@@ -55,3 +55,8 @@ field's text as its `accessibilityValue`, `atl-text` asserts it, and `text-gtk` 
 
 **An app's screen brightness on iOS.** 2026-11-04, a no-op: no public API withdraws an app's
 request (findings: `~/.claude/plans/dine-brightness-restore.md`); dine-atl 73077776.
+
+### ATL-268
+
+**Generate the C code's calls into Java.** 2026-12-17, our own clean-room generator
+(`notes/GPL-purge/jni-calls-spec.md`), dine-atl 566bb558.
