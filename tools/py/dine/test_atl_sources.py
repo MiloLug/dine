@@ -25,7 +25,7 @@ class JniCallsTest(unittest.TestCase):
         hits = [f"{path.relative_to(SRC)}:{n}"
                 for path, code in c_code().items() if JNI_CALLS not in path.parents
                 for n, line in enumerate(code.splitlines(), 1) if lookup.search(line)]
-        self.assertEqual(hits, [])
+        self.assertEqual(hits, [], 'use a jc_* wrapper: dine-atl/doc/QuickHelp.md, "calling Java from C"')
 
     def test_every_listed_member_is_used(self):
         code = "\n".join(text for path, text in c_code().items() if JNI_CALLS not in path.parents)
@@ -45,7 +45,7 @@ class JniCallsTest(unittest.TestCase):
             names = [f"jc_get_{klass}_{name}", f"jc_set_{klass}_{name}"] if field else [f"jc_{klass}_{name}", f"JC_{klass}_{name}"]
             if not used.intersection(names):
                 unused.append(f"{klass} {entry}")
-        self.assertEqual(unused, [])
+        self.assertEqual(unused, [], "no C uses these: drop them from jni_calls.list")
 
 
 class ClearedExceptionLineTest(unittest.TestCase):

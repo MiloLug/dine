@@ -124,6 +124,11 @@ graded suites stand in for a smoke: `test interpreter` and `test native`, each a
   `src/backends/<slot>/<name>/`, shared code in `src/shared/`); natives not yet behind a slot build
   only with ui=gtk, so a headless build throws `UnsatisfiedLinkError` on them. AOSP code ported
   into the fork is listed in `dine-atl/doc/AOSP.md`.
+- dine-atl's C and Objective-C call Java only through the generated `jc_*` wrappers: add the member
+  to `dine-atl/src/jni_calls/jni_calls.list`, include `"jni_calls.h"`, call the wrapper
+  (`dine-atl/doc/QuickHelp.md`, "calling Java from C"). Never write `FindClass`, a `Get*ID` lookup or
+  a `jc_*` function by hand, and never edit the generated `jni_calls.{h,c}`. After changing that C,
+  run `tools/dine test unit`: it fails on a raw lookup and on an unused list entry.
 - dine-atl builds: desktop (gtk, `out/linux/build/dine-atl`, installed), headless (cli, not
   installed, `out/linux/build/dine-atl-headless`) and iOS (uikit, meson cross,
   `out/ios/build/dine-atl`; it compiles no Java and uses the Linux build's jars and headers).
