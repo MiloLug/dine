@@ -56,7 +56,7 @@ Defaults taken without asking (the user may object at the gate):
    stages (filesystem proposal, :=atl-port::M8a=:, :=atl-port::M8d=:).
 9. Fine and coarse: COARSE when the host allows any accuracy; FINE only with full accuracy (iOS's
    Precise switch on). No temporary-full-accuracy request. Coarse-only apps get the host's fixes
-   unfudged; AOSP 10's LocationFudger gets an ATL code.
+   unfudged; AOSP's LocationFudger gets an ATL code.
 10. Background location: `ACCESS_BACKGROUND_LOCATION` stays denied and is never asked; an ATL code
     for :=atl-port::M8f=:.
 11. Legacy apps (targetSdk < 23): Android 10's permission review: the same per-app question shows
@@ -73,7 +73,7 @@ Defaults taken without asking (the user may object at the gate):
     `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`. Uninstall deletes the package's keys and
     grants; so does installing a package that has no registry row (Keychain items may outlive
     Dine's deletion; a stale prefix row-less package must start clean).
-16. Keys are non-extractable as on Android (`getEncoded()` null): AOSP 10's provider layout
+16. Keys are non-extractable as on Android (`getEncoded()` null): AOSP's provider layout
     (below), because BC's `AES/GCM/NoPadding` without an IV picks a 16-byte IV
     (`dine-art/external/bouncycastle/bcprov/.../symmetric/util/BaseBlockCipher.java:527-529,
     991-998`), Android's keystore 12.
@@ -82,7 +82,7 @@ Defaults taken without asking (the user may object at the gate):
     metadata (libsecret attribute, Keychain `kSecAttrCreationDate`, `none`'s map), null for a gtk
     key stored before :=atl-port::M7c=:.
 18. Significant motion stays absent on the iPhone (no iOS source chosen); an ATL code.
-19. The pressure sensor needs no Android permission, and AOSP 10 gives the step sensors to apps
+19. The pressure sensor needs no Android permission, and AOSP gives the step sensors to apps
     targeting 28 or lower without ACTIVITY_RECOGNITION (SensorService `canAccessSensor` at the
     tag). If CMAltimeter or CMPedometer waits for iOS's Motion prompt, starting the sensor shows
     that prompt with no Android question before it.
@@ -99,7 +99,7 @@ The grant table stays in shared Java; each group's host access comes from the `d
   LOCATION) and ACTIVITY_RECOGNITION (host access MOTION). :=atl-port::M7d=: adds MICROPHONE. Other dangerous
   permissions answer as today (`PackageManager.java:1864-1896`).
 - Stored per package in the registry: table `permissions(pkg TEXT NOT NULL, name TEXT NOT NULL,
-  flags INTEGER NOT NULL, PRIMARY KEY(pkg, name))`, flags AOSP 10's
+  flags INTEGER NOT NULL, PRIMARY KEY(pkg, name))`, flags AOSP's
   `FLAG_PERMISSION_USER_SET`/`USER_FIXED` plus a granted bit. Created with `CREATE TABLE IF NOT
   EXISTS` beside the others (`ATLRegistry.java:116-126`), schema version unchanged (an older
   build ignores the table). Written only through `ATLInstaller` (the registry's one writer,
@@ -111,7 +111,7 @@ The grant table stays in shared Java; each group's host access comes from the `d
   GRANTED). `grantedPermissions` (`PackageManager.java:1923`) follows.
 - `Activity.requestPermissions` (`Activity.java:867-889`): not requested in the manifest:
   DENIED; handled groups not granted and not user-fixed: Android 10's question as an
-  `AlertDialog` over the activity, one per group, in order (texts and buttons from AOSP 10
+  `AlertDialog` over the activity, one per group, in order (texts and buttons from AOSP
   PermissionController: "Allow <b>%1$s</b> to access this device's location?", "Allow only while
   using the app", "Deny", on a repeat "Deny & don't ask again"; the activity-recognition group's
   "Allow"/"Deny"). Answers are stored. Then every requested handled group that is granted (now or
@@ -120,7 +120,7 @@ The grant table stays in shared Java; each group's host access comes from the `d
   `checkSelfPermission` after the last answer. With no question and no host request the result is
   posted at once, as today (`tests/framework/basics` `PermissionTest` keeps passing). One pending
   host request per kind for the whole VM; every app waiting on it gets the answer; an app that
-  ends while waiting is dropped from the list. `shouldShowRequestPermissionRationale` as AOSP 10:
+  ends while waiting is dropped from the list. `shouldShowRequestPermissionRationale` as AOSP:
   denied, user-set, not user-fixed.
 - The dialog is an `AlertDialog`, so headless answers it with `answer`, gtk with
   `ATL_DIALOG_ANSWERS`, the phone with `activate` (in-process `UIAlertController`,
@@ -169,17 +169,17 @@ Sketch; the task fixes the exact shapes and records them.
   `connectivity.m` (`FIRST_PATH_WAIT_S`). Dine's active state comes from
   `UIApplicationDidBecomeActive/WillResignActiveNotification` observers, as `clipboard.m:26-27`.
 - Java: `LocationManager` per app, cached in `ATLLoadedApp` beside the other device managers;
-  AOSP 10 ports of `Location`, `LocationListener` (four methods), `LocationProvider`, `Criteria`,
+  AOSP ports of `Location`, `LocationListener` (four methods), `LocationProvider`, `Criteria`,
   `LocationRequest` where the API needs it; `requestLocationUpdates` overloads (listener + Looper,
   Criteria, `requestSingleUpdate`), `removeUpdates`, `getLastKnownLocation`, `getProviders`,
-  `getBestProvider`, `isProviderEnabled`, `isLocationEnabled`, with AOSP 10's `SecurityException`
-  and `IllegalArgumentException` texts. `registerGnssStatusCallback` and `GpsStatus` get AOSP 10's
+  `getBestProvider`, `isProviderEnabled`, `isLocationEnabled`, with AOSP's `SecurityException`
+  and `IllegalArgumentException` texts. `registerGnssStatusCallback` and `GpsStatus` get AOSP's
   FINE check; their fake status stays (an ATL code). The PendingIntent variants: an ATL code if not
   built.
 - Motion sensors in `S/backends/device/ios/sensors.m`: TYPE_PRESSURE (6, CMAltimeter, hPa),
   TYPE_STEP_COUNTER (19, CMPedometer steps since the first start, as a float),
   TYPE_STEP_DETECTOR (18, one event per step increase), listed only when iOS says available. The
-  step sensors' required permission as AOSP 10 SensorService (decision 19).
+  step sensors' required permission as AOSP SensorService (decision 19).
 
 ### `system` slot: keystore, wallpaper, push
 
@@ -195,15 +195,15 @@ Sketch; the task fixes the exact shapes and records them.
   - `ios`: the Keychain (decision 15), SecItem calls on the calling thread.
   - Test hooks: a test keystore (in memory) that gtk rows take, so no row writes the user's login
     keyring or waits on a locked collection; libsecret is checked by hand.
-  - Java, AOSP 10's provider layout: `AndroidKeyStoreProvider.install()` adds the KeyStore and
+  - Java, AOSP's provider layout: `AndroidKeyStoreProvider.install()` adds the KeyStore and
     KeyGenerator provider last (as today, `Context.java:108-112`) and inserts
     `AndroidKeyStoreBCWorkaroundProvider` just before BC with the Cipher and Mac SPIs, restricted
     by `SupportedKeyClasses` to the keystore key classes; keys are `AndroidKeyStoreSecretKey`
-    (AOSP 10 class names, `getEncoded()` null). ATL's SPIs delegate to BC with the stored bytes;
-    `AES/GCM/NoPadding` encryption without an IV gets 12 random bytes. Transformations: AOSP 10's
+    (AOSP class names, `getEncoded()` null). ATL's SPIs delegate to BC with the stored bytes;
+    `AES/GCM/NoPadding` encryption without an IV gets 12 random bytes. Transformations: AOSP's
     AES list (GCM, CBC, CTR, ECB with their paddings) and HmacSHA1/224/256/384/512. `AndroidKeyStore`
     completed (aliases, contains, delete, size, creation date, entries, importing a SecretKey);
-    `KeyGenerator` honours the spec's key size; AOSP 10 ports of `KeyProperties`,
+    `KeyGenerator` honours the spec's key size; AOSP ports of `KeyProperties`,
     `KeyGenParameterSpec` (an `AlgorithmParameterSpec`; today's isn't, `KeyGenParameterSpec.java:7`),
     `KeyProtection` and the keystore exceptions apps catch. Purposes and modes are not enforced;
     `KeyInfo`, RSA and EC: ATL codes.
@@ -211,7 +211,7 @@ Sketch; the task fixes the exact shapes and records them.
 - Wallpaper: `system_wallpaper_allowed()`, `system_wallpaper_set_png(png, len)`; the shared glue
   encodes (`gfx_bitmap_encode_png`, as `android_app_WallpaperManager.c:19`); `desktop-linux` is
   today's portal call; `none` and `ios`: not allowed, set logs and does nothing. Java gains
-  `isSetWallpaperAllowed`, `isWallpaperSupported`, `getSystemService("wallpaper")` and AOSP 10's
+  `isSetWallpaperAllowed`, `isWallpaperSupported`, `getSystemService("wallpaper")` and AOSP's
   `SET_WALLPAPER` enforcement on the setters.
 - Push: `system_push_available()`, `system_push_export(pkg)`, `system_push_register(pkg, token)`;
   upcalls for a new endpoint and a message, posted to the app's main thread, where Java builds and
@@ -318,7 +318,7 @@ Sketch; the task fixes the exact shapes and records them.
 - System slot: `S/slots/system.h` (clipboard), `S/backends/none_log.{h,c}`, meson option
   `meson_options.txt:15-16`, wiring `meson.build:64-69,373-375,411-425`; system APK
   `dine-atl/tests/interpreter/apks/system/`, rows `dine-atl/tests/interpreter/system.py:45-61`.
-- AOSP 10's `getSensorList` doesn't filter by permission (SensorService.cpp at the tag)*.
+- AOSP's `getSensorList` doesn't filter by permission (SensorService.cpp at the tag)*.
 - Info.plist: accord's partial plist is XML with 3 keys (`CFBundleIcons`, `CFBundleIcons~ipad`,
   `NSAccentColorName`); xtool adds its own (`CFBundleDevelopmentRegion` en, ids, versions,
   `UILaunchScreen`, orientations); `build-ios-assets.sh:19-20` deletes the output dir each run; it
@@ -360,7 +360,7 @@ Sketch; the task fixes the exact shapes and records them.
 - xtool's precedence for a key in both plists (no overlap planned; :=M7c::T2=: checks the built plist).
 - Whether dismissing iOS's prompt counts as become-active (extra clipboard upcalls,
   `clipboard.m:26-27`) (:=M7c::T10=: notes it).
-- Whether AOSP 10's LocationManagerService keeps `passive` with no other provider (decides `none`'s
+- Whether AOSP's LocationManagerService keeps `passive` with no other provider (decides `none`'s
   provider list; :=M7c::T8=: fetches it).
 
 ## Rules every task follows
@@ -469,8 +469,8 @@ Repos: dine-atl, superproject (only if a build script or doc names libsecret).
 2. `system.h` keystore calls; backends `desktop-linux` (libsecret moved, `libsecret-1` into its
    deps, `created` attribute), `none`, `ios` (`S/backends/system/ios/keystore.m`); shared glue;
    test keystore hook; the legacy native and its generated header go.
-3. Java: AOSP 10's provider layout and key classes, ATL's Cipher and Mac SPIs over BC (12-byte GCM
-   IV), `AndroidKeyStore` completed, `KeyGenerator` with key sizes and the HMAC family, AOSP 10
+3. Java: AOSP's provider layout and key classes, ATL's Cipher and Mac SPIs over BC (12-byte GCM
+   IV), `AndroidKeyStore` completed, `KeyGenerator` with key sizes and the HMAC family, AOSP
    ports (`KeyProperties`, `KeyGenParameterSpec`, `KeyProtection`, exceptions);
    `ATLInstaller.uninstall` and a row-less install clear the package's keys.
 4. Tests: system APK keystore section and by-hand buttons; framework `system` `KeyStoreTest`;
@@ -534,9 +534,9 @@ Done when: native tests green with mutation runs; both Linux builds and `ios bui
 ### T8: Location in Java
 
 Repos: dine-atl.
-1. `LocationManager` per app with the AOSP 10 ports and API above; `SecurityException`s without
+1. `LocationManager` per app with the AOSP ports and API above; `SecurityException`s without
    the permission; GNSS status behind FINE; listeners removed with `removeUpdates` and at app end;
-   the legacy native goes; `passive` per AOSP 10 (the Unverified item).
+   the legacy native goes; `passive` per AOSP (the Unverified item).
 2. Tests: device APK location section, `device-noperm` additions, framework `device` location
    tests; `device:main-ios` stays prompt-free (no permission: answers and exceptions only).
 Done when: headless logs no providers and passes the hook-driven fix delivery; gtk row no fault;
@@ -621,7 +621,7 @@ reread against the result files.
 Reviewer round 1 (verdict: fix first, 2 major, 15 minor, pre-mortem): all applied.
 - Prompts in the :=M7c::T5=: and :=M7c::T7=: probes: probes read status only; every first prompt is a :=M7c::T10=: hand
   check, in order, with the reset that each needs.
-- The unreachable fallback Cipher: replaced by AOSP 10's provider layout (non-extractable keys,
+- The unreachable fallback Cipher: replaced by AOSP's provider layout (non-extractable keys,
   the BC workaround provider), after BC's 16-byte GCM IV was confirmed in its source.
 - Keychain after Dine's deletion: dropped from :=M7c::T1=:; a row-less install clears keys and grants.
 - Old gtk keys: the blob keeps today's layout; the creation date became slot metadata.

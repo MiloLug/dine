@@ -121,7 +121,7 @@ phone. The one-runtime rule and the second-VM options are in
   clear, at once; the exception reaches the app group's `uncaughtException`. M
 - A park whose thread's interrupt flag is already set is not woken: `Thread::Interrupt` returns
   early when the flag is set (`thread.cc:2671-2679`) and `Park` ignores the flag (`thread.cc:
-  415-445`), AOSP 10's code (dine-art `f9aedbf5`). The closure must also call `Unpark()`; with it
+  415-445`), AOSP's code (dine-art `f9aedbf5`). The closure must also call `Unpark()`; with it
   the park ends.
   M, C
 - A socket read is woken by neither the injection nor an interrupt; `Os.shutdown(SHUT_RDWR)` and

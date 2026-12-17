@@ -32,7 +32,7 @@ checked by the task that meets it. Paths without a repo prefix are in the superp
    on iPhone until :=general-todo::ATL-103=:. Every build hands `content://` URIs through Dine's provider; gtk stops
    giving apps `file://` host paths.
 3. Clipboard: "AOSP 10, text+links+HTML cross": ClipData, ClipDescription and ClipboardManager
-   ported from AOSP 10; plain text, links and HTML cross both ways between Android apps and iOS
+   ported from AOSP; plain text, links and HTML cross both ways between Android apps and iOS
    (iOS's URL and HTML types); `content://` URIs and intents stay inside Dine; only the app in front
    reads the clipboard and gets change notices, as Android 10.
 4. D-Bus intents: "gtk host backend (Recommended)": the Intent-to-GVariant helpers and their parcel
@@ -41,7 +41,7 @@ checked by the task that meets it. Paths without a repo prefix are in the superp
 5. iOS links: "Known schemes, else throw (Recommended)": the iPhone opens the schemes iOS itself
    handles (http, https, mailto, tel, sms, facetime and similar); any other scheme throws
    `ActivityNotFoundException` at once.
-6. Own links: "App first, fix ATL-34 (Recommended)": port AOSP 10's intent-filter data matching and
+6. Own links: "App first, fix ATL-34 (Recommended)": port AOSP's intent-filter data matching and
    its parser; an app's own links and deep links open in the app, everything else goes to the host;
    `resolveActivity` and `startActivity` give the same answer.
 
@@ -55,7 +55,7 @@ Defaults taken without asking (the user may object at the gate):
 8. MIME lookup follows item :=platform-features::21=: as written: a `shell` slot call (GIO on desktop-linux, UTType on
    iOS); `none` has no type registry, so shared Java answers from `MimeTypeMap`. This matches the
    user's standing preference for per-platform implementations with each platform's best library.
-   ATL's own 301-entry `MimeTypeMap` table is replaced by AOSP 10's `MimeTypeMap`, which reads
+   ATL's own 301-entry `MimeTypeMap` table is replaced by AOSP's `MimeTypeMap`, which reads
    libcore's `MimeUtils` (one table, the one Android uses).
 9. Phone checks of the share sheet and the picker: :=M7b::T1=:'s probe decides whether `dbg ui ls`/`ui
    windows` sees them. If not, the backend logs `shell: <feature> shown` and `shell: <feature>
@@ -87,7 +87,7 @@ Defaults taken without asking (the user may object at the gate):
 
 ### `system` slot: the clipboard
 
-AOSP 10 has one clipboard per user in system_server (`ClipboardService`); ATL has one VM, so one
+AOSP has one clipboard per user in system_server (`ClipboardService`); ATL has one VM, so one
 process-wide clipboard service in shared Java plays that role, with the host clipboard as the
 backing store.
 
@@ -110,7 +110,7 @@ backing store.
   (as `connectivity_service_watch`, `S/shared/connectivity_service.c`); the upcall posts
   `hostChanged` to each watcher's main thread with `loop_main_post(atl_app_loop(app), …)`; no JNI on
   the backend's thread. `atl_app_end` (`S/shared/app.c:105-112`) drops the app's watch.
-- Shared Java: AOSP 10 ports of `ClipData` (items: text, htmlText, intent, uri; `coerceToText`),
+- Shared Java: AOSP ports of `ClipData` (items: text, htmlText, intent, uri; `coerceToText`),
   `ClipDescription`, `android.content.ClipboardManager` and `android.text.ClipboardManager`, at
   tag `android-security-10.0.0_r75` (fetch: `curl -s "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-security-10.0.0_r75/<path>?format=TEXT" | base64 -d`).
   The service role (`android.atl.ATLClipboard`, process-wide): the primary `ClipData` an app set,
@@ -119,7 +119,7 @@ backing store.
   htmlText, uri as `Uri.parse`). Writes: store the clip, write the first item's text
   (`coerceToText`), htmlText and a non-`content` uri to the host, record the count. An own write's
   host notice (same count) notifies nobody twice.
-- Focus rule, AOSP 10 `ClipboardService.clipboardAccessAllowed` (fetched, lines 741-801): reads
+- Focus rule, AOSP `ClipboardService.clipboardAccessAllowed` (fetched, lines 741-801): reads
   (`getPrimaryClip`, `getPrimaryClipDescription`, `hasPrimaryClip`, `hasClipboardText`) need the
   calling app's window focused, else they answer null/false and log `Denying clipboard access to
   <pkg>, application is not in focus …`; writes need no focus; listeners are notified only while
@@ -134,7 +134,7 @@ backing store.
   one per call. `Intent.getClipData`/`setClipData` (`Intent.java:835,914`, stubs) keep a real field.
 - `ClipData.Item.coerceToText` needs what ATL lacks: `Intent.toUri(URI_INTENT_SCHEME)` (absent from
   `S/api-impl/android/content/Intent.java`) and `ContentResolver.openTypedAssetFileDescriptor`.
-  :=M7b::T2=: ports `toUri` from AOSP 10 and gives `openTypedAssetFileDescriptor` the own-provider path
+  :=M7b::T2=: ports `toUri` from AOSP and gives `openTypedAssetFileDescriptor` the own-provider path
   `openAssetFileDescriptor` already has; a part that grows beyond the clipboard gets a code.
 - Backends:
   - `desktop-linux` (meson requires the desktop build): the display's GdkClipboard. Reads are async
@@ -153,13 +153,13 @@ backing store.
 
 ### Resolution: one answer for `resolveActivity` and `startActivity` (:=bug-tracker::ATL-34=:, :=bug-tracker::ATL-172=:)
 
-- Port AOSP 10 `IntentFilter` matching (actions, categories, data: schemes, scheme-specific parts,
+- Port AOSP `IntentFilter` matching (actions, categories, data: schemes, scheme-specific parts,
   authorities, paths, types; `match`, `matchData`, `AuthorityEntry`) into
   `S/api-impl/android/content/IntentFilter.java` (152 lines today; `addDataAuthority` and
-  `addDataPath` are no-ops at `:64-66`), and `PackageParser`'s `<data>` attributes as AOSP 10's `parseIntent`
+  `addDataPath` are no-ops at `:64-66`), and `PackageParser`'s `<data>` attributes as AOSP's `parseIntent`
   (today only `scheme`, `PackageParser.java:2266-2268`). ATL's `PatternMatcher` lacks
-  `PATTERN_ADVANCED_GLOB`, so it is not AOSP 10's: port it too. `Intent.resolveTypeIfNeeded`
-  (`Intent.java:852`) returns only the explicit type; port AOSP 10's `resolveType` through
+  `PATTERN_ADVANCED_GLOB`, so it is not AOSP's: port it too. `Intent.resolveTypeIfNeeded`
+  (`Intent.java:852`) returns only the explicit type; port AOSP's `resolveType` through
   `ContentResolver.getType`, so a VIEW of a typeless `content://` URI matches `mimeType` filters.
   Broadcast resolution uses the same match, so broadcast suites are part of the check.
 - `PackageManager.query` (`PackageManager.java:3741-3785`) searches every installed package
@@ -184,7 +184,7 @@ backing store.
   of the one sorted list that it can start: the caller's own package, or a host entry. Another
   package's entry is skipped until :=multi-app::MA7=: starts activities across apps (`resolveActivity`
   still lists it, as today). Nothing startable:
-  `throw new ActivityNotFoundException("No Activity found to handle " + intent)` (AOSP 10's
+  `throw new ActivityNotFoundException("No Activity found to handle " + intent)` (AOSP's
   `Instrumentation.checkStartActivityResult`; the task fetches it). The user's "App first" so
   covers links and every action but the host-first ones, as the option said ("an app's own links
   and deep links open in the app, everything else goes to the host"); an app that is its own share
@@ -193,7 +193,7 @@ backing store.
   first bullet) and the class-not-found one at `:456-457`. The scheme NPE at
   `ContextImpl.java:395` goes with the old branch. Callers that relied on the old silent answer:
   `PendingIntent.send` (`S/api-impl/android/app/PendingIntent.java:38-39`) answers an unresolved
-  intent with `CanceledException` as AOSP 10 does (the task fetches `PendingIntent.java` at the
+  intent with `CanceledException` as AOSP does (the task fetches `PendingIntent.java` at the
   tag), and `Instrumentation.startActivitySync` (`Instrumentation.java:186-193`) is checked
   against the new answers.
 - `shell_open_*` and `shell_share` are called on the app's main thread: Java posts there when
@@ -275,7 +275,7 @@ main thread); queries any thread:
   grant for the process's life; across a relaunch is a new code (bookmarks). App end releases its
   grants' tokens.
 - `ContentResolver`'s `file://` branch of `query` (`native_query_file_info`,
-  `S/api-impl/android/content/ContentResolver.java:92-123`) goes: AOSP 10 answers null for a
+  `S/api-impl/android/content/ContentResolver.java:92-123`) goes: AOSP answers null for a
   `file` URI (`ContentResolver.java:741,2063` at the tag, fetched by the anticipator); the picker no
   longer hands out `file://`.
 - Files to the host (open file, share): the app gives a URI; shared Java opens it
@@ -365,7 +365,7 @@ called on the main thread: pre-existing, gets a code, not fixed here.
   `apps/Dine/Sources/Dine/Dev/AtlView.swift:54-55` gains four tiles.
 - Framework suites (`dine-atl/tests/framework/`): `system` (ClipData/ClipDescription/
   ClipboardManager behaviours, the focus rule with a launched activity, as `HapticActivity`),
-  `intents` (AOSP 10 IntentFilter matching; CTS's `IntentFilterTest` at the tag where it runs
+  `intents` (AOSP IntentFilter matching; CTS's `IntentFilterTest` at the tag where it runs
   without CTS infrastructure, else own cases), `shell` (resolution answers per hook, results,
   grants, provider columns, ActivityNotFoundException texts).
 - Native tests (`meson.build`, `if not apple`): `system-none`, `system-hooks`, `shell-none`,
@@ -525,7 +525,7 @@ Repos: dine-atl, superproject (build scripts, docs/first-run.md, AtlView, build-
    `-Dsystem=ios` in `build-ios-atl.sh:54`; `docs/first-run.md:326`. The shared `none` log helper
    (Naming).
 2. `system.h`, `clipboard_service.{h,c}`, the upcall, the hooks, the three backends (Approach).
-3. Java: the AOSP 10 ports (with `Intent.toUri` and `openTypedAssetFileDescriptor`), `ATLClipboard`,
+3. Java: the AOSP ports (with `Intent.toUri` and `openTypedAssetFileDescriptor`), `ATLClipboard`,
    the per-app manager, the focus rule, `Intent.get/setClipData`.
 4. Remove `android_content_ClipboardManager.c` from `legacy_srcs` and the tree.
 5. Tests: `apks/system/` with `ByHandActivity`; `system.py` rows `main` (headless, gtk) and
@@ -544,11 +544,11 @@ mutation.
 ### T3: Intent filters (:=bug-tracker::ATL-34=:)
 
 Repos: dine-atl.
-1. AOSP 10 `IntentFilter` (matching, data parts), `PatternMatcher`, `Intent.resolveType`,
+1. AOSP `IntentFilter` (matching, data parts), `PatternMatcher`, `Intent.resolveType`,
    `PackageParser` `<data>` (Approach). No routing change yet.
 2. The framework suite `intents`; rerun every suite: broadcast and resolution answers may change.
    An app in `third_party/apks` whose resolution changes is listed in the result file.
-Done when: :=bug-tracker::ATL-34=:'s cases (host, port, path, type, a typeless `content://` VIEW) match as AOSP 10;
+Done when: :=bug-tracker::ATL-34=:'s cases (host, port, path, type, a typeless `content://` VIEW) match as AOSP;
 no suite regresses; :=bug-tracker::ATL-34=: is marked fixed in `notes/bug-tracker.md`.
 
 ### T4: The `shell` slot, resolution, open links and files
@@ -606,7 +606,7 @@ hand.
 ### T7: MIME lookup and `ATLPickedFiles`
 
 Repos: dine-atl, superproject (UniformTypeIdentifiers in the modulemap).
-1. `shell_mime_of` and its backends; AOSP 10 `MimeTypeMap` on libcore `MimeUtils` replacing ATL's
+1. `shell_mime_of` and its backends; AOSP `MimeTypeMap` on libcore `MimeUtils` replacing ATL's
    table (`S/api-impl/android/webkit/MimeTypeMap.java`).
 2. `ATLPickedFiles`, grants, the persistable-permission methods, app-end release; `ContentResolver`
    loses its `file://` query and `native_query_file_info` goes.
@@ -693,7 +693,7 @@ Done when: every link resolves and every code has an entry.
 Naming first (the slots, the host activity family, `ATLPickedFiles`/`atl.picked`, `ATLShell`,
 `ATLClipboard`). Then: JNI only in shared glue and host backends; UIKit's thread never waits for an
 Android one; each request completes exactly once and nothing reaches an ended app; grants checked
-per app; one resolution answer for `resolveActivity` and `startActivity`; AOSP 10 behaviour where
+per app; one resolution answer for `resolveActivity` and `startActivity`; AOSP behaviour where
 this file says so, quoted from the tag; each check failing on its mutation.
 
 ## State
@@ -702,7 +702,7 @@ this file says so, quoted from the tag; each check failing on its mutation.
   clean, so no changes snapshot.
 - This plan: `/home/liava/.claude/plans/nifty-wondering-codd-of-92e0f69e-84fc-4900-92ba-6f65c89c1f99.md`;
   after :=M7b::T0=:, `/static/projects/mine/dine/notes/M7b-shell-system.md`.
-- AOSP 10 `ClipboardService.java` fetched to
+- AOSP `ClipboardService.java` fetched to
   `/tmp/claude-1000/s/926928065339/scratchpad/aosp/ClipboardService.java` (scratch; tasks refetch).
 
 ## Review notes

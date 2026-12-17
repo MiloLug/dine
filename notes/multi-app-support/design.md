@@ -332,7 +332,7 @@ Shared limits raised (the user: "can't we also increase global cap?"):
   reads from it: `getInstalledPackages` with flags, `getPackageArchiveInfo`, intent resolution
   across packages, `getLaunchIntentForPackage`, `getPackagesForUid`; no visibility gate.
 - Runtime permission answers (:=atl-port::M7c=:) are a second kind of write, through `ATLInstaller` too: the
-  `permissions` table, a row per package and permission with its flags (AOSP 10's `USER_SET` and
+  `permissions` table, a row per package and permission with its flags (AOSP's `USER_SET` and
   `USER_FIXED`, and ATL's grant), stored when an app's user answers the question
   (`setPermissionFlags`) and read through `ATLPermissions`. Uninstall and installing a package that
   has no row delete the package's rows, in the install's transaction; a replace keeps them.

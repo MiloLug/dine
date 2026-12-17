@@ -222,7 +222,7 @@ thread.
 - MemoryFile: GHashTable becomes a small map; `memfd_create` becomes a platform helper.
 - SystemClock: `elapsedRealtime` runs on `CLOCK_BOOTTIME` on Linux and `CLOCK_MONOTONIC` on Darwin
   (both count sleep); `atl_elapsed_ns` gives shared C that clock (the `device` events' stamps).
-- ContentResolver's `file://` query answers null, as AOSP 10's; the content-type lookup is the
+- ContentResolver's `file://` query answers null, as AOSP's; the content-type lookup is the
   `shell` slot's MIME lookup, which Dine's provider for picked files answers with.
   ConnectivityManager's network monitor is the `device` slot's `desktop-linux` backend.
 - The GInputStream wrapper (`AssetInputStream.c`) serves only the gtk WebView native and stays with
@@ -296,7 +296,7 @@ items' test APK sections on headless and their phone checks.
   (`notes/done/atl-port.md`).
 - **:=atl-port::M7b=::** the `shell` slot (open links and files, share, file picker, MIME lookup) and the
   `system` slot with the clipboard: the pasteboard, types, and the sheets and pickers shown from
-  UIKit's thread; with them AOSP 10's intent-filter matching
+  UIKit's thread; with them AOSP's intent-filter matching
   (:=bug-tracker::ATL-34=:), one resolution answer for `resolveActivity` and
   `startActivity`, and the D-Bus intent helpers in the gtk host backend. Done
   (`notes/done/atl-port.md`).

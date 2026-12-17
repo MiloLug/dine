@@ -177,7 +177,7 @@ All in `dine-atl/src/shared/`, in the `atl_shared` library (no GTK, no glib: `di
   `android_hardware_SystemSensorManager.c`, `android_os_SystemVibrator.c`,
   `android_net_ConnectivityManager.c`.
 
-### Java: AOSP 10 ports
+### Java: AOSP ports
 
 Tag `android-security-10.0.0_r75` (ART's), fetched with
 `curl -s "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-security-10.0.0_r75/<path>?format=TEXT" | base64 -d`
@@ -185,7 +185,7 @@ Tag `android-security-10.0.0_r75` (ART's), fetched with
 Ported |`, the header rules at `dine-atl/doc/AOSP.md:1-22`); `hardware/Sensor.java` is an AOSP copy
 with no row today and gets one. Binder calls of the app-side classes become calls into the shared
 services.
-- **Sensors**: `SensorManager` (abstract; every public method of AOSP 10's `api/current.txt`; the
+- **Sensors**: `SensorManager` (abstract; every public method of AOSP's `api/current.txt`; the
   static math: `getRotationMatrix`, `getInclination`, `remapCoordinateSystem`, `getOrientation`,
   `getAltitude`, `getAngleChange`, `getRotationMatrixFromVector`, `getQuaternionFromVector`); a
   `SystemSensorManager` whose queues drain the shared ring; `Sensor` (fields from the backend's
@@ -206,7 +206,7 @@ services.
   `performLongClickInternal`, PhoneWindowManager's constant-to-effect mapping
   (`PhoneWindowManager.java:5297-5367` at the tag) running without VIBRATE as AOSP (it clears the
   caller's identity), `Settings.System.HAPTIC_FEEDBACK_ENABLED` answering 1 (AOSP's
-  `def_haptic_feedback`). AOSP 10's intensity settings: defaults only, so no scaling.
+  `def_haptic_feedback`). AOSP's intensity settings: defaults only, so no scaling.
 - **Connectivity**: `ConnectivityManager` with a static `NetworkCallback` (the composite
   onAvailable calling onAvailable, onNetworkSuspended unless NOT_SUSPENDED, onCapabilitiesChanged,
   onLinkPropertiesChanged with a `LinkProperties` holding the interface name, onBlockedStatusChanged;
@@ -215,7 +215,7 @@ services.
   onUnavailable), `unregisterNetworkCallback`, `getActiveNetwork`, `getActiveNetworkInfo` and
   `getNetworkInfo` (null offline), `getAllNetworks`, `getNetworkCapabilities`,
   `getLinkProperties`, `isActiveNetworkMetered`, `getRestrictBackgroundStatus` (from
-  `restricted`), `CONNECTIVITY_ACTION`. AOSP 10's register rules: a second register of the same
+  `restricted`), `CONNECTIVITY_ACTION`. AOSP's register rules: a second register of the same
   callback logs `NetworkCallback was already registered` and registers again
   (`sendRequestForNetwork`, ConnectivityManager.java ~3541); an unregister of a callback never
   registered throws IllegalArgumentException (`:4009`); a second unregister logs and returns.
@@ -232,10 +232,10 @@ services.
   `Context.vibrator` goes.
 - **Permissions**: `PackageManager.checkPermission` (`dine-atl/src/api-impl/android/content/pm/PackageManager.java:1858-1898`)
   grants a permission whose base protection level is `normal` iff the package requests it
-  (`requestedPermissions`, `PackageParser.java:438-443`). The normal set is AOSP 10's
+  (`requestedPermissions`, `PackageParser.java:438-443`). The normal set is AOSP's
   (`core/res/AndroidManifest.xml` at the tag; base level = the first token of `protectionLevel`,
   so `normal|instant` is normal), a table generated once and checked in, its command in
-  `dine-atl/doc/AOSP.md`; ATL's framework-res has 300 of AOSP 10's 534 permissions and misses 25
+  `dine-atl/doc/AOSP.md`; ATL's framework-res has 300 of AOSP's 534 permissions and misses 25
   normal ones (e.g. FOREGROUND_SERVICE, USE_BIOMETRIC), so it can't be the source. Plus `normal`
   permissions the apps declare themselves. Today's hardcoded ACCESS_NETWORK_STATE grant goes.
   VIBRATE is enforced in `SystemVibrator` (`SecurityException`, AOSP's text from
@@ -339,7 +339,7 @@ services.
   of one, a Handler on a worker looper gets its events on that looper, an accuracy change calls
   `onAccuracyChanged`, ring overflow drops the oldest; onLost / onAvailable /
   onCapabilitiesChanged / onBlockedStatusChanged sequences, a callback with a Handler,
-  `CONNECTIVITY_ACTION`, double register and unknown unregister as AOSP 10. Under `--one-vm`,
+  `CONNECTIVITY_ACTION`, double register and unknown unregister as AOSP. Under `--one-vm`,
   two apps registered for one sensor both get its events (the fan-out).
   `TouchTest#testHapticFeedbackWithoutAVibrator`
   (`dine-atl/tests/framework/input/src/dev/dine/framework/input/TouchTest.java:295-309`) stays:
@@ -480,7 +480,7 @@ services.
   of the rotation vector (:=M7a::T3=:, ios row with the phone flat and turned).
 - Whether `UIFeedbackGenerator` and Core Haptics follow iOS's System Haptics switch (:=M7a::T6=:, by hand).
 - `CHHapticEngine` behaviour on background and the restart (:=M7a::T6=:).
-- AOSP 10 details named above beyond the ones quoted with a line: each port reads the file at the
+- AOSP details named above beyond the ones quoted with a line: each port reads the file at the
   tag first.
 - Whether ATL's Java can read `com.android.internal.R.array.config_*VibePattern` (:=M7a::T4=:).
 - Whether ATL's broadcasts support sticky intents for `CONNECTIVITY_ACTION` (:=M7a::T5=:; if not: send to
@@ -589,7 +589,7 @@ gtk; `test unit` passes (it loads the new module); the baseline set shows no reg
 ### T3: Sensors
 
 Repos: dine-atl (+ superproject expectations if touched). Holds the Linux build slot.
-1. Read the AOSP 10 files first: `core/java/android/hardware/{SensorManager,SystemSensorManager,
+1. Read the AOSP files first: `core/java/android/hardware/{SensorManager,SystemSensorManager,
    Sensor,SensorEvent,SensorEventListener,SensorEventListener2,SensorEventCallback,SensorListener,
    LegacySensorManager,TriggerEventListener,SensorAdditionalInfo}.java` and `api/current.txt`'s
    `android.hardware` sensor entries.
@@ -721,5 +721,5 @@ Done when: every link resolves, every code has an entry, and a grep for `os-feat
 Naming and categorizing first (the user's main concern): every new name follows "Taxonomy"; no
 `os` slot naming survives. Then: JNI only in shared code and on the delivery thread; UIKit's
 thread never waits for an Android one; every buffer bounded; app end frees everything an app
-registered; AOSP 10 behaviour where this file says so, quoted from the tag; each check failing on
+registered; AOSP behaviour where this file says so, quoted from the tag; each check failing on
 its mutation.

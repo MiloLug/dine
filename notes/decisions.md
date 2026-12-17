@@ -8,10 +8,10 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Upstream isn't merged: read its commits since the last merge and reimplement the wanted ones
   by hand.
 - Last merge: upstream d658957d (2026-10-20); hand ports start there.
-- A file whose header says `From <AOSP path> at android-security-10.0.0_r75, unmodified.` is AOSP
-  10's text as it stands (`doc/AOSP.md`). An upstream edit to one is not ported, and a change the
+- A file whose header says `From <AOSP path> at <tag>, unmodified.` is AOSP's text at that tag as
+  it stands (`doc/AOSP.md`). An upstream edit to one is not ported, and a change the
   fork needs goes to its callers, so the file stays AOSP's.
-- Keystore: AOSP 10's provider layout (`AndroidKeyStoreProvider`, `AndroidKeyStoreBCWorkaroundProvider`,
+- Keystore: AOSP's provider layout (`AndroidKeyStoreProvider`, `AndroidKeyStoreBCWorkaroundProvider`,
   the SPIs) over `ATLKeystore` and the `system` slot; upstream's `AndroidKeyStore.java` and
   `KeyGenerator.java` are gone. Its libsecret native (`android_security_keystore_AndroidKeyStore.c`)
   is `src/backends/system/desktop-linux/keystore.c`, with the same schema (the package) and blob
@@ -21,29 +21,29 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   `src/backends/system/desktop-linux/wallpaper.c`; its UnifiedPush code in `android_content_Context.c`
   is `src/backends/system/desktop-linux/push.c`, with the two XMLs beside it, exported from
   `ATLPush` and delivered through `src/shared/push_service.c`. Port its portal and D-Bus edits there.
-- Location: AOSP 10's `Location`, `Criteria`, `LocationProvider`, `LocationRequest` and a
+- Location: AOSP's `Location`, `Criteria`, `LocationProvider`, `LocationRequest` and a
   `LocationManager` per app with LocationManagerService's client rules, over the shared location
   service (`src/shared/location_service.c`); upstream's libportal native
   (`android_location_LocationManager.c`) is `src/backends/device/desktop-linux/location.c`, with
   `gps` and `network` in place of `"xdgportal"`. Port its portal edits there; its Java edits don't
   apply.
-- Runtime permissions (ours): `ATLPermissions` asks AOSP 10's question for location and activity
+- Runtime permissions (ours): `ATLPermissions` asks AOSP's question for location and activity
   recognition and keeps the answers in the registry; `checkPermission` reads it for those, and
   upstream's `ATL_UGLY_ENABLE_LOCATION` grant is now the gtk host's access for location. Upstream
   edits to `Activity.requestPermissions` don't apply.
-- Cache dir: `Context.getCacheDir` is AOSP 10's `<data dir>/cache`, made on every call; upstream's
+- Cache dir: `Context.getCacheDir` is AOSP's `<data dir>/cache`, made on every call; upstream's
   `/tmp/atl_cache/<pkg>` (the iOS sandbox can't create it) and its edits there don't apply.
 - Shell: upstream's `nativeOpenURI`, `nativeOpenFile`, `nativeShareFile` (the share dialog),
   `nativeFileChooser` and `ATLMediaContentProvider`'s `native_open_media_folder` are the `shell`
   slot's `src/backends/shell/desktop-linux/` (`open.c`, `share.c`, `pick.c`); port upstream's GTK and
-  portal edits there. Starts go through `ContextImpl.atlStartActivity` with AOSP 10's resolution and
+  portal edits there. Starts go through `ContextImpl.atlStartActivity` with AOSP's resolution and
   the host's entries (`ATLShell`): upstream's routing edits in `ContextImpl.startActivity` and
   `Activity.startActivityForResult` don't apply. Picks hand apps `content://atl.picked` URIs, never
   `file://` paths.
-- MIME: `MimeTypeMap` is AOSP 10's on libcore's `MimeUtils`, and a `file://` query answers null, as
-  AOSP 10; upstream's table edits and its `native_query_file_info` (GIO) don't apply. GIO's content
+- MIME: `MimeTypeMap` is AOSP's on libcore's `MimeUtils`, and a `file://` query answers null, as
+  AOSP; upstream's table edits and its `native_query_file_info` (GIO) don't apply. GIO's content
   type is `src/backends/shell/desktop-linux/mime.c`.
-- Clipboard: AOSP 10's `ClipData`, `ClipDescription` and both `ClipboardManager`s, a manager per app
+- Clipboard: AOSP's `ClipData`, `ClipDescription` and both `ClipboardManager`s, a manager per app
   over `ATLClipboard` and the `system` slot; upstream's GdkClipboard native is
   `src/backends/system/desktop-linux/clipboard.c`. Port its GTK edits there; its Java edits don't
   apply.
@@ -52,22 +52,22 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   backend's (`src/backends/host/gtk/intents.c` and the parcel files); `nativeStartExternalService`
   is the host calls `host_starts_external_services` and `host_start_external_service`. Port
   upstream's edits there.
-- Connectivity: AOSP 10's `ConnectivityManager` and `android.net` value classes, a manager per app
+- Connectivity: AOSP's `ConnectivityManager` and `android.net` value classes, a manager per app
   over the shared connectivity service (`src/shared/connectivity_service.c`); upstream's
   GNetworkMonitor native is `src/backends/device/desktop-linux/connectivity.c`, which runs its own
   monitor on its own thread. Port upstream's monitor edits there; its Java edits don't apply.
-- Vibrator: AOSP 10's `Vibrator`, `SystemVibrator` and `VibrationEffect` over the shared vibrator
+- Vibrator: AOSP's `Vibrator`, `SystemVibrator` and `VibrationEffect` over the shared vibrator
   service (`src/shared/vibrator_service.c`, after AOSP's VibratorService); upstream's gudev natives
   are the `device` slot's `src/backends/device/desktop-linux/vibrator.c`. Port upstream's evdev
   edits there; its Java edits don't apply.
-- Permissions: `PackageManager.checkPermission` grants AOSP 10's normal permissions to a package
+- Permissions: `PackageManager.checkPermission` grants AOSP's normal permissions to a package
   that requests them (`PlatformPermissions`, generated); upstream's grants for storage, microphone
   and c2dm stay (location's went to `ATLPermissions` in :=atl-port::M7c=:, above).
-- Intent filters: AOSP 10's `IntentFilter` and `PatternMatcher`, `Intent.resolveType`, and
+- Intent filters: AOSP's `IntentFilter` and `PatternMatcher`, `Intent.resolveType`, and
   `parseIntent`'s `<data>` and priority (the filter keeps it; `IntentInfo` has no `priority`).
   PackageManager and broadcasts match with the type a content URI's provider gives. Upstream's
-  edits to the two classes don't apply; port its `parseIntent` edits onto AOSP 10's.
-- Sensors: AOSP 10's `android.hardware` sensor classes, a `SystemSensorManager` per app over the
+  edits to the two classes don't apply; port its `parseIntent` edits onto AOSP's.
+- Sensors: AOSP's `android.hardware` sensor classes, a `SystemSensorManager` per app over the
   shared sensor service (`src/shared/sensor_service.c`); upstream's IIO native is the `device`
   slot's `src/backends/device/desktop-linux/sensors.c`. Port upstream's IIO edits there; its
   `SensorManager` Java edits don't apply, and its TYPE_ORIENTATION from the location bearing has no
@@ -110,7 +110,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   stopped) replaces upstream's `paused` and `stopped`; `activity_step_down` pauses and stops
   whatever the activity reached, so a `finish()` inside onStart or onResume still pairs its calls,
   and one inside onCreate goes on to onDestroy in `activity_start`.
-- Activity results follow AOSP 10: `setResult` only stores; a finish hands the result to the
+- Activity results follow AOSP: `setResult` only stores; a finish hands the result to the
   caller's record (`atlFinishing`), and the caller gets it at its next start, ahead of onRestart
   (`atlDeliverResults`). `startActivityForResult` posts its start as `Context.startActivity` does.
   Upstream calls `onActivityResult` from inside `setResult`.
@@ -168,7 +168,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Night is per app (`atl_nav_set_night`, each host for each app): the app's configuration and every
   Resources it made (a weak list in `ATLLoadedApp`) take it, then Application and the activities
   whose manifest's `configChanges` covers uiMode hear it; others keep theirs (recreation:
-  :=multi-app::MA5=:). The Resources caches get Java change bits, as AOSP 10's, and drop a drawable on any change,
+  :=multi-app::MA5=:). The Resources caches get Java change bits, as AOSP's, and drop a drawable on any change,
   since ATL's drawables keep no changing configurations (`CONFIG_NATIVE_BITS` is empty).
 - Bitmaps are ours: `struct gfx_bitmap` (`src/shared/bitmap.c`) holds premultiplied ARGB words
   that never move, stored per config as Android 10's Skia does (lowp rounding; ARGB_4444 made as
@@ -223,7 +223,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   fixes into the shared code.
 - Shaders are ours: Linear, Radial and SweepGradient keep their fields and make a
   `struct gfx_shader` (`src/shared/shader.c`) on first use; `Shader.TileMode` is AOSP's order.
-- Nine-patches load as AOSP 10's: BitmapFactory reads `npTc` into `Bitmap.getNinePatchChunk`
+- Nine-patches load as AOSP's: BitmapFactory reads `npTc` into `Bitmap.getNinePatchChunk`
   (`src/shared/ninepatch.c`) and Drawable makes the NinePatchDrawable from the chunk; upstream's
   file-path NinePatchDrawable and `Drawable.native_paintable_from_path` are gone.
 - `src/api-impl/build.xml` (the ant path) runs `<depend closure="true">`: javac `-h` rewrites only
@@ -327,7 +327,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   `ATL-no-border` from the view's background; `native_addClass` and its siblings are gone: drop
   upstream edits to them.
 - Button family: `Button.native_new(kind)` (`src/shared/android_widget_Button.c`) makes a
-  `ui_button_new` text node; CompoundButton is AOSP 10's (Java checked state, toggle on
+  `ui_button_new` text node; CompoundButton is AOSP's (Java checked state, toggle on
   `performClick`, RadioGroup's widget listener). Their legacy gtk natives are gone: port upstream
   widget fixes into the Java or `src/backends/ui/gtk/widgets.c`.
 - `src/backends/ui/records/` serves headless and uikit through the hooks in `records.h`;
@@ -380,7 +380,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   the root, with a `WindowViewParent`. Tokens are per Window (`Window.Token`, `View.getWindowToken`);
   a sub-panel (1000-1999) attaches to the token's window, lays out in its frame, layers above it and
   goes with it; toasts and overlays layer above application windows. Upstream's GtkPopover
-  `WindowManagerImpl` and `PopupWindow` natives are gone: PopupWindow is AOSP 10's over the
+  `WindowManagerImpl` and `PopupWindow` natives are gone: PopupWindow is AOSP's over the
   registry; gtk draws its roots in the app window's overlay. Port upstream PopupWindow fixes onto
   that copy.
 - A window's keep-screen-on, fullscreen, brightness and exclusion rects are stored per window; the
@@ -416,7 +416,9 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   only) still says 21: a plain clone, so matching ours needs a local patch
   (:=bug-tracker::ATL-44=:). Behaviour may
   follow a later Android version where that is easier or saner (implicit broadcasts reach running
-  apps only, as on Android 8 and later).
+  apps only, as on Android 8 and later). 29 is the level apps see: it is not a ceiling on the
+  AOSP release a port comes from (`CLAUDE.md`). What these notes say AOSP does was read at the
+  tag in its header or row, `android-security-10.0.0_r75` when none is named (`doc/AOSP.md`).
 - `Window` keeps the system bar state (`styleBars`, `updateFrame`, real `addFlags`/`setFlags`);
   `activity_focus` and the `set_frame` native send the shown activity's frame to
   `ui_window_set_frame` (gtk: header bar CSS). `View.setSystemUiVisibility` tells a decor view's
@@ -458,7 +460,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   second: no vsync). `ViewTreeObserver.atlDispatchOnPreDraw` returns the cancel. gtk keeps its frame
   clock, and a cancel there cannot stop its frame. Port upstream `ViewTreeObserver` and pass edits
   onto these.
-- Styled text is ours: `Html` is AOSP 10's with its TagSoup parser (`doc/AOSP.md`), and TextView sends
+- Styled text is ours: `Html` is AOSP's with its TagSoup parser (`doc/AOSP.md`), and TextView sends
   its CharacterStyles as runs (`ui_text_set_styled`: gtk Pango attributes, records' runs, uikit
   attributed strings). Upstream's markup path (`Html.fromHtml` keeping tags, `ui_text_set_markup`)
   is gone; port upstream span edits onto the runs.
@@ -474,7 +476,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   `src/shared/insets.c`. Port upstream insets edits there. A host's insets and window size wait in
   `atl_app.host_*` until the posted dispatch takes them over, so no main-thread pass sees one before
   the app does (:=bug-tracker::ATL-187=:).
-- Windows follow AOSP 10's window manager more closely (overhaul A7). `windows_place` takes each
+- Windows follow AOSP's window manager more closely (overhaul A7). `windows_place` takes each
   window's container and display frame from `DisplayPolicy.layoutWindowLw`: a window with no parent and
   no `FLAG_LAYOUT_IN_SCREEN` lies in the content frame (the app's window inside the bars the host shows;
   a toast keeps clear of them always), a sub-panel in its parent's, and `Gravity.applyDisplay` moves
@@ -526,7 +528,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   the title and the progress leave of the header's room (`atl_alert_header_cap`, half of it beside
   Android content), and the progress sits below them. The shown alert's model (copy, buttons, progress, row checks) is
   `src/shared/alert.h`, which headless, gtk and uikit keep; gtk's scripted answers read it.
-- Packages follow AOSP 10 where ATL's answers differed. A PackageInstaller session is its creating
+- Packages follow AOSP where ATL's answers differed. A PackageInstaller session is its creating
   app's: `getMySessions` lists only those, `openSession` and `abandonSession` of another app's or a
   missing id throw SecurityException (`getAllSessions` lists all), and the install names that app as
   installer, which `getInstallerPackageName` reads from the row (null for the CLI's and the generated
@@ -544,7 +546,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Home and front asked for before an app runs are kept (`atl_app.front_wanted`, under `insets_lock`
   as insets and night are) and `atl_app_create` applies them: the first activity of an app sent Home
   is only created until the front. `atl_nav_home` and `atl_nav_front` return nothing.
-- `Instrumentation.startActivitySync` throws as AOSP 10's does and never returns null: an intent that
+- `Instrumentation.startActivitySync` throws as AOSP's does and never returns null: an intent that
   resolves to nothing, a component of a package that is neither the test APK's nor its instrumentation
   target's ("resolved to different process", a package standing for the process), and a creation that
   fails (with the cause). An implicit intent resolves through the package manager. Its resolution is

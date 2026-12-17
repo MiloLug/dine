@@ -45,20 +45,20 @@ Defaults taken without asking (the user may object at the gate):
    `.defaultToSpeaker` and `.allowBluetoothA2DP`, plus `.mixWithOthers` unless a `GAIN` holder
    exists (recording plays through the switch: iOS's rule for that category). Leaving `.playback`
    deactivates the session with `notifyOthersOnDeactivation`, so other iPhone apps' music resumes.
-10. Focus (answer 6): AOSP 10 MediaFocusControl's stack, VM-wide in shared Java
+10. Focus (answer 6): AOSP MediaFocusControl's stack, VM-wide in shared Java
     (`android.atl.ATLAudioFocus`, the process-wide service role of `ATLClipboard`), with automatic
     ducking for targetSdk ≥ 26 listeners that don't pause when ducked (a gain factor on the ducked
-    app's tracks, no callback, as AOSP 10). An iOS interruption is a host entry pushed as
+    app's tracks, no callback, as AOSP). An iOS interruption is a host entry pushed as
     `GAIN_TRANSIENT`: holders get `LOSS_TRANSIENT`; its end with `shouldResume` pops it (the top
     regains `GAIN`), without `shouldResume` holders get `LOSS`. A request while interrupted:
-    `AUDIOFOCUS_REQUEST_DELAYED` when the request accepts delayed gain, else `FAILED` (AOSP 10's
+    `AUDIOFOCUS_REQUEST_DELAYED` when the request accepts delayed gain, else `FAILED` (AOSP's
     in-call rule, with the interruption as the call).
 11. Volume (answer 2): `media_volume_get()` is the host's output level 0..1; Java maps it per stream
-    to AOSP 10's maximums (music 15, ring/alarm/notification/system 7, voice call 5 — the task
+    to AOSP's maximums (music 15, ring/alarm/notification/system 7, voice call 5 — the task
     rechecks them at the tag). `setStreamVolume`/`adjustStreamVolume`/`adjustVolume`: `ios` does
     nothing (no API; a permanent decision with its own code), `desktop-linux` sets ALSA `Master` as
     today (gtk keeps its behaviour, now on a 0..1 scale) and reads it back, `none` a fixed level
-    (AOSP 10's default music index over its maximum) and set does nothing, logged once.
+    (AOSP's default music index over its maximum) and set does nothing, logged once.
 12. While iOS interrupts or Dine is in the background, the `ios` output consumes writes at the
     real-time rate (as `none`), so a game's audio thread never hangs. The engine restarts, while
     any track or voice remains, after every interruption end (with or without `shouldResume`:
@@ -84,7 +84,7 @@ Defaults taken without asking (the user may object at the gate):
     or modulemap `link`). `dine-atl/.gitignore:7` (`subprojects/*/`) ignores that path today: add
     `!subprojects/packagefiles/`. Configured only when `media=ios`. A row in
     `notes/licensing-future.md` "Licenses of what Dine ships".
-16. SoundPool decodes each sample to at most 1 MB of PCM, as AOSP 10 (`SoundPool.cpp`), on every
+16. SoundPool decodes each sample to at most 1 MB of PCM, as AOSP (`SoundPool.cpp`), on every
     backend that decodes.
 17. Phone rows make no sound, change no other app's audio and never touch the microphone: the
     main section plays at track volume 0; the row grades frames the render blocks rendered (a
@@ -149,12 +149,12 @@ puts the Vorbis decoder only in the iPhone backend.
 - Static mode: the glue keeps the static buffer and feeds the stream from a feeder thread per
   static track (loop points, loop count); backends see only streams.
 - Markers and periodic notifications: Java polls `media_out_played` on the event Handler (the
-  listener's Handler, else the creating thread's Looper, else the main looper, as AOSP 10's
+  listener's Handler, else the creating thread's Looper, else the main looper, as AOSP's
   `NativePositionEventHandlerDelegate`).
 - Writers: a per-track mutex in the glue serializes producers (two app threads may write one
   track), so the backend ring stays single-producer; `flush`, `stop` and loop changes reach the
   render side as an epoch it applies, never by touching the ring from another thread.
-- Head position: Java keeps a base over the monotonic `media_out_played`, so AOSP 10's resets
+- Head position: Java keeps a base over the monotonic `media_out_played`, so AOSP's resets
   after `stop` (stream mode, once drained) and `flush` hold (rules from frameworks/av
   `AudioTrack.cpp`, fetched in :=M7d::T1=:).
 - Per-app ownership: `S/shared/media_service.c` keeps each app's tracks, recorders and sounds and
@@ -210,7 +210,7 @@ puts the Vorbis decoder only in the iPhone backend.
   - Frameworks: `link framework "AVFAudio"` and `"AudioToolbox"` in
     `apps/Dine/Sources/CArtBridge/module.modulemap` in the task that first uses them.
 
-### Java (`J/android/media/`, AOSP 10 public API; ATL's own implementation)
+### Java (`J/android/media/`, AOSP public API; ATL's own implementation)
 
 - AudioTrack: every constructor and `Builder`, `MODE_STREAM`/`MODE_STATIC`, `STATE_*`,
   `WRITE_BLOCKING`/`WRITE_NON_BLOCKING`, `write` for `byte[]`, `short[]`, `float[]`, `ByteBuffer`
@@ -218,7 +218,7 @@ puts the Vorbis decoder only in the iPhone backend.
   `setNotificationMarkerPosition`, `setPositionNotificationPeriod`, both
   `setPlaybackPositionUpdateListener` overloads, `setLoopPoints`, `reloadStaticData`,
   `setVolume`/`setStereoVolume` (× the duck factor), `getMinBufferSize`,
-  `getNativeOutputSampleRate`, `getTimestamp`, AOSP 10's error codes and exceptions.
+  `getNativeOutputSampleRate`, `getTimestamp`, AOSP's error codes and exceptions.
 - AudioFormat and AudioAttributes completed (constants, getters, content type, legacy stream).
 - SoundPool: static `Builder`, every `load`, `play` with stream ids, maxStreams and priority
   stealing (in Java over `media_voice_active`), `pause/resume/stop/setVolume/setPriority/setLoop/
@@ -231,7 +231,7 @@ puts the Vorbis decoder only in the iPhone backend.
   `ByteBuffer`, blocking and non-blocking, `startRecording/stop/release`, `getMinBufferSize`;
   `STATE_UNINITIALIZED` without RECORD_AUDIO or when `media_in_open` fails.
 - `ATLAudioFocus` computes decision 9's policy and calls `media_session_set` on change;
-  AudioRecord start/stop feed its recorder count. Entries are keyed by (app, listener): AOSP 10's
+  AudioRecord start/stop feed its recorder count. Entries are keyed by (app, listener): AOSP's
   client id is AudioManager's `toString()` plus the listener's, which misses when an abandon goes
   through another AudioManager, and `ContextImpl.java:178-179` makes a new one per call; it
   becomes `new AudioManager(context)`, so the Handler fallback and app end find the app. App end
@@ -337,7 +337,7 @@ puts the Vorbis decoder only in the iPhone backend.
 - Whether `new SoundPool.Builder()` fails to link today (:=M7d::T5=: writes the test first).
 - Whether `SoundPool.load(Context, resId)` finds a `res/raw` file through `getString(resId)` and
   `extractFromAPK` (:=M7d::T5=:).
-- AOSP 10's default stream volumes and maximums at the tag (:=M7d::T1=: fetches).
+- AOSP's default stream volumes and maximums at the tag (:=M7d::T1=: fetches).
 - Whether AVAudioPlayerNode churn per voice glitches under many short sounds (:=M7d::T5=:, by
   ear in :=M7d::T8=:).
 - Whether a thread blocked in a native write affects :=multi-app::MA4=:'s freeze (noted, not
@@ -381,10 +381,12 @@ puts the Vorbis decoder only in the iPhone backend.
   thing: grep its readers in both repos (code, notes, docs, tests, tools).
 - A probe answer that breaks a decision above, or a new Info.plist key beyond decision 4's: stop
   and ask the orchestrator, which asks the user.
-- AOSP ports cite `android-security-10.0.0_r75` (fetch: `curl -s
-  "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-security-10.0.0_r75/<path>?format=TEXT"
-  | base64 -d`; other repos at the same tag, else `android-10.0.0_r47`) and get rows in
-  `dine-atl/doc/AOSP.md`.
+- AOSP ports cite their tag, any release (fetch: `curl -s
+  "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/<tag>/<path>?format=TEXT"
+  | base64 -d`; other repos at the port's tag, else `android-10.0.0_r47`;
+  `android-security-10.0.0_r75` is the tag dine-art's ART is on) and get rows in
+  `dine-atl/doc/AOSP.md`. Code must build and run on our ART and libcore. A step may fetch a
+  newer tag when it fits better; behaviour pinned to the level apps see (SDK 29) stays as written.
 - No task session triggers iOS's microphone prompt (one-time, SpringBoard-drawn, out of uidrive's
   reach; only deleting Dine resets it). Phone rows stay silent and prompt-free (decision 17).
 - A task that changes what the iOS build runs ends with `tools/dine ios run` and its `-ios` rows
@@ -423,7 +425,7 @@ the phone.
    `sampleRate`, `IOBufferDuration`, `outputVolume`, `category`; `AVAudioApplication`
    `recordPermission`. It must read undetermined (:=M7d::T8=:'s mic check needs the first prompt): if
    not, stop and ask (resetting it means deleting Dine, which wipes the prefix).
-4. Fetch and keep (under `out/handoff/m7d/aosp/`) AOSP 10's `AudioTrack.java`, `AudioRecord.java`,
+4. Fetch and keep (under `out/handoff/m7d/aosp/`) AOSP's `AudioTrack.java`, `AudioRecord.java`,
    `SoundPool.java`, `AudioManager.java`, `AudioFormat.java`, `AudioAttributes.java`,
    `AudioFocusRequest.java`, `MediaFocusControl.java`, `FocusRequester.java`, `AudioSystem.java`
    (default volumes), `AudioService.java` (maximums), frameworks/av `AudioTrack.cpp` (head
@@ -493,14 +495,14 @@ Repos: dine-atl (`subprojects/stb.wrap`, `subprojects/packagefiles/stb/meson.bui
 3. Tests: written first, the framework test that builds `new SoundPool.Builder()`; the APK's
    SoundPool section with our own `res/raw` wav and ogg (generated, command in the result file);
    framework SoundPool tests on the stepped sink; native cases.
-Done when: headless loads and plays both files with ids and statuses as AOSP 10; `media:main-ios`
+Done when: headless loads and plays both files with ids and statuses as AOSP; `media:main-ios`
 loads both (volume 0); `nm` of the iOS `.a` shows `stb_vorbis_*` defined; `git status` in dine-atl
 lists the packagefile; wav and ogg by ear on :=M7d::T8=:'s list.
 
 ### T6: Focus and the session policy
 
 Repos: dine-atl.
-1. `ATLAudioFocus` (AOSP 10 MediaFocusControl/FocusRequester rules, decision 10) keyed by (app,
+1. `ATLAudioFocus` (AOSP MediaFocusControl/FocusRequester rules, decision 10) keyed by (app,
    listener), AudioManager's focus API, automatic ducking through the tracks' duck factor,
    app-end cleanup.
 2. `media_session_set` and the interruption upcall in three backends (`ios`: decision 9's
@@ -595,7 +597,7 @@ against the result files.
   then the engine restarted for remaining tracks; the record category set before `inputNode`.
 - `media_in_open` never reached without GRANTED access; no row touches the input or asks focus on
   the phone.
-- AudioTrack's state machine against AOSP 10 (states, return codes, head position after stop and
+- AudioTrack's state machine against AOSP (states, return codes, head position after stop and
   flush, static loops); one producer per ring.
 - App end and `release` racing a blocked writer or a feeder: refcounts, the closing flag; no JNI in
   backends.

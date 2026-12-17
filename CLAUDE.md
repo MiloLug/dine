@@ -135,7 +135,10 @@ graded suites stand in for a smoke: `test interpreter` and `test native`, each a
   `____TARGET=ios` cross-compiles. Make doesn't track flag changes: after editing cflags in an
   `.mk`, delete the module's `out/host/*/obj` **and** `out/host/*/gen` intermediates (stale
   generated `asm_defines.h`).
-- ART is Android 10, libcore 8.1/9, ATL's device level (`SDK_INT`) is 29 (`notes/decisions.md`).
+- Android 10 (API 29) is a level we support, not a target or a ceiling: a port takes AOSP code from
+  any release (15 and newer too) that builds and runs on our ART and libcore. Today ART is
+  Android 10 (`android-security-10.0.0_r75`), libcore 8.1/9, ATL's device level (`SDK_INT`) 29
+  (`notes/decisions.md`).
 - accord is this repo's `actool`: anything that needs `actool` runs the `accord` command, never
   Xcode's (there is none) or the `../dine-accord` checkout. Icons: the SF Symbol where iOS has one,
   else the Fluent pack (`notes/icons.md`).

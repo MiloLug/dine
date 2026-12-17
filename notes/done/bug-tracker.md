@@ -8,7 +8,7 @@ Entries of `notes/bug-tracker.md` that are fixed or discarded, in its namespace 
 ### ATL-256
 
 **`AccessibilityManager.getRecommendedTimeoutMillis` (API 29) was missing, so a material Snackbar's
-`show()` threw and Dine exited; AOSP 10's method is ported, with no accessibility timeout set.**
+`show()` threw and Dine exited; AOSP's method is ported, with no accessibility timeout set.**
 2026-12-11, dine-atl 10c8e2ae.
 
 ### ATL-257
@@ -20,7 +20,7 @@ now compares the insets, the maximums and the shown types, a missing entry as `I
 ### ATL-258
 
 **uikit and headless never called `View.computeScroll()`, so Scroller animations didn't run; the
-records draw pass now calls it, as AOSP 10's `updateDisplayListIfDirty`, for a view invalidated
+records draw pass now calls it, as AOSP's `updateDisplayListIfDirty`, for a view invalidated
 since its last call.** 2026-12-11, dine-atl 10c8e2ae.
 
 ### TOOL-36

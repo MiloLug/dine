@@ -715,7 +715,7 @@ filtered field of the widgets APK's TextActivity, for one character and for a he
 
 ### ATL-179
 
-**api-impl's signatures differ from AOSP 10's where only compiling against it shows it** (overhaul A6
+**api-impl's signatures differ from AOSP's where only compiling against it shows it** (overhaul A6
 and A7): `View.onDraw` is public (AOSP: protected), so a test activity compiled against `hax.jar`
 must override it as public; `InputMethodManager` has none of the `SHOW_*` and `HIDE_*` flag
 constants. An app built with the SDK runs unaffected (it inlines constants), one that reads them by
@@ -767,7 +767,7 @@ blanks the screen while something is near, which an Android app reading the sens
 ### ATL-195
 
 **No `android.hardware.HardwareBuffer`.** ATL has no `HardwareBuffer` class, so
-`SensorManager.createDirectChannel(HardwareBuffer)` is left out of the AOSP 10 port (a device with
+`SensorManager.createDirectChannel(HardwareBuffer)` is left out of the AOSP port (a device with
 no direct channels would throw `UncheckedIOException` from it, as the `MemoryFile` one does).
 - Found 2026-11-30 (:=M7a::T3=:).
 - Where: `dine-atl/src/api-impl/android/hardware/SensorManager.java`.
@@ -784,7 +784,7 @@ The deprecated `getOrientation` returns `getRotation`, as AOSP's, so it answers 
 
 ### ATL-197
 
-**The vibrator's policies ATL has no input for.** AOSP 10's VibratorService also ignores a
+**The vibrator's policies ATL has no input for.** AOSP's VibratorService also ignores a
 vibration from an app in the background (its process state), mutes all but ringtones, alarms and
 accessibility in battery saver, plays a ringtone's only as the ringer mode says
 (`shouldVibrateForRingtone`), checks the `OP_VIBRATE` app op, and scales by the user's intensity
@@ -795,9 +795,9 @@ process states, battery saver, ringer mode, app ops or intensity settings exist 
 
 ### ATL-198
 
-**Signature permissions aren't granted.** AOSP 10 grants a signature permission to a package
+**Signature permissions aren't granted.** AOSP grants a signature permission to a package
 signed with the certificate of the package that declares it, the declaring package itself
-included (an app's own `C2D_MESSAGE`, for one). `PackageManager.checkPermission` grants AOSP 10's
+included (an app's own `C2D_MESSAGE`, for one). `PackageManager.checkPermission` grants AOSP's
 normal permissions only; the signature ones it denies but for `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`
 and c2dm's `SEND`.
 - Found 2026-11-30 (:=M7a::T4=: review; code-checked).
@@ -805,7 +805,7 @@ and c2dm's `SEND`.
 
 ### ATL-200
 
-**`ConnectivityManager`'s surface beyond callbacks and network info.** :=atl-port::M7a=:'s AOSP 10 port leaves out
+**`ConnectivityManager`'s surface beyond callbacks and network info.** :=atl-port::M7a=:'s AOSP port leaves out
 `PendingIntent` requests and listens (`requestNetwork`, `registerNetworkCallback`,
 `releaseNetworkRequest`, `unregisterNetworkCallback(PendingIntent)`), process binding
 (`bindProcessToNetwork`, `getBoundNetworkForProcess`, `setProcessDefaultNetwork`),
@@ -821,7 +821,7 @@ null). No APK in `third_party/` calls them (dexdump).
 
 ### ATL-201
 
-**Connectivity's per-app policy.** AOSP 10 blocks the traffic of an app in the background on a
+**Connectivity's per-app policy.** AOSP blocks the traffic of an app in the background on a
 metered network while data saver is on, unless the user exempts it: `onBlockedStatusChanged`, a
 `BLOCKED` `NetworkInfo`, a null `getActiveNetwork`. ATL keeps no process state for networking, so
 `blocked` is always false. And ConnectivityService sends `CONNECTIVITY_ACTION` to the manifest
@@ -834,7 +834,7 @@ to registered receivers only.
 
 **Android's network takeover.** The device slot reports one network: each new id is the old
 network's disconnect, so every callback hears onLost(old), then onAvailable(new), and
-`CONNECTIVITY_ACTION` says DISCONNECTED then CONNECTED. AOSP 10 does that only when the old network
+`CONNECTIVITY_ACTION` says DISCONNECTED then CONNECTED. AOSP does that only when the old network
 disconnects; when a better one takes over while the old stays up (Wi-Fi joining while on
 cellular), default requests get onAvailable(new) only and the old network lingers for its listens.
 The slot would need a `struct device_network` field saying whether the old network went away, which
@@ -896,7 +896,7 @@ security-scoped bookmark per grant, stored with the app's data, and an answer fo
 caller pauses, gets its result, then resumes. ATL's host sheets and pickers leave the caller
 resumed and post the result to it, a smaller lifecycle risk; revisit when an app needs the order.
 The runtime permission question (:=atl-port::M7c=:) is the same: an AlertDialog over the asking activity, which
-stays resumed, where AOSP 10's GrantPermissionsActivity pauses it.
+stays resumed, where AOSP's GrantPermissionsActivity pauses it.
 - Where: `dine-atl/src/api-impl/android/atl/ATLShell.java` (`pick`),
   `src/api-impl/android/atl/ATLPermissions.java` (`request`).
 
@@ -941,7 +941,7 @@ app's end is dropped at once.
 **RSA and EC keys, certificate entries and DESede in the keystore.** The `AndroidKeyStore` provider
 registers `KeyGenerator` for AES and HmacSHA1..512 only: no `KeyPairGenerator`, `Signature` or RSA
 cipher; `setCertificateEntry` throws `KeyStoreException` and `getCertificate` answers null; an
-imported key other than AES or HMAC throws (DESede, which AOSP 10's keystore takes).
+imported key other than AES or HMAC throws (DESede, which AOSP's keystore takes).
 - Where: `dine-atl/src/api-impl/android/security/keystore/AndroidKeyStoreProvider.java`,
   `AndroidKeyStoreSpi.java`; the slot stores any bytes (`src/slots/system.h`).
 
@@ -978,8 +978,8 @@ Info.plist fragment, `apps/Dine/Resources/Info.plist`).
 
 ### ATL-238
 
-**AOSP 10's LocationFudger for coarse-only apps.** An app with ACCESS_COARSE_LOCATION alone gets
-the host's fixes as they come, where AOSP 10 passes them through its `LocationFudger`;
+**AOSP's LocationFudger for coarse-only apps.** An app with ACCESS_COARSE_LOCATION alone gets
+the host's fixes as they come, where AOSP passes them through its `LocationFudger`;
 `getLastKnownLocation` gives it the live last fix (AOSP: the last of its coarse interval), and
 `fused` can give it a `gps` fix. iOS's Precise switch off already makes every fix coarse.
 - Where: `dine-atl/src/api-impl/android/location/LocationManager.java`.
@@ -988,7 +988,7 @@ the host's fixes as they come, where AOSP 10 passes them through its `LocationFu
 ### ATL-239
 
 **Background location.** `ACCESS_BACKGROUND_LOCATION` is denied and never asked (a dangerous
-permission `ATLPermissions` doesn't handle), and AOSP 10's background throttle of location
+permission `ATLPermissions` doesn't handle), and AOSP's background throttle of location
 requests isn't there.
 - Owner: :=atl-port::M8f=: (background work, `notes/platform-features.md`).
 - Where: `dine-atl/src/api-impl/android/atl/ATLPermissions.java`, `location/LocationManager.java`.

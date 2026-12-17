@@ -38,7 +38,7 @@ found is here. An entry leaves this file when a stage or a code takes it.
 
 ## Paths worth checking first
 
-- `Menu` and `MenuItem` lack AOSP 10 methods that AppCompat calls through the
+- `Menu` and `MenuItem` lack AOSP methods that AppCompat calls through the
   interface, the same failure as osmdroid's crash: `ToolbarActionBar` calls `Menu.performShortcut`
   and `Menu.setQwertyMode` on key shortcuts.
 - `Activity.navigateUpTo` and `shouldUpRecreateTask`, which AndroidX's `NavUtils` calls for Up
@@ -71,7 +71,7 @@ found is here. An entry leaves this file when a stage or a code takes it.
   `VectorDrawableCompat` call it. `Paint.setHinting` does nothing; androidsvg calls it.
 - `EdgeEffect` extends `View` in ATL, so its `draw(Canvas)` returns void and AndroidX's
   `draw(Canvas)` with a boolean return doesn't link. `isFinished()` always answers true, so AndroidX
-  never reaches that call and draws no overscroll glow. AOSP 10's `EdgeEffect` extends `Object`
+  never reaches that call and draws no overscroll glow. AOSP's `EdgeEffect` extends `Object`
   (unverified).
 - ACRA, which osmdroid's `OsmApplication` starts, calls `android.text.format.Time` members,
   `Display.getPixelFormat` and `Settings.System.getString` in its report collectors (listed under

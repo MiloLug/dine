@@ -366,7 +366,7 @@ Gravity Defied stops at `NinePatchDrawable.nativeCreate` (:=atl-port::M5d=:). As
   press the system cancels reaches Java as an UP with `FLAG_CANCELED` (`pressesCancelled`).
   ATLScrollView is a
   UIScrollView (no safe-area insets; `contentSize` along its axis is the child's size plus its
-  padding, without margins, as AOSP 10's range; set in the layout batch) whose offsets go back coalesced; while the
+  padding, without margins, as AOSP's range; set in the layout batch) whose offsets go back coalesced; while the
   user drives it they're clamped to the range, so the bounce past an end stays UIKit's. Other views
   scroll through `bounds.origin`. The shown activity's
   root view is the first responder: hardware keys map from HID usages in `keys.m`. A freed record
@@ -416,7 +416,7 @@ pass. Not checked by hand: the controls' look on gtk, and the hover styling `can
   every `ui_text_*` call applies; `Button.drawableStateChanged` sends `ui_button_set_state`.
 - Java: Button takes its style's clickable and focusable by hand, as EditText does. CompoundButton's
   checked state, toggle in `performClick`, listener order, the widget listener RadioGroup uses and
-  `state_checked` are AOSP 10's; RadioButton never unchecks itself; ToggleButton shows its on or off
+  `state_checked` are AOSP's; RadioButton never unchecks itself; ToggleButton shows its on or off
   text from its constructor; ImageButton is an ImageView node, focusable as in AOSP. `setAllCaps`
   upper-cases the shown text in Java (a Spanned's runs stay when the upper case keeps the
   length) and `getText` keeps the app's; `getTextAlignment` resolves INHERIT, and `ui_text_set_alignment` gets start, center or
@@ -620,7 +620,7 @@ graphics suite's Matrix and Paint tests pass on headless and on gtk (`tools/dine
   frame. `View.atlDraw` runs `draw()` into a fresh list and clears the canvas after. An invalidate
   inside `onDraw` draws in the next pass, unpaced (:=atl-port::M5b=:). A visible node whose class has
   `computeScroll` gets it in the walk before its own draw when it is new or was invalidated since its
-  last call, drawing or not, as AOSP 10's `updateDisplayListIfDirty` (:=bug-tracker::ATL-258=:); gtk calls it from its
+  last call, drawing or not, as AOSP's `updateDisplayListIfDirty` (:=bug-tracker::ATL-258=:); gtk calls it from its
   allocation.
   Dialog windows lay out and draw in the app window's pass on records (:=atl-port::M6b2=:), on uikit in an
   overlay container over the activity roots (:=atl-port::M6b3a=:).
@@ -704,7 +704,7 @@ pass. As built:
 - `clipRect` is `gfx_canvas_clip_rect` (INTERSECT and DIFFERENCE; Region's other ops intersect, as
   before): record keeps `clip` and `unclip` ops, gsk counts each save level's pushes on the
   snapshot (`clipPath` too), coregraphics saves a gstate per clip.
-- Drawables: AOSP 10's container constant states (a copy builds its own children from theirs,
+- Drawables: AOSP's container constant states (a copy builds its own children from theirs,
   lazily), StateListState's `newDrawable`, ColorDrawable's and BitmapDrawable's states, a null base
   `getConstantState`, LayerState sharing a child without a state (`dine-atl/doc/AOSP.md`).
 - Tests: `tests/harness/apk.py` compiles an optional `res/` (`aapt2 compile`, `link --java`); the
@@ -946,7 +946,7 @@ suites and the runtime suite pass. As built:
   thread under a lock; the rest of the records off the main thread is
   :=bug-tracker::ATL-28=:.
 - Its keypad's touch listener calls `View.performHapticFeedback(VIRTUAL_KEY,
-  FLAG_IGNORE_GLOBAL_SETTING)`: AOSP 10's path, which needs no VIBRATE and answers false on a
+  FLAG_IGNORE_GLOBAL_SETTING)`: AOSP's path, which needs no VIBRATE and answers false on a
   machine without a vibrator.
 - Open: resource density (:=bug-tracker::ATL-24=:); the black bar across the top of
   Gravity Defied's screen on the phone, not looked into (:=bug-tracker::ATL-99=:).
@@ -1094,7 +1094,7 @@ target level (:=bug-tracker::ATL-45=:: API 24's step is missing), `WindowInsets.
 gtk's min-lines height after the theme change, and the activity lifecycle callbacks.
 
 As built:
-- ActionBar: AOSP 10's abstract API; `getActionBar()` is a per-activity `ATLActionBar` that
+- ActionBar: AOSP's abstract API; `getActionBar()` is a per-activity `ATLActionBar` that
   keeps its values and draws nothing (:=general-todo::ATL-42=:), null when the theme's
   window features have no action bar (`windowNoTitle`, `windowActionBar`, as PhoneWindow).
 - Level: `ro.build.version.sdk` 29 in `SystemProperties.java`; bionic still says 21
@@ -1106,7 +1106,7 @@ As built:
   application's and the activity's API 29 pre and post callbacks around the app's method; the base
   `on*` methods call the plain ones (androidx's lifecycle needs both).
 - Text after the :=atl-port::M6b=: review: `TextView.setText` keeps AOSP's buffer types and ChangeWatcher, `Html`
-  is AOSP 10's over TagSoup, and `View.layout` takes `setFrame`'s rule (any changed coordinate).
+  is AOSP's over TagSoup, and `View.layout` takes `setFrame`'s rule (any changed coordinate).
 - Blend modes are SkBlendMode's on every draw, layer, ComposeShader and color filter
   (`notes/decisions.md`); phone views approximate four of them (:=bug-tracker::ATL-52=:).
 - Bitmaps: a `gfx_bitmap` is shared premultiplied words on
@@ -1124,7 +1124,7 @@ As built:
   invalidate without a layout; uikit pushes frames moved outside a layout pass. Records cache text
   measures (512 slots under a mutex, keyed on every input and the text runs; the frame stats line counts
   the cached ones).
-- Styled text: AOSP 10's `Html` with its TagSoup parser; TextView sends its CharacterStyles as runs
+- Styled text: AOSP's `Html` with its TagSoup parser; TextView sends its CharacterStyles as runs
   (`ui_text_set_styled`), drawn as Pango attributes on gtk and attributed strings on uikit;
   headless prints `textruns:` and, for a node with a toolkit color, `textcolor: #aarrggbb`.
   allCaps keeps the runs when the length stays. Links take no taps
@@ -1165,7 +1165,7 @@ As built:
 every earlier suite passes against expectations that weren't loosened; on the phone `dbg smoke`
 passes; both builds build.
 
-**Status: done (2026-11-03).** Built: AOSP 10's `WindowManager.LayoutParams` (constants, fields,
+**Status: done (2026-11-03).** Built: AOSP's `WindowManager.LayoutParams` (constants, fields,
 constructors), `ui_window_set_roots` and `windows_place` (a window's layout reaches the registry through
 `Window.set_layout`), `host_screen_brightness` on every host (the gtk host saves
 and restores the desktop's level, which no run checks: :=general-todo::ATL-129=:; the
@@ -1250,7 +1250,7 @@ the Status block.
   "Dismiss" taps outside the window. VoiceOver stays in the topmost touch-modal window. A root
   takes the keys while it is the topmost focusable window; Dine dims its status-bar strip by the
   dims' amount (`ATLSurface atlDimChanged:`).
-- AlertDialog: AOSP 10's Builder and AlertDialog API; plain or panel at the first show (the
+- AlertDialog: AOSP's Builder and AlertDialog API; plain or panel at the first show (the
   `notes/decisions.md` registry entry). Panels: glass, iOS 27's alert metrics measured on the phone
   (320 pt, 34 pt corners, left-aligned Headline title and Subheadline message, 48 pt capsule
   buttons in the tertiary fill, side by side when two fit, the system dim), rows with the system
@@ -1319,14 +1319,14 @@ and toast steps; the framework `windows` suite passes on headless, gtk and one V
   it; toasts and overlays layer above application windows. Watching windows get `ACTION_OUTSIDE` (records, gtk, and on uikit also from native
   controls). On uikit a touch-modal window without a dim catches the touches outside it, and a
   `NOT_TOUCHABLE` one lets them through.
-- PopupWindow is AOSP 10's (no transitions); ListPopupWindow and AutoCompleteTextView have their
+- PopupWindow is AOSP's (no transitions); ListPopupWindow and AutoCompleteTextView have their
   stubbed lines back; `dispatchKeyEventPreIme` runs before the IME takes Back, so Back closes a
   drop-down first.
 - PopupMenu is native per backend: a UIMenu at the anchor (Experiment B's first candidate:
   a clear button with `performPrimaryAction`), a GtkPopoverMenu, `menu:` lines on headless
   answered from `ATL_DIALOG_ANSWERS`. Disabled, checkable and submenu items; an open menu takes
   Back.
-- Toast: AOSP 10's API; each app's queue shows one at a time for 2 or 3.5 s; text toasts are a
+- Toast: AOSP's API; each app's queue shows one at a time for 2 or 3.5 s; text toasts are a
   glass capsule in a window of their own above the alerts on iOS, an OSD label on gtk, `toast:`
   lines on headless; `setView` toasts are TYPE_TOAST windows. A toast made while its app is in the
   back never shows, and one up goes when its app goes to the back or its window closes.
@@ -1539,11 +1539,11 @@ connectivity (:=platform-features::4=:).
   shared code in front of it, Android's system_server role for every app in the VM: one delivery
   thread and the sensor, vibrator and connectivity services. Headless and iOS answer sensors, the
   vibrator and connectivity through `none` and `ios`; none of the three has a gtk-only native.
-- AOSP 10 ports (`dine-atl/doc/AOSP.md`): `android.hardware`'s sensor classes; `Vibrator`,
+- AOSP ports (`dine-atl/doc/AOSP.md`): `android.hardware`'s sensor classes; `Vibrator`,
   `SystemVibrator`, `VibrationEffect` and haptics on PhoneWindowManager's path;
   `ConnectivityManager` and `android.net`'s value classes. Each app has one manager of each kind.
-- Permissions: a normal permission is granted when the package requests it (AOSP 10's table,
-  generated); VIBRATE, ACCESS_NETWORK_STATE and CHANGE_NETWORK_STATE are enforced as AOSP 10 does.
+- Permissions: a normal permission is granted when the package requests it (AOSP's table,
+  generated); VIBRATE, ACCESS_NETWORK_STATE and CHANGE_NETWORK_STATE are enforced as AOSP does.
 - Dine links CoreMotion, CoreHaptics and Network (`apps/Dine/Sources/CArtBridge/module.modulemap`);
   no :=atl-port::M7a=: feature needs an Info.plist key.
 - Tests: the `device` APK with the interpreter rows `device:main` (headless, gtk) and
@@ -1590,11 +1590,11 @@ MIME lookup (:=platform-features::21=:).
   gone, and another app's service is a host call.
 - `resolveActivity` and `startActivity` give one answer, except for another package's entry
   (listed, not started until :=multi-app::MA7=:) and a hand-built chooser
-  (:=bug-tracker::ATL-230=:): AOSP 10's intent-filter matching
+  (:=bug-tracker::ATL-230=:): AOSP's intent-filter matching
   (:=bug-tracker::ATL-34=:), the host's entries `atl.browser`, `atl.viewer`, `atl.share`
   and `atl.picker` among the packages' own, `ActivityNotFoundException` and
-  `PendingIntent.CanceledException` as AOSP 10.
-- AOSP 10 ports (`dine-atl/doc/AOSP.md`): `ClipData`, `ClipDescription`, both `ClipboardManager`s
+  `PendingIntent.CanceledException` as AOSP.
+- AOSP ports (`dine-atl/doc/AOSP.md`): `ClipData`, `ClipDescription`, both `ClipboardManager`s
   and ClipboardService's rules; `IntentFilter`, `PatternMatcher`, `Intent.toUri` and
   `resolveType`, `parseIntent`'s `<data>`; DocumentsUI's filters and result; `UriPermission` and
   the persistable permission calls; `MimeTypeMap` on libcore's `MimeUtils`.
@@ -1654,8 +1654,8 @@ and share (:=platform-features::19=:) (Save Image, the sheet's language).
   (`dine-atl/src/slots/system.h`, `device.h`). The gtk-only natives of the keystore, location,
   wallpaper and UnifiedPush are gone, so headless and iOS answer them through `none` and `ios`.
 - Runtime permissions in shared Java (`android.atl.ATLPermissions`) for location and activity
-  recognition: AOSP 10's question, the answers in the registry's `permissions` table
-  (`notes/multi-app-support/design.md` "Registry"), the host's prompt after an Allow, AOSP 10's
+  recognition: AOSP's question, the answers in the registry's `permissions` table
+  (`notes/multi-app-support/design.md` "Registry"), the host's prompt after an Allow, AOSP's
   review for apps targeting below 23, and FINE requesting COARSE (`PackageCodec.PARSE_VERSION` 3).
   `PackageManager.checkPermission` asks `ATLPermissions` for those groups; on gtk
   `ATL_UGLY_ENABLE_LOCATION` is `desktop-linux`'s host access for location, not a grant.
@@ -1665,8 +1665,8 @@ and share (:=platform-features::19=:) (Save Image, the sheet's language).
   ATL takes at its next read), until a per-app permissions screen in the launcher's app info
   replaces it.
 - On iOS: pressure, the step counter and the step detector (`CMAltimeter`, `CMPedometer`). A
-  listener queue of the sensor service keeps up to 1024 events over its sensors, as an AOSP 10
-  connection holds: a bound of 40 per sensor lost step-detector bursts. The step sensors carry `ACTIVITY_RECOGNITION` with AOSP 10's
+  listener queue of the sensor service keeps up to 1024 events over its sensors, as an AOSP
+  connection holds: a bound of 40 per sensor lost step-detector bursts. The step sensors carry `ACTIVITY_RECOGNITION` with AOSP's
   SensorService check in Java.
 - Dine's own Info.plist keys sit in `apps/Dine/Resources/Info.plist`, which `tools/dine ios run`
   merges into accord's plist: location and motion usage strings, the Photos add string (Save Image,
@@ -1675,7 +1675,7 @@ and share (:=platform-features::19=:) (Save Image, the sheet's language).
 - dine-art: on Apple a freed large object's pages are zeroed (`ZeroAndReleasePages` in
   `FreeListSpace::Free`), :=bug-tracker::ART-34=:: a reused chunk's stale lock word crashed
   `test apps --ios`'s `accelerometer` 4 times in 4.
-- AOSP 10 ports (`dine-atl/doc/AOSP.md`): the keystore's provider layout and SPIs; `Location`,
+- AOSP ports (`dine-atl/doc/AOSP.md`): the keystore's provider layout and SPIs; `Location`,
   `LocationListener`, `Criteria`, `LocationProvider`, `LocationRequest`, `ProviderProperties`;
   LocationManagerService's client rules; the grant question's texts (PackageInstaller's
   `GrantPermissionsActivity`) and `shouldShowRequestPermissionRationale`; SensorService's
@@ -1713,7 +1713,7 @@ and share (:=platform-features::19=:) (Save Image, the sheet's language).
   and its location portal answers NotAllowed; CLLocationManager's callbacks run on the main queue,
   the first at creation; the `CMPedometer` query shows the Motion prompt and its answer ends the
   wait (whether a sensor start shows it too is unchecked); `CFBundleAllowMixedLocalizations` puts
-  the share sheet in the phone's language; answering iOS's prompt makes Dine active again; AOSP 10
+  the share sheet in the phone's language; answering iOS's prompt makes Dine active again; AOSP
   keeps `passive` with no other provider. Not tried: `simulate-location`, and xtool's precedence for
   a key in both plists (they share none): :=general-todo::ATL-255=:.
 - Open: the keystore's :=general-todo::ATL-232=:, :=general-todo::ATL-233=:,

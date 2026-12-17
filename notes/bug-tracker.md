@@ -365,7 +365,7 @@ nothing: `obtain` builds the layout at once.
 size: on the iPhone 13 (480 dpi) an hdpi PNG or nine-patch draws at half its dp size (Gravity
 Defied's buttons and their borders).
 - Where: `dine-atl/src/api-impl/android/graphics/BitmapFactory.java`, `Bitmap.java`.
-- Fix: AOSP 10's scaling to `inTargetDensity` (bitmaps, and a nine-patch's chunk with them).
+- Fix: AOSP's scaling to `inTargetDensity` (bitmaps, and a nine-patch's chunk with them).
 - Also: AOSP's `Canvas.drawBitmap` native scales by the canvas's and the bitmap's densities and
   samples bilinearly when the screen's density differs from the bitmap's, with no paint too
   (`android_graphics_Canvas.cpp` `drawBitmap`, saved in `out/handoff/aosp/skia/`); ATL's null paint
@@ -521,9 +521,9 @@ inverted mask).
 
 ### ATL-54
 
-**`new Canvas(bitmap)` takes an immutable bitmap; AOSP 10 throws `IllegalStateException`
+**`new Canvas(bitmap)` takes an immutable bitmap; AOSP throws `IllegalStateException`
 ("Immutable bitmap passed to Canvas constructor").** `Canvas.setBitmap` already throws.
-- State: open; checked against AOSP 10's `Canvas.java`, 2026-11-05. Throwing breaks apps that rely
+- State: open; checked against AOSP's `Canvas.java`, 2026-11-05. Throwing breaks apps that rely
   on ATL's leniency.
 - Where: `dine-atl/src/api-impl/android/graphics/Canvas.java` `Canvas(Bitmap)`.
 
@@ -847,7 +847,7 @@ that mixes the two in a dialog is off by the window's origin.
 ### ATL-93
 
 **Popups and toasts: PopupWindow has no transitions, and four overlay cases are wrong.**
-- PopupWindow is AOSP 10's without its transitions.
+- PopupWindow is AOSP's without its transitions.
 - A `setView` toast draws under a presented plain alert.
 - A text toast whose app comes back to the front mid-toast stays hidden.
 - A toast made while the app is in the back shows once the app is in front, at its turn in the queue
@@ -885,7 +885,7 @@ button.**
 - A hardware keyboard types only into the field that holds the keyboard (no KeyListener, which is
   :=general-todo::ATL-21=: in part). A keypad Enter in a field reaches Java as
   `NUMPAD_ENTER`, and `View.onKeyDown` consumes it as a confirm key (the EditText is
-  long-clickable), so the keymap's fallback to ENTER never runs. AOSP 10's `TextView.doKeyDown`
+  long-clickable), so the keymap's fallback to ENTER never runs. AOSP's `TextView.doKeyDown`
   handles `KEYCODE_ENTER` only in its switch and offers the other keys to the editor's key
   listener first (`out/handoff/aosp/fw/TextView.java:8303-8447`), so its EditText doesn't reach
   the fallback either; what the key listener does with a keypad Enter (a newline in a multi-line
@@ -1179,7 +1179,7 @@ on headless.
 ### ATL-132
 
 **TransitionDrawable draws its second layer whatever the state.** `draw` always draws the target
-layer, and `startTransition` and `setCrossFadeEnabled` do nothing; AOSP 10 draws the first layer
+layer, and `startTransition` and `setCrossFadeEnabled` do nothing; AOSP draws the first layer
 until `startTransition`, then cross-fades.
 - State: open; found 2026-11-15 (overhaul A4), from a pixel read of `<transition>`; `XmlDrawableTest`'s
   `testAnimatedKinds` takes either layer's color.
@@ -1192,7 +1192,7 @@ until `startTransition`, then cross-fades.
 answers false. Missing, so an app that calls them gets a `NoSuchMethodError` (each checked against
 `Canvas.java`): `drawTextRun`, `drawVertices`, `drawBitmapMesh`, `drawPosText`,
 `quickReject(RectF, ...)`, `quickReject(Path, ...)`, `setDensity` and `getDensity`; `NinePatch` has
-no `draw`, `setPaint` or `getPaint`. AOSP 10 has all of them. `clipOutRect` and `clipOutPath` go
+no `draw`, `setPaint` or `getPaint`. AOSP has all of them. `clipOutRect` and `clipOutPath` go
 through `clipRect` and `clipPath` with `Region.Op.DIFFERENCE`; rework them with the methods above so
 the set stays optimized and consistent. Also: a hairline
 `drawPoint` recorded into a Picture is one device pixel under the matrix of the recording (a rect
@@ -1204,7 +1204,7 @@ under that matrix's inverse), so it scales when the Picture is replayed under an
 
 **Paint's antialias flag and letter spacing are stored and reported, and nothing acts on them.**
 `isAntiAlias` and `getFlags` answer what `setAntiAlias` and `setFlags` set (a new Paint reports
-none, as AOSP 10's), but every backend antialiases whatever it says; `setLetterSpacing` is kept
+none, as AOSP's), but every backend antialiases whatever it says; `setLetterSpacing` is kept
 and `getLetterSpacing` returns it, but no backend measures or draws with it.
 - State: open; found 2026-11-15 (overhaul A4), from the code.
 - Where: `dine-atl/src/api-impl/android/graphics/Paint.java`, the gfx slot's text calls.
@@ -1491,9 +1491,9 @@ loader and paths. Android kills that app's process.
 `AssetManager.setConfiguration`; `android_content_res_AssetManager.c` takes it and sets no language
 or country in the `ResTable_config`, and libandroidfw's C entry
 (`dine-art/libandroidfw/androidfw_c_api.cpp`, `AssetManager_setConfiguration`) has the parameter
-commented out. AOSP 10 calls `setBcp47Locale` with it (`core/jni/android_util_AssetManager.cpp`,
+commented out. AOSP calls `setBcp47Locale` with it (`core/jni/android_util_AssetManager.cpp`,
 `NativeSetConfiguration`). The other fields Java passes (touchscreen, navigation, keyboardHidden as
-`inputFlags`) reach the config as in AOSP 10, which passes no navigationHidden either; that Java sets
+`inputFlags`) reach the config as in AOSP, which passes no navigationHidden either; that Java sets
 none of them is :=bug-tracker::ATL-117=:.
 - State: open; found 2026-11-21 (overhaul A9), from the code; no run with a `values-<lang>`
   resource. What `Configuration.locale` holds on each host: unchecked.
@@ -1505,7 +1505,7 @@ none of them is :=bug-tracker::ATL-117=:.
 
 **`ACTION_INSTALL_PACKAGE` returns its result whether or not the app asked.** `ATLInstallerUi.install`
 sends RESULT_OK or RESULT_FIRST_USER with `EXTRA_INSTALL_RESULT` to `startActivityForResult`
-without reading `EXTRA_RETURN_RESULT`. AOSP 10's installer sets that result only with the extra
+without reading `EXTRA_RETURN_RESULT`. AOSP's installer sets that result only with the extra
 (`packages/PackageInstaller/.../InstallSuccess.java`, `InstallFailed.java`); without it, it shows its
 own done or failure screen, and what the caller then gets back is unchecked. The package suite's
 driver always sets the extra.
@@ -1527,7 +1527,7 @@ the installed APKs with it.
 
 ### ATL-181
 
-**`Instrumentation.startActivitySync` resolves less strictly than AOSP 10's.** It resolves with
+**`Instrumentation.startActivitySync` resolves less strictly than AOSP's.** It resolves with
 `Intent.resolveActivity`, where AOSP's `resolveActivityInfo` consults the manifest.
 - An explicit component isn't checked against the package's manifest activities, so neither the
   manifest's activities nor its `activity-alias` entries are consulted: a class that is in no dex
@@ -1630,17 +1630,17 @@ without `pdp_ip0` once cellular was off).
 
 ### ATL-206
 
-**framework-res's haptic fallback patterns aren't AOSP 10's.** On a machine with no predefined
+**framework-res's haptic fallback patterns aren't AOSP's.** On a machine with no predefined
 effect (`desktop-linux`), `View.performHapticFeedback` plays the fallback waveform VibratorService
 reads from framework-res (the calendar date's: PhoneWindowManager's), and ATL's `res/framework-res`
-holds other values than AOSP 10's `core/res/res/values/config.xml` at android-security-10.0.0_r75:
+holds other values than AOSP's `core/res/res/values/config.xml` at android-security-10.0.0_r75:
 `config_virtualKeyVibePattern` {0, 20} (AOSP {0, 10, 20, 30}), `config_longPressVibePattern` {0, 30}
 ({0, 1, 20, 21}), `config_clockTickVibePattern` {0, 10} ({125, 30}); it has no
 `config_calendarDateVibePattern`, so `SystemVibrator` holds AOSP's {125, 30} as a constant.
 - State: open (code-checked against the tag's file).
 - Where: `dine-atl/res/framework-res/res/values/config.xml`;
   `dine-atl/src/api-impl/android/os/SystemVibrator.java` (the calendar-date constant).
-- Fix: AOSP 10's four arrays in framework-res (and `R.java`), and the constant goes.
+- Fix: AOSP's four arrays in framework-res (and `R.java`), and the constant goes.
 - Found 2026-11-30 (:=M7a::T4=:).
 
 ### ATL-208
@@ -1657,7 +1657,7 @@ the order sent) may see an older notice last.
 
 ### ATL-209
 
-**A `Parcel` read past its end throws `ParcelFormatException`; AOSP's answers 0.** AOSP 10's
+**A `Parcel` read past its end throws `ParcelFormatException`; AOSP's answers 0.** AOSP's
 native `Parcel::readAligned` returns 0 past the end and goes on, so a reader of a shorter layout
 gets defaults. CTS's `PatternMatcherTest#testConstructor` parcels a pattern without its parsed
 array and reads it back: ATL throws in `createIntArray`, AOSP's answers an empty array.
@@ -1670,7 +1670,7 @@ array and reads it back: ATL throws in `createIntArray`, AOSP's answers an empty
 **`startService` and `bindService` match a service by action alone.** A service intent with no
 component goes to the package's service with the highest priority whose filter names the action;
 its type, data and categories are not matched, while `PackageManager.resolveService` matches them
-as AOSP 10. AOSP 10's `ContextImpl.validateServiceIntent` throws `IllegalArgumentException(
+as AOSP. AOSP's `ContextImpl.validateServiceIntent` throws `IllegalArgumentException(
 "Service Intent must be explicit: " + intent)` for an intent with neither component nor package
 from an app targeting 21 or later; ATL looks for it in the caller's own package.
 - State: open, read from the code.
@@ -1783,7 +1783,7 @@ WSLg's clipboard bridge carries only text is unchecked.
 
 ### ATL-225
 
-**`ContentProvider.openFile` is abstract in ATL.** AOSP 10's default throws
+**`ContentProvider.openFile` is abstract in ATL.** AOSP's default throws
 `FileNotFoundException`. An app's provider built against the SDK may leave it out; a call on it
 then reaches an abstract method in ATL, where Android answers the exception.
 - State: open, read from the code; no run, and what apps meet it is unchecked.
@@ -1859,7 +1859,7 @@ rejects: that text drops from the host item (`clipboard.m` `string_of` answers n
 ### ATL-236
 
 **`AES/CBC/PKCS5Padding` with a keystore key throws `NullPointerException`.** The keystore's
-workaround provider registers AOSP 10's names (`PKCS7Padding`), so this one goes to Bouncy
+workaround provider registers AOSP's names (`PKCS7Padding`), so this one goes to Bouncy
 Castle's cipher, which takes the key class and fails on its missing encoded bytes. Android throws
 `InvalidKeyException` (Conscrypt refuses the key first; unchecked on a device).
 - State: open, found 2026-12-08 (:=M7c::T3=:); `KeyStoreTest#testPkcs5PaddingTakesNoKeystoreKey`
@@ -1885,14 +1885,14 @@ prompt on the calling thread (the app's main thread for the by-hand button).
 
 **GNSS status is a fake.** `registerGnssStatusCallback` posts one empty `GnssStatus` and returns
 true, `addGpsStatusListener` sends no events and `getGpsStatus` returns an empty status. The first
-two have AOSP 10's FINE check and app op (:=M7c::T8=:). AOSP returns false with no GNSS provider and
+two have AOSP's FINE check and app op (:=M7c::T8=:). AOSP returns false with no GNSS provider and
 reports the satellites otherwise.
 - State: open; the fake predates :=atl-port::M7c=:.
 - Where: `dine-atl/src/api-impl/android/location/LocationManager.java`.
 
 ### ATL-244
 
-**Location delivery differs from AOSP 10 in small rules:**
+**Location delivery differs from AOSP in small rules:**
 - a request keeps only its newest untaken fix, where AOSP queues one message per fix;
 - whether a provider is usable (the switch, the host's access) is read when the app takes a fix,
   not when the fix comes;
@@ -1962,7 +1962,7 @@ release, so a registration or a single update's renewal racing the app's end kee
 
 **A second listener of a running on-change sensor gets nothing until the next change.** The sensor
 service keeps no last value per on-change sensor, so a second listener (or app) of a running step
-counter waits for the next step; AOSP 10's SensorService sends it the cached event
+counter waits for the next step; AOSP's SensorService sends it the cached event
 (`SensorService.cpp:1462-1490` at the tag).
 - State: open, found 2026-12-09 (:=M7c::T10=:'s review).
 - Where: `dine-atl/src/shared/sensor_service.c`.
@@ -2024,7 +2024,7 @@ edit, here it stays until the app clears it.
 `setHeaderIcon` and `setHeaderView` return the submenu and keep nothing, `clearHeader` does nothing,
 and `setIcon` reaches the item's `setIcon`, which keeps nothing either. The ui slot's menu takes
 titles and states only.
-- State: open; found 2026-12-12 while adding the AOSP 10 `SubMenu` methods for osmdroid.
+- State: open; found 2026-12-12 while adding the AOSP `SubMenu` methods for osmdroid.
 - Where: `dine-atl/src/api-impl/android/widget/PopupMenu.java` (`SubMenuImpl`, `MenuItemImpl`).
 
 ### ATL-263
@@ -2051,7 +2051,7 @@ draws as an empty white bar, while `dbg ui ls` lists its text.
 
 **Apps targeting API 28 or lower get an exception from `SparseArray` past its size.** The
 `util/` `SparseArray`, `LongSparseArray`, `SparseBooleanArray`, `SparseIntArray` and
-`SparseLongArray` are AOSP 10's: `keyAt` and `valueAt`, `setValueAt` in all but
+`SparseLongArray` are AOSP's: `keyAt` and `valueAt`, `setValueAt` in all but
 `SparseLongArray` and `removeAt` in `SparseArray` and `LongSparseArray` throw
 `ArrayIndexOutOfBoundsException` for an index at or past `size()` while
 `UtilConfig.sThrowExceptionForUpperArrayOutOfBounds` is true, its default. AOSP's

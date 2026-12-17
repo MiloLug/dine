@@ -38,7 +38,7 @@ tools set `DINE_PREFIX`, not `ANDROID_APP_DATA_DIR`. The rows below stay as the 
 - `getExternalFilesDir(type)` returns `getFilesDir()` and ignores the type; `getExternalCacheDir`
   returns `getCacheDir()` (`Context.java:257-308`). `openFileOutput` builds its path from
   `getExternalStorageDirectory()` directly instead of `getFilesDir()` (`:393`). C
-- `getCacheDir` is `<data dir>/cache` on every build, as AOSP 10 (`Context.java:264-272`). C
+- `getCacheDir` is `<data dir>/cache` on every build, as AOSP (`Context.java:264-272`). C
 - `Environment.getDataDirectory()` is `$ANDROID_DATA`, else `/data` (`Environment.java:255`);
   `/data/media` and `/data/secure` are hardcoded defaults (`:62,260`). C
 - `android_app_NotificationManager.c:125` builds an icon path from `get_app_data_dir()`. C
@@ -114,7 +114,7 @@ marked.
   from the tree URI's authority (`DocumentsContract.java:101-121`); `OPEN_DOCUMENT_TREE` answers
   `RESULT_CANCELED` on every build, so no tree URI reaches an app. `createDocument` and
   `copyDocument` throw. C
-- `ContentResolver` opens `file://` URIs directly; their `query` answers null, as AOSP 10's.
+- `ContentResolver` opens `file://` URIs directly; their `query` answers null, as AOSP's.
   `content://` goes to an in-process provider by authority, else null. C
 - `ATLMediaContentProvider` picks one file through the same `shell_pick` and answers a null cursor
   when the pick is cancelled; it waits for the pick on the calling thread

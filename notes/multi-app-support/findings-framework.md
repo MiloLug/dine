@@ -88,7 +88,7 @@ theme, running services, `:38-45`); `ContextImpl.atl_loaded_app` (`app/ContextIm
 - Explicit `startActivity` into another package (`ContextImpl.atlStartActivity`) passes the check
   against that package's declared activities, then fails to load the class in the caller's loader:
   a printed exception, nothing starts (:=bug-tracker::ATL-217=:). C
-- Implicit starts resolve as AOSP 10 over every installed package (`PackageManager.query`) and
+- Implicit starts resolve as AOSP over every installed package (`PackageManager.query`) and
   start the first entry of the caller's own package or of the host (`atl.browser`, `atl.viewer`,
   `atl.share`, `atl.picker`); another package's entry is skipped. Nothing startable throws
   `ActivityNotFoundException`. C

@@ -45,9 +45,9 @@ Defaults taken without asking (from the code or the rules):
 - fb78f901 (CookieManager drops the NewPipe special case) is not ported (answer 7): our WebView
   is gtk-only, and on headless and iOS the special case keeps NewPipe off the WebView path
   (recon's reading, unverified). A general-todo code, owner :=atl-port::M9=:.
-- `preference_list_content_single` (the layout AOSP 10's `PreferenceActivity` uses for the
+- `preference_list_content_single` (the layout AOSP's `PreferenceActivity` uses for the
   classic no-headers screen, `PreferenceActivity.java:624` at r75) is missing from our
-  framework-res: :=ATL-merge-14-12-26::T5b=: adds AOSP 10's layout and regenerates `framework-res.apk` and
+  framework-res: :=ATL-merge-14-12-26::T5b=: adds AOSP's layout and regenerates `framework-res.apk` and
   `com/android/internal/{R,Manifest}.java` with `-Dregenerate_framework_res=true`
   (`docs/first-run.md:294-297`; done before in cff73b6f).
 - c9c63fc6 (replace, not add, Play Services signatures) is ported though it changes nothing today;
@@ -60,25 +60,25 @@ Defaults taken without asking (from the code or the rules):
 Triage of all 63 commits is done (table below, from three recon agents reading every diff against
 `dine`). The ports run as an orchestrated run (`/orchestrate notes/ATL-merge-14-12-26.md`), one
 background session per batch, serial, each batch one dine-atl commit. Where upstream copied AOSP
-code from a later release (b87f0455, d55c9260, c97eba42), the task takes AOSP 10's
-(`android-security-10.0.0_r75`) version of the same classes, per `dine-atl/doc/AOSP.md` and
-SDK_INT 29. Where upstream added gtk-only C (AccountManager over libsecret, TextToSpeech over
-libspeechd), the task builds it the fork's way: shared Java, slot backends for every build, no
-process-wide app statics. Each task plans its own batch with the relayed consilium; the
-orchestrator approves plans that stay inside this file. Settings screens come with AOSP 10's
-`android.app` Fragment stack (answer 6), as its own task before them.
+code from a later release (b87f0455, d55c9260, c97eba42), the task takes AOSP's version of the
+same classes from the release that fits our ART and libcore (the later one, or
+`android-security-10.0.0_r75`), per `dine-atl/doc/AOSP.md`; apps see SDK_INT 29. Where upstream added gtk-only C (AccountManager
+over libsecret, TextToSpeech over libspeechd), the task builds it the fork's way: shared Java,
+slot backends for every build, no process-wide app statics. Each task plans its own batch with
+the relayed consilium; the orchestrator approves plans that stay inside this file. Settings
+screens come with AOSP's `android.app` Fragment stack (answer 6), as its own task before them.
 
 ## Rejected
 
 - `git merge upstream/master`: 187 conflict blocks; against the policy in `notes/decisions.md:8-10`.
 - A `git merge -s ours` marker commit: the user chose a decisions.md note.
 - Upstream's AOSP-latest preference copy over its hand-written base (a7ff094b, b87f0455): mixes API
-  levels. AOSP 10's package needs few resources we lack: 122 of the 124
+  levels. AOSP's package needs few resources we lack: 122 of the 124
   `com.android.internal.R` names its 25 files use are in our `R.java` (checked 2026-12-14); the
   two missing are `layout.main_page` (javadoc only) and `layout.preference_list_content_single`
   (added in :=ATL-merge-14-12-26::T5b=:). db4fe5aa is moot.
 - Extending our 42-line Fragment stub with only what the preference classes call: the user chose
-  AOSP 10's Fragment stack.
+  AOSP's Fragment stack.
 - Upstream's AccountManager (libsecret in api-impl-jni, `static final instance`): gtk-only, and a
   process-wide singleton breaks `notes/decisions.md:194-198`.
 - Upstream's TextToSpeech natives (`g_main_context_invoke(NULL, …)`, global hash tables, no iOS):
@@ -102,7 +102,7 @@ since a wrong one loses an upstream fix silently: the view rows (b52baa89 to f47
 |---|---|---|---|
 | b52baa89 | ViewGroup touch propagation in Java | HAVE | AOSP `ViewGroup.dispatchTouchEvent` (`ViewGroup.java:556`), `ATLInput` |
 | 2db81583 | drop old propagation paths | SKIP | `decisions.md:292-298` |
-| f9544464 | PopupWindow AOSP-like propagation | SKIP | AOSP 10 `PopupWindow.java:2440` |
+| f9544464 | PopupWindow AOSP-like propagation | SKIP | AOSP `PopupWindow.java:2440` |
 | 7703f629 | Button consumes touch only when clickable | HAVE | `Button.java:34-37`, AOSP `onTouchEvent` |
 | 71bd9095 | SeekBar onTouchEvent to GTK | HAVE | `input_take_native` (`android_widget_SeekBar.c:21`) |
 | aede8668 | invisible widgets insensitive | SKIP | `canReceivePointerEvents`; `decisions.md:515` |
@@ -125,21 +125,21 @@ since a wrong one loses an upstream fix silently: the view rows (b52baa89 to f47
 | 972d4e5c | View.layout re-entrancy guard | ADAPT | T2: `View.java:2479-2518`, `backends/ui/gtk/view.c:267-293` |
 | f47b3200 | StateListDrawable newDrawable | HAVE | `StateListDrawable.java:298` |
 | f02f15ca | Drawable.isAutoMirrored | PORT | T2: `Drawable.java:457` |
-| d1ae3103 | ContentProvider.PipeDataWriter | ADAPT | T3: AOSP 10's generic `PipeDataWriter<T>` and `openPipeHelper` |
+| d1ae3103 | ContentProvider.PipeDataWriter | ADAPT | T3: AOSP's generic `PipeDataWriter<T>` and `openPipeHelper` |
 | c0149c2b | ContentProvider.call | ADAPT | T3: per-app `atl_get_content_provider(processApp(), authority)` |
-| d55c9260 | ContentProvider batch operations | ADAPT | T3: AOSP 10 `ContentProviderOperation`/`Result`, `applyBatch`; no `ContentValues.putObject` (API 30) |
+| d55c9260 | ContentProvider batch operations | ADAPT | T3: AOSP `ContentProviderOperation`/`Result`, `applyBatch`; `ContentValues.putObject` (API 30) not added until a consumer needs it |
 | cf927d5f | Uri parcelable | PORT | T3: `net/Uri.java` has no `CREATOR`; check `UriPermission.java:53` `readParcelable(null)` |
 | 576ec0a8 | Parcel reads past end give zero/null | PORT | T3: `os/Parcel.java` |
 | f3b39276 | Binder.transact dispatches onTransact | PORT | T3: `os/Binder.java:33` returns false |
-| 45e675b8 | sync adapters on requestSync | ADAPT | T3: `ATLLoadedApp.ofCurrentThreadOrThrow()`, 3-arg `startOrBindService`; AOSP 10 `SyncResult`, `SyncStats`; unbind, real `ComponentName` |
+| 45e675b8 | sync adapters on requestSync | ADAPT | T3: `ATLLoadedApp.ofCurrentThreadOrThrow()`, 3-arg `startOrBindService`; AOSP `SyncResult`, `SyncStats`; unbind, real `ComponentName` |
 | c9c63fc6 | ATLSigHelper replaces GMS signatures | PORT | T3: `atl/ATLSigHelper.java:31-46` |
 | 19919518 | Activity lifecycle callbacks | HAVE | `Activity.java:182-253`, `LifecycleCallbacksTest` |
-| 3dc0a403 | FragmentTransaction mounts the view | ADAPT | T5a: AOSP 10 Fragment stack replaces `app/Fragment.java` (42 lines), `FragmentManager.java`, `FragmentTransaction.java` |
-| 3f05cced | Fragment not started immediately | ADAPT | T5a: AOSP 10's `FragmentManager` state machine moves fragments with the activity |
+| 3dc0a403 | FragmentTransaction mounts the view | ADAPT | T5a: AOSP Fragment stack replaces `app/Fragment.java` (42 lines), `FragmentManager.java`, `FragmentTransaction.java` |
+| 3f05cced | Fragment not started immediately | ADAPT | T5a: AOSP's `FragmentManager` state machine moves fragments with the activity |
 | b8ead063 | misc fixes for preferences | PORT part | T5b: `ListActivity.java:324` `onListItemClick`; the AlertDialog parts HAVE |
-| db4fe5aa | standard views in preference layouts | SKIP | moot with AOSP 10's `PreferenceFrameLayout`, `PreferenceImageView` (T5b) |
-| a7ff094b | classic preference framework | ADAPT | T5b: AOSP 10 `android.preference` |
-| b87f0455 | preference descendants from AOSP | ADAPT | T5b: same, AOSP 10 |
+| db4fe5aa | standard views in preference layouts | SKIP | moot with AOSP's `PreferenceFrameLayout`, `PreferenceImageView` (T5b) |
+| a7ff094b | classic preference framework | ADAPT | T5b: AOSP `android.preference` |
+| b87f0455 | preference descendants from AOSP | ADAPT | T5b: same, AOSP |
 | bbb4d469 | basic AccountManager | ADAPT | T6 |
 | b93e01ee | LocationManager.getAllProviders | HAVE | `LocationManager.java:215` |
 | c97eba42 | Location.distanceBetween | HAVE | `Location.java:470` |
@@ -148,7 +148,7 @@ since a wrong one loses an upstream fix silently: the view rows (b52baa89 to f47
 | cd576667 | stubs for new code paths | PORT 4 of 5 | T4: `Debug.getRuntimeStat`, `CheckedTextView.getCheckMarkDrawable`, `SingleLineTransformationMethod`, `AutoTransition` |
 | b47453e9 | TextToSpeech via libspeechd | ADAPT | T7 |
 | 6db66279 | Bitmap.getGenerationId | ADAPT | T4: `gfx_bitmap.generation` (`shared/bitmap.h:20`, bumped at `bitmap.c:130`) counts per bitmap from 0; ids unique across bitmaps need a process-wide atomic counter that each bump draws from |
-| be728420 | SizeF | PORT | T4: AOSP 10's `SizeF` |
+| be728420 | SizeF | PORT | T4: AOSP's `SizeF` |
 | 37b8ed08 | generator dependency paths | SKIP | generator ticket (T9) |
 | c65b2723 | MediaCodec output buffer size | PORT | T4: `MediaCodec.java:59` |
 | 099f77f3 | SoundPool init hack | SKIP | moot: M7d's SoundPool (`shared/android_media_SoundPool.c`) |
@@ -177,16 +177,17 @@ since a wrong one loses an upstream fix silently: the view rows (b52baa89 to f47
   the orchestrator in the gate.
 - `notes/decisions.md` dine-atl section decides where upstream edits land. Upstream `J__` upcall
   wrappers are written as our `handle_cache`/`_METHOD` calls; `@Export` annotations are dropped.
-- Ports reimplement; where AOSP 10 has the code, AOSP 10's (Apache-2.0) is taken over upstream
-  ATL's lines (the GPL inventory `notes/GPL-purge/` counts ATL lines to rewrite later).
-- A stub upstream added gets AOSP 10's implementation when it is small and its dependencies exist
+- Ports reimplement; where AOSP has the code, AOSP's (Apache-2.0, any release) is taken over
+  upstream ATL's lines (the GPL inventory `notes/GPL-purge/` counts ATL lines to rewrite later).
+- A stub upstream added gets AOSP's implementation when it is small and its dependencies exist
   in our tree (e.g. `RotateAnimation`, `AutoTransition`, `SingleLineTransformationMethod`,
   `DateUtils.getRelativeDateTimeString`); otherwise it stays a stub and gets a general-todo code
   in the result file (as automatic and periodic sync in :=ATL-merge-14-12-26::T3=:).
-- AOSP ports cite `android-security-10.0.0_r75` (fetch: `curl -s
-  "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-security-10.0.0_r75/<path>?format=TEXT"
-  | base64 -d`; other repos at the same tag, else `android-10.0.0_r47`), keep AOSP's notice and get
-  rows in `dine-atl/doc/AOSP.md`. Nothing above API 29.
+- AOSP ports cite their tag, any release (fetch: `curl -s
+  "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/<tag>/<path>?format=TEXT"
+  | base64 -d`; other repos at the port's tag, else `android-10.0.0_r47`;
+  `android-security-10.0.0_r75` is the tag dine-art's ART is on), keep AOSP's notice and get rows
+  in `dine-atl/doc/AOSP.md`. Code must build and run on our ART and libcore.
 - Several apps in one VM: no process-wide app or Context statics (`notes/decisions.md:194-198`);
   per-app state hangs off `ATLLoadedApp`; framework runs include `--one-vm`.
 - A new native called from shared Java has an implementation in every build (gtk, headless, uikit):
@@ -267,7 +268,7 @@ Repos: dine-atl. Rows: 3af82f80, 95840d99, 7b6a596f, 94d69d8c, 23d0a932, f910176
 0c9d8ab9, 972d4e5c, f02f15ca, a5dfe537 (compound drawables), and the view HAVE and SKIP rows.
 - View state: `setSelected`, `setActivated`, `setHovered` set state and refresh drawable state;
   `onCreateDrawableState` adds selected, activated, hovered; `duplicateParentState` children
-  refresh from `ViewGroup.drawableStateChanged`. AOSP 10's `View`/`ViewGroup` code for these, on
+  refresh from `ViewGroup.drawableStateChanged`. AOSP's `View`/`ViewGroup` code for these, on
   our boolean `pressed`.
 - 3af82f80: drop weight and gravity from the base LayoutParams path and the `ui_layout_params`
   slot struct; gtk always FILLs. Readers to update: `View.java:1273-1288`, `ViewGroup.java:526-534`
@@ -311,21 +312,21 @@ Repos: dine-atl. Rows: 4cd0a7d7, cd576667, 08cb8a48, 41960847, 4e0a1f77, be72842
   `test native --gtk` row where an fd added with `ALooper_addFd` on the main looper fires its
   callback; the loop test's `ALooper_*` stubs (`tests/loop/loop_test.c:19-22`) get the new symbol.
   58384f7c builds; whether MapLibre draws through Vulkan stays unverified (no Vulkan test app).
-- 62e45efd: `MediaSession.Callback` gets AOSP 10's empty methods, so the MPRIS native's
+- 62e45efd: `MediaSession.Callback` gets AOSP's empty methods, so the MPRIS native's
   `GetMethodID` finds them on a subclass that overrides none.
 Done when: as T2.
 
-### T5a: AOSP 10's Fragment stack
+### T5a: AOSP's Fragment stack
 
 Repos: dine-atl. Rows: 3dc0a403, 3f05cced.
-- AOSP 10's `android.app` fragments: `Fragment`, `FragmentManager` (`FragmentManagerImpl`),
+- AOSP's `android.app` fragments: `Fragment`, `FragmentManager` (`FragmentManagerImpl`),
   `FragmentTransaction`, `BackStackRecord`, `FragmentController`, `FragmentHostCallback`,
   `FragmentContainer`, `FragmentBreadCrumbs`, `FragmentState`/`FragmentManagerState` and what they
   need, replacing our stubs (`app/Fragment.java` 42 lines, `FragmentManager.java` 22,
   `FragmentTransaction.java` 20).
 - Wired into our own `Activity` (932 lines; its lifecycle is native code's, `notes/decisions.md`
   "Activity lifecycle state") through a `FragmentController` the activity owns: the dispatch calls
-  AOSP 10's `Activity` makes (`dispatchCreate`, `dispatchStart`, `dispatchResume`, ...,
+  AOSP's `Activity` makes (`dispatchCreate`, `dispatchStart`, `dispatchResume`, ...,
   `execPendingActions`, back press popping the back stack, `onSaveInstanceState`) at the matching
   points of our lifecycle. A part that needs what we lack (loaders, `onMultiWindowModeChanged`) is
   trimmed and recorded in AOSP.md.
@@ -339,12 +340,12 @@ Done when: as T2.
 ### T5b: Settings screens (`android.preference`)
 
 Repos: dine-atl. Rows: b8ead063, a7ff094b, b87f0455, db4fe5aa (recheck).
-- AOSP 10's `android.preference` package, all 25 files, and
+- AOSP's `android.preference` package, all 25 files, and
   `com.android.internal.widget.PreferenceImageView`, replacing our four hand-written files.
-  `PreferenceActivity` and `PreferenceFragment` are AOSP 10's, on :=ATL-merge-14-12-26::T5a=:'s fragments.
+  `PreferenceActivity` and `PreferenceFragment` are AOSP's, on :=ATL-merge-14-12-26::T5a=:'s fragments.
   `VolumePreference` and `SeekBarVolumizer` use M7d's `AudioManager`; `RingtonePreference` uses
   our `RingtoneManager`; a call either lacks stays and gets a code.
-- Layouts: the 26 `preference*.xml` in `res/framework-res` unchanged; AOSP 10's
+- Layouts: the 26 `preference*.xml` in `res/framework-res` unchanged; AOSP's
   `preference_list_content_single.xml` added, `framework-res.apk` and
   `com/android/internal/{R,Manifest}.java` regenerated with `-Dregenerate_framework_res=true`
   (only resource ids of `com.android.internal.R` may move; public `android.R` ids must not: diff
@@ -359,13 +360,13 @@ Done when: as T2.
 ### T6: AccountManager
 
 Repos: dine-atl, superproject docs. Row: bbb4d469.
-- AOSP 10's public API (`AccountManager`, `Account` with its `CREATOR`, `AccountManagerCallback`,
+- AOSP's public API (`AccountManager`, `Account` with its `CREATOR`, `AccountManagerCallback`,
   `AccountManagerFuture`, `OnAccountsUpdateListener`, `Context.ACCOUNT_SERVICE`), one manager per
   app over a store every build already has: the `system` slot's keystore (`ATLKeystore`,
   `none`/`desktop-linux`/`ios`) or another existing per-device store the task's consilium picks;
   new C only if no existing store fits, then in every backend.
-- Visibility as AOSP 10 for one device: the account's authenticator package owns it; another app
-  sees it per AOSP 10's rules as far as our package manager answers them; `getPassword` and auth
+- Visibility as AOSP for one device: the account's authenticator package owns it; another app
+  sees it per AOSP's rules as far as our package manager answers them; `getPassword` and auth
   tokens only for the owner.
 - Tests: framework system `AccountManagerTest` (add, list by type, user data, password, remove,
   listener), with `--one-vm` showing one app can't read another's password.
@@ -384,7 +385,7 @@ Holds the Linux build slot and, at the end, the phone.
   global tables; `queueMode` honoured (FLUSH clears the app's queue); app end closes the app's
   connection.
 - iOS: speech follows M7d's audio session policy; nothing waits on UIKit's thread.
-- Java: AOSP 10's `TextToSpeech` public API, ATL's own implementation (as M7d's media classes).
+- Java: AOSP's `TextToSpeech` public API, ATL's own implementation (as M7d's media classes).
 - `desktop-linux`: `spd_open` without autospawn hangs: the connection attempt is bounded (a
   timeout or autospawn off), and a failed open answers `ERROR` to the listener within 5 s. The
   package is a build dependency of the desktop build only.
@@ -414,7 +415,7 @@ Done when: no regression against :=ATL-merge-14-12-26::T1=:; every number and by
 
 Repos: superproject notes, dine-atl `doc/`.
 - `notes/decisions.md` dine-atl: "Last merge" line becomes "hand-ported through upstream 2db81583
-  (2026-12-14); hand ports start there"; entries for the `J__` rule, preference from AOSP 10,
+  (2026-12-14); hand ports start there"; entries for the `J__` rule, preference from AOSP,
   AccountManager's store, TextToSpeech in the `media` slot, upstream's event-propagation commits
   moot under our AOSP dispatch.
 - `notes/general-todo.md`: an `ATL-n` for the generated-upcall layer (b17fe9a5, 2507a605,
@@ -446,12 +447,13 @@ Done when: every file above updated; the Unverified list reread against the resu
 
 ## Review focus
 
-- AOSP copies at r75, nothing above API 29, AOSP.md rows and notices.
+- AOSP copies with their tag named, AOSP.md rows and notices; code builds and runs on our ART and
+  libcore.
 - Per-app state: providers, accounts, speech queues; no process-wide statics; `--one-vm` rows.
 - New natives in every build; slot rules for speech (no JNI in backends, every backend).
 - TextToSpeech on iOS: no UIKit-thread wait, session policy, callbacks on the app's looper.
 - 3af82f80: every reader of the dropped layout fields updated.
-- AOSP 10 fragments wired into our Activity: lifecycle order, back stack and Back, no statics.
+- AOSP fragments wired into our Activity: lifecycle order, back stack and Back, no statics.
 - framework-res regeneration: public `android.R` ids unchanged.
 
 ## State
@@ -466,9 +468,9 @@ Done when: every file above updated; the Unverified list reread against the resu
 ## Unverified (the task that meets one checks it and records the answer)
 
 - Every "where" in the triage table is from recon agents reading code; no build or test ran.
-- Whether AOSP 10's preference layouts in `res/framework-res` inflate with our classes (:=ATL-merge-14-12-26::T5b=:);
+- Whether AOSP's preference layouts in `res/framework-res` inflate with our classes (:=ATL-merge-14-12-26::T5b=:);
   the R names they need are present but one layout.
-- How far AOSP 10's fragment host calls map onto our Activity's lifecycle (:=ATL-merge-14-12-26::T5a=:).
+- How far AOSP's fragment host calls map onto our Activity's lifecycle (:=ATL-merge-14-12-26::T5a=:).
 - Whether the keystore slot can hold accounts across packages: `system_keystore_*` takes a `pkg`
   (`slots/system.h:45-55`) and lists none across packages (:=ATL-merge-14-12-26::T6=:).
 - Whether MapLibre draws through 58384f7c's Vulkan path (no test app).
@@ -484,9 +486,9 @@ Reviewer round 1 (verdict: fix first; 3 major, 12 minor, pre-mortem): all applie
   recheck, a5dfe537 now PORT part in :=ATL-merge-14-12-26::T2=:.
 - The ART merge plan competes for the build slot, phone and baselines: asked; the user doesn't
   care about order now; :=ATL-merge-14-12-26::T1=: forbids overlap.
-- Fragments undecided: asked; AOSP 10's stack, its own task :=ATL-merge-14-12-26::T5a=:.
+- Fragments undecided: asked; AOSP's stack, its own task :=ATL-merge-14-12-26::T5a=:.
 - Minor: `putObject` dropped (API 30); TTS test per build and no autospawn hang; task-end gate
-  made the `decisions.md:616-619` gate plus `-ios` rows; stubs get AOSP 10 code or a code; checks
+  made the `decisions.md:616-619` gate plus `-ios` rows; stubs get AOSP code or a code; checks
   for 3af82f80, 972d4e5c, 45a80eb4 (58384f7c unverified); upcall steps line; NewPipe asked;
   bookkeeping (done move, media section, T0 file committed by T1); generation id counter; M7d T8
   note; suites named; `@Export`; golden review and the 7-day profile from the pre-mortem.
