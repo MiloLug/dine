@@ -155,6 +155,10 @@ scratchpad dir>`. The room's guards were written before your scratch dir existed
 
 On `task NN committed: <room repo>=<sha> ...` from `atl-clean-orch`:
 1. Place.
+   - First check the task's changed paths (`git -C <room repo> diff --name-only <last placed sha>
+     <sha>`) against `out/cleanroom/upstream-files.txt` and the targets of areas not yet opened. The
+     hook can't see Bash edits (`sed -i`, `git apply`), so this is the check. A hit is a failure
+     for the orchestrator: name the file, place nothing.
    - For files that are not targets: `git -C <room repo> diff <last placed sha> <sha>`, applied with
      `git apply --index` in the matching real repo. Resolve any reject by hand against the room's
      file.
