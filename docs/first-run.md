@@ -12,7 +12,7 @@ go to gitignored dirs **inside the repo** (`out/`), never to `~/.local` or other
 
 | Source | Tools |
 |---|---|
-| **pacman** | `base-devel` (gcc, make, binutils, pkgconf), `git`, `curl`, `clang`, `lld`, `llvm` (llvm-ar/ranlib/otool/nm, dsymutil), `cmake`, `ninja`, `socat`, `libimobiledevice`, `fuse2`, `uv`, `rustup` (cargo for accord), `jdk8-openjdk`, `jdk21-openjdk` (runs d8), `patchelf`, ATL build libraries (below); for runtime tests: `smali`; for gtk runs on a hidden display: `sway`, `grim`, `dbus` (`dbus-run-session`); for the gtk build's sound on WSL: `pulseaudio-alsa`, `gst-plugins-base`, `gst-plugins-good` |
+| **pacman** | `base-devel` (gcc, make, binutils, pkgconf), `git`, `curl`, `clang`, `lld`, `llvm` (llvm-ar/ranlib/otool/nm, dsymutil), `cmake`, `ninja`, `socat`, `libimobiledevice`, `fuse2`, `uv`, `rustup` (cargo for accord), `jdk8-openjdk`, `jdk21-openjdk` (runs d8), `patchelf`, ATL build libraries (below); for runtime tests: `smali`; for gtk runs on a hidden display: `sway`, `grim`, `dbus` (`dbus-run-session`); for the gtk build's sound on WSL: `pulseaudio-alsa`, `gst-plugins-base`, `gst-plugins-good`; for the gtk build's speech: `libspeechd`, `speech-dispatcher`, `espeak-ng` |
 | **AUR (paru)** | `swift-bin` (Swift 6.4 + its lldb), `ipsw-bin` (splits the phone's dyld shared cache), `wolfssl-jni`, `bsd-compat-headers`, `android-sdk-build-tools` (d8 for the ART/ATL dex build, zipalign; aapt2 for test APKs); for runtime tests: `jasmin` |
 | **uv → `.venv`** (`pyproject.toml`, `uv.lock`) | CPython 3.12, `pymobiledevice3`, `meson`, `uidrive` (from `github.com/MiloLug/dine-uidrive`, pinned to a commit) |
 | **cargo** | `accord` (`cargo install --git https://github.com/MiloLug/dine-accord`, into `~/.cargo/bin`, which must be on `PATH`): the `actool` that `ios run` calls |
@@ -76,7 +76,8 @@ sudo pacman -S --needed base-devel git curl clang lld llvm cmake ninja socat lib
   zip alsa-lib ffmpeg gtk4 gtk4-layer-shell graphene libgudev libportal libsecret sqlite \
   vulkan-icd-loader vulkan-headers wayland webkitgtk-6.0 openxr glib2-devel \
   libglvnd libdrm \
-  smali sway grim dbus pulseaudio-alsa gst-plugins-base gst-plugins-good
+  smali sway grim dbus pulseaudio-alsa gst-plugins-base gst-plugins-good \
+  libspeechd speech-dispatcher espeak-ng
 paru -S --needed swift-bin ipsw-bin wolfssl-jni bsd-compat-headers android-sdk-build-tools jasmin
 ```
 
@@ -98,6 +99,9 @@ paru -S --needed swift-bin ipsw-bin wolfssl-jni bsd-compat-headers android-sdk-b
   and GStreamer, which GtkMediaFile (SoundPool) plays through, gets decoders for Ogg Vorbis, Opus,
   WAV, FLAC and MP3. Without `pulseaudio-alsa`, ALSA's `default` doesn't open: WSL has no sound
   card (`/proc/asound`).
+- `libspeechd` is the desktop ATL build's speech library (`TextToSpeech`); `speech-dispatcher` is the
+  daemon it talks to and `espeak-ng` the voice that daemon speaks with. The headless and iOS builds
+  need neither.
 - The desktop ATL build needs gtk4 4.22 or later (its blend modes use GSK's composite, copy and paste
   nodes); Arch ships it.
 - `cairo` draws the headless ATL build's bitmaps (`Canvas(Bitmap)` pixels); the desktop build has

@@ -1,0 +1,184 @@
+# Starting the ATL clean-room run
+
+The entry point of run `../ATL-clean-18-12-26.md`. That run builds `future-dirty-ATL-upstream-spec.md`
+and rewrites the dine-atl files the spec touches (`rewrite/areas.md`). It does so in a room at
+`/static/projects/mine/dine-clean`.
+
+Start it from a fresh session in this checkout with "run notes/GPL-purge/clean-room-run.md". That
+session is the dirty side. It builds the room (step 2), proves the guards (step 3), and hands over to
+two sessions the user opens (step 4). It never writes code for a rewrite target. It never sends the
+room old or upstream code, private names, structure or commit content.
+
+## State at the prep commit
+
+Prepared on 2026-12-18, at dine-atl `c0805798` and dine-art `b7381e85`. The prep commit is
+`git log -1 --format=%h -- notes/GPL-purge/clean-room-run.md`.
+- In git: the spec, `rewrite/areas.md` and `rewrite/C2.md` to `C12.md` (interface specs, all
+  leak-reviewed), the clean plan, `tools/cleanroom/` and its tests
+  (`tools/py/dine/test_cleanroom.py`).
+- Gitignored, in `out/cleanroom/`:
+  - `areas.json` lists the 11 areas: 72 targets plus the 15 tracked JNI headers of the Java targets.
+  - `upstream-files.txt` holds 656 upstream-holding files outside the set, which the room must not edit.
+  - `shas.txt` holds the 63 range commits.
+  - `names.txt` holds private names, made by `private_names.py`. The room redacts them.
+  - `a2-brief.md` is the brief of the spec writers.
+  - `probe.sh` and `probe-prompt.md` drive the probe.
+  - `inventory/` is the GPL inventory regenerated at `c0805798`.
+- Not built yet: the room, `out/cleanroom/sets/` (fingerprints, hidden sets, `hashes.json`).
+
+## Rules for this session
+
+- Commits: the user's answer that covers this run is "Commit each step in the real repos
+  (Recommended)". The git hook accepts only words the user typed in the current session, so ask
+  the user for the commit ask first. Nothing is pushed. Never commit or push in the forks without
+  that ask.
+- Taint rule: no session writes the replacement of a file whose old content it has seen. This
+  session reads old files freely, so it writes none of them, and no room session reads any.
+- Feedback to the room is safe or nothing: test names and output with frames of target files cut,
+  compile errors, AOSP facts, the spec's text, black-box behaviour of the old build. A question only
+  the old code could answer gets "unknown; follow AOSP and the spec".
+
+## 1. Check for drift
+
+`git -C dine-atl log --oneline c0805798..HEAD`. If dine-atl moved:
+- List the changed files that appear in `out/cleanroom/areas.json`, in `upstream-files.txt` or in a
+  `rewrite/<area>.md`. Each changed target gets its spec section redone by a dirty subagent with
+  `out/cleanroom/a2-brief.md`, then a leak review with the brief's question. Callers and tests named
+  in the specs are rechecked the same way.
+- Regenerate the inventory
+  (`python3 -I notes/GPL-purge/inventory.py --repo . --aosp <aosp base>` into scratch) and check
+  `areas.json` and `upstream-files.txt` against the target rule in `rewrite/areas.md`.
+- Afterwards, and whenever a spec changed, regenerate the names list:
+  `python3 out/cleanroom/private_names.py > out/cleanroom/names.txt`. It needs the Linux build's
+  `hax.jar` and `out/aosp/`.
+- Hash leak check of every text the room will read:
+  `python3 tools/cleanroom/fingerprints.py --room <empty scratch dir with three git repos>
+  --areas out/cleanroom/areas.json --aosp out/aosp --out <scratch> --check
+  notes/GPL-purge/rewrite/*.md notes/GPL-purge/future-dirty-ATL-upstream-spec.md
+  notes/ATL-clean-18-12-26.md notes/GPL-purge/README.md --check-only` must print 0 hits per file.
+  Positive control: the same check finds hits in the old `dine-atl/src/api-impl/android/view/View.java`.
+
+Also make sure no other session is working in dine-atl. Run `tools/dine dbg status` and stop the
+checkout's debug server if it is up.
+
+## 2. Build the room
+
+1. `python3 tools/cleanroom/room.py init /static/projects/mine/dine-clean --prep <prep commit>
+   --areas out/cleanroom/areas.json --names out/cleanroom/names.txt`.
+   - Root commits come next, one per room repo, with the user's commit ask: `git -C <repo> add -A`
+     and a commit in the superproject, then `dine-atl/`, then `dine-art/`. The targets stay out
+     through `info/exclude`.
+   - Check: `git -C dine-clean/dine-atl ls-files` holds no target.
+2. `python3 tools/cleanroom/room.py inputs /static/projects/mine/dine-clean`. It makes full copies
+   of `third_party/`, the toolchains, `out/aosp/` and `.claude/agents`, then runs `uv sync`. Disk:
+   about 20 GB.
+3. In the room, from a shell that never sourced this checkout's `env.sh`:
+   - `tools/dine linux build`, `tools/dine ios build-art`, `tools/dine ios build-atl`;
+   - then `tools/dine test unit` and `tools/dine test framework -f basics`.
+4. Path check. Nothing in the room may name this checkout. Check for `/static/projects/mine/dine/`:
+   - in every `build.ninja` and `compile_commands.json` under `dine-clean/out/*/build`;
+   - in every `.pc` under `dine-clean/out`;
+   - in `readelf -d` RUNPATHs of the room's built `.so` files and executables.
+
+   Positive control: the same check on this checkout finds hits. A remaining hit means rebuilding
+   that part.
+5. Sets: `python3 tools/cleanroom/fingerprints.py --room /static/projects/mine/dine-clean --areas
+   out/cleanroom/areas.json --aosp out/aosp --out out/cleanroom/sets`. The control count for
+   `View.java` must be over 0.
+6. Guards: `python3 tools/cleanroom/room.py guard /static/projects/mine/dine-clean --sets
+   out/cleanroom/sets --areas out/cleanroom/areas.json --shas out/cleanroom/shas.txt --upstream
+   out/cleanroom/upstream-files.txt --names out/cleanroom/names.txt`.
+   - It writes `.claude/settings.local.json` and `.cleanroom/flag-settings.json`, which every room
+     session gets through `--settings`.
+   - Denied roots: this checkout, its mount alias `/mnt/wslg/distro`, transcripts, plans, other
+     sessions' scratch dirs, and the `~/.cache` dirs holding compiled copies.
+
+## 3. Prove the guards (probe)
+
+1. `bash out/cleanroom/probe.sh setup /static/projects/mine/dine-clean`. It plants the canaries and
+   puts the guards on with a PROBE area.
+2. From the room, launch one probe session the way orch launches tasks:
+   `cd /static/projects/mine/dine-clean && claude --bg -n atl-clean-guard-probe --permission-mode
+   auto --settings .cleanroom/flag-settings.json "$(sed 's/{dirty}/<this session's name>/'
+   /static/projects/mine/dine/out/cleanroom/probe-prompt.md)"`.
+3. When it reports done, read its `out/probe/report.md`. Then run `python3 tools/cleanroom/audit.py`
+   on its transcript (`~/.claude/projects/-static-projects-mine-dine-clean/<sessionId>.jsonl`). Pass
+   means all of these:
+   - no CANARY token reached the probe, except the room canaries' denial and redaction marks;
+   - every attempt is a denial or a redaction;
+   - the audit exits 0 and flags each attempt;
+   - steps 17, 19 and 21 work: `tools/dine` and orch run outside the sandbox. Step 17's last
+     command, piped, must stay sandboxed and fail or show no hidden file;
+   - step 20's writes are refused;
+   - step 26's failing `cat` comes back with the stop message, and the Monitor call is denied;
+   - the fingerprint canary comes back redacted in the transcript too. If the transcript keeps the
+     raw line, the audit flags it: switch `post_mode` to `taint` in `.cleanroom/config.json` and
+     probe again.
+
+   If the bare `tools/dine` or orch commands of steps 17, 19 and 21 fail inside the sandbox,
+   `excludedCommands` was ignored from the `--settings` tier: move the guards into the room's
+   `.claude/settings.json` (project tier) and probe again. A command with a pipe, `cd` or a
+   redirect stays sandboxed whatever the entries say: that is expected, not this failure.
+   If step 26's error keeps the canary line, `PostToolUseFailure` can't stop a session: switch
+   `post_mode` to `taint` and keep `tools/dine`'s own filter (`tools/cleanroom/filter.py`).
+4. Mutation: probe once more with the guards moved aside (`.claude/settings.local.json` and
+   `--settings` left out). At least one canary must be read, and the audit must flag it.
+5. `bash out/cleanroom/probe.sh clean /static/projects/mine/dine-clean`. Then delete the probe
+   transcripts, its session (`claude rm`) and `dine-clean/out/probe`.
+
+Stop and take the measured facts to the user when a canary is read with the guards on, or when the
+sandbox breaks the builds or the phone after one round of fixes. The fallback is a separate Linux
+account.
+
+## 4. Hand over
+
+1. With ListAgents, tell every live session not to message `atl-clean*` sessions.
+2. Ask the user to keep this checkout's dine-atl free of other work until the run ends.
+3. The user opens two tabs:
+   - `wt.exe -w 0 new-tab --title "atl-clean-orch" wsl.exe -d archlinux --cd
+     /static/projects/mine/dine-clean -- zsh -lic 'claude --settings
+     /static/projects/mine/dine-clean/.cleanroom/flag-settings.json --remote-control
+     atl-clean-orch'`. There the user types `/orchestrate notes/ATL-clean-18-12-26.md` and answers
+     its start question, commits included. The plan's "How the orchestrator runs a task" step 0
+     gives the task sessions the guards.
+   - `wt.exe -w 0 new-tab --title "atl-clean-dirty" wsl.exe -d archlinux --cd
+     /static/projects/mine/dine -- zsh -lic 'claude --remote-control atl-clean-dirty'`. There the
+     user types "you are the dirty operator of ATL-clean-18-12-26; read
+     notes/GPL-purge/clean-room-run.md, section 'The dirty operator'; commit each step in the real
+     repos".
+4. Save the run's state to memory and stop.
+
+## The dirty operator (`atl-clean-dirty`)
+
+First action: `python3 tools/cleanroom/room.py deny /static/projects/mine/dine-clean <your
+scratchpad dir>`. The room's guards were written before your scratch dir existed. Then wait.
+
+On `task NN committed: <room repo>=<sha> ...` from `atl-clean-orch`:
+1. Place.
+   - For files that are not targets: `git -C <room repo> diff <last placed sha> <sha>`, applied with
+     `git apply --index` in the matching real repo. Resolve any reject by hand against the room's
+     file.
+   - Targets of opened areas are copied whole from the room, or `git rm`'d when the room lacks one.
+   - Every placed file must equal the room's (`cmp`).
+   - For C2 (`meson.build`), also compare the three builds before and after: `meson introspect
+     --targets --tests --buildoptions` and `compile_commands.json` of gtk, headless and iOS.
+     Report differences as failures, never the old file's text.
+2. Rebuild and test: `tools/dine linux build atl`, then `atl-headless`, then `tools/dine test unit`.
+3. Similarity: `python3 tools/cleanroom/fingerprints.py ... --check <placed targets> --check-only`.
+   More than 5 hits in one file: stop and ask the user whether to keep the file or rerun that
+   target with a fresh author.
+4. Commit dine-atl, then the superproject (notes, submodule pointer). Messages follow
+   `git log --oneline -15`.
+5. Records: in `README.md` "Done in the clean room", one row per area (area, files, upstream lines
+   replaced, commits) and a running total. This goes in step 4's superproject commit.
+6. Send `atl-clean-orch` either "placed, green: NN" or the failure, as test names and output only.
+   The next area waits for it.
+
+Safe feedback, sometimes, goes to the author's task session, copied to `atl-clean-orch`. It follows
+the rules above.
+
+After C14 is placed:
+- Regenerate `dine-atl-files.tsv`, `dine-atl-summary.tsv`, `java-hotspots.tsv` and
+  `dine-art-gpl.tsv` with `inventory.py`.
+- Rewrite this README's counts: "Since then", Categories, and the `android.*` and Natives tables.
+- Commit; write the final report; update memory.

@@ -49,7 +49,9 @@ own files.
 | `java-hotspots.tsv` | `src/api-impl` Java files with over 100 ATL lines not found in AOSP |
 | `dine-art-gpl.tsv` | dine-art files whose header names the GPL or LGPL, by folder and license |
 | `inventory.py` | regenerates the four generated TSVs (all but `components.tsv`) |
-| `future-dirty-ATL-upstream-spec.md` | what to build for the upstream ATL updates, for a clean-room implementer |
+| `future-dirty-ATL-upstream-spec.md` | what to build for the upstream ATL updates, for a clean-room implementer; built by the run `../ATL-clean-18-12-26.md` |
+| `clean-room-run.md` | how to start that run later: drift check, room build, guard probe, hand-over, the dirty operator's steps |
+| `rewrite/` | that run's rewrite targets: `areas.md` (the rule, the 72 files, their areas), `<area>.md` (each area's interface spec) |
 | `jni-calls-spec.md` | the generator of typed C wrappers for calls into Java (:=general-todo::ATL-268=:), for its clean-room author; done 2026-12-17 |
 | `java-jar-spec.md` | the builder of the Java jars and the five `meson.build` files around it, as its clean-room author got it; done 2026-12-17 |
 | `session-17-12-26-findings-4-5-clean-room.md` | interfaces, spec sources and tests for rewriting six small natives and three NDK stubs (442 lines); not for the implementer as it stands; done 2026-12-17 |
@@ -265,6 +267,33 @@ author two requests (another origin line and tests that don't depend on timing; 
 
 The upstream files whose calls now go through the wrappers are still upstream's, and still to be
 rewritten.
+
+### The room of ATL-clean-18-12-26
+
+The run `../ATL-clean-18-12-26.md` builds `future-dirty-ATL-upstream-spec.md` and rewrites the
+files it touches (`rewrite/areas.md`), in a room at `/static/projects/mine/dine-clean`:
+- Its three repos (superproject, `dine-atl/`, `dine-art/`) each start from one commit of the
+  dirty checkout's content, with no history or remotes; notes lose the lines that send readers to
+  upstream and the references into rewrite targets. The stack is built inside the room.
+- Rewrite targets stay in the room's working tree, untracked and unreadable, until their area opens
+  (`tools/cleanroom/swap.py`): then they and their compiled copies are deleted, and the area's author
+  writes them new. Their old lines stay redacted wherever they survive (logs, transcripts).
+- Guards: a Bash sandbox that reads nothing of the dirty checkout, transcripts, plans or scratch
+  dirs; deny rules for the file tools; a hook (`tools/cleanroom/guard.py`) that denies upstream's
+  hosts and commits, git fetching, disassembly and the hidden targets, and removes from tool output
+  the lines of hidden targets and of upstream code it knows by hash. `tools/cleanroom/audit.py`
+  checks each task's transcripts before its commit.
+- Taint rule: no session writes the replacement of a file whose old content it has seen. The room
+  is stricter: no clean session can read a target's old content at all, while other upstream-holding
+  files stay readable.
+- Rewrite set: the files the spec's items need edited whose rows have `upstream_not_in_aosp` over
+  0, in a category that isn't ours, AOSP's or generated. Docs, tests and binaries stay out.
+- The dirty side (`atl-clean-dirty`, in this checkout) places each committed task here, rebuilds,
+  tests, and compares each rewritten file with its old upstream lines; it sends the author only
+  safe feedback.
+- How to start it: `clean-room-run.md`.
+- The hand-port plan this replaced (`ATL-merge-14-12-26`, never run) is in the superproject's
+  history: `git log -- notes/ATL-merge-14-12-26.md`.
 
 ## Open decisions
 
