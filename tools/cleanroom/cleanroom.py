@@ -19,6 +19,11 @@ HIDDEN_MIN = 12
 MARK = '[clean-room guard: line of a hidden file removed]'
 
 
+def note(n):
+    return (f'clean room: {n} line(s) of a hidden file or of upstream code were removed from this output, or '
+            'their frames trimmed. Do not try to read them another way.')
+
+
 def norm(line):
     return ' '.join(line.split())
 
@@ -259,6 +264,46 @@ class Room:
                 return r
         return None
 
+    def _runner(self):
+        return ['/usr/bin/python3', '-I', str(self.root / 'tools/cleanroom/filter.py'), '--run', '--']
+
+    def wrap(self, cmd):
+        """cmd run by filter.py, which redacts its output on every exit path."""
+        return ' '.join(map(shlex.quote, self._runner())) + ' ' + shlex.quote(cmd)
+
+    def unwrap(self, cmd):
+        """The command a runner form runs, through every layer, when cmd is exactly wrap(inner); else None."""
+        inner = None
+        while True:
+            try:
+                words = shlex.split(cmd)
+            except ValueError:
+                return inner
+            if len(words) != 6 or words[:5] != self._runner() or self.wrap(words[5]) != cmd:
+                return inner
+            inner = cmd = words[5]
+
+    def is_excluded(self, cmd):
+        """cmd is one simple command that sandbox.excludedCommands of flag-settings.json lists."""
+        path = self.dir / 'flag-settings.json'
+        if not path.exists():
+            return False
+        patterns = json.loads(path.read_text()).get('sandbox', {}).get('excludedCommands', [])
+        c = cmd.strip()
+        if c.endswith(' 2>&1'):
+            c = c[:-len(' 2>&1')].rstrip()
+        if '$(' in c or '`' in c or '\n' in c:
+            return False
+        try:
+            if any(_is_operator(w) for w in _shell_words(c)):
+                return False
+        except ValueError:
+            return False
+        for p in patterns:
+            if p.endswith(' *') and (c == p[:-2] or c.startswith(p[:-1])) or c == p:
+                return True
+        return False
+
     def guard_path(self, path):
         for d in GUARD_DIRS:
             base = str(self.root / d)
@@ -294,7 +339,8 @@ class Room:
                     return r
                 cwd = next(iter(_resolve(words[1], cwd)), cwd)
                 continue
-            search = bool(words) and os.path.basename(words[0]) in SEARCHERS
+            program, _ = _program_index(words)
+            search = program < len(words) and os.path.basename(words[program]) in SEARCHERS
             for tok in path_tokens(segment):
                 r = self.path_reason(tok, cwd, search=search)
                 if r:
@@ -317,14 +363,11 @@ class Room:
         """The command as the shell splits it: quotes joined, cd followed, globs expanded, bare file names
         checked, and guard files named only as the program to run."""
         try:
-            lex = shlex.shlex(cmd, posix=True, punctuation_chars=';&|()<>')
-            lex.whitespace_split = True
-            lex.commenters = ''
-            words = list(lex)
+            words = _shell_words(cmd)
         except ValueError:
             return None
         redirect = False
-        for punct, group in itertools.groupby(words, key=lambda w: bool(w) and set(w) <= set(';&|()<>')):
+        for punct, group in itertools.groupby(words, key=_is_operator):
             seg = list(group)
             if punct:
                 redirect = any(c in w for w in seg for c in '<>')
@@ -335,8 +378,16 @@ class Room:
                     return r
                 cwd = next(iter(_resolve(seg[1], cwd)), cwd)
                 continue
-            name = os.path.basename(seg[0])
-            program = -1 if redirect else _program_index(seg)
+            program, why = _program_index(seg)
+            if why:
+                return why
+            name = os.path.basename(seg[program]) if program < len(seg) else ''
+            if redirect:
+                program = -1
+            elif name == 'ln':
+                r = self.link_reason(seg[program + 1:], cwd)
+                if r:
+                    return r
             search = name in SEARCHERS
             for i, w in enumerate(seg):
                 if not w or w.startswith('-') and '/' not in w:
@@ -351,6 +402,49 @@ class Room:
                         d = self.guard_path(path)
                         if d:
                             return f'{d}/ holds the room\'s guards'
+        return None
+
+    def link_reason(self, args, cwd):
+        """ln -s: each target as the link will resolve it, from the link's directory."""
+        words, linkdir, symbolic, skip = [], None, False, None
+        for a in args:
+            if skip:
+                linkdir = a if skip == 't' else linkdir
+                skip = None
+            elif a.startswith('--'):
+                name, eq, value = a.partition('=')
+                symbolic |= name == '--symbolic'
+                if name in ('--target-directory', '--suffix'):
+                    if eq:
+                        linkdir = value if name == '--target-directory' else linkdir
+                    else:
+                        skip = 't' if name == '--target-directory' else 'S'
+            elif a.startswith('-') and a != '-':
+                for j, ch in enumerate(a[1:], 1):
+                    symbolic |= ch == 's'
+                    if ch in 'tS':
+                        if a[j + 1:]:
+                            linkdir = a[j + 1:] if ch == 't' else linkdir
+                        else:
+                            skip = ch
+                        break
+            else:
+                words.append(a)
+        if not symbolic or not words:
+            return None
+        if linkdir is not None:
+            base = _resolve(linkdir, cwd)[0]
+        elif len(words) == 1:
+            base = cwd
+        else:
+            last = words.pop()
+            base = _resolve(last, cwd)[0]
+            if not (last.endswith('/') or os.path.isdir(base)):
+                base = os.path.dirname(base)
+        for target in words:
+            r = self.path_reason(target, base)
+            if r:
+                return r
         return None
 
     def url_reason(self, url):
@@ -370,7 +464,13 @@ class Room:
         if tool == 'Monitor':
             return 'Monitor is off in the room: its events skip the output guard'
         if tool in ('Bash', 'BashOutput'):
-            return self.command_reason(str(inp.get('command', '')), cwd)
+            for host in inp.get('allowed_domains') or []:
+                r = self.url_reason(f'https://{host}/')
+                if r:
+                    return r
+            cmd = str(inp.get('command', ''))
+            inner = self.unwrap(cmd)
+            return self.command_reason(cmd if inner is None else inner, cwd)
         if tool == 'WebFetch':
             return self.url_reason(str(inp.get('url', '')))
         if tool in ('Read', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'NotebookRead'):
@@ -476,16 +576,43 @@ def _resolve(token, cwd):
     return [t] if real == t else [t, real]
 
 
+_ASSIGN = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*=')
+_ENV_ARGS = ('--chdir', '--split-string', '--unset')
+
+
 def _program_index(seg):
-    """Index of the word that names the program a segment runs: after python, -options and uv run."""
+    """(index of the word that names the program a segment runs, None) after NAME=value words, env with its
+    assignments and options, uv run, python and its -options; (index, reason) for an env option with an
+    argument: a directory or a split command line hides the program from the checks."""
     i = 0
-    if seg[:2] == ['uv', 'run']:
-        i = 2
+    while i < len(seg) and (_ASSIGN.match(seg[i]) or os.path.basename(seg[i]) == 'env'):
+        i += 1
+        if os.path.basename(seg[i - 1]) != 'env':
+            continue
+        while i < len(seg) and (seg[i].startswith('-') or _ASSIGN.match(seg[i])):
+            w = seg[i]
+            if w.split('=', 1)[0] in _ENV_ARGS or w[:1] == '-' and w[1:2] != '-' and set(w[1:]) & set('CSuP'):
+                return i, 'env options that take an argument are denied in the room'
+            i += 1
+    if seg[i:i + 2] == ['uv', 'run']:
+        i += 2
     if i < len(seg) and os.path.basename(seg[i]) in ('python', 'python3'):
         i += 1
         while i < len(seg) and seg[i].startswith('-'):
             i += 1
-    return i
+    return i, None
+
+
+def _shell_words(cmd):
+    """cmd split as the shell splits it, operators as words of their own; ValueError on open quotes."""
+    lex = shlex.shlex(cmd, posix=True, punctuation_chars=';&|()<>')
+    lex.whitespace_split = True
+    lex.commenters = ''
+    return list(lex)
+
+
+def _is_operator(word):
+    return bool(word) and set(word) <= set(';&|()<>')
 
 
 def _changed_files(repo):

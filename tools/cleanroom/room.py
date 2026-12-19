@@ -83,7 +83,7 @@ ROOM_EDITS = [
      "- Last merge: upstream d658957d (2026-10-20); hand ports start there.\n", ''),
     ('tools/dine',
      'PYTHONPATH="$root/tools/py${PYTHONPATH:+:$PYTHONPATH}" exec "$py" -m dine "$@"\n',
-     '# The room\'s guard redacts only successful tool calls; this redacts failing builds\' output too.\n'
+     '# Excluded from the guard\'s Bash runner and the sandbox, so it redacts its own output, failures included.\n'
      'PYTHONPATH="$root/tools/py${PYTHONPATH:+:$PYTHONPATH}" "$py" -m dine "$@" 2>&1 |\n'
      '  /usr/bin/python3 -I "$root/tools/cleanroom/filter.py"\n'),
     ('docs/first-run.md',
@@ -246,7 +246,9 @@ def cmd_guard(a):
     parents = ['/', '/static', '/static/projects', '/static/projects/mine', str(HOME), '/tmp', '/tmp/claude-1000',
                '/tmp/claude-1000/s']
     cfg = {'room': str(room), 'real': str(REAL), 'parents': parents, 'denied_roots': roots, 'strings': STRINGS,
-           'web_domains': WEB, 'sessions': SESSIONS, 'post_mode': 'redact'}
+           'web_domains': WEB, 'sessions': SESSIONS,
+           # The orchestrator's run settings: run-settings can't write config.json from inside the sandbox.
+           'run_settings': [str(room / '.orchestrator/atl-clean/settings.json')]}
     (cr / 'config.json').write_text(json.dumps(cfg, indent=1) + '\n')
     (cr / 'state.json').write_text(json.dumps({'swapped': []}) + '\n')
 
@@ -255,9 +257,9 @@ def cmd_guard(a):
     deny_paths = roots + targets
     guard = f'/usr/bin/python3 -I {room}/tools/cleanroom/guard.py'
     real_settings = json.loads((REAL / '.claude/settings.local.json').read_text())
-    allow = []
-    for rule in real_settings['permissions']['allow']:
-        allow.append(rule.replace(str(REAL) + '/', str(room) + '/'))
+    allow = [rule.replace(str(REAL) + '/', str(room) + '/') for rule in real_settings['permissions']['allow']]
+    # The guard runs sandboxed Bash under filter.py; default mode would ask for every such call.
+    allow.append(f'Bash(/usr/bin/python3 -I {room}/tools/cleanroom/filter.py --run -- *)')
     settings = {
         'permissions': {
             'allow': allow,
@@ -268,10 +270,7 @@ def cmd_guard(a):
         },
         'sandbox': {
             'enabled': True, 'failIfUnavailable': True, 'allowUnsandboxedCommands': False,
-            # orch.py runs `claude --bg` and `claude agents`, which need ~/.claude beyond the sandbox.
-            'excludedCommands': ['tools/dine *', f'{room}/tools/dine *', 'tools/cleanroom/swap.py *',
-                                 f'{room}/tools/cleanroom/swap.py *', 'python3 ~/.claude/skills/orchestrate/orch.py *',
-                                 f'python3 {CLAUDE}/skills/orchestrate/orch.py *'],
+            'excludedCommands': excluded_commands(room),
             'filesystem': {'denyRead': deny_paths,
                            'denyWrite': [str(room / d) for d in ('.claude', '.cleanroom', 'tools/cleanroom', 'tools/dine')]},
             'network': {'allowedDomains': WEB},
@@ -288,6 +287,15 @@ def cmd_guard(a):
     flag = {k: settings[k] for k in ('permissions', 'sandbox', 'hooks', 'env')}
     (cr / 'flag-settings.json').write_text(json.dumps(flag, indent=2) + '\n')
     print(f'guard written: {len(roots)} denied roots, {len(targets)} hidden targets')
+
+
+def excluded_commands(room):
+    """Commands outside the Bash sandbox and the guard's Bash runner. orch.py runs `claude --bg` and
+    `claude agents`, which need ~/.claude beyond the sandbox."""
+    dine = ['tools/dine *', f'{room}/tools/dine *']
+    return [*dine, *(f'DINE_RELEASE=1 {d}' for d in dine), 'tools/cleanroom/swap.py *',
+            f'{room}/tools/cleanroom/swap.py *', 'python3 ~/.claude/skills/orchestrate/orch.py *',
+            f'python3 {CLAUDE}/skills/orchestrate/orch.py *']
 
 
 def settings_files(room):
@@ -308,7 +316,7 @@ def cmd_run_settings(a):
     cfg = json.loads(cfg_path.read_text())
     if str(path) not in cfg.setdefault('run_settings', []):
         cfg['run_settings'].append(str(path))
-    cfg_path.write_text(json.dumps(cfg, indent=1) + '\n')
+        cfg_path.write_text(json.dumps(cfg, indent=1) + '\n')
     print(f'{path}: guards merged')
 
 
@@ -316,7 +324,7 @@ def cmd_deny(a):
     room = Path(a.room).resolve()
     cfg_path = room / '.cleanroom/config.json'
     cfg = json.loads(cfg_path.read_text())
-    files = {f: json.loads(f.read_text()) for f in settings_files(room)}
+    files = {f: json.loads(f.read_text()) for f in settings_files(room) if f.exists()}
     for p in a.paths:
         p = str(Path(p).resolve())
         if p not in cfg['denied_roots']:

@@ -130,7 +130,8 @@ class Audit:
                     body = '\n'.join(texts(block.get('content')))
                     call = calls.get(tid)
                     if call and call[2]:
-                        denied = 'clean room:' in body
+                        denied = ('clean room:' in body
+                                  or (rec.get('permissionDecision') or {}).get('decision') == 'reject')
                         self.flag(call[0], 'denied-attempt' if denied else 'unguarded-input',
                                   f'{call[1]}: {call[2]}')
                     hidden, fp = self.room.text_hits(body)

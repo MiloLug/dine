@@ -2,10 +2,11 @@
 # SPDX-License-Identifier: MIT
 """PreToolUse, PostToolUse and PostToolUseFailure hook of the clean room, run on every tool.
 
-PreToolUse denies inputs that reach outside the room, upstream or a hidden rewrite target.
+PreToolUse denies inputs that reach outside the room, upstream or a hidden rewrite target, and runs
+every other Bash command but the sandbox's excluded ones under filter.py, which redacts its output on
+failure too.
 PostToolUse replaces lines of hidden targets and fingerprinted upstream lines in tool output.
-PostToolUseFailure can't rewrite the error, so a hit there stops the session (the room's tools/dine
-redacts its own output, failures included).
+PostToolUseFailure can't rewrite the error, so a hit there stops the session.
 """
 import datetime
 import json
@@ -13,7 +14,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cleanroom import Room, find_room  # noqa: E402
+from cleanroom import Room, find_room, note  # noqa: E402
 
 RULES = 'notes/ATL-clean-18-12-26.md, "Rules for every session"'
 
@@ -48,7 +49,11 @@ def pre(room, data):
     tool, inp = data.get('tool_name', ''), data.get('tool_input') or {}
     why = room.input_reason(tool, inp, data.get('cwd') or str(room.root))
     if not why:
-        return None
+        cmd = str(inp.get('command', ''))
+        if tool != 'Bash' or room.is_excluded(cmd) or room.unwrap(cmd) is not None:
+            return None
+        return {'hookSpecificOutput': {'hookEventName': 'PreToolUse',
+                                       'updatedInput': {**inp, 'command': room.wrap(cmd)}}}
     log(room, 'denials.jsonl', session=data.get('session_id'), agent=data.get('agent_id'),
         tool_use_id=data.get('tool_use_id'), tool=tool, why=why)
     return {'hookSpecificOutput': {
@@ -62,14 +67,8 @@ def post(room, data):
         return None
     log(room, 'redactions.jsonl', session=data.get('session_id'), agent=data.get('agent_id'),
         tool_use_id=data.get('tool_use_id'), tool=data.get('tool_name'), lines=n)
-    note = (f'clean room: {n} line(s) of a hidden file or of upstream code were removed from this output, or '
-            'their frames trimmed. Do not try to read them another way.')
-    out = {'hookSpecificOutput': {'hookEventName': 'PostToolUse', 'additionalContext': note,
-                                  'updatedToolOutput': new}}
-    if room.config.get('post_mode') == 'taint':
-        out['decision'] = 'block'
-        out['reason'] = f'clean room: this output held {n} line(s) of a hidden file or of upstream code. {STOP}'
-    return out
+    return {'hookSpecificOutput': {'hookEventName': 'PostToolUse', 'additionalContext': note(n),
+                                   'updatedToolOutput': new}}
 
 
 def failure(room, data):

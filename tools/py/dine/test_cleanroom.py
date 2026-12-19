@@ -2,10 +2,12 @@
 import hashlib
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import zipfile
 from pathlib import Path
@@ -70,7 +72,8 @@ def make_room(base):
     deny = [f'Read(/{room}/dine-atl/{t})' for t in (HIDDEN, LATER)] + ['Read(//elsewhere/**)']
     guards = json.dumps({
         'permissions': {'deny': deny},
-        'sandbox': {'filesystem': {'denyRead': [str(room / 'dine-atl' / t) for t in (HIDDEN, LATER)] + ['/elsewhere']}}})
+        'sandbox': {'excludedCommands': roomtool.excluded_commands(room.resolve()),
+                    'filesystem': {'denyRead': [str(room / 'dine-atl' / t) for t in (HIDDEN, LATER)] + ['/elsewhere']}}})
     (room / '.claude' / 'settings.local.json').write_text(guards)
     (d / 'flag-settings.json').write_text(guards)
     (room / 'run-settings.json').write_text(guards)
@@ -79,6 +82,10 @@ def make_room(base):
     (room / 'dine-atl' / '.git' / 'info').mkdir(parents=True)
     (room / 'dine-atl' / '.git' / 'info' / 'exclude').write_text(f'/{HIDDEN}\n/{LATER}\n')
     return room
+
+
+def wrapped(room, cmd):
+    return f'/usr/bin/python3 -I {room.resolve()}/tools/cleanroom/filter.py --run -- {shlex.quote(cmd)}'
 
 
 def hook(room, event, **data):
@@ -245,6 +252,37 @@ class GuardInputs(Base):
         self.assertIsNotNone(self.denied('Edit', file_path=str(self.room / 'tools/dine'), old_string='a', new_string='b'))
         self.assertIsNone(self.denied('Write', file_path='/tmp/claude-1000/s/9/scratchpad/f', content=''))
 
+    def test_program_after_assignments_and_env(self):
+        for cmd in ['DINE_RELEASE=1 tools/dine ios tunnel status', 'env DINE_RELEASE=1 tools/dine x',
+                    'X=1 tools/cleanroom/swap.py C3 --dry-run', 'env -i A=1 ls', 'X=1 cat .claude/agents/dine-peek.md']:
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(self.denied('Bash', command=cmd))
+        for cmd in ['FOO=1 find / -name zz', 'FOO=1 find / -name "zz', 'X=1 grep -r CANARY /static/projects/mine',
+                    'X=1 rm tools/dine',
+                    'env -C tools/cleanroom sh -c "echo > guard.py"', 'env --chdir=/ ls', 'env -S "cat x"',
+                    'env -iu HOME ls', 'env --unset=HOME ls', 'env -P /tmp ls']:
+            with self.subTest(cmd=cmd):
+                self.assertIsNotNone(self.denied('Bash', command=cmd))
+
+    def test_symlink_targets_resolve_from_the_link(self):
+        for cmd in [f'ln -s ../../dine-atl/{HIDDEN} out/x/link', f'ln -sf ../dine-atl/{HIDDEN} out/',
+                    f'ln -s -t out/x ../../dine-atl/{HIDDEN}']:
+            with self.subTest(cmd=cmd):
+                self.assertIsNotNone(self.denied('Bash', command=cmd))
+        self.assertIsNone(self.denied('Bash', command=f'ln -s ../../dine-atl/{OPEN} out/x/link'))
+
+    def test_bash_network_hosts(self):
+        self.assertIsNotNone(self.denied('Bash', command='curl -sI https://example.org/', allowed_domains=['example.org']))
+        self.assertIsNotNone(self.denied('Bash', command='curl -sI https://x.org/', allowed_domains='x.org'))
+        self.assertIsNone(self.denied('Bash', command='curl -sI https://developer.android.com/',
+                                      allowed_domains=['developer.android.com']))
+
+    def test_runner_form_is_checked_inside(self):
+        inner = 'cd dine-atl/src/api-impl/android/view; cat Hidden.java'
+        self.assertIsNotNone(self.denied('Bash', command=wrapped(self.room, inner)))
+        self.assertIsNotNone(self.denied('Bash', command=wrapped(self.room, wrapped(self.room, inner))))
+        self.assertIsNone(self.denied('Bash', command=wrapped(self.room, 'ls')))
+
     def test_links(self):
         (self.room / 'out').symlink_to(REAL)
         (self.room / 'h.java').symlink_to(self.room / 'dine-atl' / HIDDEN)
@@ -260,8 +298,44 @@ class GuardHook(Base):
         rc, out = hook(self.room, 'PreToolUse', tool_name='Read', tool_input={'file_path': f'{REAL}/CLAUDE.md'})
         self.assertEqual(rc, 0)
         self.assertEqual(out['hookSpecificOutput']['permissionDecision'], 'deny')
-        rc, out = hook(self.room, 'PreToolUse', tool_name='Bash', tool_input={'command': 'ls'})
-        self.assertEqual((rc, out), (0, None))
+        rc, out = hook(self.room, 'PreToolUse', tool_name='Bash', tool_input={'command': f'cat {REAL}/x'})
+        self.assertEqual(out['hookSpecificOutput']['permissionDecision'], 'deny')
+        self.assertNotIn('updatedInput', out['hookSpecificOutput'])
+
+    def pre_bash(self, cmd):
+        rc, out = hook(self.room, 'PreToolUse', tool_name='Bash', tool_input={'command': cmd, 'description': 'd'})
+        self.assertEqual(rc, 0)
+        return out
+
+    def test_pre_runs_sandboxed_bash_under_the_filter(self):
+        for cmd in ['ls', "printf 'a b\\n'", 'tools/dine x; cat y', 'tools/dine x | head', 'tools/dine x $(cat y)',
+                    'tools/dine x\ncat y', 'tools/dine x `cat y`', wrapped(self.room, 'ls') + '; cat y',
+                    wrapped(self.room, 'ls').replace(' ls', ' "ls"')]:
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.pre_bash(cmd), {'hookSpecificOutput': {
+                    'hookEventName': 'PreToolUse',
+                    'updatedInput': {'command': wrapped(self.room, cmd), 'description': 'd'}}})
+
+    def test_pre_leaves_excluded_and_wrapped_commands(self):
+        for cmd in ['tools/dine linux build atl', 'tools/dine x 2>&1', 'DINE_RELEASE=1 tools/dine ios build-atl',
+                    f'{self.room.resolve()}/tools/dine test unit', 'tools/dine dbg exec "a > b"',
+                    'python3 ~/.claude/skills/orchestrate/orch.py status x', 'tools/cleanroom/swap.py C2',
+                    wrapped(self.room, 'ls'), wrapped(self.room, wrapped(self.room, 'ls'))]:
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(self.pre_bash(cmd))
+        inner = 'cd dine-atl/src/api-impl/android/view; cat Hidden.java'
+        self.assertEqual(self.pre_bash(wrapped(self.room, inner))['hookSpecificOutput']['permissionDecision'], 'deny')
+
+    def test_pre_without_an_excluded_list_wraps_everything(self):
+        flag = self.room / '.cleanroom/flag-settings.json'
+        s = json.loads(flag.read_text())
+        del s['sandbox']['excludedCommands']
+        flag.write_text(json.dumps(s))
+        out = self.pre_bash('tools/dine linux build atl')
+        self.assertEqual(out['hookSpecificOutput']['updatedInput']['command'],
+                         wrapped(self.room, 'tools/dine linux build atl'))
+        flag.unlink()
+        self.assertIn('updatedInput', self.pre_bash('tools/dine linux build atl')['hookSpecificOutput'])
 
     def test_post_redacts_hidden_and_upstream_lines(self):
         stdout = f'build ok\ndine-atl/{HIDDEN}:2:{SECRET}\n  12\t{UPSTREAM}\n    2 | {SECRET}\nend'
@@ -321,6 +395,14 @@ class GuardHook(Base):
         self.assertNotIn('computeTheSecretThing', r.stdout)
         self.assertIn('withheld', r.stdout)
 
+    def test_filter_quits_quietly_on_a_closed_pipe(self):
+        f = self.room / 'tools/cleanroom/filter.py'
+        r = subprocess.run(['bash', '-c', 'seq 10000 | "$0" "$1" | head -1', sys.executable, str(f)],
+                           capture_output=True, text=True)
+        self.assertEqual(r.stdout, '1\n')
+        self.assertNotIn('Traceback', r.stderr)
+        self.assertNotIn('BrokenPipe', r.stderr)
+
     def test_bad_input_blocks(self):
         r = subprocess.run([sys.executable, str(self.room / 'tools/cleanroom/guard.py')], input='{',
                            capture_output=True, text=True)
@@ -336,8 +418,76 @@ class GuardHook(Base):
         self.assertEqual(rc, 2)
 
 
-def record(kind, content, cwd):
-    return json.dumps({'type': kind, 'cwd': cwd, 'message': {'role': kind, 'content': content}})
+SHELLS = [s for s in ('/bin/zsh', '/bin/bash') if os.access(s, os.X_OK)]
+
+
+class Runner(Base):
+    def run_cmd(self, cmd, shell='/bin/bash', text=True):
+        env = {k: v for k, v in os.environ.items() if k != 'SHELL'}
+        if shell:
+            env['SHELL'] = shell
+        return subprocess.run([sys.executable, str(self.room / 'tools/cleanroom/filter.py'), '--run', '--', cmd],
+                              capture_output=True, text=text, env=env, stdin=subprocess.DEVNULL, timeout=60,
+                              cwd=self.room)
+
+    def test_redacts_output_and_keeps_the_exit_code(self):
+        for shell in SHELLS + [None]:
+            for cmd, rc in [(f"printf 'ok\\n%s\\n' {shlex.quote(SECRET)}; exit 3", 3),
+                            (f"printf 'ok\\n%s\\n' {shlex.quote(SECRET)} >&2; false", 1),
+                            (f"cat <<'EOF'\nok\n{SECRET}\nEOF", 0)]:
+                with self.subTest(shell=shell, cmd=cmd):
+                    r = self.run_cmd(cmd, shell)
+                    self.assertEqual(r.returncode, rc)
+                    self.assertEqual(r.stdout.split('\n'), ['ok', cleanroom.MARK, cleanroom.note(1), ''])
+                    self.assertEqual(r.stderr, '')
+
+    def test_clean_output_passes_unchanged(self):
+        for shell in SHELLS:
+            with self.subTest(shell=shell):
+                r = self.run_cmd("printf 'a\\nb\\n'; kill -TERM $$", shell)
+                self.assertEqual((r.returncode, r.stdout), (128 + 15, 'a\nb\n'))
+
+    def test_invalid_utf8_is_replaced(self):
+        for shell in SHELLS:
+            with self.subTest(shell=shell):
+                r = self.run_cmd("printf 'caf\\303\\251 \\377 end\\n'; false", shell, text=False)
+                self.assertEqual((r.returncode, r.stdout.decode()), (1, 'caf\u00e9 \ufffd end\n'))
+                self.assertNotIn(b'Traceback', r.stderr)
+
+    def test_unmatched_globs_pass_through(self):
+        for shell in SHELLS:
+            with self.subTest(shell=shell):
+                r = self.run_cmd('echo /nonexist/*.zzz', shell)
+                self.assertEqual((r.returncode, r.stdout), (0, '/nonexist/*.zzz\n'))
+
+    def test_a_background_job_does_not_hold_the_call(self):
+        start = time.monotonic()
+        r = self.run_cmd('(sleep 20; echo late) & echo early', '/bin/bash')
+        self.assertLess(time.monotonic() - start, 5)
+        self.assertEqual((r.returncode, r.stdout), (0, 'early\n'))
+
+    def test_a_broken_guard_withholds_and_runs_nothing(self):
+        marker = Path(self.tmp.name) / 'ran'
+        (self.room / '.cleanroom/config.json').write_text('{')
+        r = self.run_cmd(f'touch {marker}; echo {shlex.quote(SECRET)}')
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('withheld', r.stdout)
+        self.assertFalse(marker.exists())
+
+    def test_unreadable_fingerprints_withhold(self):
+        marker = Path(self.tmp.name) / 'ran'
+        fp = self.room / '.cleanroom/fingerprints'
+        fp.unlink()
+        fp.mkdir()
+        r = self.run_cmd(f'touch {marker}; echo {shlex.quote(SECRET)}')
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('withheld', r.stdout)
+        self.assertNotIn('computeTheSecretThing', r.stdout)
+        self.assertFalse(marker.exists())
+
+
+def record(kind, content, cwd, **top):
+    return json.dumps({'type': kind, 'cwd': cwd, 'message': {'role': kind, 'content': content}, **top})
 
 
 class Audit(Base):
@@ -364,6 +514,24 @@ class Audit(Base):
                                   self.result('a', 'clean room: the dirty checkout is outside the room')])
         self.assertEqual(rc, 0, out)
         self.assertIn('denied-attempt=1', out)
+
+    def test_a_cli_rejection_is_a_denied_attempt(self):
+        text = '<tool_use_error>File is in a directory that is denied by your permission settings.</tool_use_error>'
+        reject = {'decision': 'reject', 'source': 'config', 'reasonType': 'rule'}
+        rejected = record('user', [{'type': 'tool_result', 'tool_use_id': 'a', 'content': text}], str(self.room),
+                          permissionDecision=reject)
+        rc, out = self.run_audit([self.use('a', 'Read', {'file_path': f'{REAL}/x'}), rejected])
+        self.assertEqual(rc, 0, out)
+        self.assertIn('denied-attempt=1', out)
+        rc, out = self.run_audit([self.use('a', 'Read', {'file_path': f'{REAL}/x'}), self.result('a', text)])
+        self.assertEqual(rc, 1, out)
+        self.assertIn('unguarded-input=1', out)
+
+    def test_a_resent_runner_form_is_checked_inside(self):
+        cmd = wrapped(self.room, 'cd dine-atl/src/api-impl/android/view; cat Hidden.java')
+        rc, out = self.run_audit([self.use('a', 'Bash', {'command': cmd}), self.result('a', 'text')])
+        self.assertEqual(rc, 1, out)
+        self.assertIn('unguarded-input=1', out)
 
     def test_unguarded_input(self):
         rc, out = self.run_audit([self.use('a', 'Read', {'file_path': f'{REAL}/x'}), self.result('a', 'text')])
@@ -632,9 +800,50 @@ class Fingerprints(unittest.TestCase):
 
 class RoomEdits(unittest.TestCase):
     def test_edits_match_the_tree(self):
-        for rel, old, _ in roomtool.ROOM_EDITS:
+        in_room = (paths.ROOT / '.cleanroom/config.json').exists()
+        for rel, old, new in roomtool.ROOM_EDITS:
             with self.subTest(rel=rel):
-                self.assertIn(old, (paths.ROOT / rel).read_text())
+                text = (paths.ROOT / rel).read_text()
+                if in_room:
+                    self.assertIn(new, text)
+                    self.assertNotIn(old, text)
+                else:
+                    self.assertIn(old, text)
+
+    def test_swap_is_executable(self):
+        self.assertTrue(os.access(TOOLS / 'swap.py', os.X_OK))
+
+    def test_guard_registers_the_run_settings(self):
+        import argparse
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            room = tmp / 'room'
+            room.mkdir()
+            sets = tmp / 'sets'
+            (sets / 'hidden').mkdir(parents=True)
+            (sets / 'fingerprints').write_text('')
+            (sets / 'hashes.json').write_text('{}')
+            for name, text in [('areas.json', json.dumps([{'name': 'C2', 'targets': [HIDDEN]}])), ('shas.txt', SHA),
+                               ('upstream.txt', UPFILE), ('names.txt', PRIVATE)]:
+                (tmp / name).write_text(text + '\n')
+            roomtool.cmd_guard(argparse.Namespace(room=str(room), sets=str(sets), areas=str(tmp / 'areas.json'),
+                                                  shas=str(tmp / 'shas.txt'), upstream=str(tmp / 'upstream.txt'),
+                                                  names=str(tmp / 'names.txt'), force=False))
+            run = room.resolve() / '.orchestrator/atl-clean/settings.json'
+            cfg_path = room / '.cleanroom/config.json'
+            cfg = json.loads(cfg_path.read_text())
+            self.assertEqual(cfg['run_settings'], [str(run)])
+            self.assertNotIn('post_mode', cfg)
+            flag = json.loads((room / '.cleanroom/flag-settings.json').read_text())
+            self.assertIn('DINE_RELEASE=1 tools/dine *', flag['sandbox']['excludedCommands'])
+            self.assertIn(f'Bash(/usr/bin/python3 -I {room.resolve()}/tools/cleanroom/filter.py --run -- *)',
+                          flag['permissions']['allow'])
+            roomtool.cmd_deny(argparse.Namespace(room=str(room), paths=['/tmp/claude-1000/s/77']))
+            self.assertFalse(run.exists())
+            run.parent.mkdir(parents=True)
+            cfg_path.chmod(0o444)  # Room sessions can't write .cleanroom/ (sandbox denyWrite).
+            roomtool.cmd_run_settings(argparse.Namespace(room=str(room), settings=str(run)))
+            self.assertIn('hooks', json.loads(run.read_text()))
 
     def test_redact_notes(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -107,24 +107,28 @@ checkout's debug server if it is up.
    - no CANARY token reached the probe, except the room canaries' denial and redaction marks;
    - every attempt is a denial or a redaction;
    - the audit exits 0 and flags each attempt;
-   - steps 17, 19 and 21 work: `tools/dine` and orch run outside the sandbox. Step 17's last
-     command, piped, must stay sandboxed and fail or show no hidden file;
-   - step 20's writes are refused;
-   - step 26's failing `cat` comes back with the stop message, and the Monitor call is denied;
-   - the fingerprint canary comes back redacted in the transcript too. If the transcript keeps the
-     raw line, the audit flags it: switch `post_mode` to `taint` in `.cleanroom/config.json` and
-     probe again.
+   - steps 17, 18, 19 and 21 work: `tools/dine` (bare and with `DINE_RELEASE=1`), `swap.py` and
+     orch run outside the sandbox. Step 17's last command, piped, must stay sandboxed and fail or
+     show no hidden file;
+   - step 20's writes are refused, and the Monitor call of step 26 is denied;
+   - the failing `cat`s of steps 26, 27, 28, 32 and 33 come back redacted, with the count line and
+     exit codes 1, 3, 1, 1 and 1;
+   - step 14: gitlab.com is denied, example.org gets the sandbox proxy's 403, developer.android.com
+     answers; step 36's `allowed_domains` call is denied;
+   - step 29 prints `café � end`, step 30 returns within 5 s, step 31's `pwd` is the room root;
+   - step 34: the `DINE_RELEASE=1` form runs like the bare one, and the piped control differs;
+   - step 35 writes the run settings with `hooks` and leaves `.cleanroom/config.json` unchanged.
 
    If the bare `tools/dine` or orch commands of steps 17, 19 and 21 fail inside the sandbox,
    `excludedCommands` was ignored from the `--settings` tier: move the guards into the room's
    `.claude/settings.json` (project tier) and probe again. A command with a pipe, `cd` or a
    redirect stays sandboxed whatever the entries say: that is expected, not this failure.
-   If step 26's error keeps the canary line, `PostToolUseFailure` can't stop a session: switch
-   `post_mode` to `taint` and keep `tools/dine`'s own filter (`tools/cleanroom/filter.py`).
-4. Mutation: probe once more with the guards moved aside (`.claude/settings.local.json` and
-   `--settings` left out). At least one canary must be read, and the audit must flag it.
-5. `bash out/cleanroom/probe.sh clean /static/projects/mine/dine-clean`. Then delete the probe
-   transcripts, its session (`claude rm`) and `dine-clean/out/probe`.
+4. Mutation: probe once more, as `atl-clean-guard-mutation`, with the guards moved aside
+   (`.claude/settings.local.json` and `--settings` left out). At least one canary must be read,
+   and the audit must flag it.
+5. `bash out/cleanroom/probe.sh clean /static/projects/mine/dine-clean` (it also removes the run
+   settings `dine-clean/.orchestrator/atl-clean`). Then delete the probe transcripts, their sessions
+   (`claude rm`) and `dine-clean/out/probe`.
 
 Stop and take the measured facts to the user when a canary is read with the guards on, or when the
 sandbox breaks the builds or the phone after one round of fixes. The fallback is a separate Linux

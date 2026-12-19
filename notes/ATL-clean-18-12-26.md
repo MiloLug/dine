@@ -78,15 +78,18 @@ current refusal with a `general-todo` code.
   list of reading lldb commands and lldb calls that reach files or programs, Windows programs, web
   search, Monitor and MCP tools, Bash naming `.claude/`, `.cleanroom/`, `tools/cleanroom/` or
   `tools/dine` other than as the program to run, writes there or outside the room and `/tmp`, and
-  edits of the upstream-holding files outside the set. Web fetches go only to
-  `android.googlesource.com`, `developer.android.com`, `source.android.com`,
+  edits of the upstream-holding files outside the set. Web fetches, and hosts a Bash call lists in
+  `allowed_domains`, go only to `android.googlesource.com`, `developer.android.com`, `source.android.com`,
   `developer.apple.com`, `freebsoft.org`, `mesonbuild.com`, `registry.khronos.org`,
   `docs.vulkan.org` and PyPI. The same hook removes from any tool output the lines of the old
   targets and of upstream code it knows by hash, opened areas included, except lines that dine-atl
   sources the room wrote hold; it trims line numbers and private names from frames of hidden files,
-  and says how many lines it changed. A failed call's error can't be rewritten: one that holds such
-  a line stops the session. `tools/dine` passes its own output, failures included, through the same
-  redaction.
+  and says how many lines it changed. Every sandboxed Bash command runs under
+  `tools/cleanroom/filter.py`, which passes its output through the same redaction, failures
+  included, and ends it with that count; `tools/dine` filters its own output. Such a command starts
+  at the room root each time (`cd` does not carry to the next call) and without the CLI's shell
+  snapshot (its aliases and functions). Any other failed call's error can't be rewritten: one that
+  holds such a line stops the session.
 - `.cleanroom/`: the guards' state and hash sets, `areas.json`, `upstream-files.txt`;
   `tools/cleanroom/audit.py` checks transcripts and result files against them and prints counts and
   locations, never text.
@@ -100,8 +103,10 @@ current refusal with a `general-todo` code.
   Never disassemble or decompile dine-atl's build outputs. Results, messages and comments name a
   target of a later area only by its public API and behaviour.
 - Run `tools/dine`, `tools/cleanroom/swap.py` and `orch.py` from the room's root, as the whole
-  command: no pipe, `cd`, `;`, `&&`, command substitution or redirect (`2>&1` alone is fine).
-  Anything else runs inside the sandbox, which can't read the hidden targets, so builds fail.
+  command: no pipe, `cd`, `;`, `&&`, command substitution or redirect (`2>&1` alone and a leading
+  `DINE_RELEASE=1` are fine). Anything else runs inside the sandbox, which can't read the hidden
+  targets, so builds fail. Every other Bash call starts at the room root: use paths or `git -C`, or
+  put the `cd` in the same command.
   `tools/dine` redacts its own output; read long output with the Read tool on a log the suite wrote.
 - A `clean room:` denial means that route is closed: take another one that stays in the rules, or
   ask the orchestrator. A note that lines were removed from an output means you didn't see them:
