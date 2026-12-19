@@ -276,10 +276,15 @@ class GuardInputs(Base):
                     'timeout --sig KILL -k1 5 find / -name zz', 'command find / -name zz', 'exec find / -name zz',
                     'time find / -name zz', 'setsid find / -name zz', 'nice -n 5 find / -name zz',
                     'nice --adj 5 find / -name zz', 'stdbuf -o L find / -name zz', 'stdbuf -oL find / -name zz',
-                    'X=1 timeout 5 grep -r CANARY /static/projects/mine', 'nohup env X=1 nice find / -name zz']:
+                    'X=1 timeout 5 grep -r CANARY /static/projects/mine', 'nohup env X=1 nice find / -name zz',
+                    'timeout 5 strings out/x.jar', 'X=1 strings out/x.jar', 'stdbuf -oL strings out/x.jar',
+                    'setsid gdb -p 1', 'timeout 5 gdb -p 1', 'uv run timeout 5 find / -name zz', 'uv run -- find /',
+                    'uv run --no-sync find / -name zz', 'noglob find / -name zz',
+                    'nocorrect grep -r CANARY /static/projects/mine', '- find / -name zz']:
             with self.subTest(cmd=cmd):
                 self.assertIsNotNone(self.denied('Bash', command=cmd))
-        for cmd in ['timeout 60 ls', 'nice -n 5 ls', 'nohup tools/dine ios tunnel status', 'time ls']:
+        for cmd in ['timeout 60 ls', 'nice -n 5 ls', 'nohup tools/dine ios tunnel status', 'time ls',
+                    'uv run python3 -c "print(1)"', 'noglob ls *.md']:
             with self.subTest(cmd=cmd):
                 self.assertIsNone(self.denied('Bash', command=cmd))
 
@@ -290,6 +295,15 @@ class GuardInputs(Base):
             with self.subTest(cmd=cmd):
                 self.assertIsNotNone(self.denied('Bash', command=cmd))
         self.assertIsNone(self.denied('Bash', command=f'ln -s ../../dine-atl/{OPEN} out/x/link'))
+
+    def test_repo_configs_are_write_protected(self):
+        for cmd in ['echo x >> .git/config', 'printf x > dine-atl/.git/config', 'tee -a dine-atl/.git/config']:
+            with self.subTest(cmd=cmd):
+                self.assertIsNotNone(self.denied('Bash', command=cmd))
+        self.assertIsNotNone(self.denied('Edit', file_path=str(self.room / 'dine-atl/.git/config'),
+                                         old_string='[core]', new_string='[core]'))
+        self.assertIsNone(self.denied('Read', file_path=str(self.room / 'dine-atl/.git/config')))
+        self.assertIsNone(self.denied('Bash', command='cat .git/config'))
 
     def test_bash_network_hosts(self):
         self.assertIsNotNone(self.denied('Bash', command='curl -sI https://example.org/', allowed_domains=['example.org']))
@@ -538,7 +552,8 @@ class Audit(Base):
 
     def test_the_runners_note_is_not_a_denial(self):
         for body in ['text\n' + cleanroom.note(1), 'clean room: the dirty checkout is outside the room',
-                     f'x\nPreToolUse:Bash hook error: clean room: y. See {cleanroom.RULES}.']:
+                     f'x\nPreToolUse:Bash hook error: clean room: y. See {cleanroom.RULES}.',
+                     f'PreToolUse:Bash hook error: clean room: y\nleaked. See {cleanroom.RULES}.']:
             with self.subTest(body=body):
                 rc, out = self.run_audit([self.use('a', 'Bash', {'command': f'cat {REAL}/README.md'}),
                                           self.result('a', body)])
@@ -841,6 +856,10 @@ class GitCalls(unittest.TestCase):
             hook.write_text(f'#!/bin/sh\ntouch {ran}\n')
             hook.chmod(0o755)
             subprocess.run(['git', '-C', str(repo), 'config', 'core.fsmonitor', str(hook)], check=True)
+            hooks = repo / '.git/hooks'
+            hooks.mkdir(exist_ok=True)
+            shutil.copy(hook, hooks / 'post-index-change')
+            os.utime(repo / 'a', (1, 1))
             (repo / 'b').write_text('y\n')
             self.assertEqual(cleanroom._changed_files(repo), ['b'])
             self.assertFalse(ran.exists())

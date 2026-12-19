@@ -21,7 +21,7 @@ MARK = '[clean-room guard: line of a hidden file removed]'
 
 RULES = 'notes/ATL-clean-18-12-26.md, "Rules for every session"'
 # The CLI's whole tool result for a call the guard denied: a ran command can print "clean room:" too.
-DENIAL = re.compile(r'PreToolUse:\w+ hook error: clean room: .*\. See ' + re.escape(RULES) + r'\.', re.S)
+DENIAL = re.compile(r'PreToolUse:\w+ hook error: clean room: [^\n]*\. See ' + re.escape(RULES) + r'\.')
 
 
 def note(n):
@@ -310,7 +310,7 @@ class Room:
         return False
 
     def guard_path(self, path):
-        for d in GUARD_DIRS:
+        for d in GUARDED:
             base = str(self.root / d)
             if path == base or path.startswith(base + '/'):
                 return d
@@ -345,7 +345,10 @@ class Room:
                 cwd = next(iter(_resolve(words[1], cwd)), cwd)
                 continue
             program, _ = _program_index(words)
-            search = program < len(words) and os.path.basename(words[program]) in SEARCHERS
+            name = os.path.basename(words[program]) if program < len(words) else ''
+            if name in DENIED_PROGRAMS:
+                return f'{name} is denied in the room'
+            search = name in SEARCHERS
             for tok in path_tokens(segment):
                 r = self.path_reason(tok, cwd, search=search)
                 if r:
@@ -406,7 +409,7 @@ class Room:
                     for path in _resolve(w, cwd):
                         d = self.guard_path(path)
                         if d:
-                            return f'{d}/ holds the room\'s guards'
+                            return f'{d} is write-protected in the room'
         return None
 
     def link_reason(self, args, cwd):
@@ -488,7 +491,7 @@ class Room:
                 for full in _resolve(str(p), cwd):
                     d = self.guard_path(full)
                     if d:
-                        return f'{d}/ holds the room\'s guards'
+                        return f'{d} is write-protected in the room'
                     if not (full.startswith(str(self.root) + '/') or full.startswith('/tmp/')):
                         return 'writes go only to the room and /tmp'
                     if full in self.upstream:
@@ -508,7 +511,9 @@ class Room:
         return self.string_reason(json.dumps(inp))
 
 
-GUARD_DIRS = ('.claude', '.cleanroom', 'tools/cleanroom', 'tools/dine')
+# What room sessions must not write: the guards, and the repo configs that can name a program for the git
+# calls the guard and swap.py make outside the sandbox (core.fsmonitor, filter drivers).
+GUARDED = ('.claude', '.cleanroom', 'tools/cleanroom', 'tools/dine', '.git/config', 'dine-atl/.git/config')
 LISTERS = ('ls', 'echo', 'printf', 'stat', 'test', '[', 'wc', 'du', 'file', 'basename', 'dirname', 'realpath',
            'readlink')
 READERS = ('cat', 'head', 'tail', 'less', 'more', 'grep', 'egrep', 'rg', 'ls', 'wc', 'diff', 'stat', 'file',
@@ -530,6 +535,9 @@ def _word(w):
     return re.compile(r'(?:^|[\s;&|(`/])' + w + r'(?=\s|$)')
 
 
+DENIED_PROGRAMS = ('gdb', 'strings')
+
+
 def _program(w):
     return re.compile(r'(?:^|[;&|(`]|\b(?:xargs|env|time|nohup|exec)\s)\s*(?:\S*/)?' + w + r'(?=\s|$)', re.M)
 
@@ -543,7 +551,7 @@ COMMAND_RULES = [
 ] + [
     (w, _word(w)) for w in ('gh', 'ssh', 'scp', 'sftp')
 ] + [
-    (w, _program(w)) for w in ('gdb', 'strings')
+    (w, _program(w)) for w in DENIED_PROGRAMS
 ] + [
     ('claude ' + m, re.compile(r'(?:^|[\s;&|(`/])claude\s[^;&|\n]*?(?<=\s)' + m + r'(?=\s|$)'))
     for m in ('logs', 'attach', '--resume', '-r', '--continue', '-c')
@@ -585,7 +593,7 @@ def _resolve(token, cwd):
 _ASSIGN = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*=')
 _ENV_LONG = ('--ignore-environment', '--null', '--debug')
 # Programs that run the next one: (short options with an argument, long ones, words before the program).
-_WRAPPERS = {'nohup': ('', (), 0), 'setsid': ('', (), 0), 'command': ('', (), 0), 'exec': ('a', (), 0),
+_WRAPPERS = {'nohup': ('', (), 0), 'noglob': ('', (), 0), 'nocorrect': ('', (), 0), '-': ('', (), 0), 'setsid': ('', (), 0), 'command': ('', (), 0), 'exec': ('a', (), 0),
              'time': ('fo', ('--format', '--output'), 0), 'nice': ('n', ('--adjustment',), 0),
              'stdbuf': ('ioe', ('--input', '--output', '--error'), 0),
              'timeout': ('sk', ('--signal', '--kill-after'), 1)}
@@ -597,9 +605,9 @@ def _long(word, option):
 
 
 def _program_index(seg):
-    """(index of the word that names the program a segment runs, None) after NAME=value words, env with its
-    assignments, the wrappers, uv run, python and its -options; (index, reason) for an env option other than
-    -i, -0 and -v: a directory, an argv0 or a split command line hides the program from the checks."""
+    """(index of the word that names the program a segment runs, None) after NAME=value words, env, the
+    wrappers, uv run, python and its options; (index, reason) for an env option that could hide the program
+    (a directory, an argv0, a split command line)."""
     i = 0
     while i < len(seg):
         base = os.path.basename(seg[i])
@@ -612,6 +620,10 @@ def _program_index(seg):
                 if w.startswith('-') and not (w in ('-', '--') or set(w[1:]) <= set('i0v') and w[1:2] != '-'
                                               or '=' not in seg[i] and any(_long(w, o) for o in _ENV_LONG)):
                     return i, 'env options other than -i, -0 and -v are denied in the room'
+                i += 1
+        elif seg[i:i + 2] == ['uv', 'run']:
+            i += 2
+            while i < len(seg) and seg[i].startswith('-'):
                 i += 1
         elif base in _WRAPPERS:
             short, longs, before = _WRAPPERS[base]
@@ -627,8 +639,6 @@ def _program_index(seg):
             i += before
         else:
             break
-    if seg[i:i + 2] == ['uv', 'run']:
-        i += 2
     if i < len(seg) and os.path.basename(seg[i]) in ('python', 'python3'):
         i += 1
         while i < len(seg) and seg[i].startswith('-'):
@@ -649,9 +659,9 @@ def _is_operator(word):
 
 
 def git(repo, *args):
-    """git's stdout in a room repo, run outside the sandbox: its fsmonitor setting would run room code."""
-    return subprocess.run(['git', '-C', str(repo), '-c', 'core.fsmonitor=false', *args], capture_output=True,
-                          text=True).stdout
+    """git's stdout in a room repo, run outside the sandbox: its fsmonitor and hooks would run room code."""
+    return subprocess.run(['git', '-C', str(repo), '-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null',
+                           *args], capture_output=True, text=True).stdout
 
 
 def _changed_files(repo):

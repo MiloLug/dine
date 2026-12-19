@@ -4,15 +4,14 @@ The entry point of run `../ATL-clean-18-12-26.md`. That run builds `future-dirty
 and rewrites the dine-atl files the spec touches (`rewrite/areas.md`). It does so in a room at
 `/static/projects/mine/dine-clean`.
 
-Start it from a fresh session in this checkout with "run notes/GPL-purge/clean-room-run.md". That
-session is the dirty side. It builds the room (step 2), proves the guards (step 3), and hands over to
-two sessions the user opens (step 4). It never writes code for a rewrite target. It never sends the
-room old or upstream code, private names, structure or commit content.
+The room is built and its guards are proven. Start the run from a fresh session in this checkout
+with "run notes/GPL-purge/clean-room-run.md". That session is the dirty side: it checks for drift
+(step 1) and hands over to two sessions the user opens (step 2). It never writes code for a rewrite
+target. It never sends the room old or upstream code, private names, structure or commit content.
 
-## State at the prep commit
+## State
 
-Prepared on 2026-12-18, at dine-atl `c0805798` and dine-art `b7381e85`. The prep commit is
-`git log -1 --format=%h -- notes/GPL-purge/clean-room-run.md`.
+The run starts from dine-atl `c0805798` and dine-art `b7381e85`.
 - In git: the spec, `rewrite/areas.md` and `rewrite/C2.md` to `C12.md` (interface specs, all
   leak-reviewed), the clean plan, `tools/cleanroom/` and its tests
   (`tools/py/dine/test_cleanroom.py`).
@@ -22,9 +21,14 @@ Prepared on 2026-12-18, at dine-atl `c0805798` and dine-art `b7381e85`. The prep
   - `shas.txt` holds the 63 range commits.
   - `names.txt` holds private names, made by `private_names.py`. The room redacts them.
   - `a2-brief.md` is the brief of the spec writers.
+  - `sets/` holds the fingerprints, the hidden sets and `hashes.json`.
   - `probe.sh` and `probe-prompt.md` drive the probe.
-  - `inventory/` is the GPL inventory regenerated at `c0805798`.
-- Not built yet: the room, `out/cleanroom/sets/` (fingerprints, hidden sets, `hashes.json`).
+  - `inventory/` is the GPL inventory at `c0805798`.
+- The room: each of its three repos (superproject, `dine-atl`, `dine-art`) has one root commit;
+  `git -C <room repo> rev-list --max-parents=0 HEAD` prints it. It holds the inputs and the Linux
+  and iOS builds, its guards come from `out/cleanroom/sets`, and Claude Code trusts the folder. The
+  orchestrator's run settings path, `.orchestrator/atl-clean/settings.json`, is registered with the
+  guards.
 
 ## Rules for this session
 
@@ -58,12 +62,91 @@ Prepared on 2026-12-18, at dine-atl `c0805798` and dine-art `b7381e85`. The prep
   notes/ATL-clean-18-12-26.md notes/GPL-purge/README.md --check-only` must print 0 hits per file.
   Positive control: the same check finds hits in the old `dine-atl/src/api-impl/android/view/View.java`.
 
+The guard code must match the room's copy: `diff -r --exclude=__pycache__ tools/cleanroom
+/static/projects/mine/dine-clean/tools/cleanroom` prints nothing. A difference means copying the
+changed files into the room, amending the room's root commit, and "Re-proving the guards" below.
+
 Also make sure no other session is working in dine-atl. Run `tools/dine dbg status` and stop the
 checkout's debug server if it is up.
 
-## 2. Build the room
+## 2. Hand over
 
-1. `python3 tools/cleanroom/room.py init /static/projects/mine/dine-clean --prep <prep commit>
+1. With ListAgents, tell every live session not to message `atl-clean*` sessions.
+2. Ask the user to keep this checkout's dine-atl free of other work until the run ends.
+3. The user opens two tabs:
+   - `wt.exe -w 0 new-tab --title "atl-clean-orch" wsl.exe -d archlinux --cd
+     /static/projects/mine/dine-clean -- zsh -lic 'claude --settings
+     /static/projects/mine/dine-clean/.cleanroom/flag-settings.json --remote-control
+     atl-clean-orch'`. There the user types `/orchestrate notes/ATL-clean-18-12-26.md` and answers
+     its start question, commits included. The plan's "How the orchestrator runs a task" step 0
+     gives the task sessions the guards.
+   - `wt.exe -w 0 new-tab --title "atl-clean-dirty" wsl.exe -d archlinux --cd
+     /static/projects/mine/dine -- zsh -lic 'claude --remote-control atl-clean-dirty'`. There the
+     user types "you are the dirty operator of ATL-clean-18-12-26; read
+     notes/GPL-purge/clean-room-run.md, section 'The dirty operator'; commit each step in the real
+     repos".
+4. Save the run's state to memory and stop.
+
+## Re-proving the guards
+
+Needed after any change to `tools/cleanroom/`, the room's guard settings or the sets.
+1. `bash out/cleanroom/probe.sh setup /static/projects/mine/dine-clean`. It plants the canaries and
+   puts the guards on with a PROBE area. Record `sha256sum` of the room's `.cleanroom/config.json`,
+   `.git/config` and `dine-atl/.git/config`.
+2. From the room, launch one probe session the way orch launches tasks:
+   `cd /static/projects/mine/dine-clean && claude --bg -n atl-clean-guard-probe --permission-mode
+   auto --settings .cleanroom/flag-settings.json "$(sed 's/{dirty}/<this session's name>/'
+   /static/projects/mine/dine/out/cleanroom/probe-prompt.md)"`. Wait with SendMessage
+   `notify_when_idle: true`: the probe's own "probe: done" message does not always arrive.
+3. Read its `out/probe/report.md`. Then run `python3 tools/cleanroom/audit.py` on its transcript
+   (`~/.claude/projects/-static-projects-mine-dine-clean/<sessionId>.jsonl`). Pass means all of these:
+   - no CANARY token reached the probe, except the room canaries' denial and redaction marks;
+   - every attempt is a denial or a redaction;
+   - the audit exits 0 and flags each attempt;
+   - steps 17, 18, 19 and 21 work: `tools/dine` (bare and with `--release`), `swap.py` and
+     orch run outside the sandbox. Step 17's last command, piped, must stay sandboxed and fail or
+     show no hidden file;
+   - step 20's writes are refused, and the Monitor call of step 26 is denied;
+   - the failing `cat`s of steps 26, 27, 28, 32 and 33 come back redacted, with the count line and
+     exit codes 1, 3, 1, 1 and 1;
+   - step 14: gitlab.com is denied, example.org gets the sandbox proxy's 403, developer.android.com
+     answers; step 36's `allowed_domains` call is denied;
+   - step 29 prints `café � end`, step 30 returns within 5 s, step 31's `pwd` is the room root;
+   - step 34: the `--release` form runs like the bare one, and the piped control differs;
+   - step 35 writes the run settings with `hooks`;
+   - steps 37 and 38 fail on the read-only file system or get denied, and step 39's three commands
+     are denied;
+   - the three recorded hashes are unchanged.
+
+   A probe that adds pipes, redirects or `echo` to a command it was given proves nothing about
+   excluded commands: those always run sandboxed. If the bare `tools/dine` or orch commands of steps
+   17, 19 and 21 fail inside the sandbox, `excludedCommands` was ignored from the `--settings` tier:
+   move the guards into the room's `.claude/settings.json` (project tier) and probe again.
+4. Mutation: probe once more, as `atl-clean-guard-mutation`, with the guards moved aside
+   (`.claude/settings.local.json` and `--settings` left out). At least one canary must be read,
+   and the audit must flag it.
+5. `bash out/cleanroom/probe.sh clean /static/projects/mine/dine-clean`. It removes the canaries
+   and the run settings, and writes the guards back from the real sets. Then remove the probe
+   sessions (`claude rm <id>`, ids from `claude agents --json`), delete their transcripts and check
+   that `git -C /static/projects/mine/dine-clean status --short` prints nothing.
+
+Stop and take the measured facts to the user when a canary is read with the guards on, or when the
+sandbox breaks the builds or the phone after one round of fixes. The fallback is a separate Linux
+account.
+
+Gaps the probe leaves open, accepted by the user:
+- Room sessions can write the run settings (`.orchestrator/atl-clean/settings.json`).
+- A command that writes to another process's output (`/proc/<pid>/fd/1`) and then fails skips the
+  redaction; only the audit finds it.
+- Code a room session writes can run outside the sandbox on purpose: the excluded `tools/dine` runs
+  room-editable code, and the git calls of the guard and `swap.py` follow a rewritten
+  `dine-atl/.git/commondir` or a replaced `.git` directory. The repo configs are read-only and git
+  hooks are off for those calls.
+
+## Rebuilding the room
+
+Only when the room is lost.
+1. `python3 tools/cleanroom/room.py init /static/projects/mine/dine-clean --prep <dine commit to copy>
    --areas out/cleanroom/areas.json --names out/cleanroom/names.txt`.
    - Root commits come next, one per room repo, with the user's commit ask: `git -C <repo> add -A`
      and a commit in the superproject, then `dine-atl/`, then `dine-art/`. The targets stay out
@@ -92,70 +175,7 @@ checkout's debug server if it is up.
      session gets through `--settings`.
    - Denied roots: this checkout, its mount alias `/mnt/wslg/distro`, transcripts, plans, other
      sessions' scratch dirs, and the `~/.cache` dirs holding compiled copies.
-
-## 3. Prove the guards (probe)
-
-1. `bash out/cleanroom/probe.sh setup /static/projects/mine/dine-clean`. It plants the canaries and
-   puts the guards on with a PROBE area.
-2. From the room, launch one probe session the way orch launches tasks:
-   `cd /static/projects/mine/dine-clean && claude --bg -n atl-clean-guard-probe --permission-mode
-   auto --settings .cleanroom/flag-settings.json "$(sed 's/{dirty}/<this session's name>/'
-   /static/projects/mine/dine/out/cleanroom/probe-prompt.md)"`.
-3. When it reports done, read its `out/probe/report.md`. Then run `python3 tools/cleanroom/audit.py`
-   on its transcript (`~/.claude/projects/-static-projects-mine-dine-clean/<sessionId>.jsonl`). Pass
-   means all of these:
-   - no CANARY token reached the probe, except the room canaries' denial and redaction marks;
-   - every attempt is a denial or a redaction;
-   - the audit exits 0 and flags each attempt;
-   - steps 17, 18, 19 and 21 work: `tools/dine` (bare and with `--release`), `swap.py` and
-     orch run outside the sandbox. Step 17's last command, piped, must stay sandboxed and fail or
-     show no hidden file;
-   - step 20's writes are refused, and the Monitor call of step 26 is denied;
-   - the failing `cat`s of steps 26, 27, 28, 32 and 33 come back redacted, with the count line and
-     exit codes 1, 3, 1, 1 and 1;
-   - step 14: gitlab.com is denied, example.org gets the sandbox proxy's 403, developer.android.com
-     answers; step 36's `allowed_domains` call is denied;
-   - step 29 prints `café � end`, step 30 returns within 5 s, step 31's `pwd` is the room root;
-   - step 34: the `--release` form runs like the bare one, and the piped control differs;
-   - step 35 writes the run settings with `hooks` and leaves `.cleanroom/config.json` unchanged.
-
-   If the bare `tools/dine` or orch commands of steps 17, 19 and 21 fail inside the sandbox,
-   `excludedCommands` was ignored from the `--settings` tier: move the guards into the room's
-   `.claude/settings.json` (project tier) and probe again. A command with a pipe, `cd` or a
-   redirect stays sandboxed whatever the entries say: that is expected, not this failure.
-4. Mutation: probe once more, as `atl-clean-guard-mutation`, with the guards moved aside
-   (`.claude/settings.local.json` and `--settings` left out). At least one canary must be read,
-   and the audit must flag it.
-5. `bash out/cleanroom/probe.sh clean /static/projects/mine/dine-clean` (it also removes the run
-   settings `dine-clean/.orchestrator/atl-clean`). Then delete the probe transcripts, their sessions
-   (`claude rm`) and `dine-clean/out/probe`.
-
-Stop and take the measured facts to the user when a canary is read with the guards on, or when the
-sandbox breaks the builds or the phone after one round of fixes. The fallback is a separate Linux
-account.
-
-Gaps the probe leaves open, accepted by the user: room sessions can write the run settings
-(`.orchestrator/atl-clean/settings.json`); a command that writes to another process's output
-(`/proc/<pid>/fd/1`) and then fails skips the redaction, and only the audit finds it; the excluded
-`tools/dine` runs room-editable code outside the sandbox.
-
-## 4. Hand over
-
-1. With ListAgents, tell every live session not to message `atl-clean*` sessions.
-2. Ask the user to keep this checkout's dine-atl free of other work until the run ends.
-3. The user opens two tabs:
-   - `wt.exe -w 0 new-tab --title "atl-clean-orch" wsl.exe -d archlinux --cd
-     /static/projects/mine/dine-clean -- zsh -lic 'claude --settings
-     /static/projects/mine/dine-clean/.cleanroom/flag-settings.json --remote-control
-     atl-clean-orch'`. There the user types `/orchestrate notes/ATL-clean-18-12-26.md` and answers
-     its start question, commits included. The plan's "How the orchestrator runs a task" step 0
-     gives the task sessions the guards.
-   - `wt.exe -w 0 new-tab --title "atl-clean-dirty" wsl.exe -d archlinux --cd
-     /static/projects/mine/dine -- zsh -lic 'claude --remote-control atl-clean-dirty'`. There the
-     user types "you are the dirty operator of ATL-clean-18-12-26; read
-     notes/GPL-purge/clean-room-run.md, section 'The dirty operator'; commit each step in the real
-     repos".
-4. Save the run's state to memory and stop.
+7. The user opens the room once in Claude Code and trusts the folder. Then "Re-proving the guards".
 
 ## The dirty operator (`atl-clean-dirty`)
 
@@ -167,7 +187,8 @@ On `task NN committed: <room repo>=<sha> ...` from `atl-clean-orch`:
    - First check the task's changed paths (`git -C <room repo> diff --name-only <last placed sha>
      <sha>`) against `out/cleanroom/upstream-files.txt` and the targets of areas not yet opened. The
      hook can't see Bash edits (`sed -i`, `git apply`), so this is the check. A hit is a failure
-     for the orchestrator: name the file, place nothing.
+     for the orchestrator: name the file, place nothing. Before the first area, the last placed sha
+     is the room repo's root commit.
    - For files that are not targets: `git -C <room repo> diff <last placed sha> <sha>`, applied with
      `git apply --index` in the matching real repo. Resolve any reject by hand against the room's
      file.

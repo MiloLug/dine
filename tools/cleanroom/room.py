@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cleanroom import digest, variants  # noqa: E402
+from cleanroom import GUARDED, digest, variants  # noqa: E402
 from fingerprints import is_decl  # noqa: E402
 
 REAL = Path(__file__).resolve().parents[2]
@@ -37,9 +37,6 @@ SESSIONS = ['atl-clean']
 WEB = ['android.googlesource.com', 'developer.android.com', 'source.android.com', 'developer.apple.com',
        'freebsoft.org', 'mesonbuild.com', 'registry.khronos.org', 'docs.vulkan.org', 'pypi.org',
        'files.pythonhosted.org']
-# Files room sessions must not write. A repo's config can name a program its git runs (core.fsmonitor, filter
-# drivers), and the guard and swap.py run git outside the sandbox.
-PROTECTED = ['tools/dine', '.git/config', 'dine-atl/.git/config']
 STRINGS = ['gitlab.com', 'milolug/dine-atl', 'milolug/dine-art', 'translation_layer.git', 'translation-layer.git']
 DIRTY_SCRATCH = ['/tmp/claude-1000/-static-projects-mine-dine', '/tmp/dine-dbg']
 # Caches that hold compiled or indexed copies of the dirty builds.
@@ -268,14 +265,13 @@ def cmd_guard(a):
             'allow': allow,
             'deny': ['WebSearch', 'mcp__*', 'ListMcpResourcesTool', 'ReadMcpResourceTool', 'ReadMcpResourceDirTool',
                      *(f'Read(/{p}/**)' for p in roots), *(f'Read(/{p})' for p in deny_paths),
-                     *(f'Edit(/{room}/{d}/**)' for d in ('.claude', '.cleanroom', 'tools/cleanroom')),
-                     *(f'Edit(/{room}/{f})' for f in PROTECTED)],
+                     *(f'Edit(/{room}/{p}{tail})' for p in GUARDED for tail in ('', '/**'))],
         },
         'sandbox': {
             'enabled': True, 'failIfUnavailable': True, 'allowUnsandboxedCommands': False,
             'excludedCommands': excluded_commands(room),
             'filesystem': {'denyRead': deny_paths,
-                           'denyWrite': [str(room / d) for d in ('.claude', '.cleanroom', 'tools/cleanroom', *PROTECTED)]},
+                           'denyWrite': [str(room / p) for p in GUARDED]},
             'network': {'allowedDomains': WEB},
         },
         'hooks': {ev: [{'matcher': '*', 'hooks': [{'type': 'command', 'command': guard, 'timeout': 30}]}]
