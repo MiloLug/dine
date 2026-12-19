@@ -103,10 +103,10 @@ current refusal with a `general-todo` code.
   Never disassemble or decompile dine-atl's build outputs. Results, messages and comments name a
   target of a later area only by its public API and behaviour.
 - Run `tools/dine`, `tools/cleanroom/swap.py` and `orch.py` from the room's root, as the whole
-  command: no pipe, `cd`, `;`, `&&`, command substitution or redirect (`2>&1` alone and a leading
-  `DINE_RELEASE=1` are fine). Anything else runs inside the sandbox, which can't read the hidden
-  targets, so builds fail. Every other Bash call starts at the room root: use paths or `git -C`, or
-  put the `cd` in the same command.
+  command: no pipe, `cd`, `;`, `&&`, command substitution, redirect or leading `VAR=value` (`2>&1`
+  alone is fine; a release build is `tools/dine --release …`). Anything else runs inside the
+  sandbox, which can't read the hidden targets, so builds fail. Every other Bash call starts at the
+  room root: use paths or `git -C`, or put the `cd` in the same command.
   `tools/dine` redacts its own output; read long output with the Read tool on a log the suite wrote.
 - A `clean room:` denial means that route is closed: take another one that stays in the rules, or
   ask the orchestrator. A note that lines were removed from an output means you didn't see them:
@@ -296,7 +296,7 @@ C13's list.
 ### C13: Whole-run checks
 
 Every C1 suite again, against C1; `--update-expectations` per `tests/harness/README.md` with a
-reason per entry; `DINE_RELEASE=1 tools/dine ios build-atl` and `DINE_RELEASE=1 tools/dine ios run`
+reason per entry; `tools/dine --release ios build-atl` and `tools/dine --release ios run`
 (its bundle check), then the dev `build-atl` and `ios run` again. Hand checks for the user, sent
 through the orchestrator as one list: speech heard on gtk (WSLg) and on the phone; a settings
 screen on gtk and on the phone, a checkbox toggled.

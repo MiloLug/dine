@@ -59,11 +59,11 @@ tools/dine test unit                     # harness + tools/py unit tests
 tools/dine dbg start-server [--target gtk|headless --app <apk>] | stop-server
 ```
 
-**Dev and release builds:** iOS builds are dev builds unless `DINE_RELEASE=1` is set on
-`ios build-atl` and then `ios run`; `ios run` stops when the ATL build's `test_hooks` doesn't
-match the flag. A release build leaves out every dev and test part: the dev screens in
-`apps/Dine/Sources/Dine/Dev/` (`#if DEBUG`; xtool `-c release`), the libs in `native/dev/` (hello,
-runtimetests; Swift imports them only from `Sources/Dine/Dev/`), artbridge's
+**Dev and release builds:** iOS builds are dev builds unless `DINE_RELEASE=1` (or `tools/dine
+--release`) is set on `ios build-atl` and then `ios run`; `ios run` stops when the ATL build's
+`test_hooks` doesn't match the flag. A release build leaves out every dev and test part: the dev
+screens in `apps/Dine/Sources/Dine/Dev/` (`#if DEBUG`; xtool `-c release`), the libs in
+`native/dev/` (hello, runtimetests; Swift imports them only from `Sources/Dine/Dev/`), artbridge's
 `dev*.cpp` (ART's junit boot jars, `-Xcheck:jni`, probes), ATL's test hooks (meson `test_hooks`:
 the natives; `ATLTestHooks` stays in the shared api-impl.jar),
 `Resources/Dev.xcassets`, and the test APKs, test jars, junit jars and the UI agent

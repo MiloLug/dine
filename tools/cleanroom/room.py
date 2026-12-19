@@ -291,11 +291,10 @@ def cmd_guard(a):
 
 def excluded_commands(room):
     """Commands outside the Bash sandbox and the guard's Bash runner. orch.py runs `claude --bg` and
-    `claude agents`, which need ~/.claude beyond the sandbox."""
-    dine = ['tools/dine *', f'{room}/tools/dine *']
-    return [*dine, *(f'DINE_RELEASE=1 {d}' for d in dine), 'tools/cleanroom/swap.py *',
-            f'{room}/tools/cleanroom/swap.py *', 'python3 ~/.claude/skills/orchestrate/orch.py *',
-            f'python3 {CLAUDE}/skills/orchestrate/orch.py *']
+    `claude agents`, which need ~/.claude beyond the sandbox. The CLI excludes no command that starts
+    with VAR=value or env, whatever the pattern: hence `tools/dine --release`."""
+    return ['tools/dine *', f'{room}/tools/dine *', 'tools/cleanroom/swap.py *', f'{room}/tools/cleanroom/swap.py *',
+            'python3 ~/.claude/skills/orchestrate/orch.py *', f'python3 {CLAUDE}/skills/orchestrate/orch.py *']
 
 
 def settings_files(room):

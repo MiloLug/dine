@@ -523,6 +523,7 @@ def _stop_server(a) -> int:
 
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="tools/dine", description="dine dev tooling. Debugging: tools/dine dbg --help")
+    p.add_argument("--release", action="store_true", help="DINE_RELEASE=1 for this run: iOS release builds")
     sub = p.add_subparsers(dest="group", required=True)
     _ios(sub)
     _linux(sub)
@@ -539,7 +540,8 @@ def main(argv=None) -> int:
     tail = []
     # Only commands that hand args to another tool split at `--`; elsewhere argparse keeps its
     # meaning (`dbg exec -- -1`).
-    if argv[:2] in PASSTHROUGH and "--" in argv:
+    lead = argv[1:] if argv[:1] == ["--release"] else argv
+    if lead[:2] in PASSTHROUGH and "--" in argv:
         i = argv.index("--")
         argv, tail = argv[:i], argv[i + 1:]
     p = parser()
@@ -549,6 +551,8 @@ def main(argv=None) -> int:
         p.error(f"unrecognized arguments: {' '.join(extra)}"
                 + (" (arguments for lldb go after --)" if mode == "tail" else ""))
     args.extra = extra + tail
+    if args.release:
+        os.environ["DINE_RELEASE"] = "1"
     try:
         rc = args.func(args)
     except DineError as e:

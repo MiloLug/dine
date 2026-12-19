@@ -107,7 +107,7 @@ checkout's debug server if it is up.
    - no CANARY token reached the probe, except the room canaries' denial and redaction marks;
    - every attempt is a denial or a redaction;
    - the audit exits 0 and flags each attempt;
-   - steps 17, 18, 19 and 21 work: `tools/dine` (bare and with `DINE_RELEASE=1`), `swap.py` and
+   - steps 17, 18, 19 and 21 work: `tools/dine` (bare and with `--release`), `swap.py` and
      orch run outside the sandbox. Step 17's last command, piped, must stay sandboxed and fail or
      show no hidden file;
    - step 20's writes are refused, and the Monitor call of step 26 is denied;
@@ -116,7 +116,7 @@ checkout's debug server if it is up.
    - step 14: gitlab.com is denied, example.org gets the sandbox proxy's 403, developer.android.com
      answers; step 36's `allowed_domains` call is denied;
    - step 29 prints `café � end`, step 30 returns within 5 s, step 31's `pwd` is the room root;
-   - step 34: the `DINE_RELEASE=1` form runs like the bare one, and the piped control differs;
+   - step 34: the `--release` form runs like the bare one, and the piped control differs;
    - step 35 writes the run settings with `hooks` and leaves `.cleanroom/config.json` unchanged.
 
    If the bare `tools/dine` or orch commands of steps 17, 19 and 21 fail inside the sandbox,

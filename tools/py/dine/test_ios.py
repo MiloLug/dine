@@ -24,6 +24,18 @@ class ReleaseFlagTest(unittest.TestCase):
             with self.assertRaisesRegex(DineError, "DINE_RELEASE='true'"):
                 ios.release()
 
+    def test_cli_flag(self):
+        from dine import cli
+        seen = []
+        with mock.patch.dict(os.environ, {"DINE_RELEASE": ""}), \
+                mock.patch.object(ios, "tunnel_status", lambda: seen.append(ios.release()) or ""), \
+                mock.patch.object(ios, "cmd_lldb", lambda app, suspended, extra: seen.append((ios.release(), extra))), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(cli.main(["ios", "tunnel", "status"]), 0)
+            self.assertEqual(cli.main(["--release", "ios", "tunnel", "status"]), 0)
+            self.assertEqual(cli.main(["--release", "ios", "lldb", "--", "-o", "bt"]), 0)
+        self.assertEqual(seen, [False, True, (True, ["-o", "bt"])])
+
 
 class AtlHooksTest(unittest.TestCase):
     def build(self, options: list[dict]) -> Path:

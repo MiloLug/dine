@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -310,14 +311,14 @@ class GuardHook(Base):
     def test_pre_runs_sandboxed_bash_under_the_filter(self):
         for cmd in ['ls', "printf 'a b\\n'", 'tools/dine x; cat y', 'tools/dine x | head', 'tools/dine x $(cat y)',
                     'tools/dine x\ncat y', 'tools/dine x `cat y`', wrapped(self.room, 'ls') + '; cat y',
-                    wrapped(self.room, 'ls').replace(' ls', ' "ls"')]:
+                    wrapped(self.room, 'ls').replace(' ls', ' "ls"'), 'DINE_RELEASE=1 tools/dine ios build-atl']:
             with self.subTest(cmd=cmd):
                 self.assertEqual(self.pre_bash(cmd), {'hookSpecificOutput': {
                     'hookEventName': 'PreToolUse',
                     'updatedInput': {'command': wrapped(self.room, cmd), 'description': 'd'}}})
 
     def test_pre_leaves_excluded_and_wrapped_commands(self):
-        for cmd in ['tools/dine linux build atl', 'tools/dine x 2>&1', 'DINE_RELEASE=1 tools/dine ios build-atl',
+        for cmd in ['tools/dine linux build atl', 'tools/dine x 2>&1', 'tools/dine --release ios build-atl',
                     f'{self.room.resolve()}/tools/dine test unit', 'tools/dine dbg exec "a > b"',
                     'python3 ~/.claude/skills/orchestrate/orch.py status x', 'tools/cleanroom/swap.py C2',
                     wrapped(self.room, 'ls'), wrapped(self.room, wrapped(self.room, 'ls'))]:
@@ -835,7 +836,7 @@ class RoomEdits(unittest.TestCase):
             self.assertEqual(cfg['run_settings'], [str(run)])
             self.assertNotIn('post_mode', cfg)
             flag = json.loads((room / '.cleanroom/flag-settings.json').read_text())
-            self.assertIn('DINE_RELEASE=1 tools/dine *', flag['sandbox']['excludedCommands'])
+            self.assertEqual([p for p in flag['sandbox']['excludedCommands'] if re.match(r'env |\w+=', p)], [])
             self.assertIn(f'Bash(/usr/bin/python3 -I {room.resolve()}/tools/cleanroom/filter.py --run -- *)',
                           flag['permissions']['allow'])
             roomtool.cmd_deny(argparse.Namespace(room=str(room), paths=['/tmp/claude-1000/s/77']))
