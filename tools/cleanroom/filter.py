@@ -3,8 +3,8 @@
 """Output through the clean room's redaction, line by line, so failing commands are redacted too.
 
 filter.py              stdin to stdout; the room's tools/dine pipes its output here.
-filter.py --run -- CMD runs CMD in $SHELL with stdout and stderr merged and filtered, ends with a count of
-                       the redacted lines and exits with CMD's status. The guard runs sandboxed Bash this way.
+filter.py --run -- CMD runs CMD in $SHELL with stdout and stderr merged and filtered, adds a count line when
+                       it redacted any, and exits with CMD's status. The guard runs sandboxed Bash this way.
 """
 import os
 import select

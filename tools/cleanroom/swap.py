@@ -13,13 +13,12 @@ import hashlib
 import json
 import os
 import shutil
-import subprocess
 import sys
 import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cleanroom import Room, find_room  # noqa: E402
+from cleanroom import Room, find_room, git  # noqa: E402
 
 # Build outputs that hold compiled copies of dine-atl's classes and natives.
 BUILD_DIRS = ['out/linux/build/dine-atl', 'out/linux/build/dine-atl-headless', 'out/ios/build/dine-atl',
@@ -199,7 +198,7 @@ def main():
     prefixes = classes_of(area['targets'])
     before = compiled_copies(room.root, prefixes)
     print(f'compiled copies of {len(prefixes)} classes before: {len(before)}', *before, sep='\n  ')
-    tracked = set(subprocess.run(['git', '-C', str(room.root), 'ls-files'], capture_output=True, text=True).stdout.split())
+    tracked = set(git(room.root, 'ls-files').split())
     bad = [rel for rel in before if rel.split('!', 1)[0] in tracked]
     if bad:
         print('refusing: compiled copies in tracked files:', *bad, sep='\n  ', file=sys.stderr)
@@ -225,8 +224,7 @@ def main():
     edit_exclude(room, area['targets'])
     room.state['swapped'].append(a.area)
     (room.dir / 'state.json').write_text(json.dumps(room.state, indent=1) + '\n')
-    st = subprocess.run(['git', '-C', str(room.root / 'dine-atl'), 'status', '--short'], capture_output=True,
-                        text=True).stdout
+    st = git(room.root / 'dine-atl', 'status', '--short')
     print(f'{a.area} open: {len(full)} targets deleted; dine-atl status lines: {len(st.splitlines())}')
     return 0
 

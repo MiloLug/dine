@@ -212,7 +212,7 @@ def _test_harness(script, a, needs_display=True):
 def _on_phone(what: str, atl: bool) -> None:
     """A phone suite's checks: Dine's dev build, installed from this checkout."""
     if ios.release():
-        raise DineError(f"{what} drives Dine's dev build: unset DINE_RELEASE, tools/dine ios run")
+        raise DineError(f"{what} drives Dine's dev build: drop --release and unset DINE_RELEASE, tools/dine ios run")
     if atl:
         ios.check_atl_build()
     ios.check_installed("Dine")

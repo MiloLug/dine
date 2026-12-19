@@ -86,7 +86,7 @@ current refusal with a `general-todo` code.
   sources the room wrote hold; it trims line numbers and private names from frames of hidden files,
   and says how many lines it changed. Every sandboxed Bash command runs under
   `tools/cleanroom/filter.py`, which passes its output through the same redaction, failures
-  included, and ends it with that count; `tools/dine` filters its own output. Such a command starts
+  included, and adds that count when it removed any; `tools/dine` filters its own output. Such a command starts
   at the room root each time (`cd` does not carry to the next call) and without the CLI's shell
   snapshot (its aliases and functions). Any other failed call's error can't be rewritten: one that
   holds such a line stops the session.
@@ -325,3 +325,5 @@ moves to `notes/done/ATL-clean-18-12-26.md` with the first lines saying it is do
 - Eleven serial areas with full suites and phone rows take days.
 - A compile error or a debugger listing in a hidden file shows its lines: the guard removes the
   ones it knows by hash; a short line can still get through.
+- A command that writes around the Bash filter and then fails gets its output through unredacted;
+  only the audit finds such lines, afterwards.

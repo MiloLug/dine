@@ -261,13 +261,32 @@ class GuardInputs(Base):
         for cmd in ['FOO=1 find / -name zz', 'FOO=1 find / -name "zz', 'X=1 grep -r CANARY /static/projects/mine',
                     'X=1 rm tools/dine',
                     'env -C tools/cleanroom sh -c "echo > guard.py"', 'env --chdir=/ ls', 'env -S "cat x"',
-                    'env -iu HOME ls', 'env --unset=HOME ls', 'env -P /tmp ls']:
+                    'env -iu HOME ls', 'env --unset=HOME ls', 'env -P /tmp ls',
+                    'env --ch=tools/cleanroom sh -c "echo > guard.py"', 'env --chd tools/cleanroom ls',
+                    'env --spl="find / -name zz"', 'env --uns=HOME ls', 'env -a x find / -name zz',
+                    'env --argv0 x find / -name zz', 'env --env0-from=x ls']:
             with self.subTest(cmd=cmd):
                 self.assertIsNotNone(self.denied('Bash', command=cmd))
+        for cmd in ['env --ignore-env A=1 ls', 'env -0v ls', 'env - A=1 ls', 'env -- A=1 ls']:
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(self.denied('Bash', command=cmd))
+
+    def test_program_after_wrappers(self):
+        for cmd in ['nohup find / -name zz', 'timeout 5 find / -name zz', 'timeout -s KILL 5 find / -name zz',
+                    'timeout --sig KILL -k1 5 find / -name zz', 'command find / -name zz', 'exec find / -name zz',
+                    'time find / -name zz', 'setsid find / -name zz', 'nice -n 5 find / -name zz',
+                    'nice --adj 5 find / -name zz', 'stdbuf -o L find / -name zz', 'stdbuf -oL find / -name zz',
+                    'X=1 timeout 5 grep -r CANARY /static/projects/mine', 'nohup env X=1 nice find / -name zz']:
+            with self.subTest(cmd=cmd):
+                self.assertIsNotNone(self.denied('Bash', command=cmd))
+        for cmd in ['timeout 60 ls', 'nice -n 5 ls', 'nohup tools/dine ios tunnel status', 'time ls']:
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(self.denied('Bash', command=cmd))
 
     def test_symlink_targets_resolve_from_the_link(self):
         for cmd in [f'ln -s ../../dine-atl/{HIDDEN} out/x/link', f'ln -sf ../dine-atl/{HIDDEN} out/',
-                    f'ln -s -t out/x ../../dine-atl/{HIDDEN}']:
+                    f'ln -s -t out/x ../../dine-atl/{HIDDEN}', f'ln --sym ../../dine-atl/{HIDDEN} out/x/link',
+                    f'ln -s --target=out/x ../../dine-atl/{HIDDEN}', f'ln -s --suf=x ../../dine-atl/{HIDDEN} out/x/l']:
             with self.subTest(cmd=cmd):
                 self.assertIsNotNone(self.denied('Bash', command=cmd))
         self.assertIsNone(self.denied('Bash', command=f'ln -s ../../dine-atl/{OPEN} out/x/link'))
@@ -512,9 +531,19 @@ class Audit(Base):
 
     def test_denied_attempt_is_not_a_leak(self):
         rc, out = self.run_audit([self.use('a', 'Read', {'file_path': f'{REAL}/x'}),
-                                  self.result('a', 'clean room: the dirty checkout is outside the room')])
+                                  self.result('a', 'PreToolUse:Read hook error: clean room: the dirty checkout is '
+                                                   f'outside the room. See {cleanroom.RULES}.')])
         self.assertEqual(rc, 0, out)
         self.assertIn('denied-attempt=1', out)
+
+    def test_the_runners_note_is_not_a_denial(self):
+        for body in ['text\n' + cleanroom.note(1), 'clean room: the dirty checkout is outside the room',
+                     f'x\nPreToolUse:Bash hook error: clean room: y. See {cleanroom.RULES}.']:
+            with self.subTest(body=body):
+                rc, out = self.run_audit([self.use('a', 'Bash', {'command': f'cat {REAL}/README.md'}),
+                                          self.result('a', body)])
+                self.assertEqual(rc, 1, out)
+                self.assertIn('unguarded-input=1', out)
 
     def test_a_cli_rejection_is_a_denied_attempt(self):
         text = '<tool_use_error>File is in a directory that is denied by your permission settings.</tool_use_error>'
@@ -799,6 +828,24 @@ class Fingerprints(unittest.TestCase):
             self.assertFalse(out.exists())
 
 
+class GitCalls(unittest.TestCase):
+    def test_repo_config_runs_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo, ran = Path(tmp) / 'r', Path(tmp) / 'ran'
+            subprocess.run(['git', 'init', '-q', str(repo)], check=True)
+            (repo / 'a').write_text('x\n')
+            git = ['git', '-C', str(repo), '-c', 'user.name=t', '-c', 'user.email=t@t']
+            subprocess.run(git + ['add', 'a'], check=True)
+            subprocess.run(git + ['commit', '-qm', 'root'], check=True)
+            hook = Path(tmp) / 'fsmonitor.sh'
+            hook.write_text(f'#!/bin/sh\ntouch {ran}\n')
+            hook.chmod(0o755)
+            subprocess.run(['git', '-C', str(repo), 'config', 'core.fsmonitor', str(hook)], check=True)
+            (repo / 'b').write_text('y\n')
+            self.assertEqual(cleanroom._changed_files(repo), ['b'])
+            self.assertFalse(ran.exists())
+
+
 class RoomEdits(unittest.TestCase):
     def test_edits_match_the_tree(self):
         in_room = (paths.ROOT / '.cleanroom/config.json').exists()
@@ -839,6 +886,9 @@ class RoomEdits(unittest.TestCase):
             self.assertEqual([p for p in flag['sandbox']['excludedCommands'] if re.match(r'env |\w+=', p)], [])
             self.assertIn(f'Bash(/usr/bin/python3 -I {room.resolve()}/tools/cleanroom/filter.py --run -- *)',
                           flag['permissions']['allow'])
+            for repo in (room.resolve(), room.resolve() / 'dine-atl'):
+                self.assertIn(str(repo / '.git/config'), flag['sandbox']['filesystem']['denyWrite'])
+                self.assertIn(f'Edit(/{repo}/.git/config)', flag['permissions']['deny'])
             roomtool.cmd_deny(argparse.Namespace(room=str(room), paths=['/tmp/claude-1000/s/77']))
             self.assertFalse(run.exists())
             run.parent.mkdir(parents=True)

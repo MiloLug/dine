@@ -14,9 +14,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cleanroom import Room, find_room, note  # noqa: E402
-
-RULES = 'notes/ATL-clean-18-12-26.md, "Rules for every session"'
+from cleanroom import RULES, Room, find_room, note  # noqa: E402
 
 
 WITHHELD = 'clean room: the guard failed on this output, so it was withheld. Tell the orchestrator.'

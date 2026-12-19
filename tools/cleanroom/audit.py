@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cleanroom import Room, find_room  # noqa: E402
+from cleanroom import DENIAL, Room, find_room  # noqa: E402
 
 SENDER = re.compile(r'<cross-session-message\b([^>]*)>')
 NAME = re.compile(r'\bfrom-name="([^"]*)"')
@@ -130,7 +130,7 @@ class Audit:
                     body = '\n'.join(texts(block.get('content')))
                     call = calls.get(tid)
                     if call and call[2]:
-                        denied = ('clean room:' in body
+                        denied = (bool(DENIAL.fullmatch(body))
                                   or (rec.get('permissionDecision') or {}).get('decision') == 'reject')
                         self.flag(call[0], 'denied-attempt' if denied else 'unguarded-input',
                                   f'{call[1]}: {call[2]}')

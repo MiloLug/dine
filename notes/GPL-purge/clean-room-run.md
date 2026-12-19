@@ -134,6 +134,11 @@ Stop and take the measured facts to the user when a canary is read with the guar
 sandbox breaks the builds or the phone after one round of fixes. The fallback is a separate Linux
 account.
 
+Gaps the probe leaves open, accepted by the user: room sessions can write the run settings
+(`.orchestrator/atl-clean/settings.json`); a command that writes to another process's output
+(`/proc/<pid>/fd/1`) and then fails skips the redaction, and only the audit finds it; the excluded
+`tools/dine` runs room-editable code outside the sandbox.
+
 ## 4. Hand over
 
 1. With ListAgents, tell every live session not to message `atl-clean*` sessions.

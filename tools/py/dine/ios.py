@@ -272,7 +272,7 @@ def atl_hooks_problem(build_dir: Path, release: bool) -> str | None:
     if not info.exists():
         return f"no iOS ATL build in {build_dir}: run tools/dine ios build-atl"
     hooks = next((o["value"] for o in json.loads(info.read_text()) if o["name"] == "test_hooks"), None)
-    want = "DINE_RELEASE=1 tools/dine ios build-atl" if release else "tools/dine ios build-atl"
+    want = "tools/dine --release ios build-atl" if release else "tools/dine ios build-atl"
     if hooks is None:
         return f"the iOS ATL build predates its test_hooks option: run {want}"
     if hooks == release:
@@ -294,7 +294,7 @@ def atl_jars_problem(linux_jars: Path, staged: Path) -> str | None:
 def check_atl_build() -> None:
     """For `ios run`, before it kills or builds anything: the iOS ATL archive and its jars come
     from separate steps, and an older one would be bundled without a word."""
-    want = "DINE_RELEASE=1 tools/dine ios build-atl" if release() else "tools/dine ios build-atl"
+    want = "tools/dine --release ios build-atl" if release() else "tools/dine ios build-atl"
     build_dir = paths.OUT / "ios/build/dine-atl"
     if problem := atl_hooks_problem(build_dir, release()):
         raise DineError(problem)

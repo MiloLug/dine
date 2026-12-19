@@ -19,6 +19,11 @@ HIDDEN_MIN = 12
 MARK = '[clean-room guard: line of a hidden file removed]'
 
 
+RULES = 'notes/ATL-clean-18-12-26.md, "Rules for every session"'
+# The CLI's whole tool result for a call the guard denied: a ran command can print "clean room:" too.
+DENIAL = re.compile(r'PreToolUse:\w+ hook error: clean room: .*\. See ' + re.escape(RULES) + r'\.', re.S)
+
+
 def note(n):
     return (f'clean room: {n} line(s) of a hidden file or of upstream code were removed from this output, or '
             'their frames trimmed. Do not try to read them another way.')
@@ -413,12 +418,13 @@ class Room:
                 skip = None
             elif a.startswith('--'):
                 name, eq, value = a.partition('=')
-                symbolic |= name == '--symbolic'
-                if name in ('--target-directory', '--suffix'):
+                symbolic |= _long(name, '--symbolic')
+                if _long(name, '--target-directory') or _long(name, '--suffix'):
+                    target = _long(name, '--target-directory')
                     if eq:
-                        linkdir = value if name == '--target-directory' else linkdir
+                        linkdir = value if target else linkdir
                     else:
-                        skip = 't' if name == '--target-directory' else 'S'
+                        skip = 't' if target else 'S'
             elif a.startswith('-') and a != '-':
                 for j, ch in enumerate(a[1:], 1):
                     symbolic |= ch == 's'
@@ -577,23 +583,50 @@ def _resolve(token, cwd):
 
 
 _ASSIGN = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*=')
-_ENV_ARGS = ('--chdir', '--split-string', '--unset')
+_ENV_LONG = ('--ignore-environment', '--null', '--debug')
+# Programs that run the next one: (short options with an argument, long ones, words before the program).
+_WRAPPERS = {'nohup': ('', (), 0), 'setsid': ('', (), 0), 'command': ('', (), 0), 'exec': ('a', (), 0),
+             'time': ('fo', ('--format', '--output'), 0), 'nice': ('n', ('--adjustment',), 0),
+             'stdbuf': ('ioe', ('--input', '--output', '--error'), 0),
+             'timeout': ('sk', ('--signal', '--kill-after'), 1)}
+
+
+def _long(word, option):
+    """word names option: getopt takes any unambiguous prefix of a long option."""
+    return len(word) > 2 and option.startswith(word)
 
 
 def _program_index(seg):
     """(index of the word that names the program a segment runs, None) after NAME=value words, env with its
-    assignments and options, uv run, python and its -options; (index, reason) for an env option with an
-    argument: a directory or a split command line hides the program from the checks."""
+    assignments, the wrappers, uv run, python and its -options; (index, reason) for an env option other than
+    -i, -0 and -v: a directory, an argv0 or a split command line hides the program from the checks."""
     i = 0
-    while i < len(seg) and (_ASSIGN.match(seg[i]) or os.path.basename(seg[i]) == 'env'):
-        i += 1
-        if os.path.basename(seg[i - 1]) != 'env':
-            continue
-        while i < len(seg) and (seg[i].startswith('-') or _ASSIGN.match(seg[i])):
-            w = seg[i]
-            if w.split('=', 1)[0] in _ENV_ARGS or w[:1] == '-' and w[1:2] != '-' and set(w[1:]) & set('CSuP'):
-                return i, 'env options that take an argument are denied in the room'
+    while i < len(seg):
+        base = os.path.basename(seg[i])
+        if _ASSIGN.match(seg[i]):
             i += 1
+        elif base == 'env':
+            i += 1
+            while i < len(seg) and (seg[i].startswith('-') or _ASSIGN.match(seg[i])):
+                w = seg[i].split('=', 1)[0] if seg[i].startswith('--') else seg[i]
+                if w.startswith('-') and not (w in ('-', '--') or set(w[1:]) <= set('i0v') and w[1:2] != '-'
+                                              or '=' not in seg[i] and any(_long(w, o) for o in _ENV_LONG)):
+                    return i, 'env options other than -i, -0 and -v are denied in the room'
+                i += 1
+        elif base in _WRAPPERS:
+            short, longs, before = _WRAPPERS[base]
+            i += 1
+            while i < len(seg) and seg[i].startswith('-') and seg[i] != '-':
+                w = seg[i]
+                i += 1
+                if w.startswith('--'):
+                    i += '=' not in w and any(_long(w, o) for o in longs)
+                else:
+                    j = next((j for j, ch in enumerate(w[1:], 1) if ch in short), None)
+                    i += j == len(w) - 1
+            i += before
+        else:
+            break
     if seg[i:i + 2] == ['uv', 'run']:
         i += 2
     if i < len(seg) and os.path.basename(seg[i]) in ('python', 'python3'):
@@ -615,17 +648,20 @@ def _is_operator(word):
     return bool(word) and set(word) <= set(';&|()<>')
 
 
+def git(repo, *args):
+    """git's stdout in a room repo, run outside the sandbox: its fsmonitor setting would run room code."""
+    return subprocess.run(['git', '-C', str(repo), '-c', 'core.fsmonitor=false', *args], capture_output=True,
+                          text=True).stdout
+
+
 def _changed_files(repo):
     """Files of repo that differ from its root commit or are new and not ignored."""
     if not (repo / '.git').exists():
         return []
-    git = ['git', '-C', str(repo)]
-    root = subprocess.run(git + ['rev-list', '--max-parents=0', 'HEAD'], capture_output=True, text=True).stdout.split()
-    out = subprocess.run(git + ['ls-files', '-o', '--exclude-standard', '-z'], capture_output=True, text=True).stdout
-    files = set(out.split('\0'))
+    root = git(repo, 'rev-list', '--max-parents=0', 'HEAD').split()
+    files = set(git(repo, 'ls-files', '-o', '--exclude-standard', '-z').split('\0'))
     if root:
-        out = subprocess.run(git + ['diff', '--name-only', '-z', root[0]], capture_output=True, text=True).stdout
-        files |= set(out.split('\0'))
+        files |= set(git(repo, 'diff', '--name-only', '-z', root[0]).split('\0'))
     return sorted(f for f in files if f)
 
 

@@ -51,7 +51,7 @@ class AtlHooksTest(unittest.TestCase):
 
     def test_mismatch_names_the_build(self):
         problem = ios.atl_hooks_problem(self.build([{"name": "test_hooks", "value": True}]), release=True)
-        self.assertIn("test_hooks=true, this is a release build: run DINE_RELEASE=1 tools/dine ios build-atl", problem)
+        self.assertIn("test_hooks=true, this is a release build: run tools/dine --release ios build-atl", problem)
         problem = ios.atl_hooks_problem(self.build([{"name": "test_hooks", "value": False}]), release=False)
         self.assertIn("test_hooks=false, this is a dev build: run tools/dine ios build-atl", problem)
 
