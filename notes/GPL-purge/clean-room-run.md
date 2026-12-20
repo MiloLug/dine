@@ -208,6 +208,17 @@ On `task NN committed: <room repo>=<sha> ...` from `atl-clean-orch`:
 6. Send `atl-clean-orch` either "placed, green: NN" or the failure, as test names and output only.
    The next area waits for it.
 
+A build regenerates the JNI headers of later areas' Java targets when an area changes what they
+inherit (C3's `Context` constants reach `android_app_Activity.h`, a C9 target). Commit such a header
+as the real build makes it. The room's build changes it too, and then `swap.py` stops on it
+("later targets changed or missing"). When the room's file equals the committed one, set its entry
+in `.cleanroom/hashes.json` and `out/cleanroom/sets/hashes.json` to that file's sha256. Only
+`swap.py` reads that file, so the guards need no new proof.
+
+Room diffs need `git diff --no-color --no-ext-diff`. The room's `doc/AOSP.md` has held
+`[rewrite target]` marks since its root, so a placed copy differs from the room's in those lines
+only.
+
 Safe feedback, sometimes, goes to the author's task session, copied to `atl-clean-orch`. It follows
 the rules above.
 
