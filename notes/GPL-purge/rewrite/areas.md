@@ -56,7 +56,7 @@ classes.
 
 ## Upstream files outside the set
 
-656 other dine-atl files (655 since C5a took `Application.java`) hold upstream lines not in AOSP, not counting docs, tests, binaries and
+655 other dine-atl files hold upstream lines not in AOSP, not counting docs, tests, binaries and
 licence texts (the list is the room's
 `.cleanroom/upstream-files.txt`). An area that finds it must edit one stops and reports: the dirty
 side adds it to a later area with an interface spec, and it is hidden from then on.

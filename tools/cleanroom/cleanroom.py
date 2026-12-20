@@ -47,12 +47,21 @@ _PREFIXES = [
     re.compile(r'^[+\- ]'),
     re.compile(r'^\[\d+/\d+\]\s'),
     re.compile(r'^[<>] '),
+    # git blame: `^sha [path] [n] (author date n) `; `-b` blanks the sha, `-s` drops the parenthesis.
+    re.compile(r'^(?:\^?[0-9a-f]{4,40})?\s+(?:\S+\s+){0,2}(?:\(.*?\s)?\d+\)\s?'),
 ]
 _TRAILING = re.compile(r'\s*(?://.*|/\*.*\*/)\s*$')
 _WRAP = '"\'`[]{}, '
 _ESCAPED = re.compile(r'\\n|\\t|\t')
-# Terminal escapes (CSI, OSC, two-byte): a forced color.ui=always puts them inside git's and grep's lines.
-_ANSI = re.compile(r'\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[@-Z\\-_])')
+# Terminal escapes (CSI, OSC, charset, two-byte): git under a forced color.ui=always, grep --color=always
+# and tput put them inside lines.
+_ANSI = re.compile(r'\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[ -/]+[0-~]|[0-~])|\x9b[0-?]*[ -/]*[@-~]')
+# --color-words and --word-diff=color mark old and new words by colour alone (git's defaults: red, green).
+_SGR = re.compile(r'\x1b\[([0-9;]*)m')
+_OLD, _NEW = '31', '32'
+# git's --word-diff marks: a line's new side and old side are each checked.
+_WORD_ADD = re.compile(r'\{\+(.*?)\+\}')
+_WORD_DEL = re.compile(r'\[-(.*?)-\]')
 
 
 def _unwrapped(s):
@@ -75,9 +84,28 @@ def _unwrapped(s):
         yield bare
 
 
+def _colour_sides(raw):
+    old, new, fg, pos = [], [], None, 0
+    for m in [*_SGR.finditer(raw), None]:
+        seg = raw[pos:m.start() if m else len(raw)]
+        if fg != _NEW:
+            old.append(seg)
+        if fg != _OLD:
+            new.append(seg)
+        if m:
+            for code in m.group(1).split(';'):
+                if code in ('', '0', '39') or (len(code) == 2 and code[0] == '3'):
+                    fg = code if code in (_OLD, _NEW) else None
+            pos = m.end()
+    return ''.join(old), ''.join(new)
+
+
 def variants(raw):
+    sides = _colour_sides(raw) if _SGR.search(raw) else ()
     raw = _ANSI.sub('', raw)
-    pieces = [raw]
+    pieces = [raw, *(_ANSI.sub('', side) for side in sides)]
+    if '{+' in raw or '[-' in raw:
+        pieces += [_WORD_ADD.sub(r'\1', _WORD_DEL.sub('', raw)), _WORD_DEL.sub(r'\1', _WORD_ADD.sub('', raw))]
     if _ESCAPED.search(raw):
         pieces += _ESCAPED.split(raw.replace('\\"', '"').replace("\\'", "'"))
     out = set()
@@ -216,11 +244,12 @@ class Room:
                 out.append(MARK)
                 n += 1
                 continue
-            if stem and stem.search(raw):
-                new = re.sub(r'[\w$]+', self._name, stem.sub(r'\1', raw))
-                if new != raw:
+            plain = _ANSI.sub('', raw)
+            if stem and stem.search(plain):
+                new = re.sub(r'[\w$]+', self._name, stem.sub(r'\1', plain))
+                if new != plain:
                     n += 1
-                raw = new
+                    raw = new
             out.append(raw)
         return '\n'.join(out), n
 
@@ -551,6 +580,8 @@ COMMAND_RULES = [
 ] + [
     ('git stash of untracked files', re.compile(_GIT + r'stash\b[^;&|\n]*\s(?:-a|--all|-u|--include-untracked)(?=\s|$)')),
     ('git add --force', re.compile(_GIT + r'add\b[^;&|\n]*\s(?:-f|--force)(?=\s|$)')),
+    # Its old and new words come on separate lines, which a line-by-line redaction can't pair.
+    ('git --word-diff=porcelain', re.compile(_GIT + r'[^;&|\n]*--word-diff=porcelain\b')),
 ] + [
     (w, _word(w)) for w in ('gh', 'ssh', 'scp', 'sftp')
 ] + [

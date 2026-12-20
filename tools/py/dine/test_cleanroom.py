@@ -122,6 +122,7 @@ class GuardInputs(Base):
             'cat $HOME/.claude/projects/-static-projects-mine-dine/x.jsonl',
             f'cat dine-atl/{HIDDEN}',
             'git -C dine-atl fetch upstream',
+            'git -C dine-atl log -p --word-diff=porcelain -1',
             'git submodule update',
             'git remote -v',
             'gh pr list',
@@ -192,6 +193,7 @@ class GuardInputs(Base):
             ('cd dine-atl && ninja -C ../out/linux/build/dine-atl', None),
             ('git -C dine-atl status --short', None),
             ('git log --oneline -15', None),
+            ('git -C dine-atl log -p --word-diff -1', None),
             ("sed 's/a/b/' notes/x.md", None),
             ('cd ..', str(self.room / 'dine-atl')),
             ('out/linux/build/dine-atl/android-translation-layer -c x', None),
@@ -395,14 +397,42 @@ class GuardHook(Base):
                 self.assertEqual(self.r.redact_text(form), (cleanroom.MARK, 1))
 
     def test_post_redacts_coloured_forms(self):
-        # ~/.gitconfig may force color.ui=always: git and grep then wrap lines in ANSI codes.
+        # A forced color.ui=always wraps git's lines in ANSI codes; grep --color=always does the same.
         s = SECRET.strip()
-        forms = [f'\x1b[32m+\x1b[m\x1b[32m{SECRET}\x1b[m',
-                 f'\x1b[35m\x1b[Kdine-atl/{HIDDEN}\x1b[m\x1b[K\x1b[36m\x1b[K:\x1b[m\x1b[K'
-                 f'{s[:3]}\x1b[01;31m\x1b[K{s[3:8]}\x1b[m\x1b[K{s[8:]}']
+        diff_line = f'\x1b[32m+\x1b[m\x1b[32m{SECRET}\x1b[m'
+        grep_line = (f'\x1b[35m\x1b[Kdine-atl/{HIDDEN}\x1b[m\x1b[K\x1b[36m\x1b[K:\x1b[m\x1b[K'
+                     f'{s[:3]}\x1b[01;31m\x1b[K{s[3:8]}\x1b[m\x1b[K{s[8:]}')
+        charset = f'\x1b(B{SECRET}\x1b(B'
+        cursor = f'\x1b7{SECRET}\x1b8'
+        c1_csi = f'\x9b32m{SECRET}\x9bm'
+        for form in [diff_line, grep_line, charset, cursor, c1_csi]:
+            with self.subTest(form=form):
+                self.assertEqual(self.r.redact_text(form), (cleanroom.MARK, 1))
+
+    def test_post_redacts_blame_and_word_diff_forms(self):
+        s = SECRET.strip()
+        forms = [f'^c5858ec (Lia Va 2026-12-19 17:52:39 +0100   2) {SECRET}',
+                 f'         (Lia Va 2026-12-19 17:52:39 +0100   2) {SECRET}',
+                 f'^c5858ec src/a/Hidden.java 2 (Lia Va 2026-12-19 17:52:39 +0100 2) {SECRET}',
+                 f'^c585 (Lia Va 2026-12-19 17:52:39 +0100 2) {SECRET}',
+                 f'c5858ec (Lia (x) Va 2026-12-19 17:52:39 +0100 2) {SECRET}',
+                 f'c5858ec2 dine-atl/{HIDDEN} (<a@b.c> 2026-12-19 17:52:39 +0100 12) {SECRET}',
+                 f'^c5858ec  2) {SECRET}',
+                 f'c5858ec\t(Lia Va\t2026-12-19 17:52:39 +0100\t2){SECRET}',
+                 f'{{+{SECRET}+}}',
+                 f'\x1b[32m{{+{SECRET}+}}\x1b[m',
+                 f'    {s[:12]}[-old-]{{+{s[12:]}+}}',
+                 f'    {s[:12]}{{+new+}}[-{s[12:]}-]',
+                 f'    {s[:15]}\x1b[31m{s[15:36]}\x1b[m\x1b[32mcomputeOther\x1b[m{s[36:]}',
+                 f'\x1b[32m+\x1b[m    {s[:15]}\x1b[1;32mcomputeOther\x1b[m\x1b[1;31m{s[15:36]}\x1b[0m{s[36:]}']
         for form in forms:
             with self.subTest(form=form):
                 self.assertEqual(self.r.redact_text(form), (cleanroom.MARK, 1))
+
+    def test_post_trims_frames_in_coloured_git_grep(self):
+        line = (f'\x1b[35mdine-atl/{HIDDEN}\x1b[m\x1b[36m:\x1b[m\x1b[32m42\x1b[m\x1b[36m:\x1b[m '
+                f'\x1b[1;31m{PRIVATE}\x1b[m();')
+        self.assertEqual(self.r.redact_text(line), (f'dine-atl/{HIDDEN}: [name]();', 1))
 
     def test_post_trims_frames_of_hidden_files(self):
         frame = f'\tat android.view.Hidden.{PRIVATE}(Hidden.java:42)'

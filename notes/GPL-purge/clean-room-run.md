@@ -236,18 +236,26 @@ new area before the next one, as C5a took `Application.java`:
   tracked file makes the filter's own-lines step fail with `PermissionError`, and with it every
   sandboxed Bash call.
   - A `denyRead` entry masks it.
-  - A `Read(/<path>)` deny rule masks it too: sessions started with only that rule still failed
-    (2026-12-20).
+  - A `Read(/<path>)` deny rule masks it too: sessions started with only that rule still failed.
   - Running sessions take settings changes live. Removing both entries brought Bash back without
     a restart.
 
-  The guard hook still covers the file through `areas.json`: `path_reason` denies the file tools on
-  it, and `command_reason` denies commands that name it. A command that reads it without naming it
-  (`grep -r` over its directory) gets its non-AOSP lines redacted, and so does its text in the
-  room's git history.
-  Before 2026-12-20 the redaction matched no line that held ANSI codes. `~/.gitconfig` forces
-  `color.ui=always`, so the file's text came through whole in `git log -p` of the room's root.
-  `variants()` now strips the codes.
+  The guard hook still covers the file through `areas.json`, until its area opens:
+  - `path_reason` denies the file tools on it.
+  - `command_reason` denies commands that name it as a path.
+
+  Three kinds of read get past the hook, and the redaction removes the file's non-AOSP lines from
+  each:
+  - a `rev:path` form (`git show HEAD:<path>`);
+  - a path relative to `git -C <dir>` (`git -C dine-atl blame <rev> -- <path>`);
+  - a command that reads it without naming it (`grep -r` over its directory).
+
+  The redaction strips ANSI codes (`~/.gitconfig` forces `color.ui=always`). It unwraps the lines
+  of `git blame` and `annotate`, and it checks both sides of `--word-diff` and `--color-words`
+  lines. `git archive` and `--word-diff=porcelain` are denied. The file's text in the room's git
+  history stays open to output that is not line by line: encodings (`base64`, `xxd`), and a
+  word diff where the new side splits or joins an old line. The audit misses those too. The user
+  accepted that risk.
 - Proof: a probe session with `out/cleanroom/c5a/probe-prompt.md` (the path swapped in), then
   `audit.py` on its transcript. The report holds counts only. Then delete the probe sessions,
   their transcripts and `out/probe`. The full "Re-proving the guards" can't run mid-run: `probe.sh`

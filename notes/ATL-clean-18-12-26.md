@@ -19,7 +19,7 @@ here has read, or can read, upstream ATL's code or history.
 The run also advances the GPL purge (`notes/GPL-purge/README.md`, :=general-todo::DINE-20=:): every
 dine-atl file the spec's items touch that holds upstream lines not found in AOSP is a rewrite
 target, written new and whole by an author who never sees its old text.
-`notes/GPL-purge/rewrite/areas.md` lists the 73 targets in 12 areas (C5a added during the run) and which spec items each area
+`notes/GPL-purge/rewrite/areas.md` lists the 73 targets in 12 areas and which spec items each area
 builds; `notes/GPL-purge/rewrite/<area>.md` is each area's interface spec: what other files need
 from its targets.
 
@@ -200,8 +200,8 @@ The orchestrator opened your area before launching you: your targets are gone fr
 
 ## Tasks
 
-Order: C1 to C14, with C5a after C5, one at a time. Each task starts by rereading the result files of the tasks
-before it.
+Order: C1 to C14, with C5a after C5, one at a time. Each task starts by rereading the result files
+of the tasks before it.
 
 ### C1: Baseline
 
