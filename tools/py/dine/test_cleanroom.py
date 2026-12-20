@@ -394,6 +394,16 @@ class GuardHook(Base):
             with self.subTest(form=form):
                 self.assertEqual(self.r.redact_text(form), (cleanroom.MARK, 1))
 
+    def test_post_redacts_coloured_forms(self):
+        # ~/.gitconfig may force color.ui=always: git and grep then wrap lines in ANSI codes.
+        s = SECRET.strip()
+        forms = [f'\x1b[32m+\x1b[m\x1b[32m{SECRET}\x1b[m',
+                 f'\x1b[35m\x1b[Kdine-atl/{HIDDEN}\x1b[m\x1b[K\x1b[36m\x1b[K:\x1b[m\x1b[K'
+                 f'{s[:3]}\x1b[01;31m\x1b[K{s[3:8]}\x1b[m\x1b[K{s[8:]}']
+        for form in forms:
+            with self.subTest(form=form):
+                self.assertEqual(self.r.redact_text(form), (cleanroom.MARK, 1))
+
     def test_post_trims_frames_of_hidden_files(self):
         frame = f'\tat android.view.Hidden.{PRIVATE}(Hidden.java:42)'
         self.assertEqual(self.r.redact_text(frame), ('\tat android.view.Hidden.[name](Hidden.java)', 1))

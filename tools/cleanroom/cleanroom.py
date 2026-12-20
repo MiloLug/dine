@@ -51,6 +51,8 @@ _PREFIXES = [
 _TRAILING = re.compile(r'\s*(?://.*|/\*.*\*/)\s*$')
 _WRAP = '"\'`[]{}, '
 _ESCAPED = re.compile(r'\\n|\\t|\t')
+# Terminal escapes (CSI, OSC, two-byte): a forced color.ui=always puts them inside git's and grep's lines.
+_ANSI = re.compile(r'\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[@-Z\\-_])')
 
 
 def _unwrapped(s):
@@ -74,6 +76,7 @@ def _unwrapped(s):
 
 
 def variants(raw):
+    raw = _ANSI.sub('', raw)
     pieces = [raw]
     if _ESCAPED.search(raw):
         pieces += _ESCAPED.split(raw.replace('\\"', '"').replace("\\'", "'"))
