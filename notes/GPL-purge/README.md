@@ -249,8 +249,9 @@ Done in the clean room:
 | `src/libandroid/{trace,configuration,sensor}.c`, `tests/libandroid/` (dine-atl); Apache-2.0, ports of AOSP, the tests MIT | `ndk-stubs-spec.md` | the old files of the same names | 2026-12-17, dine-atl c0805798 |
 | ATL-clean-18-12-26 C2: `meson.build` (dine-atl) | `rewrite/C2.md` | the old file, 20 upstream lines | 2026-12-20, dine-atl 13b2b8e2; 196 lines equal old ones (paths, option and target names, meson idioms), kept by the user |
 | ATL-clean-18-12-26 C3: `Context.java`, `ContextImpl.java`, `ATLLoadedApp.java` and their JNI headers (dine-atl) | `rewrite/C3.md` | the old files, 1124 upstream lines | 2026-12-20, dine-atl 5ccdae2f; lines equal old ones: imports, signatures C3.md fixes, one AOSP line, one log line a test asserts, statements of C3.md's names; kept by the user |
+| ATL-clean-18-12-26 C4: `Geocoder`, `BitmapDrawable` and its JNI header, `Debug`, `CheckedTextView`, `Icon`, `PowerManager`, `Typeface`, `DateUtils`, `Environment`, `SizeF`, `Transition`, `Animation` (dine-atl) | `rewrite/C4.md` | the old files, 1467 upstream lines | 2026-12-20, dine-atl f9eab1e1; lines equal old ones: `doc/AOSP.md`'s per-member AOSP marks, SDK signatures, the javah header, field and statement lines over C4.md's and AOSP's names; kept by the user |
 
-ATL-clean-18-12-26 so far: 2 of 11 areas, 6 files, 1144 upstream lines replaced.
+ATL-clean-18-12-26 so far: 3 of 11 areas, 19 files, 2611 upstream lines replaced.
 
 The author of the second row was a separate session with no project instructions, in a folder
 outside dine, with dine's tree, transcripts and plans hidden from it (`bwrap`). Its transcript was
