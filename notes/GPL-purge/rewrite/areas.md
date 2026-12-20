@@ -17,7 +17,7 @@ code on the dirty side; a file needed only if an "Expected to hold" item fails i
 
 Each target is written new, without its old text: AOSP's file of any release where that file
 replaces ours, else new code against the interface spec. 72 targets, 4,817 upstream lines not in
-AOSP (2026-12-18 inventory).
+AOSP (2026-12-18 inventory); C5a added one during the run: 73 targets, 4,843 lines.
 
 ## Areas
 
@@ -31,6 +31,7 @@ edits are written.
 | C3 | Context and the app object | `Context`, `ContextImpl`, `ATLLoadedApp` | 494 | `Context.registerReceiver` with permission, handler and flags |
 | C4 | small stubs | `Geocoder`, `BitmapDrawable`, `Debug`, `CheckedTextView`, `Icon`, `PowerManager`, `Typeface`, `DateUtils`, `Environment`, `SizeF`, `Transition`, `view/animation/Animation` | 223 | the stub table's rows for these classes; `SingleLineTransformationMethod`, `AutoTransition`, `RotateAnimation`; Expected: `LocationManager.getAllProviders`, `Location.distanceBetween` |
 | C5 | assets, bitmaps, media, gtk natives | `AssetManager.java`, `android_content_res_AssetManager.c`, `Bitmap.java`, `android_graphics_Bitmap.c`, `MediaCodec`, `MediaSession`, `libandroid/looper.{c,h}`, `libandroid/native_window.c`, `backends/loop/glib/loop.c` | 1,174 | seek whence, `openAssetFd` of a missing path, `getGenerationId`, `Bitmap.getDensity`, `MediaCodec` 16 KiB, `MediaSession.Callback` and `Rating`, `ALooper_addFd`/`removeFd`, Vulkan |
+| C5a | the Application class | `Application` | 26 | none; added during the run: after C5's `AssetManager`, the app icon lookup must take icon 0 as no icon |
 | C6 | Parcel, Binder, providers, sync | `Parcel`, `Binder`, `IBinder`, `Messenger`, `IMessenger`, `ContentProvider`, `ContentResolver`, `ContentProviderClient`, `ContentValues`, `Uri`, `AbstractThreadedSyncAdapter`, `ATLSigHelper` | 798 | the Build list of "Content providers, IPC, sync" |
 | C7 | view core | `View`, `ViewGroup`, `Drawable`, `ViewConfiguration`, `LayoutTransition`, `slots/ui.h`, `shared/android_view_View.c`, `backends/ui/gtk/view.c`, `api-impl-jni/views/AndroidLayout.c` | 1,156 | "Views and drawable state" but the `TextView` and `LayoutParams` items; `View.ROTATION`, `View.setZ`; that section's Expected list; Expected: `getScaledEdgeSlop`, the `WindowInsets` getters, `SurfaceView`'s four-argument constructor, `Toast.setDuration`, `PopupWindow.showAsDropDown(View)` |
 | C8 | widgets | `TextView`, `Gallery`, `AbsListView`, `ImageView` | 397 | `TextView`'s compound drawables; `ViewGroup.LayoutParams` without gravity and weight (edits the C7 files too); `ImageView.getMaxWidth`, `getMaxHeight` for `PreferenceImageView`; Expected: `ImageView`'s state, `TextView`'s colours |
@@ -55,7 +56,7 @@ classes.
 
 ## Upstream files outside the set
 
-656 other dine-atl files hold upstream lines not in AOSP, not counting docs, tests, binaries and
+656 other dine-atl files (655 since C5a took `Application.java`) hold upstream lines not in AOSP, not counting docs, tests, binaries and
 licence texts (the list is the room's
 `.cleanroom/upstream-files.txt`). An area that finds it must edit one stops and reports: the dirty
 side adds it to a later area with an interface spec, and it is hidden from then on.

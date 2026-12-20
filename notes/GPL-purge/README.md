@@ -51,7 +51,7 @@ own files.
 | `inventory.py` | regenerates the four generated TSVs (all but `components.tsv`) |
 | `future-dirty-ATL-upstream-spec.md` | what to build for the upstream ATL updates, for a clean-room implementer; built by the run `../ATL-clean-18-12-26.md` |
 | `clean-room-run.md` | how to start that run later: drift check, room build, guard probe, hand-over, the dirty operator's steps |
-| `rewrite/` | that run's rewrite targets: `areas.md` (the rule, the 72 files, their areas), `<area>.md` (each area's interface spec) |
+| `rewrite/` | that run's rewrite targets: `areas.md` (the rule, the 73 files, their areas), `<area>.md` (each area's interface spec) |
 | `jni-calls-spec.md` | the generator of typed C wrappers for calls into Java (:=general-todo::ATL-268=:), for its clean-room author; done 2026-12-17 |
 | `java-jar-spec.md` | the builder of the Java jars and the five `meson.build` files around it, as its clean-room author got it; done 2026-12-17 |
 | `session-17-12-26-findings-4-5-clean-room.md` | interfaces, spec sources and tests for rewriting six small natives and three NDK stubs (442 lines); not for the implementer as it stands; done 2026-12-17 |
@@ -251,7 +251,7 @@ Done in the clean room:
 | ATL-clean-18-12-26 C3: `Context.java`, `ContextImpl.java`, `ATLLoadedApp.java` and their JNI headers (dine-atl) | `rewrite/C3.md` | the old files, 1124 upstream lines | 2026-12-20, dine-atl 5ccdae2f; lines equal old ones: imports, signatures C3.md fixes, one AOSP line, one log line a test asserts, statements of C3.md's names; kept by the user |
 | ATL-clean-18-12-26 C4: `Geocoder`, `BitmapDrawable` and its JNI header, `Debug`, `CheckedTextView`, `Icon`, `PowerManager`, `Typeface`, `DateUtils`, `Environment`, `SizeF`, `Transition`, `Animation` (dine-atl) | `rewrite/C4.md` | the old files, 1467 upstream lines | 2026-12-20, dine-atl f9eab1e1; lines equal old ones: `doc/AOSP.md`'s per-member AOSP marks, SDK signatures, the javah header, field and statement lines over C4.md's and AOSP's names; kept by the user |
 
-ATL-clean-18-12-26 so far: 3 of 11 areas, 19 files, 2611 upstream lines replaced.
+ATL-clean-18-12-26 so far: 3 of 12 areas, 19 files, 2611 upstream lines replaced.
 
 The author of the second row was a separate session with no project instructions, in a folder
 outside dine, with dine's tree, transcripts and plans hidden from it (`bwrap`). Its transcript was

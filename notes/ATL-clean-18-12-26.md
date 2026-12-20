@@ -19,7 +19,7 @@ here has read, or can read, upstream ATL's code or history.
 The run also advances the GPL purge (`notes/GPL-purge/README.md`, :=general-todo::DINE-20=:): every
 dine-atl file the spec's items touch that holds upstream lines not found in AOSP is a rewrite
 target, written new and whole by an author who never sees its old text.
-`notes/GPL-purge/rewrite/areas.md` lists the 72 targets in 11 areas and which spec items each area
+`notes/GPL-purge/rewrite/areas.md` lists the 73 targets in 12 areas (C5a added during the run) and which spec items each area
 builds; `notes/GPL-purge/rewrite/<area>.md` is each area's interface spec: what other files need
 from its targets.
 
@@ -142,7 +142,7 @@ The run is serial (`max_parallel` 1). Every task holds the Linux build slot and 
 0. Once, after `orch init` and before the first launch: `python3 tools/cleanroom/room.py run-settings
    . .orchestrator/atl-clean/settings.json`, which gives every task session the guards through
    `--settings`.
-1. Before launching an area task (C2 to C12): `tools/cleanroom/swap.py <area> --dry-run`, then
+1. Before launching an area task (C2 to C12, C5a): `tools/cleanroom/swap.py <area> --dry-run`, then
    `tools/cleanroom/swap.py <area>`. The dry run must list compiled copies of the area's classes
    (none for C2, which has no Java); the real run must end with `compiled copies after: 0` and
    `<area> open`. Put both counts in the task's `notes`.
@@ -159,7 +159,7 @@ The run is serial (`max_parallel` 1). Every task holds the Linux build slot and 
 5. A task blocked on an upstream file outside the set: tell `atl-clean-dirty`, which answers with
    the area that takes it; then ask the user whether the run waits for that area or goes on.
 
-## Every area task (C2 to C12)
+## Every area task (C2 to C12, C5a)
 
 The orchestrator opened your area before launching you: your targets are gone from
 `dine-atl/`, and nothing of theirs remains to read.
@@ -200,7 +200,7 @@ The orchestrator opened your area before launching you: your targets are gone fr
 
 ## Tasks
 
-Order: C1 to C14, one at a time. Each task starts by rereading the result files of the tasks
+Order: C1 to C14, with C5a after C5, one at a time. Each task starts by rereading the result files of the tasks
 before it.
 
 ### C1: Baseline
@@ -239,6 +239,12 @@ Targets: the ten of `areas.md` row C5. Spec: "Stubs, assets, bitmaps, media, gtk
 Build list (the table aside) and its Acceptance; `Bitmap.getDensity`. The process-wide generation
 counter goes in `src/shared/bitmap.c` (ours). `libandroid` is gtk-only; `ALooper_*` needs nothing
 in the other builds.
+
+### C5a: The Application class
+
+Target: `app/Application.java`, added during the run (`areas.md`, "Upstream files outside the
+set"). Spec: `rewrite/C5a.md`. Acceptance: `tools/dine test interpreter --gtk` back to 39/39 (C5
+left its rows failing on the icon lookup), the framework `basics` `LifecycleCallbacksTest` rows.
 
 ### C6: Parcel, Binder, providers, sync
 

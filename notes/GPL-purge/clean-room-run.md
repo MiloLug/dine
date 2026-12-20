@@ -16,8 +16,8 @@ The run starts from dine-atl `c0805798` and dine-art `b7381e85`.
   leak-reviewed), the clean plan, `tools/cleanroom/` and its tests
   (`tools/py/dine/test_cleanroom.py`).
 - Gitignored, in `out/cleanroom/`:
-  - `areas.json` lists the 11 areas: 72 targets plus the 15 tracked JNI headers of the Java targets.
-  - `upstream-files.txt` holds 656 upstream-holding files outside the set, which the room must not edit.
+  - `areas.json` lists the 12 areas (C5a added during the run): 73 targets plus the 15 tracked JNI headers of the Java targets.
+  - `upstream-files.txt` holds 655 upstream-holding files outside the set, which the room must not edit.
   - `shas.txt` holds the 63 range commits.
   - `names.txt` holds private names, made by `private_names.py`. The room redacts them.
   - `a2-brief.md` is the brief of the spec writers.
@@ -218,6 +218,40 @@ in `.cleanroom/hashes.json` and `out/cleanroom/sets/hashes.json` to that file's 
 Room diffs need `git diff --no-color --no-ext-diff`. The room's `doc/AOSP.md` has held
 `[rewrite target]` marks since its root, so a placed copy differs from the room's in those lines
 only.
+
+When a task stops on an upstream file outside the set (`rewrite/areas.md`), you add it to a
+new area before the next one, as C5a took `Application.java`:
+- Spec and docs: write `rewrite/<area>.md`. Add the area to `areas.md`, to the run plan's task
+  list and to the counts. Run the spec hash check, then copy the three files into the room for the
+  orchestrator to commit.
+- Data, in both `out/cleanroom` and the room's `.cleanroom`:
+  - In `areas.json`, the area's position is its run order.
+  - Drop the file from `upstream-files.txt`.
+  - Regenerate the sets into scratch with `--atl out/cleanroom/old-atl`. Take only the new area's
+    `hidden/<area>`, the new `fingerprints` (a superset) and its `hashes.json` entry. The other
+    areas' files differ by the room's own lines, and the hashes hold the updated headers.
+  - Run `private_names.py` on that area alone. Append its names to `names.txt`, and their
+    `digest()` to the room's `.cleanroom/names`.
+- Settings: leave all three files alone. The file is tracked in the room's dine-atl, and masking a
+  tracked file makes the filter's own-lines step fail with `PermissionError`, and with it every
+  sandboxed Bash call.
+  - A `denyRead` entry masks it.
+  - A `Read(/<path>)` deny rule masks it too: sessions started with only that rule still failed
+    (2026-12-20).
+  - Running sessions take settings changes live. Removing both entries brought Bash back without
+    a restart.
+
+  The guard hook still covers the file through `areas.json`: `path_reason` denies the file tools on
+  it, and `command_reason` denies commands that name it. A command that reads it without naming it
+  (`grep -r` over its directory) gets its non-AOSP lines redacted, and so does its text in the
+  room's git history.
+  Before 2026-12-20 the redaction matched no line that held ANSI codes. `~/.gitconfig` forces
+  `color.ui=always`, so the file's text came through whole in `git log -p` of the room's root.
+  `variants()` now strips the codes.
+- Proof: a probe session with `out/cleanroom/c5a/probe-prompt.md` (the path swapped in), then
+  `audit.py` on its transcript. The report holds counts only. Then delete the probe sessions,
+  their transcripts and `out/probe`. The full "Re-proving the guards" can't run mid-run: `probe.sh`
+  reruns `room.py guard`, which resets the opened areas.
 
 Safe feedback, sometimes, goes to the author's task session, copied to `atl-clean-orch`. It follows
 the rules above.
