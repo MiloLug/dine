@@ -247,6 +247,9 @@ Done in the clean room:
 | `build-aux/java_jar.py`, `src/{api-impl,ghax,gstub,test-runner}/meson.build`, `protocol/meson.build` (dine-atl), `tools/py/dine/test_java_jar.py`; MIT | `java-jar-spec.md` | the old files of the same names, the four `build.xml` | 2026-12-17, dine-atl 3e3dcbc4 |
 | `src/api-impl-jni/` `android_util_Log.c`, `android_os_SystemClock.c`, `os/android_os_Process.c`, `database/android_database_SQLiteCommon.{c,h}`, `database/android_database_SQLiteGlobal.c`, `content/android_content_res_{XmlBlock,StringBlock}.c` (dine-atl); Apache-2.0, ports of AOSP | `natives-spec.md` | the old files of the same names; `StringBlock.c` is new | 2026-12-17, dine-atl c0805798 |
 | `src/libandroid/{trace,configuration,sensor}.c`, `tests/libandroid/` (dine-atl); Apache-2.0, ports of AOSP, the tests MIT | `ndk-stubs-spec.md` | the old files of the same names | 2026-12-17, dine-atl c0805798 |
+| ATL-clean-18-12-26 C2: `meson.build` (dine-atl) | `rewrite/C2.md` | the old file, 20 upstream lines | 2026-12-20, dine-atl 13b2b8e2; 196 lines equal old ones (paths, option and target names, meson idioms), kept by the user |
+
+ATL-clean-18-12-26 so far: 1 of 11 areas, 1 file, 20 upstream lines replaced.
 
 The author of the second row was a separate session with no project instructions, in a folder
 outside dine, with dine's tree, transcripts and plans hidden from it (`bwrap`). Its transcript was
