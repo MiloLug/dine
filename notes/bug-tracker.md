@@ -2070,7 +2070,7 @@ processes only; a thread can set its own QoS class (`pthread_set_qos_class_self_
 - State: open, from the code. Found 2026-12-17.
 - Where: `dine-atl/src/api-impl/android/os/Process.java`, `src/api-impl-jni/os/android_os_Process.c`.
 
-### ATL-274
+### ATL-310
 
 **`DateUtilsTest` fails from 00:00 to 00:05 UTC.** :=ATL-clean-18-12-26::C5a=:'s task saw it fail in
 that window and gave the cause as the VM having no tzdata.
