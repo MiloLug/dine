@@ -1083,6 +1083,80 @@ the desktop backend, the only one with libandroid, has no such sensor.
 - Found 2026-12-17.
 - Where: `dine-atl/src/libandroid/sensor.c`, `src/shared/sensor_service.c`.
 
+### ATL-322
+
+**Implement the SDK members `View` and `ViewGroup` lack.** AOSP `android-security-10.0.0_r75`'s
+`api/current.txt` (the API 29 SDK) has 189 public or protected members of `android.view.View`,
+`ViewGroup` and their nested classes that the build lacks; an app that calls one gets
+`NoSuchMethodError` or `NoSuchFieldError`. Neither the old build nor :=ATL-clean-18-12-26::C7=:'s
+rewrite has them. All are AOSP API, so AOSP's code is the first source for each; whether each body
+builds on ATL is unchecked. Hidden AOSP members and those added after API 29 are not listed.
+- `View` (137): `addChildrenForAccessibility`, `addExtraDataToAccessibilityNodeInfo`,
+  `addOnUnhandledKeyEventListener`, `autofill` (2), `buildLayer`, `cancelDragAndDrop`,
+  `checkInputConnectionProxy`, `createContextMenu`, `dispatchCapturedPointerEvent`,
+  `dispatchDisplayHint`, `dispatchDragEvent`, `dispatchFinishTemporaryDetach`,
+  `dispatchKeyShortcutEvent`, `dispatchNestedPrePerformAccessibilityAction`,
+  `dispatchPointerCaptureChanged`, `dispatchPopulateAccessibilityEvent`,
+  `dispatchProvideAutofillStructure`, `dispatchProvideStructure`, `dispatchRestoreInstanceState`,
+  `dispatchSaveInstanceState`, `dispatchStartTemporaryDetach`, `dispatchTrackballEvent`,
+  `dispatchUnhandledMove`, `dispatchWindowSystemUiVisiblityChanged`, `findViewsWithText`,
+  `getAccessibilityTraversalAfter`, `getAnimationMatrix`, `getAttributeResolutionStack`,
+  `getAttributeSourceResourceMap`, `getAutofillHints`, `getAutofillType`, `getAutofillValue`,
+  `getBottomFadingEdgeStrength`, `getBottomPaddingOffset`, `getClipBounds(Rect)`,
+  `getContentCaptureSession`, `getContextMenuInfo`, `getDrawingCacheBackgroundColor`,
+  `getDrawingCacheQuality`, `getFilterTouchesWhenObscured`, `getForegroundTintBlendMode`,
+  `getHasOverlappingRendering`, `getHorizontalScrollbarThumbDrawable`,
+  `getHorizontalScrollbarTrackDrawable`, `getLeftFadingEdgeStrength`, `getLeftPaddingOffset`,
+  `getLocationInSurface`, `getMeasuredHeightAndState`, `getOutlineAmbientShadowColor`,
+  `getOutlineSpotShadowColor`, `getParentForAccessibility`, `getRevealOnFocusHint`,
+  `getRightFadingEdgeStrength`, `getRightPaddingOffset`, `getScrollBarDefaultDelayBeforeFade`,
+  `getScrollBarFadeDuration`, `getScrollBarSize`, `getSolidColor`, `getSourceLayoutResId`,
+  `getTopFadingEdgeStrength`, `getTopPaddingOffset`, `getUniqueDrawingId`,
+  `getVerticalScrollbarThumbDrawable`, `getVerticalScrollbarTrackDrawable`, `getWindowAttachCount`,
+  `hasNestedScrollingParent`, `hasPointerCapture`, `isForceDarkAllowed`, `isImportantForAutofill`,
+  `isOpaque`, `isPaddingOffsetRequired`, `isPivotSet`, `isSaveEnabled`, `isSaveFromParentEnabled`,
+  `isScreenReaderFocusable`, `isSoundEffectsEnabled`, `isTemporarilyDetached`,
+  `isVisibleToUserForAutofill`, `keyboardNavigationClusterSearch`, `onCapturedPointerEvent`,
+  `onDisplayHint`, `onDragEvent`, `onFinishTemporaryDetach`, `onInitializeAccessibilityEvent`,
+  `onKeyShortcut`, `onOverScrolled`, `onPointerCaptureChange`, `onPopulateAccessibilityEvent`,
+  `onProvideAutofillStructure`, `onProvideAutofillVirtualStructure`, `onProvideStructure`,
+  `onProvideVirtualStructure`, `onResolvePointerIcon`, `onRestoreInstanceState`,
+  `onSaveInstanceState`, `onScreenStateChanged`, `onSetAlpha`, `onStartTemporaryDetach`,
+  `onTrackballEvent`, `onWindowSystemUiVisibilityChanged`, `overScrollBy`, `releasePointerCapture`,
+  `removeOnUnhandledKeyEventListener`, `requestPointerCapture`, `requestUnbufferedDispatch`,
+  `resetPivot`, `sendAccessibilityEventUnchecked`, `setAnimationMatrix`, `setAutofillId`,
+  `setContentCaptureSession`, `setContextClickable`, `setDrawingCacheBackgroundColor`,
+  `setDrawingCacheQuality`, `setFilterTouchesWhenObscured`, `setHorizontalScrollbarThumbDrawable`,
+  `setHorizontalScrollbarTrackDrawable`, `setLayerPaint`, `setOnCapturedPointerListener`,
+  `setOnContextClickListener`, `setOutlineAmbientShadowColor`, `setOutlineSpotShadowColor`,
+  `setRevealOnFocusHint`, `setScrollBarDefaultDelayBeforeFade`, `setScrollBarFadeDuration`,
+  `setScrollBarSize`, `setSoundEffectsEnabled`, `setTransitionVisibility`,
+  `setVerticalScrollbarThumbDrawable`, `setVerticalScrollbarTrackDrawable`,
+  `setWillNotCacheDrawing`, `startDrag`, `startDragAndDrop`, `startNestedScroll`,
+  `transformMatrixToLocal`, `updateDragShadow`, `willNotCacheDrawing`.
+- `View.AccessibilityDelegate` (9): `addExtraDataToAccessibilityNodeInfo`,
+  `dispatchPopulateAccessibilityEvent`, `getAccessibilityNodeProvider`,
+  `onInitializeAccessibilityEvent`, `onInitializeAccessibilityNodeInfo`,
+  `onPopulateAccessibilityEvent`, `onRequestSendAccessibilityEvent`, `performAccessibilityAction`,
+  `sendAccessibilityEventUnchecked`.
+- `View.BaseSavedState` (4): `(Parcel)`, `(Parcel, ClassLoader)`, `(Parcelable)`, `CREATOR`.
+- `View.OnDragListener` (1): `onDrag`.
+- `ViewGroup` (37): `attachLayoutAnimationParameters`, `canAnimate`, `detachAllViewsFromParent`,
+  `detachViewsFromParent`, `dispatchFreezeSelfOnly`, `dispatchThawSelfOnly`,
+  `gatherTransparentRegion`, `getLayoutAnimation`, `getLayoutAnimationListener`, `getLayoutMode`,
+  `getNestedScrollAxes`, `isAlwaysDrawnWithCacheEnabled`, `isAnimationCacheEnabled`,
+  `isChildrenDrawnWithCacheEnabled`, `LAYOUT_MODE_CLIP_BOUNDS`,
+  `notifySubtreeAccessibilityStateChanged`, `onInterceptHoverEvent`,
+  `onNestedPrePerformAccessibilityAction`, `onRequestSendAccessibilityEvent`,
+  `PERSISTENT_ANIMATION_CACHE`, `PERSISTENT_NO_CACHE`, `recomputeViewAttributes`, `removeViews`,
+  `removeViewsInLayout`, `requestSendAccessibilityEvent`, `requestTransparentRegion`,
+  `setChildrenDrawingCacheEnabled`, `setChildrenDrawnWithCacheEnabled`, `setLayoutAnimation`,
+  `setLayoutAnimationListener`, `setStaticTransformationsEnabled`, `showContextMenuForChild` (2),
+  `startActionModeForChild` (2), `startLayoutAnimation`, `suppressLayout`.
+- `ViewGroup.LayoutParams` (1): `layoutAnimationParameters`.
+- Found 2026-12-21 (:=ATL-clean-18-12-26::C7=:).
+- Where: `dine-atl/src/api-impl/android/view/View.java`, `ViewGroup.java`.
+
 ## DINE
 
 ### DINE-6
