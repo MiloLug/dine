@@ -70,6 +70,15 @@ FIXTURES = (
                                     "--replace-version")),
     Fixture("driver", "driver", "a", _version(1)),
     Fixture("driver-v2", "driver", "a", _version(2)),
+    # three packages that declare one account type; acctpeer has acct's certificate
+    Fixture("acct", "acct", "a", _version(1)),
+    Fixture("acct-v2", "acct-v2", "a", _version(2)),
+    # declares no type
+    Fixture("acct-v3", "acct", "a", _version(3), (('<action android:name="android.accounts.AccountAuthenticator"/>',
+                                                  '<action android:name="dev.dine.pkg.NONE"/>'),)),
+    Fixture("acct-v4", "acct", "a", _version(4)),
+    Fixture("acctpeer", "acct", "a", (*_version(1), "--rename-manifest-package", "dev.dine.pkg.acctpeer")),
+    Fixture("acctrival", "acct", "b", (*_version(1), "--rename-manifest-package", "dev.dine.pkg.acctrival")),
 )
 
 
@@ -259,6 +268,20 @@ def uninstall_failure(work: Path, prefix: Path) -> None:
     assert not left_behind(prefix), left_behind(prefix)
     run(work, prefix, "uninstall-again", "--uninstall", "dev.dine.pkg.app")
     assert "dev.dine.pkg.app" not in rows(prefix)
+
+
+@check
+def without_account_store(work: Path, prefix: Path) -> None:
+    """Installs and uninstalls work in a prefix where the account tables can't be created."""
+    run(work, prefix, "install", "--install", str(APKS / "ext.apk"))
+    # SQLite refuses a table under an index's name
+    sql(prefix, "CREATE INDEX accounts ON packages(uid)")
+    run(work, prefix, "install-acct", "--install", str(APKS / "acct.apk"))
+    run(work, prefix, "update-acct", "--install", str(APKS / "acct-v2.apk"))
+    assert rows(prefix)["dev.dine.pkg.acct"]["version_code"] == 2
+    run(work, prefix, "uninstall-acct", "--uninstall", "dev.dine.pkg.acct")
+    assert "dev.dine.pkg.acct" not in rows(prefix)
+    assert not left_behind(prefix), left_behind(prefix)
 
 
 @check
