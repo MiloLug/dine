@@ -83,7 +83,8 @@ def run_app(name: str, app: dict, work: Path, build: Build, by_package: bool = F
     work.mkdir(parents=True)
     (work / "data").mkdir()
     log = work / "log"
-    env = dict(os.environ, RUN_FROM_BUILDDIR="1", DINE_PREFIX=str(work / "data"), **gtkdrive.keyring_env(work / "data"))
+    env = dict(os.environ, RUN_FROM_BUILDDIR="1", DINE_PREFIX=str(work / "data"),
+               **gtkdrive.keyring_env(work / "data"), **gtkdrive.speech_env())
     target = ["--package", install(app, build, env)] if by_package else [str(APKS / app["apk"])]
     cmd = ["./android-translation-layer", *target, "-l", app["activity"], "-X", "-Xint"]
     wanted = markers(app, build)

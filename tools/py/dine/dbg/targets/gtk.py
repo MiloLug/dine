@@ -75,7 +75,7 @@ class GtkTarget(AgentUi, LinuxAtl, Target):
         from ... import gtkdrive   # not at the top: it imports dbg.agent, which imports the targets
         env = without_lldb_env(self.display.env())
         env.update(RUN_FROM_BUILDDIR="1", DINE_PREFIX=str(self.data), ATL_DBG_AGENT=str(self.socket),
-                   **gtkdrive.keyring_env(self.data))
+                   **gtkdrive.keyring_env(self.data), **gtkdrive.speech_env())
         cmd = ["./android-translation-layer", str(self.apk), *(["-l", activity] if activity else []), "-X", "-Xint"]
         self.socket.unlink(missing_ok=True)
         self.proc = subprocess.Popen(cmd, cwd=paths.ATL_GTK_BUILD, env=env, stdin=subprocess.DEVNULL,

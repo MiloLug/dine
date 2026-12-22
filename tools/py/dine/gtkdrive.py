@@ -42,11 +42,16 @@ def keyring_env(data: Path) -> dict[str, str]:
             "SECRET_FILE_TEST_PASSWORD": "dine"}
 
 
+def speech_env() -> dict[str, str]:
+    """libspeechd finds no speech-dispatcher and starts none: a run makes no sound."""
+    return {"SPEECHD_ADDRESS": "inet_socket:127.0.0.1:1", "SPEECHD_CMD": "/bin/false"}
+
+
 def env(base: dict[str, str], data: Path, socket_path: Path, extra: dict[str, str] | None = None) -> dict[str, str]:
     """data: DINE_PREFIX, the run's own app data; the display comes from `base`."""
     e = {k: v for k, v in base.items() if k not in UNSET}
     e.update(ANDROID_PRINTF_LOG="brief", RUN_FROM_BUILDDIR="1", DINE_PREFIX=str(data), ATL_DBG_AGENT=str(socket_path),
-             **keyring_env(data), **(extra or {}))
+             **keyring_env(data), **speech_env(), **(extra or {}))
     return e
 
 

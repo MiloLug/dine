@@ -53,6 +53,7 @@ class GtkDriveTest(unittest.TestCase):
                          "No")
         # the keystore's libsecret in a file of the run's own, never the person's keyring
         self.assertEqual((e["SECRET_BACKEND"], e["SECRET_FILE_TEST_PATH"]), ("file", "/keyring"))
+        self.assertEqual((e["SPEECHD_ADDRESS"], e["SPEECHD_CMD"]), ("inet_socket:127.0.0.1:1", "/bin/false"))
 
     def test_command(self):
         self.assertEqual(gtkdrive.command(Path("w.apk"), "a/B", ("-Xcheck:jni",)),
