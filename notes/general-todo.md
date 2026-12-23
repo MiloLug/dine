@@ -1526,9 +1526,11 @@ rounded to the stream's steps.
 ### ATL-335
 
 **AudioManager neither reads nor changes the route, the capture state, the call mode, the audio devices
-or the sound effects.**
+or the sound effects.** So `getDevices` is empty, an `AudioDeviceCallback` never hears,
+`ACTION_AUDIO_BECOMING_NOISY` is never sent when headphones go, and `playSoundEffect` does nothing, nor
+does `View.playSoundEffect`, the click sound.
 - Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
-- Where: `dine-atl/src/api-impl/android/media/AudioManager.java`.
+- Where: `dine-atl/src/api-impl/android/media/AudioManager.java`, `android/view/View.java`.
 
 ### ATL-336
 
@@ -1645,6 +1647,71 @@ running.
 lets an outside touch through; none covers a modal one, or the setter.
 - Found 2026-12-21 (:=ATL-clean-18-12-26::C7=:).
 - Where: `dine-atl/tests/interpreter/`, `dine-atl/src/api-impl/android/widget/PopupWindow.java`.
+
+### ATL-379
+
+**On iOS an app can't change the volume.** `setStreamVolume` and the `adjust` calls do nothing: iOS gives
+apps no way to set the output level. Decided for good by the user ("Read-only phone volume", 2026-12-13);
+apps still read the phone's level.
+- Where: `dine-atl/src/backends/media/ios/volume.m` (`media_volume_set`).
+
+### ATL-380
+
+**AudioRecord has no markers or position periods, no routing, no `getActiveMicrophones` and no
+`getTimestamp`.** On iOS it opens at most two channels.
+- Found 2026-12-14 (:=M7d::T7=:).
+- Where: `dine-atl/src/api-impl/android/media/AudioRecord.java`, `src/backends/media/ios/in.m`.
+
+### ATL-381
+
+**On iOS SoundPool can't load Ogg Opus**: stb_vorbis reads Vorbis only, so the load fails; gtk
+decodes it. On both, all apps of the VM share 128 voices, and a play beyond them is silent.
+- Found 2026-12-13 (:=M7d::T5=:).
+- Where: `dine-atl/src/backends/media/ios/sound.m` (`decode_vorbis`), `src/shared/media_voices.c`
+  (`MAX_VOICES`).
+
+### ATL-382
+
+**A ducked app's sound drops at once**, where AOSP lowers it over 500 ms; it comes back at once too.
+- Found 2026-12-14 (:=M7d::T6=:).
+- Where: `dine-atl/src/api-impl/android/atl/ATLAudioFocus.java` (`duckPlayers`, `unduckPlayers`).
+
+### ATL-383
+
+**:=atl-port::M7d=: checks nobody ran.** What its suites and by-hand rounds left unchecked:
+- On the iPhone:
+  - a phone call during sound: whether focus is lost and regained, what iOS answers when Dine comes to
+    the front or an app asks for focus during the call, and whether sound returns after it;
+  - Bluetooth headphones turned off while recording (tried, inconclusive);
+  - recording through a hands-free headset, whose tap passes may exceed the 400 ms the capture ring
+    allows for, and a recording that goes on after an interruption;
+  - output on a 16 kHz hands-free route with 4096-frame passes, which exceed the stream's ring; a
+    48000 Hz track's buffer growing on a 44100 Hz device; a route with a long latency, where the 100
+    ms cap on the fade's wait (`out.m` `media_ios_engine_stop`) can cut the sound;
+  - iOS's own microphone prompt: iOS already had an Allow for Dine, which only deleting Dine resets;
+  - mp3, aac and flac through SoundPool; tracks at rates other than 44100 and 48000 Hz or with 3 to 8
+    channels;
+  - the interruption path for iOS before 27.
+- gtk: whether PulseAudio's `snd_pcm_delay` can wait while `media_out_timestamp` holds the stream's
+  lock and Java the track's; a sound device without PulseAudio; setting the volume of a muted
+  `Master`.
+- Tests: no row tells a dead volume mirror on iOS from a muted phone; the values of an 8-bit track
+  (only the count is checked); a ducking loser that targets SDK 25 or lower; the media APK's guard
+  that it records only after its own question.
+- Found 2026-12-13 to 2026-12-23 (:=M7d::T3=: to :=M7d::T8=:, their result files' unverified lists).
+- Where: `dine-atl/src/backends/media/`, `src/api-impl/android/media/`, `tests/interpreter/media.py`.
+
+### ATL-384
+
+**The desktop build's sound under WSLg has WSLg's own faults.** By the user's ears (2026-12-23) the first
+sound after a pause crackles, and a steady tone has a minor noise. At the sound server's output
+(`parec -d RDPSink.monitor`) the tone has no break, so the noise arises in WSLg's RDP leg or in Windows.
+- Also measured there: the sink runs about 15% fast; GStreamer's `pulsesink` cuts a file's last 31
+  ms (ATL's output doesn't use it); the PC's microphone gave mostly near-silence, though the capture
+  path reads a known tone exactly.
+- `AudioTrack.getTimestamp` on gtk can't see the RDP leg, so it runs ahead of what is heard.
+- Nothing to fix in ATL is known. A Linux machine with its own sound card wasn't tried.
+- Where: `dine-atl/src/backends/media/desktop-linux/`.
 
 ## DINE
 

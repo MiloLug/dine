@@ -119,6 +119,10 @@ found are in `findings-native-faults.md`.
   The one delivery thread enters the app's Java (a Handler post,
   `ConnectivityManager.networkChanged` under the manager's lock), so an app frozen holding one of
   those locks would stall delivery for every app (unchecked).
+  "Audio playing" exempts an app from the background freeze (`design.md` "Freeze and drop"): the
+  `media` slot's shared code knows each app's playing tracks and voices, and :=atl-port::M7d=: added no query
+  for it, so this stage does. How the freeze meets a thread blocked in an `AudioTrack.write`, which polls
+  in `src/shared/media_service.c`, is untested.
 - `[ ]` Drop: async exception through artbridge (the JVMTI closure plus `Unpark`, since an
   interrupt doesn't wake a park whose thread is already interrupted), frozen threads resumed after
   the injection, interrupts, descriptor ledger shutdown, windows closed. :=multi-app::MA0=:'s Linux results:

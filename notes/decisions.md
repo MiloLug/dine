@@ -34,6 +34,15 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Accounts are ours below AOSP's API: `AccountManager` per app over the tables of `ATLAccountStore` in
   `registry.sqlite`. Passwords and tokens are plain text in it (:=general-todo::ATL-343=:), and
   no authenticator runs (:=general-todo::ATL-341=:).
+- Audio output and recording are in the `media` slot: AOSP 10's `AudioTrack`, `AudioRecord`,
+  `SoundPool` and focus rules (`ATLAudioFocus`, one stack for every app of the VM) over
+  `src/shared/media_service.c`. Upstream's natives (`api-impl-jni/audio/`) are gone: port its ALSA
+  edits to `src/backends/media/desktop-linux/` (`out.c`, `in.c`, `volume.c`); its Java edits don't
+  apply. As built: :=platform-features::6=:, :=platform-features::7=:.
+- SoundPool's voices are mixed by us into one stream on gtk and iOS (`src/shared/media_voices.c`); a
+  backend only decodes (GStreamer; ExtAudioFile and stb_vorbis). Upstream's GtkMediaFile per sound isn't
+  taken: a stream per beep crackles, and it has no rate or separate left and right gain.
+- An app's volume call does nothing on iOS (:=general-todo::ATL-379=:).
 - Speech is in the `media` slot: AOSP's `TextToSpeech` over `src/shared/speech_service.c`, one queue per
   app. A flush or `stop()` drops the calling object's utterances only, as AOSP keeps a queue per
   caller. Only the desktop build links libspeechd. As built: :=platform-features::22=:.
@@ -58,10 +67,11 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   (`android_location_LocationManager.c`) is `src/backends/device/desktop-linux/location.c`, with
   `gps` and `network` in place of `"xdgportal"`. Port its portal edits there; its Java edits don't
   apply.
-- Runtime permissions (ours): `ATLPermissions` asks AOSP's question for location and activity
-  recognition and keeps the answers in the registry; `checkPermission` reads it for those, and
-  upstream's `ATL_UGLY_ENABLE_LOCATION` grant is now the gtk host's access for location. Upstream
-  edits to `Activity.requestPermissions` don't apply.
+- Runtime permissions (ours): `ATLPermissions` asks AOSP's question for location, activity
+  recognition and the microphone and keeps the answers in the registry; `checkPermission` reads it
+  for those, and upstream's `ATL_UGLY_ENABLE_LOCATION` grant is now the gtk host's access for
+  location, and `ATL_UGLY_ENABLE_MICROPHONE` the one for the microphone. Upstream edits to
+  `Activity.requestPermissions` don't apply.
 - Cache dir: `Context.getCacheDir` is AOSP's `<data dir>/cache`, made on every call; upstream's
   `/tmp/atl_cache/<pkg>` (the iOS sandbox can't create it) and its edits there don't apply.
 - Shell: upstream's `nativeOpenURI`, `nativeOpenFile`, `nativeShareFile` (the share dialog),
@@ -92,8 +102,8 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   are the `device` slot's `src/backends/device/desktop-linux/vibrator.c`. Port upstream's evdev
   edits there; its Java edits don't apply.
 - Permissions: `PackageManager.checkPermission` grants AOSP's normal permissions to a package
-  that requests them (`PlatformPermissions`, generated); upstream's grants for storage, microphone
-  and c2dm stay (location's went to `ATLPermissions` in :=atl-port::M7c=:, above).
+  that requests them (`PlatformPermissions`, generated); upstream's grants for storage and c2dm
+  stay (location's and the microphone's went to `ATLPermissions`, above).
 - Intent filters: AOSP's `IntentFilter` and `PatternMatcher`, `Intent.resolveType`, and
   `parseIntent`'s `<data>` and priority (the filter keeps it; `IntentInfo` has no `priority`).
   PackageManager and broadcasts match with the type a content URI's provider gives. Upstream's

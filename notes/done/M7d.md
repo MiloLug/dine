@@ -1,5 +1,10 @@
 # :=atl-port::M7d=:: the `media` slot, audio output and microphone
 
+The plan of :=atl-port::M7d=:, done, as written for its run: its paths are those of that run.
+Its tasks are in the namespace `M7d` (`notes/README.md`). What was built, and how it differs from
+this plan: items :=platform-features::6=: and :=platform-features::7=: in
+`notes/done/platform-features.md`.
+
 Stage :=atl-port::M7d=: of `notes/atl-port.md`: the `media` slot with items :=platform-features::6=: (audio output:
 AudioTrack, SoundPool, AudioManager) and :=platform-features::7=: (microphone: AudioRecord, RECORD_AUDIO in the
 runtime-permission ask path). Written for an orchestrated run (`/orchestrate notes/M7d-audio.md`):

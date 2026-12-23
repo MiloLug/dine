@@ -770,6 +770,110 @@ built:
 
 ## The `media` slot
 
+### 6. Audio output
+
+**Status: done (2026-12-23), :=atl-port::M7d=:.** As built:
+- The slot (`dine-atl/src/slots/media.h`) moves frames and names no app: output streams (open, a
+  write and a read of the count that never block, a wait, a timestamp), SoundPool's sounds and
+  voices, the session, the volume. Shared code keeps what each app owns and ends it with the app
+  (`src/shared/media_service.c`): AudioTrack.cpp's blocking write, stop and flush, a static track's
+  feeder, the duck gain. So headless grades the state machine the phone runs.
+- `AudioTrack`, `AudioFormat`, `AudioAttributes`, `AudioTimestamp`: AOSP 10's API; the parts left
+  out (offload, routing) are in `dine-atl/doc/AOSP.md`. The head counts frames the output took, and
+  reads 0 as soon as the track is stopped or flushed; `getTimestamp` gives the frame heard. A
+  track's buffer grows to two of the device's passes (1024 frames on the phone; 4096, the most its
+  output takes, seen only when the test hook asks), and `getBufferSizeInFrames` follows it.
+- `SoundPool`: AOSP's whole API, ids, statuses and priority stealing in Java. gtk and iOS share one mixer
+  (`src/shared/media_voices.c`): a file is decoded once, at most 1 MB of 16-bit PCM as AOSP, and every
+  voice goes into one stream, with its rate (0.5 to 2), its left and right gain and its loops.
+- Volume: the host's one level, scaled to each stream's AOSP maximum. On iOS an app's change does nothing
+  (:=general-todo::ATL-379=:); gtk sets ALSA's `Master`.
+- Focus (`android.atl.ATLAudioFocus`): AOSP's MediaFocusControl, one stack for every app of the VM,
+  an entry per app and listener. Another app's loser is ducked to 0.2 of its volume without a
+  callback, unless it targets SDK 25 or lower, pauses when ducked, speaks or uses a SoundPool; those
+  hear `CAN_DUCK`.
+- An iOS interruption is a locked entry on top of that stack: holders hear `LOSS_TRANSIENT`, then
+  `GAIN`, or `LOSS` when iOS says not to resume. A focus request during one first activates the
+  session, as an iOS app's play does ("Activate and see, like real apps"): if iOS allows it, the
+  interruption ends and the request is granted; if not, the answer is DELAYED, or FAILED when the
+  request takes no delay.
+- `none`: a silent output that plays at its rate on the clock; sounds load without decoding, and a
+  voice has ended when `play` returns; the volume is AOSP's default, 5 of 15.
+- `desktop-linux`: ALSA `default`, a feeder thread and 50 ms of queue per stream; GStreamer decodes
+  SoundPool's files. SoundPool's stream stays open, silent, for 10 s after the last voice, because a
+  new one starts with a crackle under WSLg.
+- `ios`, the engine: one AVAudioEngine for the VM on a serial queue, a source node per track and one
+  for SoundPool's voices; the render blocks wait on no lock and allocate nothing. ExtAudioFile decodes,
+  and stb_vorbis for Ogg Vorbis (pinned in `subprojects/stb.wrap`). A configuration change rebuilds
+  the engine once, 100 ms after the first note. A stream no render pass reached for 250 ms plays on
+  the clock, so an app's audio thread never hangs.
+- `ios`, the session: its category follows the topmost focus entry and the recorders (the plan's
+  decision 9). With no holder, `.ambient`: apps mix with other iPhone apps and obey the silent
+  switch. A holder plays through the switch and stops the others' sound, or ducks it. Sound fades 5
+  ms around each change.
+- `ios`, leaving the front: Dine stops the engine and deactivates its session, since one still
+  active when iOS suspends Dine comes back by itself and stops another app's music. Back in front it
+  activates again; a holder (other than a `MAY_DUCK` one) that finds another app playing hears
+  `LOSS_TRANSIENT`, then `LOSS`, and that music plays on.
+- By hand (2026-12-13 and 2026-12-23, the iPhone 13 on iOS 27.2.1, and gtk under WSLg). Phone: a
+  tone, wav and ogg beeps, a burst and a loop, clean; mixing with Music; focus pausing, ducking and
+  resuming it; the silent switch; Siri; Home and back; Bluetooth headphones on and off during a
+  tone; the volume following the buttons. gtk: the same sounds, with WSLg's own noise
+  (:=general-todo::ATL-384=:).
+- Tests: framework `media` (`AudioTrackTest`, `AudioManagerTest`, `SoundPoolTest`, `FocusTest`) on a
+  stepped test sink; the media APK's `media:main`, `media:main-gtk`, `media:main-ios` (silent;
+  frames the engine rendered), `media:focus`, `media:focus-gtk`; native `media-none`, `media-hooks`,
+  `media-service`, `media-focus`, `media-voices`, `media-desktop-sound`. Phone rows never request
+  focus. The iOS session's behaviour has no automated check: it needs another app playing.
+- Differs from the plan (`notes/done/M7d.md`):
+  - decision 10: a request during an interruption activates first, as above, and Dine's return to
+    the front tries a mixing activation, because iOS doesn't end every interruption it begins.
+    Giving up the session in the background, and the loss found at the return, are new.
+  - the slot has `media_out_stop`, `media_out_timestamp`, `media_out_frames` and `media_session_try` too.
+  - the head counts frames fed to ALSA, not `written - snd_pcm_delay`, which deadlocks under
+    PulseAudio.
+  - voices are mixed by our code in shared C, where the plan had AVAudioPlayerNode and GtkMediaFile per
+    voice and rejected a shared mixer. The Vorbis decoder is still only in the iOS build.
+  - the session is activated at the first media call, not at the first sound: an inactive one's
+    volume and buffer size read stale.
+  - a load's listener runs on the Looper of `setOnLoadCompleteListener`'s caller, as AOSP.
+- As AOSP, a request is delayed only while a locked owner holds the focus: there a call or a system app's
+  `AUDIOFOCUS_FLAG_LOCK`, here the interruption. That flag is a system API and isn't ported.
+- Open: defects :=bug-tracker::ATL-355=:, :=bug-tracker::ATL-371=: to :=bug-tracker::ATL-376=: and
+  :=bug-tracker::ATL-378=:; :=general-todo::ATL-334=:, :=general-todo::ATL-335=:,
+  :=general-todo::ATL-337=: (Ringtone), :=general-todo::ATL-379=:, :=general-todo::ATL-381=:,
+  :=general-todo::ATL-382=:, :=general-todo::ATL-384=:; checks nobody ran, among them every phone
+  call, :=general-todo::ATL-383=:. Sound in the background is :=atl-port::M8d=:'s.
+- Done when: on headless writing 1 s of a tone takes about 1 s; on the phone the tone is heard (by
+  hand). Met on 2026-12-13.
+
+### 7. Microphone
+
+**Status: done (2026-12-23), :=atl-port::M7d=:.** As built:
+- `AudioRecord`: AOSP 10's API for state and reads, over the slot's input streams and the shared
+  service's recorders. Without `RECORD_AUDIO`, or when the host opens no input, it stays
+  uninitialized; the start checks the permission again.
+- `RECORD_AUDIO` is a runtime permission: the group MICROPHONE in `ATLPermissions`, "Allow <app> to
+  record audio?", and the host's access `DEVICE_ACCESS_MICROPHONE` in the `device` slot.
+  `desktop-linux` reads `ATL_UGLY_ENABLE_MICROPHONE`, `none` grants, `ios` asks through
+  AVAudioApplication after Dine's Allow, with `NSMicrophoneUsageDescription` in Dine's Info.plist.
+- `none` has no microphone; `desktop-linux` captures through ALSA `default`.
+- `ios`: a capture AVAudioEngine of its own, which runs only while an app records, so the microphone
+  indicator shows only then. The session goes to `.playAndRecord` first, so other sound gaps for a
+  moment when a recording starts and ends, and recording plays through the silent switch. It opens
+  one or two channels.
+- By hand (2026-12-23): on the phone voice recorded at peaks from 548 to 19310, the indicator on
+  only while recording, Dine's question again after the launcher's reset, "Deny & don't ask again"
+  after a repeat. iOS's own prompt was never seen: iOS already held an Allow. On gtk the capture
+  path reads a known tone exactly; the PC's microphone gave mostly near-silence through WSLg
+  (:=general-todo::ATL-384=:).
+- Tests: framework `media` `AudioRecordTest` over a test microphone, `permissions` and
+  `permissions-legacy`; the media APK's microphone section, answered Deny on the phone so iOS never
+  asks; native `device-desktop-access`. No automated run records from a real microphone.
+- Open: :=bug-tracker::ATL-377=:, :=general-todo::ATL-380=:, :=general-todo::ATL-383=:.
+- Done when: headless logs an uninitialized recorder; on the phone 1 s of recording has a level above
+  silence (by hand). Met on 2026-12-23, except that iOS's prompt didn't show.
+
 ### 22. Speech
 
 **Status: done (2026-12-22), :=ATL-clean-18-12-26::C12=:.** As built:

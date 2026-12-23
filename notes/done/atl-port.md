@@ -1731,3 +1731,48 @@ and share (:=platform-features::19=:) (Save Image, the sheet's language).
   the checks nobody ran, :=general-todo::ATL-255=:; tooling's
   :=bug-tracker::TOOL-37=:, :=bug-tracker::TOOL-38=:,
   :=bug-tracker::TOOL-39=: and :=bug-tracker::TOOL-40=:.
+
+#### M7d: audio output and the microphone
+
+Plan: `notes/done/M7d.md`. Items :=platform-features::6=: (audio output) and :=platform-features::7=:
+(microphone) of `notes/done/platform-features.md` hold what was built and how it differs from the plan.
+
+**Status: done (2026-12-23).** Built:
+- The `media` slot (`dine-atl/src/slots/media.h`) with output, SoundPool's sounds, input, the audio
+  session and the volume, each in `none`, `desktop-linux` and `ios`. Speech joined it in
+  :=ATL-clean-18-12-26::C12=:, between this stage's :=M7d::T7=: and :=M7d::T8=:. The gtk-only
+  natives of `api-impl-jni/audio/` are gone.
+- AOSP ports (`dine-atl/doc/AOSP.md`): AudioTrack, AudioRecord, SoundPool, AudioFormat, AudioAttributes,
+  AudioManager's volume and focus calls, MediaFocusControl's stack as `android.atl.ATLAudioFocus`.
+- `RECORD_AUDIO` as a runtime permission, the group MICROPHONE.
+- In Dine: AVFAudio and AudioToolbox linked (`apps/Dine/Sources/CArtBridge/module.modulemap`),
+  `NSMicrophoneUsageDescription`, the dev tiles "media" and "media by hand".
+- On the PC: `pulseaudio-alsa`, `gst-plugins-base` and `gst-plugins-good` (`docs/first-run.md`).
+  gtk's rows and suites play into a test sink, silent.
+- Tests: the media APK and its rows, framework `media`, native `media-*`; listed in the items. The task
+  results name a failing mutation run for the new checks, except: the phone's microphone row, where a
+  mutation risked iOS's prompt; the iOS session's changes of :=M7d::T8=:, checked by hand only, where the
+  first round's failure is the control.
+- Checks (2026-12-23, the final tree): framework 1162/1174 on headless and one VM, 1172/1174 on gtk
+  (12 and 2 expected); interpreter 109/109, gtk 49/49; native 25/25, gtk 31/31; package 100/100;
+  apps 4/5 on headless and gtk (`accelerometer` expected); runtime 586 pass with the 20 expected
+  failures; `test unit` OK on a rerun (:=bug-tracker::TOOL-34=:). On the iPhone 13: `test
+  interpreter --ios` 39/40, the failure `device:main-ios` (:=bug-tracker::ATL-267=:), which passed 3
+  of 3 once the phone had been moved; `test apps --ios` 5/5, `test smoke`, `test toolchain` 15/15,
+  `test runtime --ios` 6 pass and 1 skip. The release build installed and passed its bundle check.
+  Every audio native is defined in the headless, gtk and iOS libraries.
+- Hand checks (2026-12-13 and 2026-12-23): in the items.
+- The plan's Unverified list: the phone runs at 48 kHz with 1024-frame passes (4096 seen only when
+  the test hook asks for them; 44.1 kHz seen for a few minutes, cause unknown). An inactive
+  session's `outputVolume` goes stale. Route and configuration changes: one rebuild each. ALSA's
+  `default` opens through WSLg, and GStreamer decodes ogg. `new SoundPool.Builder()` didn't compile
+  before. A `res/raw` file loads by its id. A thread an app starts carries the app's tag (headless).
+  stb_vorbis lands in the installed archive. lldb reads AVAudioSession without Dine linking
+  AVFAudio. CHHapticEngine goes on after a category change. iOS 27's interruption notifications
+  arrive (Siri). Not tried: AVAudioPlayerNode, not used; a thread blocked in a write under a freeze,
+  :=multi-app::MA4=:'s.
+- Open: :=bug-tracker::ATL-355=:, :=bug-tracker::ATL-371=: to :=bug-tracker::ATL-378=:,
+  :=general-todo::ATL-379=: to :=general-todo::ATL-384=:; older ones :=general-todo::ATL-334=:,
+  :=general-todo::ATL-335=: and :=general-todo::ATL-337=:; tooling's :=bug-tracker::TOOL-43=: and
+  :=bug-tracker::TOOL-44=:. A phone call during sound, Bluetooth headphones turned off while
+  recording, and iOS's own microphone prompt were not tested (:=general-todo::ATL-383=:).

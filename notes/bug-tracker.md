@@ -893,17 +893,6 @@ app's main Looper; `enqueue(JobInfo, JobWorkItem)` is `return 1`.
   stub under "Today", and no line of its `none` or `ios` text replaces it.
 - Where: `dine-atl/src/api-impl/android/app/job/JobScheduler.java` `enqueue`.
 
-### ATL-101
-
-**SoundPool ignores the volume, rate, loop and priority of `play`, and four calls only print a
-warning.** `play` passes the sound id to `nativePlay` and drops its other arguments.
-`setOnLoadCompleteListener`, `autoPause`, `autoResume` and `setVolume` print
-`WARNING: … not implemented yet`. `Builder.setAudioAttributes` and `setMaxStreams` store nothing.
-- State: open; code-checked.
-- Where: `dine-atl/src/api-impl/android/media/SoundPool.java`.
-- Owner: :=atl-port::M7d=:.
-- Also in: the audio output item of `notes/platform-features.md` names it in its scope line.
-
 ### ATL-102
 
 **The gtk D-Bus intent API loses an intent's flags, type and categories.** The inbound action's
@@ -1964,15 +1953,19 @@ The flag is one static for the whole VM, and Dine runs several apps in one VM.
 ### ATL-267
 
 **iOS: the device-motion sensors sent no events in `device:main-ios`.** With the six registered
-together the accelerometer sent 50 events, and gravity, linear acceleration, rotation vector,
-magnetic field and orientation sent 0 ("a motion sensor sent no events while the six ran
-together"). The five come from one device-motion handler with the magnetic-north frame, which
-drops an `NSError` unlogged, so why nothing came is unseen.
-- State: open, unchecked; failed 4 runs of 4 on 2026-12-17, one of them with dine-atl's `src/`
-  at `527df9a4`, so the cause predates that day's dine-atl change. Whether the phone lay still,
-  face up, is unchecked.
-- Where: `dine-atl/src/backends/device/ios/sensors.m` `update_motion` (the handler's `if (data)`).
-- Fix: first log the handler's error; then by its cause.
+together the accelerometer sent about 50 events, and gravity, linear acceleration, rotation vector,
+magnetic field and orientation, which one device-motion handler with the magnetic-north frame feeds,
+sent 0 ("a motion sensor sent no events while the six ran together").
+- State: open, cause unknown. Failed 4 runs of 4 on 2026-12-17 and 7 of 7 on 2026-12-23 with the
+  phone lying face up; the row had passed earlier that day, and nothing under
+  `dine-atl/src/backends/device` had changed since. After the user turned the phone in a figure of
+  eight, the same installed build passed 3 of 3.
+- Ruled out by probes on 2026-12-23 (:=M7d::T9=:): a dropped error (iOS never calls the handler, with
+  data or with an error) and the stop and restart (one start with the north frame alone gets nothing
+  either). iOS's log shows device motion starting and stopping as usual. That iOS holds device motion
+  back until movement calibrates its compass or fusion fits this and isn't shown.
+- Where: `dine-atl/src/backends/device/ios/sensors.m` `update_motion`.
+- Workaround: turn the phone in a figure of eight, lay it face up, rerun the row.
 
 ### ATL-269
 
@@ -2160,9 +2153,9 @@ audio session from mixing to exclusive; `apply` in `session.m` stops the engine
 (`media_ios_engine_stop` cuts the sentence) and starts it again, and `next_turn` in `speech.m` says the
 text from its start. Android doesn't cut an app's own speech there.
 - State: open; heard on the phone 2026-12-22 (:=ATL-clean-18-12-26::C13=:), introduced by
-  :=ATL-clean-18-12-26::C12=:. From the code, giving up
-  the focus and starting or ending a recording do the same; not checked by ear. A sentence that ends just as the session changes may be said
-  twice.
+  :=ATL-clean-18-12-26::C12=:. Giving up the focus and starting or ending a recording do the same,
+  heard on the phone 2026-12-23 (:=M7d::T8=:). A sentence that ends just as the session changes may
+  be said twice (from the code).
 - Where: `dine-atl/src/backends/media/ios/session.m`, `out.m`, `speech.m`.
 
 ### ATL-356
@@ -2260,6 +2253,84 @@ without asking the trust manager, so an app that validates a server through it a
 - Where: `dine-atl/src/api-impl/android/net/http/X509TrustManagerExtensions.java`.
 - Fix: call the wrapped trust manager with the host and throw what it throws.
 - Owner: :=GPL-parallel::P9=:.
+
+### ATL-371
+
+**`ToneGenerator` has no `startTone`**, so an app that calls it gets a `NoSuchMethodError`. The
+class has an empty constructor, `stopTone` and `release`, and no tone constants.
+- State: open, read from the code. Left out of :=atl-port::M7d=: (its plan, decision 19).
+- Where: `dine-atl/src/api-impl/android/media/ToneGenerator.java`.
+
+### ATL-372
+
+**A main thread that waits for a SoundPool load waits forever.** The end of a load goes through the app's
+main loop before it reaches the listener's Looper; AOSP's decode thread posts it there directly. An app
+that sets the listener on a `HandlerThread` and blocks its main thread until the sounds are loaded hangs.
+- State: open, read from the code. Found 2026-12-13 (:=M7d::T5=:).
+- Where: `dine-atl/src/shared/android_media_SoundPool.c`, `src/shared/media_service.c`
+  (`media_service_sound_loaded`), `src/api-impl/android/media/SoundPool.java` (`hostLoaded`).
+
+### ATL-373
+
+**`AudioTrack.release()` drops what the track hasn't played yet**, on every backend: the unplayed
+part of the track's buffer and the device's queue (about 50 ms on gtk, plus the sound server's).
+AOSP is expected to play it out after the `stop` inside `release` (its server side wasn't read). An
+app that writes, stops and releases at once loses the end of its sound.
+- State: open, read from the code. Found 2026-12-13 (:=M7d::T3=:).
+- Where: `dine-atl/src/shared/media_service.c` (`handle_close`, `stream_silence`: a pause and a
+  flush), then each backend's `media_out_close`.
+- Fix: let a stopped track play out before its stream closes; a drain in `media_out_close` alone
+  comes after the flush.
+
+### ATL-374
+
+**On gtk an output stream that loses its device stays silent**, for example when WSLg's sound server
+restarts. An AudioTrack plays on the clock until it is released; SoundPool's shared stream does
+until 10 s pass without a sound.
+- State: open, read from the code. Found 2026-12-23 (:=M7d::T8=:'s review).
+- Where: `dine-atl/src/backends/media/desktop-linux/out.c` (`lose_device`, `broken`), `sound.c`.
+- Fix: open the device again in `out.c`.
+
+### ATL-375
+
+**On iOS a SoundPool sound started during an interruption or in the background plays when the engine
+runs again.** Only the render pass moves voices, while tracks go on on the clock. On Android the
+sound would have been over.
+- State: open, read from the code. Found 2026-12-13 (:=M7d::T5=:).
+- Where: `dine-atl/src/backends/media/ios/sound.m`, `src/shared/media_voices.c`.
+
+### ATL-376
+
+**On iOS the audio session misses some changes around the background and interruptions:**
+- another app that played and paused again before Dine is back in front isn't noticed: the holder
+  keeps its focus;
+- focus given up while Dine is in the background, or during an interruption, doesn't tell the interrupted
+  iPhone app to resume (no `notifyOthersOnDeactivation`);
+- an activation iOS refuses, as during a call, is only logged: sound comes back at the next return to the
+  front, route change or change of focus;
+- a call that begins while Dine is suspended may hold the engine until the next return or focus request;
+- an end that iOS reports just after Dine's own activation at the return is dropped, so holders keep
+  a `LOSS` where they would regain; and when an interruption ends and another begins inside one
+  focus request, the requester may hear the new one's loss after its grant.
+- State: open, read from the code; none was seen, and the call cases weren't tested
+  (:=general-todo::ATL-383=:). Found 2026-12-14 (:=M7d::T6=:) and 2026-12-23 (:=M7d::T8=:).
+- Where: `dine-atl/src/backends/media/ios/session.m`, `src/api-impl/android/atl/ATLAudioFocus.java`.
+
+### ATL-377
+
+**A recording that can't start reports nothing.** `AudioRecord.startRecording` moves to RECORDING
+even when the host's input fails to start, and a blocking read then waits until the stop. On iOS a
+capture that finds no input format yet waits for the next configuration change or activation.
+- State: open, read from the code. Found 2026-12-14 (:=M7d::T7=:).
+- Where: `media_in_start` in `dine-atl/src/slots/media.h` returns nothing; `src/backends/media/ios/in.m`
+  (`start_capture`), `desktop-linux/in.c`.
+
+### ATL-378
+
+**`AudioManager.isMusicActive()` stays true after a static track played to its end**, until the app stops
+it.
+- State: open, read from the code. Found 2026-12-13 (:=M7d::T3=:'s review).
+- Where: `dine-atl/src/api-impl/android/media/AudioTrack.java` (`setNativeState_l`, `anyPlaying`).
 
 ## DINE
 
@@ -2442,7 +2513,7 @@ back` afterwards went to the launcher.
   (three fresh-server runs that passed: 1.8-1.9 s). A run without the UI agent injected gave the
   same early reply once, and its navigation finished. 2026-11-30 (:=M7a::T6=:): 2 of 4 `test smoke` runs,
   `expression` 2.2-2.3 s. 2026-12-08 and 09 (:=M7c::T3=:, :=M7c::T6=:, :=M7c::T10=:): once each in a full `test smoke`;
-  `test smoke lldb` passed on the rerun.
+  `test smoke lldb` passed on the rerun. 2026-12-13 (:=M7d::T1=:): the same, `expression` 2.9 s.
 - Where: `tools/py/dine/smoke.py` (the `lldb` scenario), Dine's navigation after a detach.
 - Workaround: rerun.
 
@@ -2498,10 +2569,11 @@ up (2026-11-29, :=new-test-suite::TS4=:'s probe).
 
 ### TOOL-34
 
-**`test_run_row_fails_when_atl_ends_itself` fails under load.** It failed once in `tools/dine test
-unit` while other suites ran beside it (2026-11-30, M7a T2's baseline): the problem read `ATL exited
+**`test_run_row_fails_when_atl_ends_itself` fails under load.** It failed in `tools/dine test
+unit` while other suites ran beside it (2026-11-30, :=M7a::T2=:'s baseline): the problem read `ATL exited
 before "dump"`, not `ATL ended by itself, exit status 0`. It passed on a rerun alone.
-- State: open; seen once.
+- State: open; seen again 2026-12-23 (:=M7d::T9=:), beside other suites: once in the whole run and
+  in 2 of 5 reruns of the test alone. The whole suite passed on its rerun.
 - Where: `tests/harness/test_interpreter.py` (`RunnerTest`): its shell exits at once and its child
   prints the barrier line 0.3 s later. Cause unverified: a timing race in `run_row` is suspected.
 
@@ -2527,8 +2599,8 @@ without answering`, after every touch, launcher and gestures step passed; each r
 
 ### TOOL-38
 
-**`tools/dine dbg` traps on iOS 27.2.1, whose system symbols `out/ios-symbols/` lacks** (it holds
-27.0.1 and 27.2; the phone runs 27.2.1, 24B156):
+**`tools/dine dbg` traps on iOS 27.2.1**, seen while `out/ios-symbols/` lacked its system symbols
+(24B156):
 - at the server's `minimal` module load level no `kSec*` or `SecItem*` name resolves, and `dbg
   exec` refuses the main thread ("waits in the kernel (None)"), by an agent's reading because lldb
   doesn't see the `com.apple.main-thread` queue name its check reads
@@ -2541,8 +2613,8 @@ without answering`, after every touch, launcher and gestures step passed; each r
 - `dbg exec` refuses a thread waiting in the kernel (`mach_msg2_trap`); with `--force` C calls into
   Dine's own code run there (:=M7c::T5=:, :=M7c::T10=:);
 - a breakpoint command's (`-C`) output isn't in the dbg log (:=M7c::T5=:).
-- State: open; whether 24B156's symbols (`tools/dine ios symbols`, about 7 GB) fix the first two is
-  unchecked.
+- State: open; `out/ios-symbols/` holds 24B156's symbols since :=atl-port::M7d=:; whether they fix
+  the first two is unchecked.
 - Where: `tools/py/dine/dbg/`.
 
 ### TOOL-39
@@ -2551,6 +2623,8 @@ without answering`, after every touch, launcher and gestures step passed; each r
 current IOS devices on this team matching the provided device IDs." (exit 1); the rerun right after
 installed.
 - State: seen twice (2026-12-07, :=M7c::T1=:; 2026-12-17), cause unchecked; each rerun installed.
+  On 2026-12-23 another failure of `ios run`, `HTTPClientError.deadlineExceeded` from Apple's API;
+  its rerun installed too.
 - Workaround: rerun once.
 - Where: xtool's provisioning, from `tools/py/dine/ios.py` `cmd_install`.
 
@@ -2570,3 +2644,20 @@ installed.
 - State: open; seen once in the clean run (2026-12-22), the rerun passed.
 - Where: `tools/py/dine/test_display.py` (`assertGone`).
 - Fix: treat the missing file as gone.
+
+### TOOL-43
+
+**`media:speech` can fail while other suites run beside it.** The headless row read `stopped cut
+true` where it wants `done cut`: the stop came before the end of the utterance it follows.
+- State: open; seen once (2026-12-23, :=M7d::T8=:); alone the row passed 6 of 6.
+- Where: `dine-atl/tests/interpreter/media.py` (`speech`), the media APK's `SpeechActivity`.
+- Workaround: run the row alone before calling it a regression.
+
+### TOOL-44
+
+**`tools/dine ios build-atl` and `ios run` don't notice ART libraries older than dine-art's
+sources.** On 2026-12-23 the libraries in `out/ios/lib` predated a fix in dine-art, and Dine died at
+every app start with no hint of the cause.
+- State: open; seen once (:=M7d::T8=:).
+- Workaround: run `tools/dine ios build-art` after every dine-art change.
+- Where: `tools/py/dine/ios.py`.

@@ -34,11 +34,11 @@ its row here changes when that block does. A done stage's section is in `notes/d
 | :=atl-port::M6b3b=: | window state and popups | done |
 | :=atl-port::M6b3c=: | keyboard, screen edges, config | done |
 | :=atl-port::M6c=: | search ahead of :=atl-port::M7=: | done |
-| :=atl-port::M7=: | platform features in `notes/platform-features.md`, except :=atl-port::M8f=:'s | :=atl-port::M7a=:, :=atl-port::M7b=:, :=atl-port::M7c=: done |
+| :=atl-port::M7=: | platform features in `notes/platform-features.md`, except :=atl-port::M8f=:'s | :=atl-port::M7a=:, :=atl-port::M7b=:, :=atl-port::M7c=:, :=atl-port::M7d=: done |
 | :=atl-port::M7a=: | `device` slot, sensors, vibrator, connectivity: `notes/done/M7a.md` | done |
 | :=atl-port::M7b=: | `shell` slot: open links and files, share, file picker, MIME lookup; `system` slot: clipboard: `notes/done/M7b.md` | done |
 | :=atl-port::M7c=: | `system`: keystore, wallpaper and push stubs; `device`: location with runtime permissions, the motion sensors and the Info.plist merge: `notes/done/M7c.md` | done |
-| :=atl-port::M7d=: | `media` slot: audio output, microphone: `notes/M7d-audio.md` | planned |
+| :=atl-port::M7d=: | `media` slot: audio output, microphone: `notes/done/M7d.md` | done |
 | :=atl-port::M7e=: | `media`: media playback, media codecs | planned |
 | :=atl-port::M8a=: | APK import and launch | planned |
 | :=atl-port::M8b=: | iOS lifecycle | planned |
@@ -125,20 +125,19 @@ A build selects one backend per slot with a meson option.
 | `ui` | windows (Activity, Dialog, PopupWindow, WindowManager views), view nodes (children, frame, visibility, background, padding), toolkit widgets, focus, IME, touch and key input | `gtk`, `uikit`, `headless` |
 | `gfx` | Canvas, Paint, Path, Bitmap, image decoding, text measurement and layout, fonts, NinePatch, RenderNode | `gsk` (GSK, Pango, GdkPixbuf), `coregraphics` (CoreGraphics, CoreText, ImageIO), `record` (a display list), later possibly `skia` |
 | `device` | the machine itself: what it senses, what it actuates, its links, its power; the same for every app: sensors, vibrator and haptics, connectivity, location, the host's access to location and motion (asked once per kind, for runtime permissions); later battery. Built in :=atl-port::M7a=:; location and the host's access in :=atl-port::M7c=: | `desktop-linux`, `ios`, `none` |
-| `media` | sound and video pipelines sharing one audio session: audio output, microphone, media playback, media codecs, media session; speech, built in :=ATL-clean-18-12-26::C12=:. The slot comes with :=atl-port::M7d=: | `desktop-linux`, `ios`, `none` |
+| `media` | sound and video pipelines sharing one audio session: audio output, microphone, media playback, media codecs, media session; speech. Built in :=atl-port::M7d=: with audio output and the microphone; speech in :=ATL-clean-18-12-26::C12=: | `desktop-linux`, `ios`, `none` |
 | `system` | what the OS keeps or runs on an app's behalf: clipboard, keystore, notifications, wallpaper; jobs, alarms, foreground services, downloads, push. Built in :=atl-port::M7b=: with the clipboard; keystore, wallpaper and push in :=atl-port::M7c=: | `desktop-linux`, `ios`, `none` |
 | `shell` | the host's other apps and its file-type registry: open links and files, share, file picker, MIME lookup. Built in :=atl-port::M7b=: | `desktop-linux`, `ios`, `none` |
 | `native` | loading the app's own `.so` files: bionic linker, libandroid (NDK), EGL and Vulkan surface shims | `bionic`, `none` |
 
-| Build | host | loop | ui | gfx | device | system | shell | native |
-|---|---|---|---|---|---|---|---|---|
-| Linux desktop | `gtk` | `glib` | `gtk` | `gsk` | `desktop-linux` | `desktop-linux` | `desktop-linux` | `bionic` |
-| Linux headless (tests) | `cli` | `poll` | `headless` | `record` | `none` | `none` | `none` | `none` |
-| iOS | `embedded` | `cfrunloop` | `uikit` | `coregraphics` | `ios` | `ios` | `ios` | `none` |
+| Build | host | loop | ui | gfx | device | media | system | shell | native |
+|---|---|---|---|---|---|---|---|---|---|
+| Linux desktop | `gtk` | `glib` | `gtk` | `gsk` | `desktop-linux` | `desktop-linux` | `desktop-linux` | `desktop-linux` | `bionic` |
+| Linux headless (tests) | `cli` | `poll` | `headless` | `record` | `none` | `none` | `none` | `none` | `none` |
+| iOS | `embedded` | `cfrunloop` | `uikit` | `coregraphics` | `ios` | `ios` | `ios` | `ios` | `none` |
 
 `device`, `media`, `system` and `shell` are the platform-feature slots
-(`notes/platform-features.md`); `media` comes with :=atl-port::M7d=: and takes the backend the others take in
-each build.
+(`notes/platform-features.md`).
 
 A gfx backend draws into what the ui backend hands it: `gsk` goes with `gtk` and `coregraphics`
 with `uikit`, which provides the CGContext; `record` goes with `headless`. meson rejects other
@@ -307,10 +306,11 @@ items' test APK sections on headless and their phone checks.
   "Reset app permissions" item in Dine's launcher clears every app's kept permission answers until
   a per-app permissions screen in the launcher's app info replaces it. Plan:
   `notes/done/M7c.md`. Done (`notes/done/atl-port.md`).
-- **:=atl-port::M7d=::** the `media` slot: AudioTrack, SoundPool (:=bug-tracker::ATL-101=:), AudioManager's
+- **:=atl-port::M7d=::** the `media` slot: AudioTrack, SoundPool, AudioManager's
   volume and audio focus across Dine's apps, and AudioRecord behind the MICROPHONE runtime
   permission; on iOS AVAudioEngine, AVAudioSession's category from focus, stb_vorbis for Ogg
-  Vorbis and AVAudioApplication's microphone prompt. Plan: `notes/M7d-audio.md`.
+  Vorbis and AVAudioApplication's microphone prompt. Plan:
+  `notes/done/M7d.md`. Done (`notes/done/atl-port.md`).
 - **:=atl-port::M7e=::** media playback, media codecs: AVPlayer, AudioToolbox, VideoToolbox.
 
 ### M8: inside Dine
@@ -390,13 +390,14 @@ imports `demo_app.apk` and shows both strings (by hand).
 
 #### M8d: background probes
 
-A dev screen answers the open questions in `notes/background-tasks.md` on the phone. Question
-3 and question 2's "exists and submits" take one log line each, question 5 one tap on the prompt;
-question 1 needs days of runs, question 4 the user's hands (another app playing audio); questions
-6 to 8 are code reads or the user's decisions. The task identifiers and background modes come
-through Dine's Info.plist fragment (`apps/Dine/Resources/Info.plist`, since :=atl-port::M7c=:). The answers go into
-`notes/background-tasks.md` and set the iOS design of
-:=atl-port::M8f=:'s items.
+A dev screen answers the open questions in `notes/background-tasks.md` on the phone. Question 3 and
+question 2's "exists and submits" take one log line each, question 5 one tap on the prompt; question
+1 needs days of runs, question 4 the user's hands (another app playing audio); questions 6 to 8 are
+code reads or the user's decisions. The task identifiers and background modes come through Dine's
+Info.plist fragment (`apps/Dine/Resources/Info.plist`, since :=atl-port::M7c=:). Whether an app's
+sound goes on in the background is this stage's too: since :=atl-port::M7d=: the iOS `media` backend
+stops its engine and gives up the audio session as Dine leaves the front (:=platform-features::6=:).
+The answers go into `notes/background-tasks.md` and set the iOS design of :=atl-port::M8f=:'s items.
 
 #### M8e: several apps
 

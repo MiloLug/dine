@@ -233,6 +233,12 @@ answers false for both.** 2026-12-20, :=ATL-clean-18-12-26::C5=:, dine-atl 491c8
 **`ContentProvider.openFile` was abstract; it throws `FileNotFoundException`, AOSP's default.** 2026-12-21,
 :=ATL-clean-18-12-26::C6=:, dine-atl 7d1632dd.
 
+### ATL-101
+
+**SoundPool ignored the volume, rate, loop and priority of `play`, and four calls only printed a warning;
+it has AOSP's whole API.** 2026-12-13, :=M7d::T5=:, dine-atl fd262322; gtk's voices in one stream 2026-12-23,
+:=M7d::T8=:, dine-atl e4212aa9.
+
 ## Discarded
 
 ### ATL-87

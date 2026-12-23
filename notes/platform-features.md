@@ -10,8 +10,8 @@ features: the jobs item maps foreground services to iOS, and starting apps as se
 `notes/service-management/proposal.md`.
 
 Outside the items done (sensors, the vibrator, connectivity, location, the clipboard, the keystore,
-the wallpaper and push stubs, speech, and the `shell` slot's),
-ATL implements platform features with Linux desktop code (GTK, D-Bus portals, ALSA, libsecret) that
+the wallpaper and push stubs, audio output, the microphone, speech, and the `shell` slot's),
+ATL implements platform features with Linux desktop code (GTK, FFmpeg, D-Bus) that
 only the gtk build has; headless and iOS builds throw `UnsatisfiedLinkError` when an app reaches it, except notifications, which
 do nothing there, and MediaCodec, which throws `IOException` (:=general-todo::ATL-302=:).
 Each feature moves behind its slot in an item of its own; built items are in
@@ -23,7 +23,7 @@ settles which test APK and runners its items use. Slot rules and the milestone r
 `notes/background-tasks.md`; :=atl-port::M7a=:'s plan (the `device` interface, the shared services, the backends
 and the tests) is `notes/done/M7a.md`, :=atl-port::M7b=:'s (the `shell` and `system` slots) is
 `notes/done/M7b.md`, :=atl-port::M7c=:'s (keystore, location, runtime permissions, the motion sensors) is
-`notes/done/M7c.md`.
+`notes/done/M7c.md`, :=atl-port::M7d=:'s (audio output, the microphone) is `notes/done/M7d.md`.
 
 ## Slots
 
@@ -46,8 +46,8 @@ HALs and system apps, with one slot per kind:
   :=atl-port::M7a=:, `system` and `shell` in :=atl-port::M7b=:, `media` in :=atl-port::M7d=:.
 - Runtime permissions have no slot: the grant table (kept per package in the registry) and
   Android's question stay in shared Java (`android.atl.ATLPermissions`), and the `device` slot
-  reports and asks the host's access for each permission group Dine handles (location and activity
-  recognition; the microphone joins in :=atl-port::M7d=:). A handled permission reads granted only when both
+  reports and asks the host's access for each permission group Dine handles (location, activity
+  recognition and the microphone). A handled permission reads granted only when both
   allow it; as built: the location item.
 - Keep-screen-on and brightness stay in `host` (window attributes in Android); toast stays in `ui`
   (it draws).
@@ -96,48 +96,8 @@ Native paths below are under `dine-atl/src/api-impl-jni/`.
 
 ## The `media` slot
 
-Built: speech, :=platform-features::22=:.
-
-### 6. Audio output
-
-- Today: `audio/android_media_AudioTrack.c` plays PCM through ALSA,
-  `audio/android_media_SoundPool.c` plays short sounds through GtkMediaFile, and
-  `audio/android_media_AudioManager.c` handles the volume through the ALSA mixer; `audio/audio.c`
-  holds the ALSA helpers.
-- `none`: AudioTrack consumes writes at the real-time rate, so a game's audio loop keeps its
-  timing; SoundPool loads and plays silently; the volume is fixed.
-- `ios`: AVAudioEngine for AudioTrack and SoundPool (iOS's decoders, and stb_vorbis for Ogg
-  Vorbis); AVAudioSession's category follows audio focus and recording across Dine's apps: with
-  no focus holder apps mix with other iPhone apps' audio and obey the silent switch; a holder
-  plays through the switch and takes over, or ducks the others; a recording app plays and records
-  (:=atl-port::M7d=:'s plan, decision 9). Apps read the phone's volume and can't change it.
-- Focus: Android's focus stack in shared Java, across Dine's apps; an iOS interruption reaches
-  them as a transient focus loss, and its end as a regain, or a loss when iOS says not to resume.
-- Scope: AudioTrack, SoundPool's whole API (:=bug-tracker::ATL-101=:), AudioManager's volume and
-  focus, AudioFormat's constants. ToneGenerator, Ringtone, `playSoundEffect` and the rest of the
-  plan's decision 19 stay out, each with a code.
-- Reach: no triage APK plays audio. AppCompat's `onKeyUpPanel` in accelerometerdemo and
-  flower_finder calls `AudioManager.playSoundEffect` when the MENU key opens a panel, and neither
-  app defines an options menu (:=atl-port::M6c=:, static).
-- Done when: on headless writing 1 s of a tone takes about 1 s; on the phone the tone is heard (by
-  hand).
-
-### 7. Microphone
-
-- Today: `audio/android_media_AudioRecord.c` captures through ALSA, off unless
-  `ATL_UGLY_ENABLE_MICROPHONE` is set.
-- `none`: AudioRecord stays uninitialized, as on a device without a microphone.
-- `ios`: a capture AVAudioEngine of its own, running only while an app records (the output engine
-  never touches the input, so the microphone indicator shows only then), with
-  `NSMicrophoneUsageDescription` in location's Info.plist merge.
-- Permission: `PackageManager.checkPermission` grants `RECORD_AUDIO` only under
-  `ATL_UGLY_ENABLE_MICROPHONE`; this item moves it into `ATLPermissions`' ask path as the
-  MICROPHONE group (:=atl-port::M7c=:'s plan, decision 13 and the handled groups), with the host's
-  access `DEVICE_ACCESS_MICROPHONE` in the `device` slot: iOS's prompt through
-  AVAudioApplication; `desktop-linux` reads `ATL_UGLY_ENABLE_MICROPHONE`, `none` grants
-  (:=atl-port::M7d=:'s plan, decision 14).
-- Done when: headless logs an uninitialized recorder; on the phone, after the prompt, 1 s of
-  recording has a level above silence (by hand).
+Built: audio output, :=platform-features::6=:; the microphone, :=platform-features::7=:; speech,
+:=platform-features::22=:.
 
 ### 8. Media playback
 

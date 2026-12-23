@@ -28,8 +28,8 @@
 - :=bug-tracker::ATL-256=:, :=bug-tracker::ATL-257=:, :=bug-tracker::ATL-258=: - done
 - `notes/done/ATL-clean-18-12-26.md` (clean-room build of upstream ATL through 2db81583 and rewrite of
   the files it touches) - done
-- :=atl-port::M7d=: (`notes/M7d-audio.md`) - next, resumes after :=M7d::T7=:
-- :=atl-port::M7e=: - planned
+- :=atl-port::M7d=: (`notes/done/M7d.md`) - done
+- :=atl-port::M7e=: - next
 - :=GPL-parallel::P2=: to :=GPL-parallel::P12=: (`notes/GPL-purge/parallel-run.md`: the rest of the GPL
   purge in parallel clean rooms, wolfSSL replaced) - planned
 - :=multi-app::MA3=: - planned
