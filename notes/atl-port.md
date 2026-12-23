@@ -39,7 +39,7 @@ its row here changes when that block does. A done stage's section is in `notes/d
 | :=atl-port::M7b=: | `shell` slot: open links and files, share, file picker, MIME lookup; `system` slot: clipboard: `notes/done/M7b.md` | done |
 | :=atl-port::M7c=: | `system`: keystore, wallpaper and push stubs; `device`: location with runtime permissions, the motion sensors and the Info.plist merge: `notes/done/M7c.md` | done |
 | :=atl-port::M7d=: | `media` slot: audio output, microphone: `notes/done/M7d.md` | done |
-| :=atl-port::M7e=: | `media`: media playback, media codecs | planned |
+| :=atl-port::M7e=: | `media`: media playback, media codecs: `notes/M7e.md` | planned |
 | :=atl-port::M8a=: | APK import and launch | planned |
 | :=atl-port::M8b=: | iOS lifecycle | planned |
 | :=atl-port::M8c=: | navigation settings store | planned |
@@ -311,7 +311,9 @@ items' test APK sections on headless and their phone checks.
   permission; on iOS AVAudioEngine, AVAudioSession's category from focus, stb_vorbis for Ogg
   Vorbis and AVAudioApplication's microphone prompt. Plan:
   `notes/done/M7d.md`. Done (`notes/done/atl-port.md`).
-- **:=atl-port::M7e=::** media playback, media codecs: AVPlayer, AudioToolbox, VideoToolbox.
+- **:=atl-port::M7e=::** `media`: MediaPlayer, MediaCodec's audio decoders, MediaExtractor and
+  MediaMetadataRetriever; on iOS AVPlayer, AudioToolbox and AVAssetReader. The picture and
+  VideoToolbox are :=atl-port::M9=:'s. Plan: `notes/M7e.md`.
 
 ### M8: inside Dine
 
