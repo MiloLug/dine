@@ -17,9 +17,12 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   their old text, as AOSP's code or ours. Upstream edits to them don't apply; build the behaviour from a description.
 - View, ViewGroup and ViewConfiguration are AOSP 10's, with the toolkit node's calls where AOSP has
   RenderNode and ViewRootImpl. A node holds its view weakly, so a view no Java code holds is collected
-  with its node. `ViewGroup.LayoutParams` and `ui.h`'s params have no gravity or weight; AOSP's
-  subclasses keep them. A node's own content is drawn from `View.onDraw`. SDK members ATL doesn't use
-  are left out (`doc/AOSP.md`).
+  with its node, except on gtk a SurfaceView, and a view that a SeekBar's or Spinner's listener, a
+  Spinner's adapter or the last InputConnection reaches: natives hold those strongly
+  (:=bug-tracker::ATL-367=:).
+  `ViewGroup.LayoutParams` and `ui.h`'s params have no gravity or weight; AOSP's subclasses keep them. A
+  node's own content is drawn from `View.onDraw`. SDK members ATL doesn't use are left out
+  (`doc/AOSP.md`).
 - Activities and fragments: `android.app`'s fragment stack and loaders are AOSP 10's, `Activity` is
   AOSP's method bodies around `src/shared/activity.c`. State is saved at every stop, before `onStop` for
   a target below 28, and only `recreate()` gives it back; `recreate()` keeps fragments, loaders and

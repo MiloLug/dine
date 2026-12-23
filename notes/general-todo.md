@@ -1639,6 +1639,13 @@ running.
 - Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:).
 - Where: `dine-atl/src/api-impl/android/app/Service.java`.
 
+### ATL-369
+
+**`PopupWindow.setTouchModal` has no test.** The gtk scenario `input:popup-outside` covers a popup that
+lets an outside touch through; none covers a modal one, or the setter.
+- Found 2026-12-21 (:=ATL-clean-18-12-26::C7=:).
+- Where: `dine-atl/tests/interpreter/`, `dine-atl/src/api-impl/android/widget/PopupWindow.java`.
+
 ## DINE
 
 ### DINE-6

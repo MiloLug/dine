@@ -2222,6 +2222,33 @@ TextView sends the paint's flags to its node with the text.
 - State: open, read from the code. Found 2026-12-22 (:=ATL-clean-18-12-26::C8=:).
 - Where: `dine-atl/src/api-impl/android/widget/TextView.java`.
 
+### ATL-367
+
+**On gtk a SurfaceView is never collected, and a SeekBar's or Spinner's listener and a Spinner's last adapter
+are never released.** Their natives take global references that nothing deletes: SurfaceView's holds the
+view itself, the others hold whatever the listener or adapter reaches, often the activity and so the view.
+The last shown InputConnection is held the same way until the next one replaces it.
+- State: open, read from the code, no leak measured. Found 2026-12-23 (review of the whole clean run).
+- Where: `dine-atl/src/api-impl-jni/widgets/`: `android_view_SurfaceView.c` (`native_constructor`,
+  `callback_data->this`), `android_widget_SeekBar.c` (`setOnSeekBarChangeListener`),
+  `android_widget_Spinner.c` (`setOnItemSelectedListener`, `native_setAdapter`); and
+  `dine-atl/src/api-impl-jni/views/android_view_inputmethod_InputMethodManager.c` (`connection`).
+- Fix: a weak reference alone is not enough for SurfaceView: `native_configure_video` in
+  `media/android_media_MediaCodec.c` keeps the raw `surface_view_widget`, which would then outlive its
+  widget; the codec has to hold a reference to it. A listener's reference is released when the listener
+  is replaced and when the widget goes. Spinner also connects each new listener beside the old one.
+
+### ATL-368
+
+**gtk's MediaCodec copies too many bytes of a video's codec data.** `native_configure_video` allocates
+room for csd-0 and csd-1 together, but both `memcpy` calls copy that total instead of their own buffer's
+size. With both buffers present each call reads past the end of its source, and the second writes past the
+allocation when csd-0 is longer than FFmpeg's input padding.
+- State: open, read from the code, not reproduced; older than the clean run. Found 2026-12-23 (review of
+  the whole clean run).
+- Where: `dine-atl/src/api-impl-jni/media/android_media_MediaCodec.c` (`native_configure_video`).
+- Fix: copy csd-0's size in the first call and csd-1's in the second.
+
 ## DINE
 
 ### DINE-1
