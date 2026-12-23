@@ -25,7 +25,7 @@ Task markers:
 | :=multi-app::MA2b=: | several apps in one VM | one-VM, headless test mode | done 2026-11-03 |
 | :=multi-app::MA3=: | containment of every app failure | one-VM | planned |
 | :=multi-app::MA4=: | freeze, drop, memory ledger | one-VM | planned |
-| :=multi-app::MA5=: | saved instance state and memory callbacks | all | planned |
+| :=multi-app::MA5=: | saved instance state and memory callbacks | all | partly: activity state over `recreate()` |
 | :=multi-app::MA6=: | several tasks and windows per app | all | planned |
 | :=multi-app::MA7=: | Binder, `ipc` slot, calls between apps | all | planned |
 | :=multi-app::MA8=: | memory policy, running apps list | iOS | planned |
@@ -160,8 +160,10 @@ found are in `findings-native-faults.md`.
 
 ## MA5: saved state
 
-- `[ ]` `onSaveInstanceState` at `onStop` (before it for targets below P), `View.saveHierarchyState`
-  and `restoreHierarchyState`, `onRestoreInstanceState`, a Bundle to `onCreate`.
+- `[x]` `onSaveInstanceState` at every stop (before `onStop` for targets below P), and over
+  `recreate()` a Bundle to `onCreate` and `onRestoreInstanceState`, with fragments, loaders and retained
+  instances. Built in :=ATL-clean-18-12-26::C9=: (2026-12-22); the Bundle lives in memory only.
+- `[ ]` The view hierarchy's state: `View.saveHierarchyState` and `restoreHierarchyState` are empty.
 - `[ ]` Bundles held outside the app and on disk (one-VM backends); restore after a drop and after
   iOS ends Dine.
 - `[ ]` Linux: the same Bundle files; a clean end (window closed, crash, SIGTERM at logout)

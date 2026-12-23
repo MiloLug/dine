@@ -7,7 +7,35 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Our delta: `git diff upstream/master...dine`. Local `master` lags upstream.
 - Upstream isn't merged: read its commits since the last merge and reimplement the wanted ones
   by hand.
-- Last merge: upstream d658957d (2026-10-20); hand ports start there.
+- Last merge: upstream d658957d (2026-10-20). The clean-room run below covers upstream up to 2db81583; hand
+  ports start there.
+- The upstream ATL commits of the range that `notes/GPL-purge/future-dirty-ATL-upstream-spec.md` names
+  are covered by the clean-room run `notes/done/ATL-clean-18-12-26.md`, which built their behaviour
+  from that spec: don't merge or port them. Not taken: the generated upcall layer (we have `jc_*`) and
+  the `CookieManager` changes (:=general-todo::ATL-358=:).
+- The files that run rewrote (`notes/GPL-purge/rewrite/areas.md` lists them) were written without
+  their old text, as AOSP's code or ours. Upstream edits to them don't apply; build the behaviour from a description.
+- View, ViewGroup and ViewConfiguration are AOSP 10's, with the toolkit node's calls where AOSP has
+  RenderNode and ViewRootImpl. A node holds its view weakly, so a view no Java code holds is collected
+  with its node. `ViewGroup.LayoutParams` and `ui.h`'s params have no gravity or weight; AOSP's
+  subclasses keep them. A node's own content is drawn from `View.onDraw`. SDK members ATL doesn't use
+  are left out (`doc/AOSP.md`).
+- Activities and fragments: `android.app`'s fragment stack and loaders are AOSP 10's, `Activity` is
+  AOSP's method bodies around `src/shared/activity.c`. State is saved at every stop, before `onStop` for
+  a target below 28, and only `recreate()` gives it back; `recreate()` keeps fragments, loaders and
+  retained instances. The missing-super check covers app classes only, since ATL's own classes don't
+  all call through.
+- `android.preference` is AOSP 10's, `SeekBarVolumizer` from `android-8.1.0_r81`. Its layouts moved 41
+  private layout ids of `com.android.internal.R`: code compiled against that class has to be rebuilt;
+  no public id moved.
+- Accounts are ours below AOSP's API: `AccountManager` per app over the tables of `ATLAccountStore` in
+  `registry.sqlite`. Passwords and tokens are plain text in it (:=general-todo::ATL-343=:), and
+  no authenticator runs (:=general-todo::ATL-341=:).
+- Speech is in the `media` slot: AOSP's `TextToSpeech` over `src/shared/speech_service.c`, one queue per
+  app. A flush or `stop()` drops the calling object's utterances only, as AOSP keeps a queue per
+  caller. Only the desktop build links libspeechd. As built: :=platform-features::22=:.
+- `Parcel` keeps ATL's stored layout, which `PackageCodec` writes into the registry; a read past the end
+  answers 0 or null, as AOSP's.
 - A file whose header says `From <AOSP path> at <tag>, unmodified.` is AOSP's text at that tag as
   it stands (`doc/AOSP.md`). An upstream edit to one is not ported, and a change the
   fork needs goes to its callers, so the file stays AOSP's.
@@ -204,7 +232,8 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   window or `Context` static is ported onto the record; `nav.h`, `host.h` and the embedded
   listener take the handle.
 - Packages are ours: the registry (`ATLRegistry`, SQLite in the prefix `DINE_PREFIX`, default
-  `~/.dine`) is PackageManager's only source, and `ATLInstaller` its only writer; upstream's
+  `~/.dine`) is PackageManager's only source, and `ATLInstaller` the only writer of its package rows
+  (accounts: `ATLAccountStore`); upstream's
   `_installed_apks_`, `--install`'s copy, `ANDROID_APP_DATA_DIR` and the GMS name list are gone. A
   run by APK path installs the APK; the app's dirs are set after VM start (`prepareApp`). Every
   install, a path run included, refuses a provider authority another package holds. Port
@@ -318,9 +347,9 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Code ported from AOSP keeps its notice and goes in `doc/AOSP.md`; `LICENSE-APACHE-2.0.txt` holds
   the license.
 - The host's window (`struct atl_window_config`: px size, density, night) goes to `atl_vm_init`,
-  which sets `Display.window_*` and `Display.density_dpi`; `DisplayMetrics.getDeviceDensity` and
-  `AssetManager_init` read it, `atl_display_apply` writes dp. Port upstream density code there.
-- TextView sizes go through one px method, package-private `setRawTextSize`; `setTextSize(float)`
+  which sets `Display.window_*` and `Display.density_dpi`; `DisplayMetrics.getDeviceDensity`
+  reads it, `atl_display_apply` writes dp. Port upstream density code there.
+- TextView sizes go through one private px method, `setRawTextSize`; `setTextSize(float)`
   is sp. Port upstream `setTextSize` overrides onto `setRawTextSize`.
 - `setTypeface(tf, style)` calls `native_setTextStyle` (`ui_text_set_style`); gtk's `ATL-font-*`
   CSS classes are in `src/backends/ui/gtk/text.c`. `setAllCaps` upper-cases the shown text in

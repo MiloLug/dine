@@ -1,6 +1,6 @@
 # Starting the ATL clean-room run
 
-The entry point of run `../ATL-clean-18-12-26.md`. That run builds `future-dirty-ATL-upstream-spec.md`
+The entry point of run `../done/ATL-clean-18-12-26.md`. That run builds `future-dirty-ATL-upstream-spec.md`
 and rewrites the dine-atl files the spec touches (`rewrite/areas.md`). It does so in a room at
 `/static/projects/mine/dine-clean`.
 
@@ -59,7 +59,7 @@ The run starts from dine-atl `c0805798` and dine-art `b7381e85`.
   `python3 tools/cleanroom/fingerprints.py --room <empty scratch dir with three git repos>
   --areas out/cleanroom/areas.json --aosp out/aosp --out <scratch> --check
   notes/GPL-purge/rewrite/*.md notes/GPL-purge/future-dirty-ATL-upstream-spec.md
-  notes/ATL-clean-18-12-26.md notes/GPL-purge/README.md --check-only` must print 0 hits per file.
+  notes/done/ATL-clean-18-12-26.md notes/GPL-purge/README.md --check-only` must print 0 hits per file.
   Positive control: the same check finds hits in the old `dine-atl/src/api-impl/android/view/View.java`.
 
 The guard code must match the room's copy: `diff -r --exclude=__pycache__ tools/cleanroom

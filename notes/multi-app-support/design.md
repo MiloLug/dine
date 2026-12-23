@@ -339,6 +339,9 @@ Shared limits raised (the user: "can't we also increase global cap?"):
   Temporary (:=general-todo::DINE-18=:): a `permissions-reset` file in the prefix,
   left by Dine's launcher, makes the next read of stored answers delete every package's rows
   (`resetPermissions`) and then the file.
+- Accounts (:=ATL-clean-18-12-26::C11=:) are a third kind of write, through `ATLAccountStore`: the tables `accounts`,
+  `account_data`, `account_tokens` and `account_visibility`, with passwords and tokens in plain text
+  (:=general-todo::ATL-343=:). An uninstall deletes the package's rows in its own transaction.
 - The stored APK is the installed file, byte for byte. dex2oat at install:
   :=general-todo::ART-27=:.
 - Data dirs are keyed by package, which aligns the three identities of an app on Linux; a gtk run

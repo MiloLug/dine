@@ -293,10 +293,11 @@ may take the drag: the parent stops scrolling, or Java gets `ACTION_CANCEL`.
 
 ### ATL-15
 
-**A TextView ignores its typeface's family.** `setTypeface(Typeface.MONOSPACE)` or `SERIF` shows
-the default font on every build, and the `fontFamily` attribute isn't read; Paint draws the family.
-- Where: the ui slot takes a style only (`ui_text_set_style`); `TextView.setTypeface` passes
-  `getStyle()`.
+**Unchecked: a Button or an EditText may still ignore its typeface's family.** A TextView shows a serif or
+monospace family, from `setTypeface` or the `fontFamily` attribute, since :=ATL-clean-18-12-26::C8=:
+(2026-12-22). `EditText.sendText` is empty, so the way a TextView sends its family doesn't reach a field.
+- State: open, read from the code.
+- Where: `dine-atl/src/api-impl/android/widget/EditText.java` (`sendText`), `Button.java`.
 
 ### ATL-17
 
@@ -367,7 +368,7 @@ of 24 or more may carry no v1 signature (apksigner's default).
 
 **Broadcasts run on the sender's thread.** `Context.sendBroadcast` calls each receiver's `onReceive`
 at once on the calling thread, registered and manifest receivers alike, instead of posting to the
-main thread or the receiver's `Handler`; `sendOrderedBroadcast` only prints.
+main thread or the receiver's `Handler` (:=general-todo::ATL-278=:).
 - Where: `dine-atl/src/api-impl/android/content/Context.java` `sendBroadcast`,
   `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` `receiveBroadcast`.
 
@@ -510,15 +511,6 @@ nothing draws until the `restore`.
   Skia's rule (DIFFERENCE keeps the clip) on bitmap canvases, unobservable until this is fixed.
 - Where: `dine-atl/src/api-impl/android/graphics/Canvas.java` `setMatrix`, `src/slots/gfx.h`.
 
-### ATL-60
-
-**`Bitmap.compress` throws the stream's IOException; Android 10 returns false.** AOSP's stream
-adaptor clears the exception and fails the encode.
-- A PNG encode that fails gives a NullPointerException there (`native_save_to_png` answers null), not
-  false (overhaul A1's audit, A1-4).
-- State: open; found in the phase 4 review, 2026-11-05.
-- Where: `dine-atl/src/api-impl/android/graphics/Bitmap.java` `compress`.
-
 ### ATL-61
 
 **On WSLg the gtk build writes an uninitialised screen size into the config at startup.**
@@ -597,14 +589,13 @@ job marked running.
 
 ### ATL-77
 
-**On gtk the mouse wheel scrolls a RecyclerView by about 1 px per notch.**
-`ViewConfiguration.getScaledVerticalScrollFactor` and `getScaledHorizontalScrollFactor` return 1;
-Android 10 returns `config_verticalScrollFactor` and `config_horizontalScrollFactor` (64dp, both
-in our framework-res) in px. RecyclerView scrolls `(int)(AXIS_VSCROLL * factor)` px (flower_finder's
+**On gtk the mouse wheel scrolled a RecyclerView by about 1 px per notch; unchecked since the fix.**
+`ViewConfiguration.getScaledVerticalScrollFactor` and `getScaledHorizontalScrollFactor` returned 1;
+since :=ATL-clean-18-12-26::C7=: (2026-12-21) they answer AOSP's 64dp in px. RecyclerView scrolls `(int)(AXIS_VSCROLL * factor)` px (flower_finder's
 androidx, through `ViewConfigurationCompat`), and `scroll_cb` divides a touchpad's surface-unit
-deltas by 32 first, so those truncate to 0. ScrollView is a GtkScrolledWindow and takes the wheel
+deltas by 32 first, so small ones truncated to 0. ScrollView is a GtkScrolledWindow and takes the wheel
 itself.
-- State: open; the user saw it in flower_finder on WSLg, 2026-11-09; the cause is from the code
+- State: open until someone scrolls flower_finder on gtk again; the user saw it in flower_finder on WSLg, 2026-11-09; the cause is from the code
   and the APK's dex, not checked with a run.
 - Where: `dine-atl/src/api-impl/android/view/ViewConfiguration.java`,
   `src/api-impl-jni/views/android_view_View.c` `scroll_cb`. Sibling: `AbsListView.java:3185`
@@ -634,13 +625,13 @@ move into its place.** flower_finder: after Lilac is removed in its detail scree
 
 **TextView ignores its gravity.** No build places a TextView's text by `setGravity` or the
 `gravity` attribute (:=atl-port::M4b=: in `notes/done/atl-port.md`: GRAVITY alignment is start, a Button's text stays
-centered). Both reach View's fallback gravity for layout children, and `getGravity()` returns the
-private `gravity`, which nothing sets: always `Gravity.CENTER`. Material's TextInputLayout places
-its hint from `editText.getGravity()`, so the hint sits centered in the field (flower_finder's Add
-Flower screen on gtk).
+centered). `getGravity()` answers the attribute, the style or `setGravity` since
+:=ATL-clean-18-12-26::C8=: (2026-12-22); before, it always answered `Gravity.CENTER`, so Material's
+TextInputLayout, which places its hint by it, centered the hint in the field (flower_finder's Add
+Flower screen on gtk; not looked at again).
 - State: open; ignored on purpose in :=atl-port::M4b=:, to be implemented (the user, 2026-11-09).
-- Where: `dine-atl/src/api-impl/android/widget/TextView.java` (`gravity`, `getGravity`,
-  `getLayoutAlignment`), `src/api-impl/android/view/View.java` (`setGravity`, `setTextAlignment`),
+- Where: `dine-atl/src/api-impl/android/widget/TextView.java` (`mGravity`,
+  `getLayoutAlignment`), `src/api-impl/android/view/View.java` (`setTextAlignment`),
   the ui slot's `ui_text_set_alignment`.
 
 ### ATL-80
@@ -673,14 +664,14 @@ has no archive path: `new JarFile(null)` throws in `new File(null)`
 
 ### ATL-82
 
-**`AssetManager.destroy()` is a stub, so a closed or finalized AssetManager keeps its native
-AssetManager and ApkAssets.** `init` makes an `AssetManager_new` and `native_setApkAssets` loads
-every class path entry; the androidfw port has no call that frees either. flower_finder's run logged
-`AssetManager.destroy(): STUB` three times.
+**`AssetManager.close()` does nothing, so a closed or finalized AssetManager keeps its native
+AssetManager and ApkAssets.** `nativeCreate` makes the native one and `nativeSetApkAssets` loads its
+APKs; the androidfw port has no call that frees either. flower_finder's run closed or finalized
+three (2026-11-09).
 - State: open; found 2026-11-09. Which code makes the AssetManagers that were freed here and how
   much each keeps: unchecked (`AssetManager.forParsing`, used by PackageParser, is one source).
-- Where: `dine-atl/src/api-impl/android/content/res/AssetManager.java` `destroy`,
-  `src/api-impl-jni/android_content_res_AssetManager.c` `init`;
+- Where: `dine-atl/src/api-impl/android/content/res/AssetManager.java` `close`,
+  `src/api-impl-jni/android_content_res_AssetManager.c` `nativeCreate`;
   `dine-art/libandroidfw/include/androidfw/androidfw_c_api.h` (no free call).
 
 ### ATL-83
@@ -713,21 +704,19 @@ to 18 when it goes from 10 to 9), and on each keystroke in Add Flower for a view
 
 ### ATL-85
 
-**Debug output on every run.** `Drawable.java:257` prints `updateTintFilter(…)` for each tint,
-`Activity.java:618` prints `onBackPressed() called`, `SystemProperties` logs `Grabbing … prop` at
+**Debug output on every run.** `SystemProperties` logs `Grabbing … prop` at
 info level for each read (about 30 lines at startup), and gtk's `night_from_color_scheme` sets
 `gtk-application-prefer-dark-theme`, which GTK 4.24 reports as `Use
 GtkSettings:gtk-interface-color-scheme instead`.
 - State: open; found 2026-11-09 (flower_finder on gtk). The GTK warning is matched to
   `display.c:33` by the property's name, not checked with a run.
-- Where: `dine-atl/src/api-impl/android/graphics/drawable/Drawable.java`,
-  `src/api-impl/android/app/Activity.java`, `src/api-impl/android/os/SystemProperties.java`,
+- Where: `dine-atl/src/api-impl/android/os/SystemProperties.java`,
   `src/backends/ui/gtk/display.c`.
 
 ### ATL-86
 
 **Compound drawables and a Button's drawables and tints aren't drawn on headless and iOS.**
-`setCompoundDrawables` reaches `ui_text_set_drawables`; gtk draws them, and the records backends
+`setCompoundDrawables` and the intrinsic-bounds setters reach `ui_text_set_drawables`; gtk draws them, and the records backends
 (headless, uikit) have an empty body. :=atl-port::M4b=: in `notes/done/atl-port.md` says they are drawn from :=atl-port::M5b=:, whose
 section doesn't list them. On headless and uikit a compound drawable takes no space, so
 `getLineCount` counts for a narrower width than the label has (it subtracts the drawables' bounds).
@@ -949,16 +938,6 @@ main-thread only.
   `src/backends/ui/gtk/`.
 - Also in: :=bug-tracker::ATL-28=: (the records side).
 
-### ATL-110
-
-**TextView's compound-drawable extras are stubs.** `setCompoundDrawablesWithIntrinsicBounds`,
-`setCompoundDrawablesRelativeWithIntrinsicBounds` (all four overloads) and
-`setCompoundDrawablePadding` do nothing; `getCompoundDrawablePadding` and
-`getTotalPadding{Left,Top,Right,Bottom}` return 0. `getCompoundPadding*` and the Layout's width
-count the drawables' bounds and no drawable padding.
-- State: open; found 2026-11-09 (bugs step).
-- Where: `dine-atl/src/api-impl/android/widget/TextView.java`.
-
 ### ATL-111
 
 **Unchecked: a capped gtk TextView may show part of line max+1 in its bottom padding.** The
@@ -1102,15 +1081,18 @@ from its frame clock, whose timer is no waiting source for `g_main_context_pendi
 - State: open; found 2026-11-14 (overhaul A3). `LooperTest#testIdleHandlersRunAfterThePendingLayout`
   is expected to fail on gtk.
 - Where: `dine-atl/src/backends/loop/glib/loop.c` (`loop_main_yield`).
+- The test passed once (run 20261222-205302-758338) and failed again on the same build. After such a
+  pass `--update-expectations` drops its entry, which then has to go back.
 - Fix: let the ui backend say that its window has a layout or frame queued.
 
 ### ATL-130
 
-**Activity starts and results, the rest** (from the overhaul's A3 review, 2026-11-15; upstream's
-code, not checked by a run):
-- `startActivityForResult` ignores `FLAG_ACTIVITY_CLEAR_TOP`, which `Context.startActivity` honours;
+**Activity starts and results, the rest** (from the overhaul's A3 review, 2026-11-15; read
+from the code, not checked by a run):
+- `startActivityForResult` ignores `FLAG_ACTIVITY_CLEAR_TOP`, which `Context.startActivity` honours
+  (`ContextImpl.atlStartActivity`; read again 2026-12-23);
 - `recreate()` focuses the activity underneath (restart, start, resume) and unfocuses it again
-  before the new instance starts.
+  before the new instance starts (:=ATL-clean-18-12-26::C9=: kept this).
 - State: open.
 - Where: `dine-atl/src/api-impl/android/app/Activity.java`, `src/shared/activity.c`.
 
@@ -1534,12 +1516,12 @@ was not read). One keypad move put them back in step.
 
 ### ATL-199
 
-**`registerReceiver` answers an empty `Intent` and delivers no sticky broadcast.** AOSP returns the
+**`registerReceiver` answers null and delivers no sticky broadcast.** AOSP returns the
 last sticky intent the filter matches, or null, and delivers it to the new receiver
-(`isInitialStickyBroadcast`). `Context.registerReceiver` returns `new Intent()` for every filter
-and keeps no sticky intents: a receiver of `CONNECTIVITY_ACTION` hears only the changes after its
+(`isInitialStickyBroadcast`). `Context.registerReceiver` keeps no sticky intents
+(:=general-todo::ATL-280=:): a receiver of `CONNECTIVITY_ACTION` hears only the changes after its
 registration, and code that reads a sticky answer (`registerReceiver(null, ACTION_BATTERY_CHANGED)`)
-reads an empty intent.
+gets null.
 - State: open (code-checked).
 - Where: `dine-atl/src/api-impl/android/content/Context.java` `registerReceiver`; the senders of
   sticky broadcasts (`ConnectivityManager`'s `CONNECTIVITY_ACTION`).
@@ -1589,16 +1571,6 @@ the order sent) may see an older notice last.
 - Where: `dine-atl/src/backends/loop/glib/` `loop_main_post`.
 - Workaround: the clipboard service carries a growing count, so its managers skip an older one.
 - Found 2026-12-06 (:=M7b::T2=:).
-
-### ATL-209
-
-**A `Parcel` read past its end throws `ParcelFormatException`; AOSP's answers 0.** AOSP's
-native `Parcel::readAligned` returns 0 past the end and goes on, so a reader of a shorter layout
-gets defaults. CTS's `PatternMatcherTest#testConstructor` parcels a pattern without its parsed
-array and reads it back: ATL throws in `createIntArray`, AOSP's answers an empty array.
-- State: open; what apps meet it is unchecked.
-- Where: `dine-atl/src/api-impl/android/os/Parcel.java` (`readByte` and the reads over it).
-- Found 2026-12-06 (:=M7b::T3=:); the `intents` framework suite lists the test as expected to fail.
 
 ### ATL-210
 
@@ -1715,15 +1687,6 @@ WSLg's clipboard bridge carries only text is unchecked.
 - State: unchecked; seen by hand on WSLg.
 - Where: `dine-atl/src/backends/shell/desktop-linux/share.c`.
 - Found 2026-12-06 (:=M7b::T9=:).
-
-### ATL-225
-
-**`ContentProvider.openFile` is abstract in ATL.** AOSP's default throws
-`FileNotFoundException`. An app's provider built against the SDK may leave it out; a call on it
-then reaches an abstract method in ATL, where Android answers the exception.
-- State: open, read from the code; no run, and what apps meet it is unchecked.
-- Where: `dine-atl/src/api-impl/android/content/ContentProvider.java`.
-- Found 2026-12-06 (:=M7b::T3=: review).
 
 ### ATL-226
 
@@ -1946,10 +1909,8 @@ may be this rather than the missing `computeScroll`.
 
 ### ATL-261
 
-**`TextView.setError` shows nothing, and typing doesn't clear the error.** The error is stored and
-`getError` returns it, but no error icon or popup appears. AOSP's `TextView.hideErrorIfUnchanged`
-isn't ported: there a typed key or an IME edit clears the error unless the app set it during that
-edit, here it stays until the app clears it.
+**`TextView.setError` shows nothing.** The error is stored and `getError` returns it, but no error icon or
+popup appears. An edit clears it, unless the app set it during that edit (:=ATL-clean-18-12-26::C8=:).
 - State: open; found 2026-12-12 while adding `getError` for osmdroid's settings screen.
 - Where: `dine-atl/src/api-impl/android/widget/TextView.java` (`setError`).
 
@@ -2012,34 +1973,22 @@ drops an `NSError` unlogged, so why nothing came is unseen.
 
 ### ATL-269
 
-**`PropertyValuesHolder` takes keyframes and can't animate them.** `ofKeyframe` stores them, its first
-value is the first `Keyframe` object, and `calculateValue` knows float, int and object values only:
-it logs "No values set" and keeps that object.
-- By property name, `ObjectAnimator` gets a `NullPointerException`: `setupSetterAndGetter` reads
-  `values_object[0]`, which is null, and catches only `ReflectiveOperationException`.
-- With a `Property`, `setAnimatedValue` hands the `Keyframe` to `Property.set`. With a `ValueAnimator`,
-  `getAnimatedValue()` returns the `Keyframe`.
-- Keyframes in XML animators never get that far: `AnimatorInflater`'s `loadPvh` is commented out.
-- State: open, unchecked: from the code, no run. Found 2026-12-17, when `Keyframe` became AOSP's; the
-  holder is older.
-- Where: `dine-atl/src/api-impl/android/animation/PropertyValuesHolder.java`, `AnimatorInflater.java`
-  (`loadPvh` and its call).
-- Fix: AOSP's `PropertyValuesHolder` with `KeyframeSet` and its parts, then `loadPvh` back in.
+**Keyframes in XML animators are ignored.** `AnimatorInflater`'s `loadPvh` and its call are commented out.
+Keyframes set from code animate since :=ATL-clean-18-12-26::C9=: (2026-12-22): `PropertyValuesHolder` and the
+`KeyframeSet` classes are AOSP's.
+- State: open, read from the code. Found 2026-12-17.
+- Where: `dine-atl/src/api-impl/android/animation/AnimatorInflater.java` (`loadPvh` and its call).
+- Fix: `loadPvh` back in.
 
 ### ATL-270
 
-**The layout direction of a locale is always left-to-right.** `TextUtils.getLayoutDirectionFromLocale`
-returns 0 for every locale (a `FIXME` of upstream's), so `TextDirectionHeuristics.LOCALE` answers
-left-to-right under Arabic or Hebrew too. `Configuration.setLayoutDirection(Locale)` has its call
-commented out and always sets left-to-right.
-- State: open, unchecked: from the code, no run. Found 2026-12-17, when `TextDirectionHeuristics` became
-  AOSP's; the stub is older.
-- Where: `dine-atl/src/api-impl/android/text/TextUtils.java`,
-  `dine-atl/src/api-impl/android/content/res/Configuration.java` `setLayoutDirection`.
-- Fix: AOSP's body, `ULocale.forLocale(locale).isRightToLeft()` for a locale other than null and
-  `ROOT` (`android.icu.util.ULocale` is in `core-all_classes.jar`), and the call in `Configuration`.
-  What a right-to-left configuration then does to ATL's layouts is unchecked; `Layout` ignores
-  right-to-left text (:=bug-tracker::ATL-17=:).
+**A Configuration's layout direction is always left-to-right.** `Configuration.setLayoutDirection(Locale)`
+has its call of `TextUtils.getLayoutDirectionFromLocale` commented out. That method answers
+right-to-left for such locales since :=ATL-clean-18-12-26::C9=: (2026-12-22).
+- State: open, read from the code. Found 2026-12-17.
+- Where: `dine-atl/src/api-impl/android/content/res/Configuration.java` `setLayoutDirection`.
+- Fix: the call back in. What a right-to-left configuration then does to ATL's layouts is unchecked;
+  `Layout` ignores right-to-left text (:=bug-tracker::ATL-17=:).
 
 ### ATL-271
 
@@ -2070,6 +2019,40 @@ processes only; a thread can set its own QoS class (`pthread_set_qos_class_self_
 - State: open, from the code. Found 2026-12-17.
 - Where: `dine-atl/src/api-impl/android/os/Process.java`, `src/api-impl-jni/os/android_os_Process.c`.
 
+### ATL-303
+
+**MediaCodec's natives end the process instead of throwing.** `native_constructor` calls `exit(0)` when
+FFmpeg lacks a codec that `MediaCodecList` lists, and `native_configure_audio` for a channel count other
+than 1 or 2, which the Java side rejects first. While it decodes, `exit(1)` ends the process when a frame
+can't be mapped (`av_hwframe_map`) or its dmabuf texture can't be built.
+- State: open, read from the code. Found 2026-12-20 (:=ATL-clean-18-12-26::C5=:).
+- Where: `dine-atl/src/api-impl-jni/media/android_media_MediaCodec.c`.
+
+### ATL-307
+
+**`AAssetManager_open` may prefer framework-res's asset over the app's of the same name.** An app's
+AssetManager lists its APKs before the class path, and androidfw opens a name from the last source
+first; Java's `open()` prefers the app's, as AOSP does. framework-res has `images/`, `sounds/` and
+`webkit/` in its assets.
+- State: unchecked. Found 2026-12-20 (:=ATL-clean-18-12-26::C5=:).
+- Where: `dine-atl/src/api-impl/android/content/res/AssetManager.java`,
+  `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java`, `dine-atl/src/libandroid/asset_manager.c`.
+
+### ATL-308
+
+**`AssetManager.getLocales` leaks the array androidfw's C API returns.** It is made with C++ `new[]`, and
+the API has no call that frees it.
+- State: open, read from the code. Found 2026-12-20 (:=ATL-clean-18-12-26::C5=:).
+- Where: `dine-atl/src/api-impl-jni/android_content_res_AssetManager.c`,
+  `dine-art/libandroidfw/androidfw_c_api.cpp`.
+
+### ATL-309
+
+**`Bitmap.reconfigure` gives the bitmap a new native bitmap.** A Canvas, BitmapShader or drawable made
+before keeps drawing the old pixels, and `getNativeInstance()` changes; AOSP reconfigures in place.
+- State: open, read from the code. Found 2026-12-20 (:=ATL-clean-18-12-26::C5=:). Sibling: :=bug-tracker::ATL-56=:.
+- Where: `dine-atl/src/api-impl/android/graphics/Bitmap.java`, the gfx slot.
+
 ### ATL-310
 
 **`DateUtilsTest` fails from 00:00 to 00:05 UTC.** :=ATL-clean-18-12-26::C5a=:'s task saw it fail in
@@ -2077,6 +2060,167 @@ that window and gave the cause as the VM having no tzdata.
 - State: unchecked here: seen once in the clean room. Found 2026-12-21.
 - Where: `dine-atl/tests/framework/text/src/dev/dine/framework/text/DateUtilsTest.java`
   (`isToday` asserts), placed with :=ATL-clean-18-12-26::C4=:.
+
+### ATL-317
+
+**`AutoCompleteTextView.setFrame` calls `layout()` instead of `super.setFrame`.** `View.layout` therefore
+only sets the frame when it is called from inside `setFrame`.
+- State: open, read from the code. Found 2026-12-21 (:=ATL-clean-18-12-26::C7=:).
+- Where: `dine-atl/src/api-impl/android/widget/AutoCompleteTextView.java`,
+  `dine-atl/src/api-impl/android/view/View.java` (`layout`).
+- Fix: AOSP's `AutoCompleteTextView.setFrame`.
+
+### ATL-318
+
+**gtk's edit handlers reach a field's wrapper without a check.** A field freed while its window kept it as
+the focus crashed in the focus-leave handler; `view.c` now disconnects the handlers when it frees a
+field.
+- State: open; the crash was seen in 2 of 3 gtk runs of `SoftInputTest` before the workaround.
+  Found 2026-12-21 (:=ATL-clean-18-12-26::C7=:).
+- Where: `dine-atl/src/backends/ui/gtk/edit.c`, `view.c` (`ui_view_free`).
+- Fix: `edit.c` accepts a field that has no wrapper.
+
+### ATL-319
+
+**A toolkit callback for a view already collected would call Java with a cleared reference.** `upcall.c`
+passes a view's weak reference straight to the JNI calls.
+- State: unchecked: whether a callback can arrive then. Found 2026-12-21 (:=ATL-clean-18-12-26::C7=:).
+- Where: `dine-atl/src/shared/upcall.c`.
+
+### ATL-328
+
+**On gtk the header bar's Back is grey on a root activity whose fragment back stack has entries.** Escape
+and iOS's back gesture pop the entry.
+- State: open. Found 2026-12-22 (:=ATL-clean-18-12-26::C9=:).
+- Where: `dine-atl/src/shared/activity.c`, which decides whether there is a way back.
+
+### ATL-331
+
+**`recreate()` of an activity that isn't on top moves it to the front.**
+- State: open. Found 2026-12-22 (:=ATL-clean-18-12-26::C9=:).
+- Where: `dine-atl/src/api-impl/android/app/Activity.java` (`recreate`, `relaunch`),
+  `dine-atl/src/shared/activity.c`.
+
+### ATL-338
+
+**SharedPreferences change listeners are never called.** The body of `notifyListeners` is commented out.
+- State: open, read from the code. Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
+- Where: `dine-atl/src/api-impl/android/app/SharedPreferencesImpl.java`.
+
+### ATL-349
+
+**Closing a gtk window runs no app end**, so an app's speech stops only with the process, if at all.
+- State: open, read from the code. Found 2026-12-22 (:=ATL-clean-18-12-26::C12=:).
+- Where: `dine-atl/src/main-executable/main.c` (`app_exit`), `dine-atl/src/backends/ui/gtk/window.c`
+  (`ui_window_close`): neither calls `atl_app_end` (`dine-atl/src/shared/app.c`). Also in: :=bug-tracker::ATL-229=:.
+
+### ATL-350
+
+**A speech-dispatcher that hangs after the open stalls the app's speech, with no event.** One that dies
+between the open and the voice list can crash libspeechd (read from the code).
+- Unchecked: the daemon may name Mandarin `cmn`, and `Locale.CHINESE` would then answer
+  `LANG_NOT_SUPPORTED`.
+- State: open, read from the code. Found 2026-12-22 (:=ATL-clean-18-12-26::C12=:).
+- Where: `dine-atl/src/backends/media/desktop-linux/`, `dine-atl/src/shared/speech_service.c`.
+
+### ATL-351
+
+**gtk's `ongoing_notifications` table is changed outside the mutex** that guards the queue of
+notifications, so two apps in one process that post at once would race on it.
+- State: open, not reached today: gtk runs one app per process. Read from the code; older than the clean
+  run. Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
+- Where: `dine-atl/src/api-impl-jni/app/android_app_NotificationManager.c` (`nativeShowNotification`).
+
+### ATL-352
+
+**The gtk process has one MPRIS player**, which two apps in one process would share.
+- State: open, not reached today: gtk runs one app per process. Read from the code; older than the clean
+  run. Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
+- Where: `dine-atl/src/api-impl-jni/app/android_app_NotificationManager.c` (`mpris`).
+
+### ATL-353
+
+**A media notification with no `MediaSession` exports a NULL MPRIS player** on the session bus.
+- State: open, read from the code; older than the clean run. Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
+- Where: `dine-atl/src/api-impl-jni/app/android_app_NotificationManager.c` (`on_bus_acquired`).
+
+### ATL-354
+
+**`Service.startForeground` never posts its notification.** It logs and keeps the id.
+- State: open, read from the code; older than the clean run. Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
+- Where: `dine-atl/src/api-impl/android/app/Service.java`.
+
+### ATL-355
+
+**On iOS an app's own request for audio focus restarts the sentence it is speaking.** The request takes the
+audio session from mixing to exclusive; `apply` in `session.m` stops the engine
+(`media_ios_engine_stop` cuts the sentence) and starts it again, and `next_turn` in `speech.m` says the
+text from its start. Android doesn't cut an app's own speech there.
+- State: open; heard on the phone 2026-12-22 (:=ATL-clean-18-12-26::C13=:), introduced by
+  :=ATL-clean-18-12-26::C12=:. From the code, giving up
+  the focus and starting or ending a recording do the same; not checked by ear. A sentence that ends just as the session changes may be said
+  twice.
+- Where: `dine-atl/src/backends/media/ios/session.m`, `out.m`, `speech.m`.
+
+### ATL-356
+
+**On gtk under WSLg an app's window can't be resized at its borders.**
+- State: open, cause unknown; seen by hand 2026-12-22 (:=ATL-clean-18-12-26::C13=:). The builds from before and after the
+  clean run both resized on a hidden sway display. Nothing in `dine-atl/src` calls
+  `gtk_window_set_resizable`. Whether GTK's own borders or WSLg is at fault is unchecked: try another
+  GTK 4 app there, and ATL with `XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir`.
+- Where: unknown; the window is made in `dine-atl/src/main-executable/main.c`.
+
+### ATL-357
+
+**On gtk a Spinner's drop-down row may stay drawn as disabled.** A row view unbound while the Spinner is
+hidden doesn't go through `view.c`'s `detach`, which clears the insensitivity a hidden parent gives, so a
+cached row may keep it when it is bound again.
+- State: unchecked: read from the code, not reproduced. Found 2026-12-23
+  (the fix of the grey text after :=ATL-clean-18-12-26::C13=:).
+- Where: `dine-atl/src/api-impl-jni/widgets/android_widget_Spinner.c`,
+  `dine-atl/src/backends/ui/gtk/view.c` (`detach`).
+
+### ATL-361
+
+**`PackageManager.getApplicationIcon(ApplicationInfo)` throws for an app without an icon.** It looks up
+drawable 0; the `String` form does the same with the parsed icon id.
+- State: open, read from the code. Found 2026-12-21 (:=ATL-clean-18-12-26::C5a=:).
+- Where: `dine-atl/src/api-impl/android/content/pm/PackageManager.java`.
+
+### ATL-362
+
+**`PackageManager.query` answers components with `android:enabled="false"`**, so a disabled service counts
+as an account authenticator.
+- State: open, read from the code; older than the clean run. Found 2026-12-22 (:=ATL-clean-18-12-26::C11=:).
+- Where: `dine-atl/src/api-impl/android/content/pm/PackageManager.java` (`query`).
+
+### ATL-363
+
+**`Instrumentation.newActivity` throws a `NullPointerException`**: it calls `getWindow()` before any
+attach.
+- State: open, read from the code; no test calls it. Found 2026-12-22 (:=ATL-clean-18-12-26::C9=:).
+- Where: `dine-atl/src/api-impl/android/app/Instrumentation.java`.
+
+### ATL-364
+
+**A service's `onCreate` runs under `ATLLoadedApp`'s lock on its services.** An `onCreate` that waits for a
+thread which itself starts, binds or stops a service of the app would never end.
+- State: unchecked: read from the code. Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:).
+- Where: `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` (`runningService`).
+
+### ATL-365
+
+**The `desktop-linux` keystore answers FAILED without a log line when a secret comes back NULL.**
+- State: open, read from the code; older than the clean run. Found 2026-12-22 (:=ATL-clean-18-12-26::C11=:).
+- Where: `dine-atl/src/backends/system/desktop-linux/keystore.c` (`system_keystore_get`).
+
+### ATL-366
+
+**`getPaint().setUnderlineText` or `setStrikeThruText` after `setText` shows only at the next text send.** A
+TextView sends the paint's flags to its node with the text.
+- State: open, read from the code. Found 2026-12-22 (:=ATL-clean-18-12-26::C8=:).
+- Where: `dine-atl/src/api-impl/android/widget/TextView.java`.
 
 ## DINE
 
@@ -2199,6 +2343,8 @@ no frame hook.
 - An app that died is reported as a log timeout, after the step's whole timeout.
 - Waits read the server's one mark, which another client's action moves; a step with no action
   sets a new mark, so the line it waits for can land before it.
+- `launcher: Cancel` failed 1 of 3 runs at :=ATL-clean-18-12-26::C1=: (2026-12-19, "'Cancel' is still on screen"), cause
+  unknown.
 - gtk target: `log --text` cuts the first field off ATL's own lines
   (`tools/py/dine/dbg/logstore.py` `bare`).
 
@@ -2375,3 +2521,12 @@ installed.
 `windows:popup-ios` (:=bug-tracker::TOOL-36=:, fixed by a `shows` first).
 - State: unchecked: it passed in every run (:=M7c::T4=:'s reading).
 - Where: `dine-atl/tests/interpreter/nav.py` (`immersive-ios`).
+
+### TOOL-42
+
+**`tools/dine test unit` fails now and then in `test_display.py`.** `assertGone` reads
+`/proc/<pid>/stat` after `os.kill(pid, 0)` succeeded; when the process ends in between, the read raises
+`FileNotFoundError`.
+- State: open; seen once in the clean run (2026-12-22), the rerun passed.
+- Where: `tools/py/dine/test_display.py` (`assertGone`).
+- Fix: treat the missing file as gone.

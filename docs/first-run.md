@@ -101,7 +101,8 @@ paru -S --needed swift-bin ipsw-bin wolfssl-jni bsd-compat-headers android-sdk-b
   card (`/proc/asound`).
 - `libspeechd` is the desktop ATL build's speech library (`TextToSpeech`); `speech-dispatcher` is the
   daemon it talks to and `espeak-ng` the voice that daemon speaks with. The headless and iOS builds
-  need neither.
+  need neither. Gtk speech needs an existing `XDG_RUNTIME_DIR`: without one speech-dispatcher can't
+  start on demand and `TextToSpeech`'s init answers `ERROR` (seen on WSL, 2026-12-22).
 - The desktop ATL build needs gtk4 4.22 or later (its blend modes use GSK's composite, copy and paste
   nodes); Arch ships it.
 - `cairo` draws the headless ATL build's bitmaps (`Canvas(Bitmap)` pixels); the desktop build has

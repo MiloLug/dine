@@ -767,3 +767,24 @@ built:
   `MimeTypeMap`'s answer by it.
 - Done when: headless and the phone answer `image/png` for a .png, `text/plain` for a .txt, null
   for an unknown extension, and the display names.
+
+## The `media` slot
+
+### 22. Speech
+
+**Status: done (2026-12-22), :=ATL-clean-18-12-26::C12=:.** As built:
+- `TextToSpeech` is AOSP's API over `src/shared/speech_service.c`: one queue, one worker thread and one
+  speech of the slot per app. A flush or `stop()` drops the calling object's utterances only. The app's
+  end drops everything and waits at most 500 ms for the worker.
+- `media.h`: `media_speech_open`, `media_speech_say`, `media_speech_stop`, `media_speech_alive`,
+  `media_speech_close`; events come back through `atl_upcall_media_speech`. An open gives the voices.
+- `desktop-linux`: libspeechd. The open waits at most 4 s and may start the speech-dispatcher daemon,
+  which needs an existing `XDG_RUNTIME_DIR`; without one, init answers `ERROR`.
+- `ios`: one AVSpeechSynthesizer; apps take turns. It follows the slot's session policy, so the silent
+  switch mutes speech while no app holds the focus. After an interruption the sentence starts again.
+- `none`: init answers `ERROR`.
+- Tests: `media:speech`, `media:speech-gtk`, `media:speech-none`, `media:speech-ios` (volume 0), the
+  framework's `TextToSpeechTest`, native `media-speech` and `media-desktop-speech`. No automated run
+  reaches the PC's daemon. Heard by hand on gtk and on the phone (2026-12-22).
+- Open: :=general-todo::ATL-346=: to :=general-todo::ATL-348=:, :=bug-tracker::ATL-349=:,
+  :=bug-tracker::ATL-350=:, :=bug-tracker::ATL-355=:.

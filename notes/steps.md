@@ -26,9 +26,9 @@
 - :=atl-port::M7b=: (`notes/done/M7b.md`) - done
 - :=atl-port::M7c=: (`notes/done/M7c.md`) - done
 - :=bug-tracker::ATL-256=:, :=bug-tracker::ATL-257=:, :=bug-tracker::ATL-258=: - done
-- `notes/ATL-clean-18-12-26.md` (clean-room build of upstream ATL through 2db81583 and rewrite of
-  the files it touches; start: `notes/GPL-purge/clean-room-run.md`) - next
-- :=atl-port::M7d=: (`notes/M7d-audio.md`) - paused after :=M7d::T7=:, resumes after the clean run
+- `notes/done/ATL-clean-18-12-26.md` (clean-room build of upstream ATL through 2db81583 and rewrite of
+  the files it touches) - done
+- :=atl-port::M7d=: (`notes/M7d-audio.md`) - next, resumes after :=M7d::T7=:
 - :=atl-port::M7e=: - planned
 - :=multi-app::MA3=: - planned
 - :=atl-port::M8a=: - planned

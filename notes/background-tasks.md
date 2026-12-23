@@ -14,8 +14,8 @@ Marks used below:
 
 - `android.app.NotificationManager` (ATL) calls natives in
   `android_app_NotificationManager.c`, which sends GIO desktop notifications. That file is in the
-  meson list of "natives not yet behind a slot, built only with ui=gtk", so the iOS build has no
-  implementation. A `notify()` call on iOS has no native to reach (not run on the phone).
+  meson list of "natives not yet behind a slot, built only with ui=gtk". In the headless and iOS
+  builds `notify()` does nothing and `areNotificationsEnabled()` answers false.
 - `android.app.DownloadManager` (ATL) is a stub: `enqueue()` logs and returns 0, `query()` returns an
   empty cursor.
 - `android.app.Service` (ATL) logs its lifecycle calls; `startForeground` logs and keeps the id.

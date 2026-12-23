@@ -15,10 +15,10 @@ A reference is `:=ns::ID=:`: the namespace, then the ID as its definition spells
 | `atl-port` | `notes/atl-port.md` | `notes/done/atl-port.md` | stages `M0` to `M9`, `Pre-M4` |
 | `multi-app` | `notes/multi-app-support/todo.md` | `notes/done/multi-app.md` | stages `MA0` to `MA9`, `B1` |
 | `new-test-suite` | none | `notes/done/new-test-suite.md` | stages `TS1` to `TS5` |
-| `platform-features` | `notes/platform-features.md` | `notes/done/platform-features.md` | items `1` to `21` |
+| `platform-features` | `notes/platform-features.md` | `notes/done/platform-features.md` | items `1` to `22` |
 | `M7a`, `M7b`, `M7c` | none | `notes/done/M7a.md`, `notes/done/M7b.md`, `notes/done/M7c.md` | the stage plan's tasks `T0` to `T11` |
 | `M7d` | `notes/M7d-audio.md` | `notes/done/M7d.md` | the stage plan's tasks `T0` to `T10` |
-| `ATL-clean-18-12-26` | `notes/ATL-clean-18-12-26.md` | `notes/done/ATL-clean-18-12-26.md` | the run's tasks `C1` to `C14` |
+| `ATL-clean-18-12-26` | none | `notes/done/ATL-clean-18-12-26.md` | the run's tasks `C1` to `C14`, `C5a` |
 
 A definition is a heading: `### ATL-3`, `#### M7a: …`, `## MA0: …`, `## TS1: …`, `### T4: …`,
 `### 18. …`. Three kinds have none of their own: `M7d` and `M7e` are rows of the Stages table in

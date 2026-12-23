@@ -19,7 +19,7 @@ HIDDEN_MIN = 12
 MARK = '[clean-room guard: line of a hidden file removed]'
 
 
-RULES = 'notes/ATL-clean-18-12-26.md, "Rules for every session"'
+RULES = 'notes/done/ATL-clean-18-12-26.md, "Rules for every session"'
 # The CLI's whole tool result for a call the guard denied: a ran command can print "clean room:" too.
 DENIAL = re.compile(r'PreToolUse:\w+ hook error: clean room: [^\n]*\. See ' + re.escape(RULES) + r'\.')
 

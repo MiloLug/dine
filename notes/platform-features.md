@@ -10,9 +10,10 @@ features: the jobs item maps foreground services to iOS, and starting apps as se
 `notes/service-management/proposal.md`.
 
 Outside the items done (sensors, the vibrator, connectivity, location, the clipboard, the keystore,
-the wallpaper and push stubs, and the `shell` slot's),
+the wallpaper and push stubs, speech, and the `shell` slot's),
 ATL implements platform features with Linux desktop code (GTK, D-Bus portals, ALSA, libsecret) that
-only the gtk build has; headless and iOS builds throw `UnsatisfiedLinkError` when an app reaches it.
+only the gtk build has; headless and iOS builds throw `UnsatisfiedLinkError` when an app reaches it, except notifications, which
+do nothing there, and MediaCodec, which throws `IOException` (:=general-todo::ATL-302=:).
 Each feature moves behind its slot in an item of its own; built items are in
 `notes/done/platform-features.md`; :=atl-port::M7=: groups the items
 into stages :=atl-port::M7a=: to :=atl-port::M7e=:. Item :=platform-features::1=: builds the `device` slot and its test APK, and every later `device`
@@ -35,7 +36,7 @@ HALs and system apps, with one slot per kind:
 | Slot | Rule | Items |
 |---|---|---|
 | `device` | the machine itself: what it senses, what it actuates, its links, its power; the same for every app | sensors, vibrator (with haptics), connectivity, location; later battery |
-| `media` | sound and video pipelines sharing one audio session | audio output, microphone, media playback, media codecs, media session |
+| `media` | sound and video pipelines sharing one audio session | audio output, microphone, speech, media playback, media codecs, media session |
 | `system` | what the OS keeps or runs on an app's behalf | state: clipboard, keystore, notifications, wallpaper; work: jobs, alarms, foreground services, downloads, push |
 | `shell` | the host's other apps and its file-type registry | open links and files, share, file picker, MIME lookup (the registry that decides which app opens what) |
 
@@ -94,6 +95,8 @@ HALs and system apps, with one slot per kind:
 Native paths below are under `dine-atl/src/api-impl-jni/`.
 
 ## The `media` slot
+
+Built: speech, :=platform-features::22=:.
 
 ### 6. Audio output
 
@@ -167,8 +170,10 @@ Native paths below are under `dine-atl/src/api-impl-jni/`.
 
 ### 13. Notifications
 
-- Today: `app/android_app_NotificationManager.c` sends GApplication desktop notifications, with
-  actions as GVariant intents. `Service.stopForeground(true)` cancels through it. Toast is the ui
+- Today: `app/android_app_NotificationManager.c` (gtk only) sends GApplication desktop notifications
+  with title, text, icon, actions and click, the actions as GVariant intents. On headless and iOS
+  `notify` does nothing and `areNotificationsEnabled` answers false (:=general-todo::ATL-336=:).
+  `Service.startForeground` posts nothing (:=bug-tracker::ATL-354=:); `stopForeground(true)` cancels. Toast is the ui
   slot's (`ui_toast_show`, :=atl-port::M6b3b=:).
 - `none`: `notify` does nothing; `areNotificationsEnabled` false.
 - `ios`: UNUserNotificationCenter local notifications, after the iOS permission prompt. Whether a

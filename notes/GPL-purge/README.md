@@ -49,7 +49,7 @@ own files.
 | `java-hotspots.tsv` | `src/api-impl` Java files with over 100 ATL lines not found in AOSP |
 | `dine-art-gpl.tsv` | dine-art files whose header names the GPL or LGPL, by folder and license |
 | `inventory.py` | regenerates the four generated TSVs (all but `components.tsv`) |
-| `future-dirty-ATL-upstream-spec.md` | what to build for the upstream ATL updates, for a clean-room implementer; built by the run `../ATL-clean-18-12-26.md` |
+| `future-dirty-ATL-upstream-spec.md` | what to build for the upstream ATL updates, for a clean-room implementer; built by the run `../done/ATL-clean-18-12-26.md` |
 | `clean-room-run.md` | how to start that run later: drift check, room build, guard probe, hand-over, the dirty operator's steps |
 | `rewrite/` | that run's rewrite targets: `areas.md` (the rule, the 73 files, their areas), `<area>.md` (each area's interface spec) |
 | `jni-calls-spec.md` | the generator of typed C wrappers for calls into Java (:=general-todo::ATL-268=:), for its clean-room author; done 2026-12-17 |
@@ -284,7 +284,7 @@ rewritten.
 
 ### The room of ATL-clean-18-12-26
 
-The run `../ATL-clean-18-12-26.md` builds `future-dirty-ATL-upstream-spec.md` and rewrites the
+The run `../done/ATL-clean-18-12-26.md` builds `future-dirty-ATL-upstream-spec.md` and rewrites the
 files it touches (`rewrite/areas.md`), in a room at `/static/projects/mine/dine-clean`:
 - Its three repos (superproject, `dine-atl/`, `dine-art/`) each start from one commit of the
   dirty checkout's content, with no history or remotes; notes lose the lines that send readers to

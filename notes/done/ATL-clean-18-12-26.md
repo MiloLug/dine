@@ -1,6 +1,8 @@
 # ATL-clean-18-12-26: clean-room build of the ATL update spec, and rewrite of the files it touches
 
-The plan of a clean-room run. Its tasks are in the namespace `ATL-clean-18-12-26` (`notes/README.md`).
+The plan of a clean-room run, done (2026-12-23), as written for its run: its paths are those of that run.
+Its tasks are in the namespace `ATL-clean-18-12-26` (`notes/README.md`).
+
 Written for an orchestrated run in the clean room `/static/projects/mine/dine-clean`:
 `orch init notes/ATL-clean-18-12-26.md --name atl-clean --add-dir
 /static/projects/mine/dine-clean/dine-atl --add-dir /static/projects/mine/dine-clean/dine-art`, from

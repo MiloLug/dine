@@ -6,6 +6,10 @@ found is here. An entry leaves this file when a stage or a code takes it.
 
 ## Source
 
+- The scan is from before the clean run `notes/done/ATL-clean-18-12-26.md` (2026-12-20 to 23), which
+  added many members. The entries it closed whole are gone from "Missing members"; those of
+  `Context`, `View`, `Drawable`, `Icon`, `Typeface$Builder` and `Transition` still list members that exist
+  now. Read the class, or scan again, before working on one.
 - One APK so far: osmdroid 6.1.20's demo app (`third_party/apks/OpenStreetMapViewer-release.apk`),
   scanned 2026-12-11. It bundles AndroidX, Material, mapsforge, GeoPackage, androidsvg, ACRA,
   ormlite, apache-commons and requery's sqlite-android, so most entries come from them.
@@ -41,13 +45,8 @@ found is here. An entry leaves this file when a stage or a code takes it.
 - `Menu` and `MenuItem` lack AOSP methods that AppCompat calls through the
   interface, the same failure as osmdroid's crash: `ToolbarActionBar` calls `Menu.performShortcut`
   and `Menu.setQwertyMode` on key shortcuts.
-- `Activity.navigateUpTo` and `shouldUpRecreateTask`, which AndroidX's `NavUtils` calls for Up
-  navigation; `Activity.openOptionsMenu`, AppCompatActivity's fallback when the action bar can't
-  open the menu.
-- `Context.getCodeCacheDir`, `getMainExecutor` and `getOpPackageName`, and `AppOpsManager`'s
-  `noteOp`, `noteOpNoThrow`, `noteProxyOp` and `checkOpNoThrow`, which AndroidX's `ContextCompat`,
-  `PermissionChecker` and ProfileInstaller call. Whether ProfileInstaller's delayed write, started
-  by androidx.startup, reaches `getCodeCacheDir` is not checked.
+- `AppOpsManager`'s `noteOp`, `noteOpNoThrow`, `noteProxyOp` and `checkOpNoThrow`, which AndroidX's
+  `ContextCompat` and `PermissionChecker` call.
 - osmdroid's own `ViewGroup.onTrackballEvent` (in `MapView`): ATL never calls it.
 
 ## Decisions nobody owns
@@ -130,8 +129,6 @@ calls it.
 
 - `android.animation.Animator`
   - androidx.transition: `ofObject(Object, Property, TypeConverter, Path)` on ObjectAnimator
-- `android.animation.LayoutTransition`
-  - androidx.transition: `isRunning()`
 - `android.animation.PropertyValuesHolder`
   - androidx.transition: `ofObject(Property, TypeConverter, Path)`
 - `android.app.ActivityManager`
@@ -147,8 +144,6 @@ calls it.
 - `android.app.Dialog`
   - androidx.activity: `addContentView(View, ViewGroup.LayoutParams)`,
     `getOnBackInvokedDispatcher()`
-- `android.app.Fragment`
-  - androidx.lifecycle: `onActivityCreated(Bundle)`
 - `android.app.PendingIntent`
   - androidx.core: `getActivities(Context, int, Intent[], int)`
 - `android.app.SearchableInfo`
@@ -205,8 +200,6 @@ calls it.
   - androidsvg: `getTextPath(String, int, int, float, float, Path)`
   - androidx.core: `getFontFeatureSettings()` on TextPaint, `getFontVariationSettings()` on
     TextPaint, `getTextLocales()` on TextPaint, `isElegantTextHeight()` on TextPaint
-- `android.graphics.Typeface`
-  - androidx.appcompat, androidx.core, material: `create(Typeface, int, boolean)`
 - `android.graphics.Typeface$Builder`
   - androidx.core: `<init>(FileDescriptor)`, `setItalic(boolean)`, `setWeight(int)`
 - `android.graphics.drawable.Drawable`
@@ -229,8 +222,6 @@ calls it.
     `isAutoMirrored()`
   - material: `getColorStateList()` on ColorStateListDrawable, `onLayoutDirectionChanged(int)`,
     `setLayerSize(int, int, int)` on LayerDrawable
-- `android.graphics.drawable.Drawable$ConstantState`
-  - androidx.appcompat, androidx.vectordrawable: `canApplyTheme()`
 - `android.graphics.drawable.Icon`
   - androidx.core: `createWithAdaptiveBitmap(Bitmap)`, `createWithContentUri(String)`,
     `createWithData(byte[], int, int)`, `getResId()`, `getResPackage()`, `getType()`, `getUri()`,
@@ -239,10 +230,6 @@ calls it.
   - androidx.core: `getPersistableBundle(String)` on PersistableBundle,
     `putPersistableBundle(String, PersistableBundle)` on PersistableBundle, `putSize(String, Size)`
     on Bundle, `putSizeF(String, SizeF)` on Bundle
-- `android.os.Binder`
-  - support-v4: `onTransact(int, Parcel, Parcel, int)`
-- `android.os.Parcel`
-  - sqlite-android: `readException(int, String)`
 - `android.os.Trace`
   - androidx.core, androidx.tracing: `beginAsyncSection(String, int)`, `endAsyncSection(String,
     int)`, `setCounter(String, long)`
@@ -250,8 +237,6 @@ calls it.
   - androidx.activity: `getPickImagesMaxLimit()`
 - `android.provider.Settings$NameValueTable`
   - acra: `getString(ContentResolver, String)` on Settings$System
-- `android.text.TextUtils`
-  - androidx.fragment, material: `CHAR_SEQUENCE_CREATOR`
 - `android.text.format.Time`
   - acra: `format2445()`, `minute`, `normalize(boolean)`, `setToNow()`, `toMillis(boolean)`
 - `android.text.method.MetaKeyKeyListener`
@@ -369,10 +354,6 @@ calls it.
     `onRequestSendAccessibilityEvent(ViewGroup, View, AccessibilityEvent)`,
     `performAccessibilityAction(View, int, Bundle)`, `sendAccessibilityEventUnchecked(View,
     AccessibilityEvent)`
-- `android.view.ViewConfiguration`
-  - androidx.core: `getScaledHoverSlop()`
-- `android.view.ViewGroup$LayoutParams`
-  - androidx.core: `setLayoutDirection(int)` on ViewGroup$MarginLayoutParams
 - `android.view.ViewParent`
   - androidx.core: `notifySubtreeAccessibilityStateChanged(View, View, int)`
   - androidx.core, androidx.customview: `requestSendAccessibilityEvent(View, AccessibilityEvent)`
@@ -431,9 +412,6 @@ calls it.
 - `android.view.accessibility.AccessibilityNodeInfo$RangeInfo`
   - androidx.core: `getCurrent()`, `getMax()`, `getMin()`, `getType()`, `obtain(int, float, float,
     float)`
-- `android.view.animation.Animation`
-  - androidx.fragment: `getTransformation(long, Transformation)` on AnimationSet,
-    `getTransformation(long, Transformation, float)` on AnimationSet
 - `android.view.animation.AnticipateInterpolator`
   - androidx.vectordrawable: `<init>(Context, AttributeSet)`
 - `android.view.animation.BaseInterpolator`

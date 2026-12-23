@@ -1,6 +1,6 @@
 # Rewrite areas of ATL-clean-18-12-26
 
-The clean-room run `../../ATL-clean-18-12-26.md` builds `../future-dirty-ATL-upstream-spec.md` and
+The clean-room run `../../done/ATL-clean-18-12-26.md` builds `../future-dirty-ATL-upstream-spec.md` and
 rewrites, whole, every dine-atl file the spec's items touch that holds upstream lines not found in
 AOSP. This file lists those files (the targets), groups them into areas, and says which spec items
 each area builds. `<area>.md` beside it is the interface spec of each area's targets.

@@ -123,6 +123,10 @@ theme, running services, `:38-45`); `ContextImpl.atl_loaded_app` (`app/ContextIm
 
 ## Low-memory lifecycle
 
+Since :=ATL-clean-18-12-26::C9=: (2026-12-22) an activity saves its state at each stop and gets it back over
+`recreate()`, and `LayoutInflater` is AOSP's (its constructor cache checks the class loader); what is
+left is in :=multi-app::MA5=:. As read on 2026-10-31:
+
 Nothing is implemented. C:
 - `onLowMemory` and `onTrimMemory` are empty and never called; `ComponentCallbacks2` is an empty
   interface and `registerComponentCallbacks` does nothing (`Context.java:404-406`).

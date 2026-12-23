@@ -311,18 +311,15 @@ without glib").
 
 ### ATL-106
 
-**The cli host doesn't unpack an APK's `lib/<arch>/`, and the gtk host's unpacking throws.** A
-native-library app's headless stop is that gap (:=atl-port::M9=:). The gtk host calls
-`extract_from_apk` before `atl_app_create` joins its thread to the app; `AssetManager.extractFromAPK`
-writes under `Environment.getExternalStorageDirectory()`, which reads the calling thread's app
-(`ofCurrentThreadOrThrow`) and throws there for an APK with a `lib/<arch>/` entry.
-- State: the gtk side is seen (2026-12-09, osmdroid with `lib/x86_64/libsqliteX.so`, 2 of 2 starts):
-  the throw stays pending, and CheckJNI aborts at the next JNI call (`atl_app_join`'s
-  `GetObjectClass`); `ATL_SKIP_NATIVES_EXTRACTION=1` gets past it. The cli side is from the notes,
-  not checked in code.
-- Where: `dine-atl/src/main-executable/main.c` (`extract_from_apk`), `src/api-impl/android/content/res/AssetManager.java`
-  (`extractFromAPK`); the cli host's APK loading.
-- Plan: `notes/possible-plans/ATL-106.md`.
+**The cli host doesn't unpack an APK's `lib/<arch>/`.** A native-library app's headless stop is that gap
+(:=atl-port::M9=:). The gtk host's unpacking threw for an APK with such an entry, because its thread
+belongs to no app yet; since :=ATL-clean-18-12-26::C5=: (2026-12-20) `AssetManager.extractFromAPK` finds the
+app by the APKs and writes into its data dir.
+- State: the cli side is from the notes, not checked in code. gtk: read from the code; osmdroid, which
+  showed the throw (2026-12-09, `lib/x86_64/libsqliteX.so`), wasn't started again.
+- Where: the cli host's APK loading; `dine-atl/src/main-executable/main.c` (`extract_from_apk`),
+  `src/api-impl/android/content/res/AssetManager.java` (`extractFromAPK`).
+- Plan: `notes/possible-plans/ATL-106.md`, written before the gtk fix.
 
 ### ATL-120
 
@@ -400,7 +397,7 @@ row would visit only the edges a row crosses.
   the crash APK covers onCreate, onResume, a posted Runnable, onLayout, onPause, onDestroy (end the
   app) and onMeasure, onDraw (printed and cleared);
 - the results of activities that `FLAG_ACTIVITY_CLEAR_TOP` closes (`RESULT_CANCELED` at their
-  callers), and `recreate()` handing its caller over;
+  callers);
 - the embedded host keeping a night mode set before the app's start (`embedded.c`): iOS only, and
   no run sets one in that window;
 - code-path proof only (A3): the local refs the gtk host drops for the activities it starts, and the
@@ -413,7 +410,7 @@ row would visit only the edges a row crosses.
 **App-supplied fonts draw in the system sans.** `Typeface.createFromAsset`, `createFromFile`,
 `Typeface.Builder.build` and `res/font` return DEFAULT (`Typeface.java`), so an app's icon font or
 brand font is lost. The gfx slot loads no font file.
-- Related: :=bug-tracker::ATL-15=: (TextView's family), :=general-todo::ATL-19=: (iOS serif), :=general-todo::ATL-20=: (Roboto's widths).
+- Related: :=bug-tracker::ATL-15=: (a Button's and a field's family), :=general-todo::ATL-19=: (iOS serif), :=general-todo::ATL-20=: (Roboto's widths).
 - Where: `dine-atl/src/api-impl/android/graphics/Typeface.java`, `src/slots/gfx.h`.
 - Found 2026-11-15 (overhaul A4, stage row M5c-8).
 
@@ -640,7 +637,7 @@ apps, or that no suite reads; each is a line to turn into a check when a stage n
 - Checks to add: a targetSdk 19 fixture's
   `window: frame none` and the light status bar flag (M3-6), layout XML attributes of the View
   constructor (PreM4-M4a-6), `check` and `switch` control sizes in `controls:main` (M4b-8), flower_finder's
-  list scrolled by `dbg ui drag` (M6b1-2), a Fragment's permission result (M6b1-16),
+  list scrolled by `dbg ui drag` (M6b1-2),
   a focusable popup closed by an outside tap and a `ListPopupWindow` case (M6b3b-11), the drop-down not
   taking keys (M6b3b-12), `SystemUiTest` cases for `setDecorFitsSystemWindows(false)`,
   `FLAG_LAYOUT_NO_LIMITS`, cutout mode ALWAYS and show after hide (M6b3c-11, nav-8), the AOSP rows of
@@ -686,11 +683,11 @@ uid. Recorded in `notes/decisions.md`.
 ### ATL-173
 
 **No run drives the gtk-only paths :=multi-app::MA2a=: moved to the app's handle or Context:** D-Bus actions
-(`src/main-executable/actions.c`), `intent_deserialize` (`src/backends/host/gtk/intents.c`), notifications
-(`src/api-impl-jni/app/android_app_NotificationManager.c`), UnifiedPush's D-Bus connector
+(`src/main-executable/actions.c`), `intent_deserialize` (`src/backends/host/gtk/intents.c`), UnifiedPush's D-Bus connector
 (`src/backends/system/desktop-linux/push.c`, exported from `ATLPush.export`; driven by hand with
-`gdbus call` once in :=M7c::T4=:, no row) and MPRIS. A check: one D-Bus action and one notification on the
-gtk build, as an interpreter suite row on gtk (hidden display).
+`gdbus call` once in :=M7c::T4=:, no row). A check: one D-Bus action on the gtk build, as an interpreter
+suite row on gtk (hidden display). Notifications and MPRIS have theirs since
+:=ATL-clean-18-12-26::C10=:: `settings:notifications`.
 - Where: as named; `dine-atl/tests/interpreter/`.
 
 ### ATL-175
@@ -1083,6 +1080,299 @@ the desktop backend, the only one with libandroid, has no such sensor.
 - Found 2026-12-17.
 - Where: `dine-atl/src/libandroid/sensor.c`, `src/shared/sensor_service.c`.
 
+### ATL-274
+
+**External storage is the internal one.** `getExternalFilesDir(type)`, `getExternalCacheDir`, their
+plural forms and `getExternalMediaDirs` answer the app's own files and cache dirs and ignore the type.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:). Shared storage itself is :=general-todo::ATL-103=:.
+- Where: `dine-atl/src/api-impl/android/content/Context.java`.
+
+### ATL-275
+
+**The OBB and no-backup dirs are not at AOSP's paths.** `getObbDir` answers
+`<data dir>/Android/obb/<package>`, on external storage in AOSP, and `getNoBackupFilesDir`
+`<data dir>/no_backup/<package>`; both answer null when the dir can't be made.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:).
+- Where: `dine-atl/src/api-impl/android/content/Context.java`.
+
+### ATL-276
+
+**Context's wallpaper calls know no wallpaper.** `getWallpaper` and `peekWallpaper` answer null, the
+desired size is 0 and `clearWallpaper` does nothing. `setWallpaper` goes to `WallpaperManager`.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:).
+- Where: `dine-atl/src/api-impl/android/content/Context.java`.
+
+### ATL-277
+
+**`startActivity` ignores its options Bundle, and `startInstrumentation` answers false.** Only the test
+runner starts an instrumentation.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:).
+- Where: `dine-atl/src/api-impl/android/content/Context.java`,
+  `dine-atl/src/api-impl/android/app/ContextImpl.java`.
+
+### ATL-278
+
+**Broadcasts ignore the receiver's permission and its `Handler`.** A receiver runs at once on the
+sender's thread, with the sender's context.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:). The thread is :=bug-tracker::ATL-36=:.
+- Where: `dine-atl/src/api-impl/android/content/Context.java`,
+  `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` `receiveBroadcast`.
+
+### ATL-279
+
+**`sendOrderedBroadcast` delivers nothing.** `BroadcastReceiver` has no result API (`setResultCode`,
+`abortBroadcast` and the like), which has to come first.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:).
+- Where: `dine-atl/src/api-impl/android/content/Context.java`, `BroadcastReceiver.java`.
+
+### ATL-280
+
+**No broadcast sticks.** `sendStickyBroadcast` sends a plain one, `removeStickyBroadcast` does nothing and
+`registerReceiver` answers null. What an app loses by it: :=bug-tracker::ATL-199=:.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:).
+- Where: `dine-atl/src/api-impl/android/content/Context.java`.
+
+### ATL-281
+
+**`unbindService` does nothing**: no `onUnbind`, and a service that is only bound is never destroyed.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:).
+- Where: `dine-atl/src/api-impl/android/content/Context.java`.
+
+### ATL-282
+
+**`checkPermission(permission, pid, uid)` answers for the calling package, whatever pid and uid it is
+given.**
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:).
+- Where: `dine-atl/src/api-impl/android/content/Context.java`.
+
+### ATL-283
+
+**No URI grants are kept.** `grantUriPermission` and `revokeUriPermission` have no effect, and
+`checkUriPermission` grants only the app's own uid.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:).
+- Where: `dine-atl/src/api-impl/android/content/Context.java`.
+
+### ATL-284
+
+**Package contexts differ from AOSP's.** Without `CONTEXT_INCLUDE_CODE` the class loader is null; the
+app's own package answers the same context, its flags unused; the `android` package's context has no
+application context.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:).
+- Where: `dine-atl/src/api-impl/android/app/ContextImpl.java`.
+
+### ATL-285
+
+**`getSystemService` makes a new manager on each call** for every service but the per-app ones and
+`window`, `layout_inflater` and `jobscheduler`; AOSP keeps one per context. A service name ATL doesn't
+know answers null.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:).
+- Where: `dine-atl/src/api-impl/android/app/ContextImpl.java`.
+
+### ATL-286
+
+**`createDisplayContext` ignores the display, and a device-protected context has the same dirs as the
+plain one.**
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:).
+- Where: `dine-atl/src/api-impl/android/app/ContextImpl.java`.
+
+### ATL-287
+
+**`startService` answers null when the host starts the service, and `stopService` runs `onDestroy` on the
+caller's thread, even while a client is bound.**
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:).
+- Where: `dine-atl/src/api-impl/android/app/ContextImpl.java`,
+  `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java`.
+
+### ATL-288
+
+**`unregisterReceiver` of a receiver that isn't registered throws nothing**; AOSP throws
+`IllegalArgumentException`.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:).
+- Where: `dine-atl/src/api-impl/android/content/Context.java`.
+
+### ATL-289
+
+**Contexts start with another theme than AOSP's.** An Application's, a service's and a package's context
+start with the application's theme, a configuration context with the theme resource of the context it
+came from; AOSP's start with the default theme.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:).
+- Where: `dine-atl/src/api-impl/android/app/ContextImpl.java`,
+  `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java`.
+
+### ATL-290
+
+**An AssetManager per configuration.** An app's Resources share one, which carries the configuration of
+the one updated last, so an override leaks into the app's lookups and back
+(:=bug-tracker::ATL-94=: has the symptoms).
+- Needs: `Theme.setTo` across AssetManagers, and a change to the contract that an app has one.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:).
+- Where: `dine-atl/src/api-impl/android/app/ContextImpl.java`,
+  `dine-atl/src/api-impl/android/content/res/AssetManager.java`.
+
+### ATL-291
+
+**`Intent` has no `CREATOR`**, so a `Message` that carries one can't cross a Messenger made from a Binder:
+the GCM forward resends its reply without the Intent, and a parcelled `PreferenceActivity.Header` loses
+its Intent.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:), 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
+- Where: `dine-atl/src/api-impl/android/content/Intent.java`.
+
+### ATL-292
+
+**`Animation` draws no frames.** A started animation runs to its end at once on the app's main loop, so
+its transformation never reaches a view; an endless one only starts and ends on `cancel()`. A repeat
+count of 1000 or more stops there and never ends.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C4=:).
+- Where: `dine-atl/src/api-impl/android/view/animation/Animation.java`.
+
+### ATL-293
+
+**A `Transition` never runs, so its listeners are never called**: there is no `TransitionManager`.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C4=:).
+- Where: `dine-atl/src/api-impl/android/transition/Transition.java`.
+
+### ATL-294
+
+**`CheckedTextView` draws no check mark.** It keeps the checked state and the mark's drawable.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C4=:).
+- Where: `dine-atl/src/api-impl/android/widget/CheckedTextView.java`.
+
+### ATL-295
+
+**`Debug`'s memory figures are zero** (native heap, memory info, Binder counts, PSS), and
+`waitForDebugger` returns at once.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C4=:).
+- Where: `dine-atl/src/api-impl/android/os/Debug.java`.
+
+### ATL-296
+
+**`Icon` is not `Parcelable`** (Bitmap has no parceling), **and the only URI it takes is a file path**: no
+content-URI icons.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C4=:).
+- Where: `dine-atl/src/api-impl/android/graphics/drawable/Icon.java`.
+
+### ATL-297
+
+**`Geocoder` has no backend.** `isPresent` is false and lookups answer empty lists.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C4=:).
+- Where: `dine-atl/src/api-impl/android/location/Geocoder.java`.
+
+### ATL-298
+
+**A `BitmapDrawable` the toolkit shows itself ignores alpha, gravity and tile modes**, and its size isn't
+scaled for density.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C4=:).
+- Where: `dine-atl/src/api-impl/android/graphics/drawable/BitmapDrawable.java`.
+
+### ATL-299
+
+**`PowerManager`'s state queries answer fixed values**: awake, interactive, no power save. Wake locks are
+:=general-todo::ATL-184=:.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C4=:).
+- Where: `dine-atl/src/api-impl/android/os/PowerManager.java`.
+
+### ATL-300
+
+**`AssetManager.dumpTheme` dumps nothing** and logs that no theme dump is available: androidfw's C API has
+none.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C5=:).
+- Where: `dine-atl/src/api-impl/android/content/res/AssetManager.java`.
+
+### ATL-301
+
+**MediaCodec decodes video only into a SurfaceView's Surface.** `configure` throws
+`IllegalArgumentException` for any other Surface or none, and `setOutputSurface` keeps the first.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C5=:).
+- Where: `dine-atl/src/api-impl/android/media/MediaCodec.java`,
+  `dine-atl/src/api-impl-jni/media/android_media_MediaCodec.c`.
+
+### ATL-302
+
+**No MediaCodec on headless and iOS.** Its natives are in the gtk build only, so making a codec throws
+`IOException`; the framework rows that make one are expected failures on headless.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C5=:).
+- Where: `dine-atl/src/api-impl/android/media/MediaCodec.java`, `dine-atl/meson.build`.
+
+### ATL-304
+
+**`MediaSession.Callback.onMediaButtonEvent` handles no key.** It answers false; AOSP maps the media keys
+to `onPlay`, `onPause` and the rest.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C5=:).
+- Where: `dine-atl/src/api-impl/android/media/session/MediaSession.java`.
+
+### ATL-305
+
+**`ANativeWindow` has no CPU buffers.** `getFormat`, `setBuffersGeometry`, `lock`, `unlockAndPost` and
+`setBuffersTransform` answer -1, `setFrameRate` 0 and `fromSurfaceTexture` NULL;
+`ANativeActivity_setWindowFormat` does nothing.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C5=:).
+- Where: `dine-atl/src/libandroid/native_window.c`.
+
+### ATL-306
+
+**Vulkan on a SurfaceView needs `ATL_DIRECT_EGL`.** Without it `vkCreateAndroidSurfaceKHR` answers
+`VK_ERROR_INITIALIZATION_FAILED`. The Vulkan overrides were only built, never run.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C5=:).
+- Where: `dine-atl/src/libandroid/native_window.c`.
+
+### ATL-311
+
+**`ContentResolver.requestSync` with a null account or authority logs and syncs nothing.** AOSP syncs
+every account of the type, or every authority.
+- Found 2026-12-21 (:=ATL-clean-18-12-26::C6=:). The account store exists since :=ATL-clean-18-12-26::C11=:.
+- Where: `dine-atl/src/api-impl/android/content/ContentResolver.java`.
+
+### ATL-312
+
+**Automatic and periodic sync are stubs.** `getMasterSyncAutomatically` answers true, `getIsSyncable` 1,
+`getSyncAutomatically`, `isSyncActive` and `isSyncPending` false; the setters, `addPeriodicSync` and
+`removePeriodicSync` (after AOSP's checks of the extras) and `cancelSync` do nothing.
+- Found 2026-12-21 (:=ATL-clean-18-12-26::C6=:).
+- Where: `dine-atl/src/api-impl/android/content/ContentResolver.java`.
+
+### ATL-313
+
+**Content observers are never called.** `registerContentObserver` keeps nothing and `notifyChange` does
+nothing, in every form.
+- Found 2026-12-21 (:=ATL-clean-18-12-26::C6=:).
+- Where: `dine-atl/src/api-impl/android/content/ContentResolver.java`.
+
+### ATL-314
+
+**`Parcel.writeString` throws `IllegalArgumentException` for a string over 65534 encoded bytes**: the
+stored layout has a 2-byte length. AOSP has no cap.
+- Found 2026-12-21 (:=ATL-clean-18-12-26::C6=:).
+- Where: `dine-atl/src/api-impl/android/os/Parcel.java`.
+
+### ATL-315
+
+**`LayoutTransition` is a stub**: no animation on a child's adding, removal or move;
+`setAnimateParentHierarchy` is accepted and ignored.
+- Found 2026-12-21 (:=ATL-clean-18-12-26::C7=:).
+- Where: `dine-atl/src/api-impl/android/animation/LayoutTransition.java`.
+
+### ATL-316
+
+**View's TouchDelegate, scroll indicators, PointerIcon and tooltips have no effect**: their setters store
+or ignore the value.
+- Found 2026-12-21 (:=ATL-clean-18-12-26::C7=:).
+- Where: `dine-atl/src/api-impl/android/view/View.java`.
+
+### ATL-320
+
+**No gtk row drives a SeekBar, a Spinner, a WebView or a drag of a ScrollView.** It takes test activities
+that show them, and an agent touch that GTK's own gestures see: today's reaches only `input.c`.
+- Found 2026-12-21 (:=ATL-clean-18-12-26::C7=:).
+- Where: `dine-atl/tests/interpreter/`, `dine-atl/src/backends/ui/gtk/input.c`.
+
+### ATL-321
+
+**The toolkit draws children in the order of the array.** Elevation and `translationZ` order only the
+draws on a bitmap's canvas and the touch dispatch.
+- Fix: send the index sorted by Z to `native_addView`, and add a child again when its Z changes.
+- Found 2026-12-21 (:=ATL-clean-18-12-26::C7=:).
+- Where: `dine-atl/src/api-impl/android/view/ViewGroup.java`.
+
 ### ATL-322
 
 **Implement the SDK members `View` and `ViewGroup` lack.** AOSP `android-security-10.0.0_r75`'s
@@ -1091,6 +1381,8 @@ the desktop backend, the only one with libandroid, has no such sensor.
 `NoSuchMethodError` or `NoSuchFieldError`. Neither the old build nor :=ATL-clean-18-12-26::C7=:'s
 rewrite has them. All are AOSP API, so AOSP's code is the first source for each; whether each body
 builds on ATL is unchecked. Hidden AOSP members and those added after API 29 are not listed.
+The list and gallery ports of :=ATL-clean-18-12-26::C8=: keep private helpers or leave parts out for lack of
+them: `detachViewsFromParent`, `overScrollBy`, nested scrolling, `getSolidColor`, temporary detach.
 - `View` (137): `addChildrenForAccessibility`, `addExtraDataToAccessibilityNodeInfo`,
   `addOnUnhandledKeyEventListener`, `autofill` (2), `buildLayer`, `cancelDragAndDrop`,
   `checkInputConnectionProxy`, `createContextMenu`, `dispatchCapturedPointerEvent`,
@@ -1156,6 +1448,196 @@ builds on ATL is unchecked. Hidden AOSP members and those added after API 29 are
 - `ViewGroup.LayoutParams` (1): `layoutAnimationParameters`.
 - Found 2026-12-21 (:=ATL-clean-18-12-26::C7=:).
 - Where: `dine-atl/src/api-impl/android/view/View.java`, `ViewGroup.java`.
+
+### ATL-323
+
+**`compoundDrawablePadding` leaves no gap.** `getCompoundPadding*` and `getTotalPadding*` count it; the
+measured size doesn't and nothing draws it, since the ui slot takes none.
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C8=:).
+- Where: `dine-atl/src/api-impl/android/widget/TextView.java`, `dine-atl/src/slots/ui.h`
+  (`ui_text_set_drawables`).
+
+### ATL-324
+
+**TextView lacks what the text node has no slot for**: a shown `setError` popup
+(:=bug-tracker::ATL-261=:), marquee, auto size, cursor visibility, action mode callbacks.
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C8=:).
+- Where: `dine-atl/src/api-impl/android/widget/TextView.java`.
+
+### ATL-325
+
+**A plain TextView applies no `InputFilter` in `setText`, and doesn't set its transformation as a span**,
+so `PasswordTransformationMethod.afterTextChanged` throws.
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C8=:).
+- Where: `dine-atl/src/api-impl/android/widget/TextView.java`.
+
+### ATL-326
+
+**Parts left out of the list ports.** `AbsListView` has no fast scroller, edge glow, context menu, saved
+state or remote adapters; `Gallery` has no context menu and doesn't fade unselected items.
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C8=:).
+- Where: `dine-atl/src/api-impl/android/widget/AbsListView.java`, `Gallery.java`.
+
+### ATL-327
+
+**A default style's text appearance doesn't upper-case**, so a `ToggleButton` keeps its text as written;
+AOSP's is in capitals. A layout's own `textAllCaps` or `textAppearance` applies. Waits for `Button` to
+take its default style too.
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C8=:).
+- Where: `dine-atl/src/api-impl/android/widget/TextView.java`.
+
+### ATL-329
+
+**Fragments have no enter and exit transitions and no shared elements**: `FragmentTransition` isn't
+ported.
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C9=:).
+- Where: `dine-atl/src/api-impl/android/app/FragmentManager.java`, `BackStackRecord.java`.
+
+### ATL-330
+
+**`TextUtils` parcels a text without its spans** (`ParcelableSpan` is an empty interface), **and its
+`ellipsize` measures by the paint alone.**
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C9=:).
+- Where: `dine-atl/src/api-impl/android/text/TextUtils.java`.
+
+### ATL-332
+
+**Activity parts that are missing or do nothing**: default key modes, search, the result of an
+IntentSender's start (answered as cancelled), managed dialogs over `recreate()`,
+`createPendingResult`, the default Up button for a `parentActivityName`.
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C9=:).
+- Where: `dine-atl/src/api-impl/android/app/Activity.java`.
+
+### ATL-333
+
+**`DialogFragment` and `ListFragment` are missing.** `DialogFragment` needs members `Dialog` lacks
+(:=general-todo::ATL-65=: is one).
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C9=:).
+- Where: `dine-atl/src/api-impl/android/app/`.
+
+### ATL-334
+
+**AudioManager has one host level for all streams.** No mute, volume panel, sound or `VOLUME_CHANGED`
+broadcast; the suggested stream is always music; cancelling a volume dialog writes the level back
+rounded to the stream's steps.
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
+- Where: `dine-atl/src/api-impl/android/media/AudioManager.java`.
+
+### ATL-335
+
+**AudioManager neither reads nor changes the route, the capture state, the call mode, the audio devices
+or the sound effects.**
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
+- Where: `dine-atl/src/api-impl/android/media/AudioManager.java`.
+
+### ATL-336
+
+**NotificationManager keeps no channels, and `getActiveNotifications` is empty.** gtk shows only the title,
+text, icon, actions and click; headless and iOS show nothing (:=platform-features::13=:).
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
+- Where: `dine-atl/src/api-impl/android/app/NotificationManager.java`.
+
+### ATL-337
+
+**A `Ringtone` plays nothing, and `RingtoneManager` knows none.** Missing: `getIncludeDrm`,
+`setIncludeDrm`, `setActualDefaultRingtoneUri`, `openDefaultRingtoneUri`. A `RingtonePreference` needs an
+app that answers `ACTION_RINGTONE_PICKER`.
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
+- Where: `dine-atl/src/api-impl/android/media/Ringtone.java`, `RingtoneManager.java`.
+
+### ATL-339
+
+**A preference dialog reopened after `recreate()` loses its own state**: `Dialog` saves none.
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
+- Where: `dine-atl/src/api-impl/android/app/Dialog.java`.
+
+### ATL-340
+
+**`Instrumentation.startActivitySync` makes the activity off the main thread**, so a `Handler` in one of
+its fields binds the wrong looper. Tests of such activities use `startActivity`.
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
+- Where: `dine-atl/src/api-impl/android/app/Instrumentation.java`.
+
+### ATL-341
+
+**Account authenticators never run.** `addAccount`, `getAuthToken` without a stored token,
+`confirmCredentials` and the like answer AOSP's "bind failure", `hasFeatures` is false, and a removal
+doesn't ask the authenticator.
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C11=:).
+- Where: `dine-atl/src/api-impl/android/atl/ATLAccounts.java`.
+
+### ATL-342
+
+**No account chooser and no grant screen.** `getAuthTokenByFeatures` fails with several accounts, or with
+one the app can't see.
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C11=:).
+- Where: `dine-atl/src/api-impl/android/atl/ATLAccounts.java`.
+
+### ATL-343
+
+**Account passwords and tokens are plain text in `registry.sqlite`.** Its mode is 0600, which keeps out
+other users of the host only: every app in Dine runs as one user and can open the file
+(:=general-todo::ATL-32=:).
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C11=:).
+- Where: `dine-atl/src/api-impl/android/atl/ATLAccountStore.java`.
+
+### ATL-344
+
+**`GET_ACCOUNTS` and `READ_CONTACTS` are never granted**, so an app for an older Android doesn't see other
+apps' accounts by default.
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C11=:).
+- Where: `dine-atl/src/api-impl/android/atl/ATLAccounts.java`.
+
+### ATL-345
+
+**An account change made by another process on the same prefix reaches no listener and sends no
+broadcast.**
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C11=:).
+- Where: `dine-atl/src/api-impl/android/atl/ATLAccounts.java`.
+
+### ATL-346
+
+**Text-to-speech engine apps aren't used.** `ACTION_CHECK_TTS_DATA` throws
+`ActivityNotFoundException`, and speech always goes to the host's synthesizer.
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C12=:).
+- Where: `dine-atl/src/api-impl/android/speech/tts/TextToSpeech.java`.
+
+### ATL-347
+
+**TextToSpeech has no earcons, no recordings for `addSpeech` (the text is spoken) and no
+`synthesizeToFile`.**
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C12=:).
+- Where: `dine-atl/src/api-impl/android/speech/tts/TextToSpeech.java`.
+
+### ATL-348
+
+**TextToSpeech sends no `onRangeStart` and no queue-completed broadcast, and ignores pan and audio
+attributes.**
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C12=:).
+- Where: `dine-atl/src/api-impl/android/speech/tts/TextToSpeech.java`.
+
+### ATL-358
+
+**`CookieManager` is upstream's stub, kept as it is.** For NewPipe (the package `org.schabi.newpipe`, or an
+app with the class `org.schabi.newpipe.util.potoken.PoTokenWebView`) `getInstance` throws
+`RuntimeException`; for others `getCookie` answers an empty string, `acceptThirdPartyCookies` false, and
+the rest does nothing.
+- Found 2026-12-23 (:=ATL-clean-18-12-26::C14=:).
+- Where: `dine-atl/src/api-impl/android/webkit/CookieManager.java`.
+
+### ATL-359
+
+**`AnimationUtils.loadInterpolator(Context, int)` answers null**, so an `android:interpolator` attribute
+gives no interpolator.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C4=:).
+- Where: `dine-atl/src/api-impl/android/view/animation/AnimationUtils.java`.
+
+### ATL-360
+
+**`Service.stopSelf`, `stopSelf(int)` and `stopSelfResult` only log**, so a service that ends itself keeps
+running.
+- Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:).
+- Where: `dine-atl/src/api-impl/android/app/Service.java`.
 
 ## DINE
 

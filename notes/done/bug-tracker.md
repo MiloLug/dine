@@ -212,6 +212,27 @@ dine-atl e7a207c6.
 **A floating dialog was placed in the whole window, AOSP places it above the keyboard.** 2026-11-21,
 overhaul A7, dine-atl 5cfdb9ca.
 
+### ATL-60
+
+**`Bitmap.compress` threw the stream's IOException, and a NullPointerException when the encode failed; it
+answers false for both.** 2026-12-20, :=ATL-clean-18-12-26::C5=:, dine-atl 491c8544.
+
+### ATL-110
+
+**TextView's intrinsic-bounds setters and `setCompoundDrawablePadding` were stubs; they are AOSP's.**
+2026-12-22, :=ATL-clean-18-12-26::C8=:, dine-atl 71d065e7. The gap itself isn't drawn:
+:=general-todo::ATL-323=:.
+
+### ATL-209
+
+**A `Parcel` read past its end threw `ParcelFormatException`; it answers 0 or null.** 2026-12-21,
+:=ATL-clean-18-12-26::C6=:, dine-atl 7d1632dd.
+
+### ATL-225
+
+**`ContentProvider.openFile` was abstract; it throws `FileNotFoundException`, AOSP's default.** 2026-12-21,
+:=ATL-clean-18-12-26::C6=:, dine-atl 7d1632dd.
+
 ## Discarded
 
 ### ATL-87

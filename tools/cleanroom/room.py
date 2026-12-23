@@ -80,7 +80,8 @@ ROOM_EDITS = [
      "- Our delta: `git diff upstream/master...dine`. Local `master` lags upstream.\n"
      "- Upstream isn't merged: read its commits since the last merge and reimplement the wanted ones\n"
      "  by hand.\n"
-     "- Last merge: upstream d658957d (2026-10-20); hand ports start there.\n", ''),
+     "- Last merge: upstream d658957d (2026-10-20). The clean-room run below covers upstream up to 2db81583; hand\n"
+     "  ports start there.\n", ''),
     ('tools/dine',
      'PYTHONPATH="$root/tools/py${PYTHONPATH:+:$PYTHONPATH}" exec "$py" -m dine "$@"\n',
      '# Excluded from the guard\'s Bash runner and the sandbox, so it redacts its own output, failures included.\n'

@@ -320,7 +320,7 @@ column is the least it may answer as a stub.
 
 ## Rewrite
 
-The run that builds this spec (`../ATL-clean-18-12-26.md`) also rewrites, whole, each file its items
+The run that builds this spec (`../done/ATL-clean-18-12-26.md`) also rewrites, whole, each file its items
 touch that holds upstream lines not found in AOSP: the rule and the list are in `rewrite/areas.md`,
 each area's interface spec in `rewrite/<area>.md`.
 
