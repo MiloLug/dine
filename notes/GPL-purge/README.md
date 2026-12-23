@@ -4,27 +4,25 @@ What has to change to move the GPL code Dine builds and ships to MIT: what is GP
 and what is still undecided. Tracked as :=general-todo::DINE-20=:. The App Store side and the table
 of shipped libraries are in `../licensing-future.md`.
 
-Snapshot of 2026-12-14: dine `ed5918e`, dine-atl `527df9a4` (`upstream/master` `2db81583`, last
-merge `d658957d`), dine-art `85da4ad6`. Nobody with legal training has reviewed it.
+Counted 2026-12-23, after the clean-room run `../done/ATL-clean-18-12-26.md`: dine `211add1`, dine-atl
+`09b1145c` (`upstream/master` `2db81583`, last merge `d658957d`), dine-art `896d77e9`. Nobody with
+legal training has reviewed it.
 
-Since then (2026-12-17; the dine-atl counts below predate it): 79 `src/api-impl` files are AOSP
-10's own, unmodified, 76 of them in place of upstream's (`dine-atl/doc/AOSP.md`, the rows after
-`annotation/StringDef.java`); dine-art's `build/tools/droiddoc`, `external/libunwind/aux` and
-`art/dt_fd_forward` (but its Apache `export/`) are deleted. `handle_cache.{c,h}` (323 upstream
-lines) and the lookup macros of `defines.h` are gone, replaced by a clean-room generator ("Clean
-room", below).
+Upstream lines not found in AOSP that are left in dine-atl's code and build files (docs, tests,
+resources, generated and license files not counted):
 
-A second batch of the same day took 3,020 more upstream lines not found in AOSP out of dine-atl's
-code and build files, of 23,537 that were left (docs, tests and resources not counted):
-65 more `src/api-impl` files are AOSP's own, from releases 4.4 to 15 (1,602 lines; five small AOSP
-annotations came with them); the Java build files and `protocol/meson.build` come from a clean-room
-author (1,078 lines); `gdkarrayimpl.c`, `DecompiledXmlResourceParser.java`, `hacks/` and
-`.gitlab-ci.yml` are deleted (340 lines), and so are seven test-runner sources no build compiled.
+| Counted at | Lines | Files |
+|---|---|---|
+| 2026-12-14, dine-atl `527df9a4` | 23,640 | 837 |
+| 2026-12-17, dine-atl `c0805798`, before the clean-room run | 19,454 | 690 |
+| 2026-12-23, dine-atl `09b1145c` | 15,026 | 650 |
 
-A third batch of the same day replaced the nine native files of
-`session-17-12-26-findings-4-5-clean-room.md` (442 lines not found in AOSP, and their header's 15)
-with C ports of AOSP's, and `XmlBlock.java`, `StringBlock.java` and `LineHeightSpan.java` with AOSP's
-own files.
+- Before the run: `src/api-impl` files replaced by AOSP's own (`dine-atl/doc/AOSP.md`), the
+  clean-room files of 2026-12-17 ("Clean room", below), and dead code deleted. dine-art lost
+  `build/tools/droiddoc`, `external/libunwind/aux` and `art/dt_fd_forward` (but its Apache `export/`).
+- The run: 88 files rewritten, 26,311 upstream lines before AOSP's are taken out.
+- Rewritten files still count: `git blame` gives a new line that equals an old one to its old author.
+  413 of the 15,026 lines are in the run's 88 files. "Done in the clean room" says what they are.
 
 ## Scope
 
@@ -50,7 +48,7 @@ own files.
 | `dine-art-gpl.tsv` | dine-art files whose header names the GPL or LGPL, by folder and license |
 | `inventory.py` | regenerates the four generated TSVs (all but `components.tsv`) |
 | `future-dirty-ATL-upstream-spec.md` | what to build for the upstream ATL updates, for a clean-room implementer; built by the run `../done/ATL-clean-18-12-26.md` |
-| `clean-room-run.md` | how to start that run later: drift check, room build, guard probe, hand-over, the dirty operator's steps |
+| `clean-room-run.md` | how that run (done 2026-12-23) was started and operated: drift check, room build, guard probe, hand-over, the dirty operator's steps |
 | `rewrite/` | that run's rewrite targets: `areas.md` (the rule, the 73 files, their areas), `<area>.md` (each area's interface spec) |
 | `jni-calls-spec.md` | the generator of typed C wrappers for calls into Java (:=general-todo::ATL-268=:), for its clean-room author; done 2026-12-17 |
 | `java-jar-spec.md` | the builder of the Java jars and the five `meson.build` files around it, as its clean-room author got it; done 2026-12-17 |
@@ -82,69 +80,70 @@ The app binary stays under the GPL while one GPL file is linked into it.
 
 ### Categories
 
-All 4538 tracked files. Summed from `dine-atl-files.tsv`.
+All 4734 tracked files. Summed from `dine-atl-files.tsv`.
 
 | Category | Meaning | Files | Lines | Upstream lines | Not in AOSP |
 |---|---|---|---|---|---|
-| `aosp_identical` | same blob as a file in a compared AOSP release | 2540 | 50,694 | 50,694 | 0 |
-| `aosp_clean` | AOSP header; every counted upstream line is in AOSP | 225 | 62,504 | 30,239 | 0 |
-| `aosp_with_upstream_lines` | AOSP header; upstream lines of its own | 348 | 205,639 | 190,609 | 9,843 |
-| `aosp_unmatched` | AOSP header; no file of that path found | 17 | 4,787 | 3,456 | 1,507 |
-| `upstream_file_aosp_original` | upstream file without AOSP header; AOSP has that path | 381 | 19,699 | 17,463 | 4,664 |
-| `upstream_only` | upstream file, no AOSP file of that path | 197 | 28,731 | 12,932 | 8,217 |
-| `generated` | `R.java`, `Manifest.java`, JNI headers | 101 | 167,376 | 164,423 | not used |
-| `upstream_doc` | `doc/` | 9 | 3,787 | 3,759 | 3,553 |
-| `upstream_test` | `tests/` with upstream lines | 263 | 30,343 | 1,560 | 783 |
+| `aosp_identical` | same blob as a file in a compared AOSP release | 2541 | 50,786 | 50,781 | 0 |
+| `aosp_clean` | AOSP header; every counted upstream line is in AOSP | 478 | 151,876 | 36,182 | 0 |
+| `aosp_with_upstream_lines` | AOSP header; upstream lines of its own | 251 | 178,975 | 147,978 | 6,365 |
+| `aosp_unmatched` | AOSP header; no file of that path found | 24 | 5,794 | 3,060 | 1,074 |
+| `upstream_file_aosp_original` | upstream file without AOSP header; AOSP has that path | 294 | 15,971 | 13,549 | 3,016 |
+| `upstream_only` | upstream file, no AOSP file of that path | 174 | 27,380 | 9,001 | 5,162 |
+| `generated` | `R.java`, `Manifest.java`, JNI headers | 102 | 172,220 | 164,052 | not used |
+| `upstream_doc` | `doc/` | 9 | 3,814 | 3,754 | 3,549 |
+| `upstream_test` | `tests/` with upstream lines | 319 | 38,550 | 1,937 | 947 |
 | `upstream_binary` | two screenshots, `framework-res.apk` | 3 | 0 | 0 | 0 |
 | `third_party_permissive` | Wayland protocol XML | 2 | 603 | 603 | not used |
-| `license_text` | `LICENSE*`, `NOTICE*` | 4 | 949 | 876 | not used |
-| `ours_no_signal` | our source, no sign of upstream ancestry | 59 | 10,005 | 0 | 0 |
-| `ours_review_cut` | our source, added by a commit that cut upstream code | 150 | 20,251 | 0 | 0 |
-| `ours_review_jni` | our source, defines a JNI symbol upstream defines | 6 | 1,247 | 0 | 0 |
+| `license_text` | `LICENSE*`, `NOTICE*` | 5 | 971 | 876 | not used |
+| `ours_no_signal` | our source, no sign of upstream ancestry | 61 | 10,301 | 0 | 0 |
+| `ours_review_cut` | our source, added by a commit that cut upstream code | 163 | 22,553 | 0 | 0 |
+| `ours_review_jni` | our source, defines a JNI symbol upstream defines | 6 | 1,267 | 0 | 0 |
 | `ours_aosp` | TagSoup, added whole under Apache-2.0 | 9 | 5,139 | 0 | 0 |
-| `ours` | our other files, mostly tests | 224 | 12,381 | 0 | 0 |
+| `ours` | our other files, mostly tests | 293 | 15,851 | 0 | 0 |
 
 `upstream_only` includes the upstream natives. AOSP's natives are C++ files under other names and
 were not compared.
 
 ### `android.*` Java (`src/api-impl`)
 
-926 files. 196 stay (`aosp_clean`, `aosp_identical`, `ours_aosp`), 4 are generated (150,812
-lines), 7 are our own, 719 are to be replaced:
+1008 files. 453 stay (`aosp_clean`, `aosp_identical`, `ours_aosp`), 4 are generated (150,813
+lines), 8 are our own, 543 are to be replaced (719 on 2026-12-14):
 
 | ATL lines not in AOSP, per file | Files | Lines |
 |---|---|---|
-| 0 to 10 | 449 | 1,387 |
-| 11 to 100 | 187 | 6,042 |
-| over 100 | 32 | 6,399 |
-| no AOSP counterpart | 51 | 678 |
-| **total** | **719** | **14,506** |
+| 0 to 10 | 327 | 1,079 |
+| 11 to 100 | 145 | 4,660 |
+| over 100 | 15 | 2,979 |
+| no AOSP counterpart | 56 | 424 |
+| **total** | **543** | **9,142** |
 
+- The 543 include files already rewritten in the clean room that keep a line equal to an old one
+  (`View`, `Context`, `ATLLoadedApp` among them).
 - A file with few or no such lines still has to be replaced when it is upstream's own file
   (`upstream_file_aosp_original`): take AOSP's file, or regenerate the declarations from AOSP.
-- The ATL-only classes are mostly `android/atl/` (`ATLLoadedApp`, `ATLMediaContentProvider`,
-  `ATLCanvas`).
-- Line counts understate the core classes. AOSP `View` needs `ViewRootImpl` and HWUI, `Canvas`
-  needs Skia natives, `Activity` needs `ActivityThread`: the table in `../licensing-future.md`,
-  "Replacing ATL".
+- The ATL-only classes are mostly `android/atl/` (`ATLMediaContentProvider`, `ATLCanvas`,
+  `ATLProvider`).
+- Line counts understate the core classes left: AOSP's `Canvas` needs Skia natives (the table in
+  `../licensing-future.md`, "Replacing ATL").
 
 Top of `java-hotspots.tsv`, under `src/api-impl/`:
 
 | File | Lines | Not in AOSP |
 |---|---|---|
-| `android/os/Parcel.java` | 994 | 576 |
-| `android/view/View.java` | 3733 | 560 |
 | `android/graphics/drawable/VectorDrawable.java` | 2334 | 495 |
 | `com/google/android/gles_jni/GLImpl.java` | 1981 | 332 |
 | `android/content/Intent.java` | 1149 | 300 |
-| `android/content/res/Resources.java` | 2553 | 232 |
-| `android/view/ViewGroup.java` | 1540 | 225 |
+| `android/content/res/Resources.java` | 2580 | 232 |
 | `android/content/pm/PackageManager.java` | 3780 | 219 |
 | `android/content/res/Configuration.java` | 1596 | 219 |
 | `android/content/pm/PackageParser.java` | 4084 | 207 |
+| `android/view/RenderNode.java` | 333 | 169 |
+| `android/text/Layout.java` | 303 | 150 |
+| `android/widget/PopupMenu.java` | 624 | 121 |
 
-Other Java with upstream code: 27 files in `src/test-runner` (23 `aosp_with_upstream_lines`, 2
-`upstream_only`, 2 `aosp_unmatched`), 2 in `src/ghax`, 2 in `src/gstub`.
+Other Java with upstream code: 22 files in `src/test-runner` (20 `aosp_with_upstream_lines`, 2
+`aosp_unmatched`), 2 in `src/ghax`, 2 in `src/gstub`.
 
 ### Natives
 
@@ -153,58 +152,60 @@ Upstream lines in `src/`, generated JNI headers left out. Builds are read from e
 
 | Compiled by | No AOSP header: files, lines | AOSP header, not compared with AOSP: files, lines |
 |---|---|---|
-| iOS | 34, 1,824 | 5, 1,044 |
-| iOS or headless | 36, 2,020 | 5, 1,044 |
-| gtk only | 61, 7,162 | 3, 1,796 |
+| iOS | 27, 725 | 10, 1,151 |
+| iOS or headless | 29, 921 | 13, 1,473 |
+| gtk only | 56, 6,165 | 3, 1,173 |
 
-- AOSP-headed: the SQLite natives and `android_util_Log.c` on iOS, three `libandroid` files on gtk.
-- gtk only: `api-impl-jni` 4,643, `libandroid` 2,844, `backends` 772, `main-executable` 699.
-- Beside the table: 25 headers with 894 upstream lines, and 326 lines in one source no build
-  compiles.
+- AOSP-headed on iOS: `android_database_SQLiteConnection.c` (707) is the one not replaced yet, with 2 lines
+  of `android_media_AudioTrack.c`; the others are clean-room ports whose lines equal old ones, as are
+  headless's three `libandroid` files and gtk's `looper.c`. On gtk `media.c` (583) and
+  `android_app_NativeActivity.c` (534) are upstream's.
+- gtk only: `api-impl-jni` 4,402, `libandroid` 1,739, `backends` 516, `main-executable` 681.
+- Beside the table: 23 headers with 684 upstream lines.
 
 ### Other
 
-- **Generated:** `R.java`, `Manifest.java` and the JNI headers (13,619 upstream lines) come out of
+- **Generated:** `R.java`, `Manifest.java` and the JNI headers (13,289 upstream lines) come out of
   the build; they need no rewrite.
-- **Resources:** 2535 files under `res/` are identical to AOSP files, 15 are `aosp_clean`, 36 hold
+- **Resources:** 2536 files under `res/` are identical to AOSP files, 15 are `aosp_clean`, 36 hold
   546 upstream lines not in AOSP, one (`public-final.xml`) lacks an AOSP header. Upstream's own:
   `framework-res/meson.build`, `remove_unused_resources.py`, and the tracked `framework-res.apk`.
-- **Docs and tests:** 3,759 upstream lines in `doc/`, 1,560 in `tests/`. Neither is in a release build; the tests stay (decided 2026-12-17).
+- **Docs and tests:** 3,754 upstream lines in `doc/`, 1,937 in `tests/`. Neither is in a release build; the tests stay (decided 2026-12-17).
 
 ## Our own code
 
 | What | Files | Lines | State |
 |---|---|---|---|
 | superproject | - | - | MIT already |
-| `ours_no_signal` | 59 | 10,005 | MIT (the forks' READMEs) |
-| `ours` (tests and build files) | 224 | 12,381 | MIT (the forks' READMEs) |
-| `ours_review_cut` | 150 | 20,251 | review each: MIT unless ported or moved from upstream |
-| `ours_review_jni` | 6 | 1,247 | review each: MIT unless ported or moved from upstream |
+| `ours_no_signal` | 61 | 10,301 | MIT (the forks' READMEs) |
+| `ours` (tests and build files) | 293 | 15,851 | MIT (the forks' READMEs) |
+| `ours_review_cut` | 163 | 22,553 | review each: MIT unless ported or moved from upstream |
+| `ours_review_jni` | 6 | 1,267 | review each: MIT unless ported or moved from upstream |
 
 - Both forks' READMEs ("License") and `LICENSE-MIT.txt` put the code Lia Va wrote under MIT,
   except code ported or moved from upstream, which keeps upstream's license until reviewed.
 - In a file with a "Portions Copyright" header our lines can go MIT; the marked AOSP blocks stay
   Apache-2.0.
 - The two `review` categories are screens, not findings. A commit that cut 20 or more lines from
-  an upstream file flags every source it added. `src/backends` holds 12,570 of the flagged lines.
-- Of the 150 `ours_review_cut` files, iOS compiles 61 (12,113 lines), only Linux builds compile 32
-  (4,773), and 57 (3,365) are headers or Java, which no `compile_commands.json` lists.
+  an upstream file flags every source it added. `src/backends` holds 13,656 of the flagged lines.
+- Of the 163 `ours_review_cut` files, iOS compiles 67 (13,324 lines), only Linux builds compile 36
+  (5,648), and 60 (3,581) are headers or Java, which no `compile_commands.json` lists.
 - Neither screen sees renamed or translated code. `../decisions.md` records ports of upstream
   commits, and code moved from ATL into the backends is unchecked (:=general-todo::DINE-10=:).
 
 ### Mixed files
 
-701 files hold both our lines and upstream lines (generated and license files left out).
+1025 files hold both our lines and upstream lines (generated and license files left out).
 
 | Header | Upstream code lines in the file | Files | Our lines | Upstream lines |
 |---|---|---|---|---|
-| none | 0 | 53 | 5,731 | 161 |
-| none | 1 to 10 | 294 | 29,726 | 2,011 |
-| none | 11 to 100 | 95 | 5,533 | 5,488 |
-| none | over 100 | 24 | 1,549 | 7,996 |
-| `aosp` or `portions` | any | 235 | 52,933 | 77,137 |
+| none | 0 | 71 | 8,112 | 235 |
+| none | 1 to 10 | 334 | 35,896 | 2,279 |
+| none | 11 to 100 | 86 | 5,906 | 5,283 |
+| none | over 100 | 17 | 764 | 4,818 |
+| `aosp` or `portions` | any | 517 | 156,226 | 74,458 |
 
-- The first two rows (347 files, 35,457 of our lines) are the cheapest to move: few upstream lines
+- The first two rows (405 files, 44,008 of our lines) are the cheapest to move: few upstream lines
   to replace. Whether replacing them frees the file is a legal question, unchecked.
 - `blame -C -C` also gives copied boilerplate to upstream, which raises the upstream counts.
 - In the last row most of "our lines" are AOSP code we ported, which stays Apache-2.0.
@@ -260,7 +261,9 @@ Done in the clean room:
 | ATL-clean-18-12-26 C11: `AccountManager`, `Account` and `slots/system.h` (dine-atl) | `rewrite/C11.md` | the old files, 43 upstream lines | 2026-12-22, dine-atl b4e74d98; `AccountManager`, `Account` and eleven more `android.accounts` classes ported from AOSP r75 by script; the account store, three binder interfaces and the header written by hand; lines equal old ones: `system.h` 27, all but `#include <stdbool.h>` our own (prototypes, enum members and the include guard); the two Java targets 0; kept by the user |
 | ATL-clean-18-12-26 C12: `TextToSpeech` and `shared/app.c` (dine-atl) | `rewrite/C12.md` | the old files, 42 upstream lines | 2026-12-22, dine-atl fe18ccd8; `TextToSpeech`'s constants, `Engine` and `EngineInfo` and the whole `Voice` from AOSP r75 by script; the rest, the speech service, its three backends and `app.c` written by hand; lines equal old ones: `app.c` 71 (1 upstream, a one-line `ExceptionDescribe` call), `TextToSpeech.java` 1 (1, a return of an AOSP constant); `app.c`'s own ones are includes, signatures, one-line bodies and the service calls C12.md lists; kept by the user |
 
-ATL-clean-18-12-26 so far: 12 of 12 areas, 88 files, 26311 upstream lines replaced.
+ATL-clean-18-12-26: all 12 areas, 88 files, 26311 upstream lines replaced. Two later fixes were made in
+the room too: grey text of reparented gtk views (dine-atl 41fc15b3), and preference constructors and
+`ImageView`'s target checks per app (dine-atl 09b1145c).
 
 The author of the second row was a separate session with no project instructions, in a folder
 outside dine, with dine's tree, transcripts and plans hidden from it (`bwrap`). Its transcript was
@@ -284,7 +287,7 @@ rewritten.
 
 ### The room of ATL-clean-18-12-26
 
-The run `../done/ATL-clean-18-12-26.md` builds `future-dirty-ATL-upstream-spec.md` and rewrites the
+The run `../done/ATL-clean-18-12-26.md` built `future-dirty-ATL-upstream-spec.md` and rewrote the
 files it touches (`rewrite/areas.md`), in a room at `/static/projects/mine/dine-clean`:
 - Its three repos (superproject, `dine-atl/`, `dine-art/`) each start from one commit of the
   dirty checkout's content, with no history or remotes; notes lose the lines that send readers to
@@ -305,7 +308,7 @@ files it touches (`rewrite/areas.md`), in a room at `/static/projects/mine/dine-
 - The dirty side (`atl-clean-dirty`, in this checkout) places each committed task here, rebuilds,
   tests, and compares each rewritten file with its old upstream lines; it sends the author only
   safe feedback.
-- How to start it: `clean-room-run.md`.
+- How it was started and operated: `clean-room-run.md`.
 - The hand-port plan this replaced (`ATL-merge-14-12-26`, never run) is in the superproject's
   history: `git log -- notes/ATL-merge-14-12-26.md`.
 
@@ -313,7 +316,7 @@ files it touches (`rewrite/areas.md`), in a room at `/static/projects/mine/dine-
 
 The first option of each open one is this analysis's recommendation.
 
-1. **gtk build.** Decided 2026-12-17: it stays, so its 8,958 native lines (2026-12-14) get rewritten
+1. **gtk build.** Decided 2026-12-17: it stays, so its native lines (7,338 left, "Natives") get rewritten
    too. Dropping it would have lost the `--gtk` test runs and the `gtk` debug target.
 2. **TLS.** Conscrypt over BoringSSL: AOSP's own provider, permissive (from memory; not built for
    iOS here). Or a provider over Apple's Security framework. Or a commercial wolfSSL license, which
@@ -351,5 +354,5 @@ python3 -I notes/GPL-purge/inventory.py --repo . --aosp <scratch dir>/base
 | `builds` | `ios`, `headless`, `gtk` builds that compile the file; empty for headers and Java |
 | `aosp_file` | the AOSP path matched |
 
-`../licensing-future.md` puts ATL's Java without an AOSP header at ~180k lines. 150,812 of them
+`../licensing-future.md` puts ATL's Java without an AOSP header at ~180k lines. 150,813 of them
 are the generated `R.java` and `Manifest.java`.
