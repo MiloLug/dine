@@ -20,7 +20,8 @@ Marks used below:
   empty cursor.
 - `android.app.Service` (ATL) logs its lifecycle calls; `startForeground` logs and keeps the id.
 - Dine has no background code: no `UIBackgroundModes`, `beginBackgroundTask`, `URLSession` or
-  `BGTaskScheduler` in `apps/Dine/Sources`.
+  `BGTaskScheduler` in `apps/Dine/Sources`. ATL's iOS media backend takes one short
+  `beginBackgroundTask` to deactivate the audio session as Dine leaves the foreground.
 - `notes/platform-features.md` plans notifications on `UNUserNotificationCenter` (its
   notifications item).
 - With no keep-alive, iOS suspends Dine within seconds of leaving the foreground. The VM and every
