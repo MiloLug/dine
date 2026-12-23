@@ -426,7 +426,7 @@ framework suite: CPU time grows after a busy loop; a new thread's priority is
 
 `libandroid.so`, the NDK library an app's own native code links. Only the desktop build makes it:
 the loading of an app's `.so` files is the `native` slot (`notes/atl-port.md`), and iOS has no
-backend for it. If the gtk build goes (`README.md`, "Open decisions" 1), these three files go with
+backend for it. If the gtk build goes (`README.md`, "Decisions" 1), these three files go with
 it and no rewrite is needed. If it stays, or the `native` slot gets an iOS backend, a rewrite
 should sit where that backend can use it, with no gtk or glib.
 

@@ -175,8 +175,8 @@ source offer.
 
 ## Options for an App Store build
 
-1. **wolfSSL:** replace it with a TLS provider backed by Apple's Network or Security framework,
-   or buy the commercial license.
+1. **wolfSSL:** replaced by Conscrypt over BoringSSL, both Apache-2.0 (decided 2026-12-23,
+   :=GPL-parallel::P9=:).
 2. **ATL:** an App Store exception from Julian Winkler, Mis012 and the other contributors (or a
    rewrite of the other contributors' parts), the way VLC relicensed; or replace ATL as above.
 3. **OpenJDK code:** keep it.

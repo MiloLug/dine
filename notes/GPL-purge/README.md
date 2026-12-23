@@ -1,7 +1,7 @@
 # GPL purge: inventory
 
 What has to change to move the GPL code Dine builds and ships to MIT: what is GPL, how much of it,
-and what is still undecided. Tracked as :=general-todo::DINE-20=:. The App Store side and the table
+and what was decided. Tracked as :=general-todo::DINE-20=:. The App Store side and the table
 of shipped libraries are in `../licensing-future.md`.
 
 Counted 2026-12-23, after the clean-room run `../done/ATL-clean-18-12-26.md`: dine `211add1`, dine-atl
@@ -31,8 +31,11 @@ resources, generated and license files not counted):
 - Files that hold only our own lines are relicensed as they stand.
 - AOSP code and other permissive code keep their licenses.
 - Code under the GPL-2.0 with the Classpath exception (OpenJDK code in libcore and ART) stays as it is,
-  not rewritten and not relicensed (decided 2026-12-17: using it carries no risk we take). Our edits
-  to those files keep that license.
+  not rewritten and not relicensed (decided 2026-12-17: using it carries no risk we take).
+- Lines Lia Va wrote are MIT in every file, OpenJDK's included; the file as a whole keeps its license
+  (decided 2026-12-23).
+- Upstream's own edits in dine-art state no license and ship in the app. They stay (decided 2026-12-23);
+  this is an open risk, not a clearance.
 - Tests under a GPL license stay as they are (decided 2026-12-17: no build we distribute ships them).
   `core-ojtests-hostdex`, which would build the ojluni tests, appears only in
   `dine-art/libcore/JavaLibrary.mk` (grep of Makefiles, `.mk`, `.py`, `.sh`, `.md`).
@@ -49,6 +52,8 @@ resources, generated and license files not counted):
 | `inventory.py` | regenerates the four generated TSVs (all but `components.tsv`) |
 | `future-dirty-ATL-upstream-spec.md` | what to build for the upstream ATL updates, for a clean-room implementer; built by the run `../done/ATL-clean-18-12-26.md` |
 | `clean-room-run.md` | how that run (done 2026-12-23) was started and operated: drift check, room build, guard probe, hand-over, the dirty operator's steps |
+| `parallel-run.md` | the plan for the rest: parallel rooms, lanes, TLS, tasks :=GPL-parallel::P2=: to :=GPL-parallel::P12=: |
+| `spec-brief.md` | the brief for the agents that write a lane's or area's interface spec |
 | `rewrite/` | that run's rewrite targets: `areas.md` (the rule, the 73 files, their areas), `<area>.md` (each area's interface spec) |
 | `jni-calls-spec.md` | the generator of typed C wrappers for calls into Java (:=general-todo::ATL-268=:), for its clean-room author; done 2026-12-17 |
 | `java-jar-spec.md` | the builder of the Java jars and the five `meson.build` files around it, as its clean-room author got it; done 2026-12-17 |
@@ -64,9 +69,9 @@ resources, generated and license files not counted):
 | dine-atl (ATL) | GPL-3.0, AOSP parts Apache-2.0 | 719 `android.*` Java files to replace, ~12k upstream native lines |
 | wolfSSL, wolfssljni | GPL-3.0; GPL-2.0 or later | replace the component |
 | OpenJDK code in libcore and ART | GPL-2.0 with the Classpath exception | none, stays (decided 2026-12-17) |
-| art_standalone's own code | no license stated | rewrite; not sized |
+| art_standalone's own code | no license stated | none, left alone (decided 2026-12-23); open risk |
 | libopensles-standalone, Wayland protocol XML | Apache-2.0, permissive | keep |
-| bionic_translation (Linux) | no top-level `LICENSE` | check file by file |
+| bionic_translation (Linux) | no top-level `LICENSE` | out (decided 2026-12-23), but its header copied into dine-art is replaced: :=GPL-parallel::P10=: |
 
 The app binary stays under the GPL while one GPL file is linked into it.
 
@@ -230,7 +235,8 @@ Counted by header (`dine-art-gpl.tsv`); the folders include test sources.
 
 `libwolfssl.a`, `libwolfssljni.a` and `wolfssljni-hostdex.jar` ship in the iOS app
 (`apps/Dine/Package.swift` links `libwolfssljni.a`; `native/artbridge/artbridge.cpp` refers to
-wolfSSL). The whole component goes; no line of it is ours to rewrite.
+wolfSSL). The whole component goes; no line of it is ours to rewrite. Conscrypt over BoringSSL
+replaces it: :=GPL-parallel::P9=:.
 
 ## Clean room
 
@@ -312,17 +318,14 @@ files it touches (`rewrite/areas.md`), in a room at `/static/projects/mine/dine-
 - The hand-port plan this replaced (`ATL-merge-14-12-26`, never run) is in the superproject's
   history: `git log -- notes/ATL-merge-14-12-26.md`.
 
-## Open decisions
+## Decisions
 
-The first option of each open one is this analysis's recommendation.
+Those of 2026-12-23 are in `parallel-run.md`, "Decisions".
 
 1. **gtk build.** Decided 2026-12-17: it stays, so its native lines (7,338 left, "Natives") get rewritten
    too. Dropping it would have lost the `--gtk` test runs and the `gtk` debug target.
-2. **TLS.** Conscrypt over BoringSSL: AOSP's own provider, permissive (from memory; not built for
-   iOS here). Or a provider over Apple's Security framework. Or a commercial wolfSSL license, which
-   leaves it outside MIT.
-3. **Marking.** Whether a relicensed file also carries its own header, beside the forks' README
-   statement and `LICENSE-MIT.txt`.
+2. **TLS.** Decided 2026-12-23: Conscrypt 2.10.0 over BoringSSL. Not built here yet.
+3. **Marking.** Decided 2026-12-23: each file wholly ours carries `SPDX-License-Identifier: MIT`.
 
 ## Method and limits
 

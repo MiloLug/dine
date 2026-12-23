@@ -30,6 +30,8 @@
   the files it touches) - done
 - :=atl-port::M7d=: (`notes/M7d-audio.md`) - next, resumes after :=M7d::T7=:
 - :=atl-port::M7e=: - planned
+- :=GPL-parallel::P2=: to :=GPL-parallel::P12=: (`notes/GPL-purge/parallel-run.md`: the rest of the GPL
+  purge in parallel clean rooms, wolfSSL replaced) - planned
 - :=multi-app::MA3=: - planned
 - :=atl-port::M8a=: - planned
 - :=multi-app::MA4=: - planned

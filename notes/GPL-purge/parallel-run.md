@@ -1,0 +1,389 @@
+# The parallel clean-room run
+
+The plan for the rest of the GPL purge (:=general-todo::DINE-20=:): about 650 dine-atl files, wolfSSL,
+the docs, and a review of our own files. It starts after :=atl-port::M7e=:. What is GPL and how much is
+in `README.md`. The finished serial run is in `../done/ATL-clean-18-12-26.md` and `clean-room-run.md`.
+
+Its tasks are :=GPL-parallel::P2=: to :=GPL-parallel::P12=:, namespace `GPL-parallel`. Run them in that order, except where :=GPL-parallel::P8=: says
+otherwise. Each session that commits asks the user first: the git hook reads only that session's words.
+Nothing is pushed.
+
+## Approach
+
+- **A room is a mount namespace.** `bwrap` with an allowlisted root; the room's directory is mounted at
+  `/static/projects/mine/dine`. The real checkout, the other rooms, transcripts and other sessions'
+  `/tmp` do not exist inside, and absolute build paths are the same in every room. Rewrite targets are
+  absent from the room's tree and from its only commit, so there is nothing to redact. The web
+  allowlist and the transcript audit stay.
+- **Skeletons in place of holes.** The dirty side generates, from the old build's class files, Java files
+  that hold the members other files use, with throwing bodies, and C headers with declarations only.
+  Java compiles from the start and the author fills file after file. C sources start empty, so a room
+  links once its C is written.
+- **Taint rule.** No session writes the replacement of a file whose old content it has seen. The integrator
+  and the main session have, so they write none. Each lane gets a fresh author, since a room shows the other
+  lanes' old files.
+- **Script first.** AOSP's own file replaces ours wherever it builds and passes, newest release first.
+  Rooms get the rest.
+- **Seams frozen, purged last.** Lanes are cut along the public Android API, and Java stays with its C.
+  The headers every lane includes go first, the seam cleanup last.
+- **Authors are `claude -p` sessions,** started and resumed by the integrator. Other
+  sessions can't message them, as happened by mistake to the author of :=general-todo::ATL-268=:.
+  Questions and test feedback go through the integrator.
+- **The integrator is the common testing agent.** It works in the real checkout, merges lanes in batches,
+  runs the full Linux gate and one phone run per batch, bisects a red batch, and sends authors only safe
+  feedback (`clean-room-run.md`, "Rules for this session").
+
+Rejected: a worktree per author in one room (keeps the redaction that leaked several times); giving rooms
+only a body-stripped jar of the other lanes (tests can't run); an overlay source tree with a flip list
+(git's three-way merge does the same); extending `orch.py` (one working directory per run, and
+`claude --bg` sessions start outside the namespace).
+
+## Decisions
+
+The user's answers of 2026-12-23, their own words quoted.
+
+| Question | Answer |
+|---|---|
+| Done means | every non-test file in both forks, docs included |
+| Git history | stays; the README says older commits are GPL |
+| Order | "M7d, M7e, then purge" |
+| Rooms | pilot of 2 lanes (GL/EGL, database), then 6 |
+| Similarity check | hits classed as AOSP, spec or declaration are accepted; one question per batch for the rest |
+| AOSP release | the newest that works. "We do not target Android 10 - we only make sure it is still supported. So if there's newer code - we take it" |
+| AOSP script pass | yes, before the rooms |
+| TLS | Conscrypt 2.10.0 over BoringSSL, HTTP/2 on, the host's own roots on Linux |
+| TLS on iOS | own trust manager over SecTrust; `getAcceptedIssuers()` returns empty; "any error must reject, never accept"; tests with expired, self-signed and wrong-host certificates; hostname checking stays on |
+| Upstream's edits in dine-art | left alone: "I guess they are safe for now... just make sure all my edits stated as MIT somewhere" |
+| Our lines in others' files | MIT everywhere, OpenJDK files included; the files keep their license |
+| bionic_translation | out; only the header copied into dine-art is replaced |
+| Our files holding moved code | rewrite only the derived parts |
+| `../ART-merge-14-12-26.md` | not cherry-picked; the behaviour is built clean |
+| License headers | one SPDX line per file we own |
+| UnifiedPush D-Bus XML | write our own |
+| Unused non-Android classes | rewrite them all, "and make sure we know what those are (doc)" |
+| Upstream-invented names | stay (`android.atl` and the like) |
+| Authors' open questions | the integrator answers what the documents settle; the rest reaches the user in batches |
+| More real apps in the tests | yes, the session proposes them |
+| Models | "opus medium, reviewer opus medium too" |
+
+From before: the gtk build stays; OpenJDK code and upstream-derived tests stay; authors may read other
+lanes' old files.
+
+Upstream's dine-art edits are a known open risk, not cleared: of ART and libcore, which are Apache-2.0, only
+`libcore/ojluni/src`, `art/openjdkjvm` and `art/openjdkjvmti` are GPL-2.0 with the Classpath exception, and
+upstream's own edits state no license. They ship in the app. Open question for the user, at :=GPL-parallel::P2=:: do
+art_standalone's own files (`Makefile`, `art-standalone.pc.in`, the C interface of `libandroidfw`) stay
+untouched too, as assumed here? "Every non-test file" would include them.
+
+## Facts
+
+Measured or read on 2026-12-23. :=atl-port::M7d=: and :=atl-port::M7e=: change part of this, so :=GPL-parallel::P2=: checks it again.
+
+### What is left
+
+From `dine-atl-files.tsv`: 688 files with 15,617 upstream lines not found in AOSP, docs, tests and
+generated files left out. That includes files the finished run already rewrote, whose remaining hits the
+user accepted; :=GPL-parallel::P2=: takes them out.
+
+| Lane | Contents | Files | Lines |
+|---|---|---|---|
+| L0 hubs | `src/api-impl-jni/{defines.h,util.[ch],gtk_util.[ch]}` | 5 | 167 |
+| L1 GL/EGL (pilot) | `gles_jni`, `khronos`, `android/opengl`, `android_opengl_GLES20.c`, `EGLImpl.c`, `libandroid/egl.c` | 17 | 1,249 |
+| L2 NDK, surface, IME service | `NativeActivity`, the rest of `libandroid`, `SurfaceView`, `InputMethodService`, `GLUtils` | 23 | 1,289 |
+| L3 media | `android/media`, its C, `libandroid/media.c`, `hardware`, vibrator | 43 | 1,069 |
+| L4 database, provider (pilot) | `android/database`, its C, `android/provider` | 28 | 952 |
+| L5 resources | `content/res`, `res/` | 50 | 1,283 |
+| L6 graphics | `android/graphics` without drawable, its C, `gsk`, `RenderNode`, `ATLCanvas` | 45 | 1,194 |
+| L7 drawable, text, animation | with their C | 73 | 1,332 |
+| L8 widgets | `android/widget`, its C, without `WebView` and `SurfaceView` | 67 | 1,533 |
+| L9 views, input, webkit | `android/view`, its C, `webkit`, `gesture`, `ATLKeyboardDialog` | 89 | 1,443 |
+| L10 app, os | `android/app`, its C, `android/os` without `MessageQueue` and `Process`, `preference` | 74 | 1,351 |
+| L11 content, pm, services | `content`, `pm`, `location`, `net`, `telephony`, `vending` and the like | 84 | 1,286 |
+| L12 host, atl, util | `main-executable`, `backends/{host,system}`, `android/atl`, `android/util`, test-runner, `ghax`, `gstub`, `htc`, `MessageQueue` (Java and C), `Process` | 87 | 1,363 |
+| D docs | `doc/`, `README.md`, `src/.clang-format`, `.gitignore`, upstream's two screenshots | 12 | 3,655 |
+| T TLS | :=GPL-parallel::P9=:; takes the conscrypt stand-ins, `SSLSockets`, `X509TrustManagerExtensions` from L11 | | |
+| Z small parts | :=GPL-parallel::P10=: | | |
+
+336 of the files have 5 lines or fewer. 50 more files are upstream's by category with 0 such lines (36 with
+an AOSP original, 14 without); they belong to a lane too.
+Four files leave their lane: `res/framework-res/meson.build` and `remove_unused_resources.py` go from L5 to :=GPL-parallel::P11=:, the
+two `org.unifiedpush.*.xml` from L12 to :=GPL-parallel::P10=:.
+
+Seams used both ways across lanes: `app/Dialog.java` with `view/Window.java` (L10, L9);
+`InputMethodManager.java` with `widget/EditText.java` (L9, L8); `widgets/WrapperWidget.h` (L8, L9);
+`libandroid/native_window.h` (L1, L2, L3). Many lanes edit `src/jni_calls/jni_calls.list` and `meson.build`.
+
+The serial run took about 25 h of author time over 70 h for 4,843 lines. A phone pass takes about 18 min, a
+Linux suite 1 to 4 min.
+
+### The room
+
+This line gave a room that saw only its own `dine` under `/static/projects/mine`, no `/mnt`, an empty
+`/home`, and a working nested `bwrap`:
+
+```sh
+bwrap --ro-bind /usr /usr --ro-bind /etc /etc --ro-bind /opt /opt \
+  --symlink usr/lib /lib --symlink usr/lib /lib64 --symlink usr/bin /bin --symlink usr/bin /sbin \
+  --proc /proc --dev /dev --tmpfs /tmp --tmpfs /home --dir /static/projects/mine \
+  --bind <room> /static/projects/mine/dine --unshare-pid --unshare-ipc \
+  --chdir /static/projects/mine/dine <command>
+```
+
+It can't build yet:
+- Read-only binds it needs: `~/.local/share/uv` (the venv's Python), `~/.local/share/claude`, the iOS SDK
+  bundle under `~/.swiftpm/swift-sdks`, `accord` if a room's build calls it, `/sys` (gtk brightness and the
+  sensors read it), parts of `/run` and `/var`, and the file `/etc/resolv.conf` points to.
+- Its network is the host's: `127.0.0.1` listeners are visible, among them `tunneld` on 49151, which
+  reaches the phone.
+- `/mnt/wslg/distro` is an alias of the whole disk and must stay absent.
+
+Shared read-only by all rooms, about 20 GB once: `out/{xcode27,xcode27-re,ios-symbols,aosp,accord-head,lldb,
+downloads,tools,ext}`. Per room, about 7 GB: `dine-art`, `dine-atl`, `out/{linux,ios,tests}`, `.venv`,
+`third_party`. The old room `../dine-clean` (28 GB) can supply copies until :=GPL-parallel::P3=:; then ask the user about
+deleting it.
+
+Claude Code 2.1.357: `--safe-mode` turns hooks off, the web guard with them; `--bare` can't use the OAuth
+login. So a room runs normal mode with its own `CLAUDE_CONFIG_DIR`. `claude setup-token` makes a separate
+long-lived token; how a session takes it is still to be looked up (:=GPL-parallel::P4=:).
+
+Shared by the machine: one phone, bundle `dev.dine.Dine`, port 47802; `~/.config/xtool`; suites default to
+16 jobs. Tests known to fail under load: `175-alloc-big-bignums`, :=bug-tracker::TOOL-34=:,
+`ProcessTest#testANewThreadsPriority` (at nice 5, which zsh gives `&` jobs).
+
+### Sources
+
+- AOSP's newest tag is `android-17.0.0_r2`. `out/aosp` ends at `15.0.0_r36` and has no `core/res`.
+- The lines `res/` counts as upstream's come from AOSP commit `3d916f71dfbb5477c40a46c9b19c125f4c719045`,
+  which the inventory doesn't compare. Of 7 files checked, only `attrs.xml` (3 lines) and `config.xml` (2)
+  differ from it.
+- By a comparison of members and imports, up to 148 Java files (1,490 lines) can take AOSP's file as it is.
+  Nothing was compiled.
+
+### TLS
+
+wolfSSL is named in:
+- dine-art: `Makefile`, `external/wolfssljni/`, `art/runtime/parsed_options.cc` (boot class path),
+  `libcore/luni/src/main/java/java/security/security.properties` (provider 1 and both socket factories),
+  `libcore/ojluni/src/main/java/sun/security/jca/Providers.java`, `build/core/combo/HOST_darwin-arm64.mk`,
+  `README.md`, `tests/runtime/README.md`, `tests/runtime/authored/dine-0003-https/`
+- the superproject: `native/artbridge/artbridge.cpp` (`kBootJars`), `apps/Dine/Package.swift`,
+  `apps/Dine/Sources/CArtBridge/module.modulemap`, `tools/libexec/build-ios-deps.sh`, `README.md`,
+  `docs/first-run.md`
+- dine-atl: `doc/Build.md`
+
+Conscrypt 2.10.0 (its CI pins BoringSSL `0.20261105.0`):
+- Package `com.android.org.conscrypt`, the name libcore, ART and okhttp use; apps bundle `org.conscrypt`.
+  Native flags: `-DJNI_JARJAR_PREFIX=com/android/`, and `-DSTATIC_LIB`, which exports `JNI_OnLoad_conscrypt`.
+- dine-atl's stand-ins `com/android/org/conscrypt/{OpenSSLSocketImpl,OpenSSLSocketFactoryImpl,
+  SSLParametersImpl}.java` clash with it.
+- Its platform code needs what our libcore lacks: the ALPN methods of `SSLParameters`, `SSLSocket` and
+  `SSLEngine`, `android.compat.Compatibility`, `ZygoteHooks.isInZygote`, `android.net.ssl.Ech*`, maybe more.
+- Its close monitor loads `libandroidio.so` with `dlopen`. On iOS libcore's own monitor is broken too
+  (:=bug-tracker::ART-4=:).
+- `TrustManagerImpl` checks the host only when endpoint identification is `HTTPS` (read, not run). A trust
+  manager gets the socket's host only as an `X509ExtendedTrustManager`.
+- BoringSSL needs CMake and Ninja; Go only for its tests. Our iOS toolchain file is
+  `tools/cmake/ios.toolchain.cmake`, the helper `ios_cmake` in `tools/libexec/ios-cmake.sh`.
+
+SecTrust: `SecTrustCreateWithCertificates` (leaf first), `SecPolicyCreateSSL(true, host)`,
+`SecTrustEvaluateWithError` (may block on the network, so not on the main thread),
+`SecTrustSetNetworkFetchAllowed`.
+
+## Tasks
+
+### P2: Baseline and lanes
+
+Main session.
+- Propose 5 to 10 open-source apps that start in Dine and use GL, databases, widgets, notifications, media
+  and https; the user confirms the list. Each gets a row in `docs/first-run.md` §8 and a run in the apps
+  suite. The APKs stay in `third_party/apks/`.
+- Run every Linux and phone suite. The result is the reference for "no regression".
+- Fetch AOSP `android-17.0.0_r2`, `android-16.0.0_r4` and commit `3d916f71` (with `core/res`) into `out/aosp/`,
+  add them to `inventory.py`, regenerate the TSVs.
+- Recut the lane table and recheck the seams. A script proves that the lanes and the inventory hold the same
+  files, each once, the files with 0 lines included and the ones already rewritten left out.
+
+### P3: Room tooling
+
+Main session. New files in `tools/cleanroom/`, MIT, reusing `cleanroom.py`, `fingerprints.py`, `audit.py`, and the
+archive and notes-redaction code of `room.py`; tests in `tools/py/dine/test_cleanroom.py`.
+
+`lanes.py`, rooms in `/static/projects/mine/dine-rooms/<lane>`:
+- `create <lane>`: the tree of HEAD without the lane's targets and without their tracked JNI headers in
+  `src/api-impl-jni/generated_headers/`; one root commit per repo; skeletons in; shared inputs mounted
+  read-only; no dine-atl build output or installed copy from outside; the first Java build.
+- `run <lane> -- <command>`: the line above with its missing binds and a private `CLAUDE_CONFIG_DIR`. That holds
+  room settings, the rule files `comments`, `verify`, `design` and `delete`, and a separate login token. Never copy
+  `~/.claude/.credentials.json`: a refresh could log out the user's sessions.
+- `author <lane>`, `resume <lane> <message file>`: `claude -p` with `--session-id` or `--resume`, JSON output,
+  `--model opus --effort medium --permission-mode auto`, no WebSearch. The web allowlist is `room.py`'s `WEB`,
+  enforced by the CLI's sandbox settings and `guard.py`; room T
+  also gets `github.com/google/{conscrypt,boringssl}` and `boringssl.googlesource.com`. Agents: `reviewer`, and
+  `dine-peek` and `dine-debugger` for the gtk and headless targets, never the phone.
+- `destroy <lane>`, after `~/.claude/rules/delete.md`.
+
+`skeleton.py`:
+- Java: `javap -package -constants` over `hax.jar`, `test_runner.jar`, `ghax.jar` and `gstub.jar`. Leave out
+  synthetic members (`access$NNN`, `this$0`, `$assertionsDisabled`), anonymous and local classes, and every
+  package-private member no other file uses.
+- C headers: only the prototypes, types and macros other files use. C sources: an empty file.
+- Tested on `Dialog` and `AudioTrack`, whose raw `javap` output shows private structure.
+
+`slots.py`: suite slots for the whole machine, as lock files mounted into every room. Rooms share 3. The
+integrator's gate takes all of them, so timing tests run alone.
+
+`similarity.py`, from `hits.py` and `finalhits.py`: compares a new file with all upstream lines of the base, not
+only its lane's (every upstream-blamed line of dine-atl at the commit the rooms start from, plus the range
+`d658957d..2db81583`), and sorts the hits into AOSP, spec, declaration, generated, ours and other. The first three are
+accepted.
+
+`private_names.py` feeds the notes redaction, with the lanes in place of `out/cleanroom/areas.json`; `apidiff.py`,
+generalised from `View` to any class, compares old and new members at integration.
+
+Once :=GPL-parallel::P4=: passes, remove what only the serial room used: `swap.py`, `filter.py`, the redaction in `guard.py`, `hits.py`,
+`finalhits.py`. Keep `../dine-clean` and `out/cleanroom/` until then: those scripts read them.
+
+### P4: Prove the room
+
+Main session. A probe session in a throwaway room tries to reach canaries in the real checkout, another room, the
+disk alias, `/proc`, localhost ports and abstract sockets, transcripts, the ART cache, `gitlab.com` and git history.
+- Control: the same probe with one mount added must read its canary, and the audit must flag it.
+- If the sandbox can't close localhost, rooms get their own network namespace with a proxy.
+- Also measure: two rooms working at once on the separate token while the user's sessions stay logged in; the web
+  allowlist; `tools/dine linux build atl` and `test framework` inside a room; three rooms building and testing at
+  once with the baseline's results.
+- Stop and replan when a canary is read or a login breaks.
+
+### P5: Script pass over AOSP
+
+The main session writes `aosp_swap.py`; the `implementer` agent runs it package by package.
+- Per Java target with an AOSP file of the same path: take the newest release's file that has every member the old
+  one offers, and build. If it fails, try the next older release; if none builds, restore the old file.
+- Reject a file that declares a `native` method no gtk, headless or iOS build implements, unless the old class
+  declared it too: it would build, pass, and throw `UnsatisfiedLinkError` in an app.
+- Run the Linux suites per package, bisect a red package per file, add the rows to `dine-atl/doc/AOSP.md`.
+- Nobody edits a swapped file by hand. One that needs adapting stays in its lane.
+- Resources equal to `3d916f71` count as AOSP's; the remaining lines take AOSP's text.
+- One phone pass at the end. The user gets the list of classes that did nothing before and now do real work.
+
+### P6: Interface specs
+
+One dirty subagent per lane writes `rewrite/L<n>.md` after `spec-brief.md`: what the skeleton can't say, that is
+contracts, callers, threading and tests. Each names the open tracker entries that cite its files. First adapt the brief:
+the skeleton replaces its member lists, `javap` reads all four jars, the AOSP trees are those of :=GPL-parallel::P2=:.
+- Facts and AOSP names only. What describes the old build without being required goes under "Current state, not
+  required".
+- A second agent reviews each for leaks, and the fingerprint check finds 0 hits, with its positive control
+  (`clean-room-run.md`, step 1).
+- The seams above are frozen in the specs of both lanes.
+
+### P7: Hubs, then the pilot
+
+L0 goes first and alone, since most C files include it. Then L1 and L4 in parallel.
+
+An author fills its files, builds, runs the Linux suites through the slots, runs `tools/dine ios build-atl`, and ends
+with a result file: each file's source (AOSP path and tag, or new), dropped members with proof, wanted seam changes,
+open questions, and rows for the shared tables.
+
+The integrator, per lane: audits the transcript, applies the lane three-way, merges `meson.build` and `jni_calls.list`
+by hand, rebuilds, runs the full Linux gate, the similarity check, the phone and the flaw check, commits, and adds the
+row to `README.md`.
+
+The pilot report gives the user: time per line, questions, leaks, merge conflicts, slot waiting, usage, and the
+integrator's and spec writers' hours per lane. It settles the number of rooms.
+
+### P8: The other lanes
+
+6 rooms, unless the pilot says otherwise. Order: L2, L3, L5, L6, L7, L12, then L8, L9, L10, L11. T (:=GPL-parallel::P9=:) and Z (:=GPL-parallel::P10=:)
+take rooms as they free up. A new room starts from the latest integrated commit.
+- Finished lanes merge in batches: the Linux gate for the stack, one phone pass, bisect when red. The failing lane's
+  author fixes it. Rerun a flaky test alone before blaming a lane.
+- Open questions go to the user in batches; the author goes on with other files.
+- L11 and L12 also document each non-Android class nothing in our repos uses, in `dine-atl/doc/`: what it is, who made
+  it, which apps expect it. They are `com/htc/*`, `com/google/android/vending/*` (Play's license check and
+  expansion-file downloader; use Google's published source if its license allows) and `ATLKeyboardViewer`.
+
+### P9: Conscrypt over BoringSSL
+
+Room T, without `external/wolfssljni`, `third_party/wolfssl` and their history: the author of the trust manager must
+not have read the old one. The integrator takes the wolfSSL build references out of the room's copy before its root
+commit; the real checkout keeps wolfSSL until item 7. A dirty subagent writes the spec.
+
+1. Trial build of both, as pinned `third_party/` clones, for Linux and iOS. Take a newer Conscrypt with its BoringSSL
+   pin if one is out. The result is the list of missing libcore parts; they come from the newest AOSP libcore that
+   fits, never as stubs that pretend success. Stop and ask the user if the list needs more than added classes and
+   methods.
+2. Conscrypt as a boot jar, `JNI_OnLoad_conscrypt` linked statically on iOS. On Linux, hide BoringSSL's symbols so they
+   can't mix with the system OpenSSL in the same process.
+3. Provider order: Conscrypt, its JSSE provider, then Bouncy Castle. Delete the stand-ins, make `SSLSockets` and
+   `X509TrustManagerExtensions` (:=bug-tracker::ATL-370=:) real, enable ALPN and HTTP/2 in okhttp's `Platform`.
+4. Trust. Every exception, null, empty chain or unknown result rejects.
+   - iOS: our `X509ExtendedTrustManager` over SecTrust, the host in the policy when known, off the main thread. A
+     KeyStore the app supplies goes to Conscrypt's `TrustManagerImpl`.
+   - Linux: an adapter over the host's store, either `/etc/ssl/certs/java/cacerts` (a JKS, in wolfJSSE's search list) or
+     the PEM directory under `/etc/ca-certificates/extracted/`; the trial picks. A missing store means no roots: every
+     connection is rejected with an error that names the path.
+5. Closing a socket from another thread wakes a blocked read: link the monitor, and fix :=bug-tracker::ART-4=: on iOS.
+6. Tests against local servers, on by default: valid, expired, self-signed, wrong host, untrusted root, empty chain, an
+   injected evaluation error, the two-argument `checkServerTrusted`, `X509TrustManagerExtensions` with a bad chain,
+   HTTP/2 and a server with HTTP/1.1 only, TLS 1.2 and 1.3, resumption, close during read, the keystore tests, and
+   :=bug-tracker::ART-35=:.
+7. When all pass on Linux and the phone, delete wolfSSL everywhere and close :=bug-tracker::ART-35=: and
+   :=bug-tracker::DINE-4=: if their tests say so.
+
+### P10: Small parts
+
+Room Z.
+- Time zones, from a spec of the behaviour in `../ART-merge-14-12-26.md`: ids resolve through ICU, `equals` and
+  `hashCode` go by id and rules, Linux takes the host's default zone. Upstream's class shape stays out of the spec.
+  This closes
+  :=bug-tracker::ART-3=: for Linux. What supplies the default zone on iOS is open: ask the user whether to add it here.
+  That note's `MethodHandles` commit has no effect on our build and is dropped.
+- `dine-art/bionic_translation/linker/dlfcn.h`, from the public dlfcn interface; ART's `java_vm_ext.cc` and
+  `ti/agent.cc` include it.
+- The UnifiedPush D-Bus XML in `dine-atl/src/backends/system/desktop-linux/`, from the published protocol.
+
+### P11: Our own files, generated files, docs
+
+- The 169 `ours_review_*` files (:=general-todo::DINE-10=:): dirty reviewers compare each with upstream's history and
+  mark derived functions. Those are cut out, specified and written by a clean author, with the cut file as skeleton.
+  A file found clean is listed with its evidence.
+- `R.java`, `Manifest.java` (both pairs) and `framework-res.apk`: one build step makes them together with `aapt` from
+  `res/`, in place of upstream's `framework-res/meson.build` and `remove_unused_resources.py`. A script compares every id
+  with the old ones; nothing may change.
+- Lane D, in a room with a fresh author: write each doc new from the tree, or delete it where nothing is lost. The user
+  sees the deletions first.
+
+### P12: Seams and the end
+
+- In 2 rooms with fresh authors: rewrite what the lanes left on their seam lists, that is shared declarations with
+  upstream lines and awkward interfaces. The rest of this task is the main session's.
+- Put `SPDX-License-Identifier: MIT` on the first line the format allows in every file wholly ours: after a shebang, an
+  XML declaration or `swift-tools-version`.
+- Regenerate the inventory. Update the license texts, the notices, both forks' READMEs, `../licensing-future.md` and
+  `components.tsv`. dine-atl's `LICENSE.txt` changes only after the user approves the final list.
+- Full Linux and phone gate, a release build (`tools/dine --release`) with its bundle check.
+- Close :=general-todo::DINE-20=:. Ask the user about deleting the rooms.
+
+## Checks
+
+| Check | Passes when | Catches |
+|---|---|---|
+| room probe and its control | no canary read; the control reads its canary and is flagged | a hole in the room, a blind audit |
+| `skeleton.py` on a class with private members and constants | none in the output, no `access$`, no `$1` class | private structure leaking |
+| `lanes.py create` | targets in no tree, commit, jar, dex, `.so`, `.a`, `.o` or JNI header of the room | reachable old code |
+| lanes against the inventory | same files, each once | a forgotten file |
+| batch gate: framework, interpreter, native, apps (each also `--gtk`), framework `--one-vm`, package, runtime, unit, the phone suites and smoke | no regression against :=GPL-parallel::P2=: | lost behaviour, two lanes that fail only together |
+| `similarity.py` | nothing beyond the accepted classes, or accepted by the user | copied code |
+| each TLS reject case with the check disabled | that run fails | a trust manager that accepts on error |
+| resource ids | 0 differences | wrong resources at run time |
+| final inventory | 0 upstream lines outside tests, AOSP text and the hits the user accepted | an unfinished purge |
+| `grep -rIiE 'wolf(ssl\|crypt\|jsse)'` without `notes/`, `out/` and `.git` | no output | leftover wolfSSL |
+
+An author session that dies is resumed by its id; the room's tree stays.
+
+## Risks
+
+- The specs may be the slow part: 13 lanes, each with a writer and a leak check. The pilot gives the first number.
+- Six rooms feed one integrator.
+- Conscrypt's needs may grow into a libcore upgrade; :=GPL-parallel::P9=: item 1 has the stop condition.

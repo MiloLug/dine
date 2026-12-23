@@ -49,13 +49,13 @@ The run starts from dine-atl `c0805798` and dine-art `b7381e85`.
 `git -C dine-atl log --oneline c0805798..HEAD`. If dine-atl moved:
 - List the changed files that appear in `out/cleanroom/areas.json`, in `upstream-files.txt` or in a
   `rewrite/<area>.md`. Each changed target gets its spec section redone by a dirty subagent with
-  `out/cleanroom/a2-brief.md`, then a leak review with the brief's question. Callers and tests named
+  `notes/GPL-purge/spec-brief.md`, then a leak review with the brief's question. Callers and tests named
   in the specs are rechecked the same way.
 - Regenerate the inventory
   (`python3 -I notes/GPL-purge/inventory.py --repo . --aosp <aosp base>` into scratch) and check
   `areas.json` and `upstream-files.txt` against the target rule in `rewrite/areas.md`.
 - Afterwards, and whenever a spec changed, regenerate the names list:
-  `python3 out/cleanroom/private_names.py > out/cleanroom/names.txt`. It needs the Linux build's
+  `python3 tools/cleanroom/private_names.py > out/cleanroom/names.txt`. It needs the Linux build's
   `hax.jar` and `out/aosp/`.
 - Hash leak check of every text the room will read:
   `python3 tools/cleanroom/fingerprints.py --room <empty scratch dir with three git repos>

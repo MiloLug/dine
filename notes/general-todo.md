@@ -1688,7 +1688,8 @@ again. It should be disabled with a footer that says why. :=atl-port::M8a=: buil
 **Licensing checks for a packaged app** (`notes/licensing-future.md`):
 - ATL's `uikit` backend, for private APIs;
 - whether the backends written for Dine (`uikit`, `cfrunloop`, `embedded`, `headless`, `cli`,
-  `poll`, `record`, `records`) carry code moved from ATL files;
+  `poll`, `record`, `records`) carry code moved from ATL files
+  (owner: :=GPL-parallel::P11=:);
 - the last ~14k characters of the App Store Review Guidelines page, which shows no update date;
 - a private-API scan of the linked binary beyond the grep and the required-reason symbols;
 - how many of the 505 dine-atl Java files without an AOSP header are AOSP copies with the headers
@@ -1796,7 +1797,9 @@ four layers (Swift, artbridge, ATL C, Java) go with it, each marked "Temporary (
 ### DINE-20
 
 **Move the GPL code to MIT by a clean rewrite.** AOSP and other permissive code keeps its license;
-our own files are relicensed as they stand. Inventory, sizes and open decisions: `notes/GPL-purge/`.
+our own files are relicensed as they stand. Inventory and sizes: `notes/GPL-purge/`.
+The rest of the work is planned in `notes/GPL-purge/parallel-run.md`, :=GPL-parallel::P2=: to
+:=GPL-parallel::P12=:.
 
 ## TOOL
 

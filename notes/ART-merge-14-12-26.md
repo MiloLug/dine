@@ -1,6 +1,9 @@
 # Port upstream art_standalone `db133867` and `381138f5` into dine-art
 
-Plan from 2026-12-14, not run yet. Run it from Steps, after the State check.
+**Won't be run** (decided 2026-12-23): upstream's commits state no license. :=GPL-parallel::P10=: builds the
+time-zone behaviour clean instead, from a spec made of this note.
+
+Plan from 2026-12-14, not run.
 
 ## Context
 `upstream/master` of art_standalone moved from `7ead96be` (last merge `2d03190c`, 2026-11-09) to

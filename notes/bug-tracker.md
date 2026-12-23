@@ -42,6 +42,7 @@ that keeps the same fact as a rule or record).
 **No tzdata on iOS: time zones fall back to GMT.**
 - State: open, listed after the first phone run. Neither the build nor the bundle ships tzdata
   (`grep -ri tzdata native tools apps`: 0 hits).
+- Owner: :=GPL-parallel::P10=:.
 
 ### ART-4
 
@@ -52,6 +53,7 @@ that keeps the same fact as a rule or record).
 - Effect (unchecked): the monitor's signal wakes a thread blocked in I/O on a descriptor another
   thread closes; without it that thread stays blocked.
 - Fix: a signal Darwin has that nothing else in the process uses.
+- Owner: :=GPL-parallel::P9=:.
 
 ### ART-7
 
@@ -234,6 +236,7 @@ through `getParameters`.
 - State: open, found 2026-12-08 (:=M7c::T3=:). The keystore tests read `getIV()` instead.
 - Where: dine-art's provider list (`libcore/luni/src/main/java/java/security/security.properties`)
   and its Bouncy Castle (`external/bouncycastle`).
+- Owner: :=GPL-parallel::P9=:.
 
 ### ART-36
 
@@ -2249,6 +2252,15 @@ allocation when csd-0 is longer than FFmpeg's input padding.
 - Where: `dine-atl/src/api-impl-jni/media/android_media_MediaCodec.c` (`native_configure_video`).
 - Fix: copy csd-0's size in the first call and csd-1's in the second.
 
+### ATL-370
+
+**`X509TrustManagerExtensions.checkServerTrusted` accepts any chain.** It returns the chain it was given
+without asking the trust manager, so an app that validates a server through it accepts every certificate.
+- State: open, read from the code, not reproduced.
+- Where: `dine-atl/src/api-impl/android/net/http/X509TrustManagerExtensions.java`.
+- Fix: call the wrapped trust manager with the host and throw what it throws.
+- Owner: :=GPL-parallel::P9=:.
+
 ## DINE
 
 ### DINE-1
@@ -2280,6 +2292,7 @@ width.
 **On iOS an app trust manager that calls the default one's `checkServerTrusted` fails: wolfSSL's
 CertManager has no SecTrust path.** A context that loads the system CAs validates with SecTrust,
 as wolfJSSE does when it finds no Java trust store (`tools/libexec/build-ios-deps.sh`).
+- Owner: :=GPL-parallel::P9=:.
 
 ### DINE-5
 
