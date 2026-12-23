@@ -2328,7 +2328,7 @@ capture that finds no input format yet waits for the next configuration change o
 ### ATL-378
 
 **`AudioManager.isMusicActive()` stays true after a static track played to its end**, until the app stops
-it.
+it, or drops it and it's collected.
 - State: open, read from the code. Found 2026-12-13 (:=M7d::T3=:'s review).
 - Where: `dine-atl/src/api-impl/android/media/AudioTrack.java` (`setNativeState_l`, `anyPlaying`).
 
