@@ -96,7 +96,7 @@ paru -S --needed swift-bin ipsw-bin wolfssl-jni bsd-compat-headers android-sdk-b
   natives take the D-Bus name `sm.puri.OSK0`.
 - `pulseaudio-alsa`, `gst-plugins-base` and `gst-plugins-good` give the gtk build sound on WSL:
   ALSA's `default` (AudioTrack, AudioRecord) goes to WSLg's PulseAudio server (`PULSE_SERVER`),
-  and GStreamer, which decodes SoundPool's files and plays GtkMediaFile's (MediaPlayer), gets
+  and GStreamer, which decodes SoundPool's files and plays MediaPlayer's, gets
   decoders for Ogg Vorbis, Opus, WAV, FLAC and MP3. The gtk build links `gstreamer` and
   `gst-plugins-base-libs`, which come with `gtk4`. Without `pulseaudio-alsa`, ALSA's `default` doesn't open: WSL has no sound
   card (`/proc/asound`).

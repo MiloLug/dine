@@ -1779,6 +1779,25 @@ and, for an Ogg file on iOS, any speed but 1.
 - Found 2026-12-24 (`notes/M7e.md`, default 17).
 - Where: `dine-atl/src/backends/media/`.
 
+### ATL-393
+
+**No `VolumeShaper`: MediaPlayer and AudioTrack have no `createVolumeShaper` (API 26).** An app that calls it
+gets a `NoSuchMethodError` or a `NoClassDefFoundError` there. None of the 7 APKs in `third_party/apks` names
+`VolumeShaper` in its dex files.
+- Found 2026-12-24 (:=M7e::T4=:).
+- Where: `dine-atl/src/api-impl/android/media/MediaPlayer.java`, `AudioTrack.java`. No media backend ramps a
+  gain yet.
+
+### ATL-394
+
+**A file deleted right after `prepareAsync()` may fail to play.** Android plays from the descriptor it holds;
+here the media slot takes a path, which a backend opens after `ATLMediaSource` closed its own descriptor. An
+app that deletes its file between the two hears `onError`. A delete before the prepare is covered: such a
+source is copied.
+- Found 2026-12-24 (:=M7e::T4=:, by reading; not seen in a run).
+- Where: `dine-atl/src/api-impl/android/atl/ATLMediaSource.java`, `dine-atl/src/backends/media/`.
+- Unchecked: whether AVPlayer opens the file again later, so that a delete after the prepare breaks it too.
+
 ## DINE
 
 ### DINE-6

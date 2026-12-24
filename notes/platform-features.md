@@ -103,8 +103,8 @@ Built: audio output, :=platform-features::6=:; the microphone, :=platform-featur
 
 Planned in `notes/M7e.md` (:=atl-port::M7e=:).
 
-- Today: `media/android_media_MediaPlayer.c` plays through GtkMediaFile; most of `MediaPlayer`'s other
-  methods are empty.
+- Today: `MediaPlayer.java` is AOSP's API over `src/shared/media_player_service.c` and the media slot's
+  player; `MediaMetadataRetriever` knows the duration only.
 - Scope: all of MediaPlayer except copy protection and subtitles; playback speed, MediaDataSource,
   MediaMetadataRetriever and ringtones that sound. MediaRecorder (:=general-todo::ATL-387=:) and VideoView
   (:=general-todo::ATL-386=:) stay missing.
