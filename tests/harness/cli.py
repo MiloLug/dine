@@ -12,7 +12,7 @@ import time
 
 import expect
 from build import build_all
-from common import BUILD, ROOT, RUNS, RUNTIME, discover, load_corpus, new_run_dir, stop_on_signals
+from common import JOBS, BUILD, ROOT, RUNS, RUNTIME, discover, load_corpus, new_run_dir, stop_on_signals
 from fetch import fetch
 from run import RunOptions, run_all
 import runios
@@ -32,7 +32,7 @@ def _args(argv):
                    help="fetch: upstream tests + tool check; build: fetch + build (incremental); "
                         "run: run existing builds; all (default): fetch + build + run")
     p.add_argument("-f", "--filter", metavar="REGEX", help="only tests whose name matches")
-    p.add_argument("-j", "--jobs", type=_positive, default=os.cpu_count())
+    p.add_argument("-j", "--jobs", type=_positive, default=JOBS)
     p.add_argument("--timeout", type=_positive, metavar="S", help="default per-test timeout (seconds)")
     p.add_argument("--vm-arg", action="append", default=[], metavar="ARG",
                    help="extra dalvikvm argument (repeatable)")

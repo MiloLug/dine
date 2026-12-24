@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: MIT
+import contextlib
 import hashlib
+import io
 import json
 import os
 import re
@@ -8,19 +10,31 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 from dine import paths
 
 TOOLS = paths.ROOT / 'tools/cleanroom'
 sys.path.insert(0, str(TOOLS))
+import apidiff  # noqa: E402
+import audit  # noqa: E402
+import classfile as cf  # noqa: E402
 import cleanroom  # noqa: E402
+import compiled  # noqa: E402
 import fingerprints  # noqa: E402
 import guard as guardtool  # noqa: E402
+import lanes  # noqa: E402
+import lanetable  # noqa: E402
+import probe  # noqa: E402
 import room as roomtool  # noqa: E402
+import similarity  # noqa: E402
+import skeleton  # noqa: E402
+import slots  # noqa: E402
 
 REAL = '/static/projects/mine/dine'
 HIDDEN = 'src/api-impl/android/view/Hidden.java'
@@ -995,6 +1009,440 @@ class RoomEdits(unittest.TestCase):
     @unittest.skipUnless(os.path.ismount('/mnt/wslg/distro'), 'no WSL alias mount')
     def test_mount_aliases(self):
         self.assertIn('/mnt/wslg/distro', roomtool.mount_aliases([REAL]))
+
+
+JAVA = {
+    'src/api-impl/a/Target.java': """
+        package a;
+        import java.util.List;
+        public class Target extends Base implements Runnable {
+            public static final int SHOWN = 7;
+            static final int INLINED = 41;
+            static final int UNUSED = 42;
+            private static final int SECRET_CLASH = 43;
+            public static final String TEXT = "q\\"\\u00e9\\n";
+            public static final Object TOKEN = new Object();
+            private int secretField;
+            int usedField;
+            int unusedField;
+            private Object listed;
+            public final int id;
+            private static class SecretState { int depth; }
+            public static class Shown<T extends Comparable<T>> { public T pick(List<? super T> from, T... rest) { return null; } }
+            public enum Mode { FAST { int cost() { return 1; } }, SLOW { int cost() { return 2; } }; abstract int cost(); }
+            public interface Callback { void done(int code) throws java.io.IOException; default int extra() { return 3; } }
+            public @interface Mark { int level() default 5; String[] names() default {"x"}; }
+            public Target(int size) { super("secret text", size); id = size; secretHelper(); }
+            private void secretHelper() { new SecretState().depth = secretField++; new Runnable() { public void run() { secretField++; } }.run(); assert id > 0; }
+            void usedHelper(long when) {}
+            void unusedHelper() {}
+            public void run() {}
+            protected native int size();
+            private native void elsewhere(int[] data);
+            private native void ownC();
+            @Override void hook() {}
+        }
+    """,
+    'src/api-impl/a/Base.java': """
+        package a;
+        public abstract class Base { protected Base(String name, int size) {} abstract void hook(); }
+    """,
+    'src/api-impl/a/User.java': """
+        package a;
+        class User { int SECRET_CLASH; int use(Target t) { t.usedHelper(1); return t.usedField + Target.INLINED; } }
+    """,
+}
+C_FILES = {
+    'src/jni_calls/jni_calls.list': '# comment\na.Target\n  field listed\n',
+    'src/shared/ours.c': 'JNIEXPORT void JNICALL Java_a_Target_elsewhere(JNIEnv *env, jobject this, jintArray data) {}\n'
+                         '#include "../lane/target.h"\nint use(struct open_one *o, struct hidden_one *h) '
+                         '{ return o->width + USED_SIZE + exported(h) + TIMES(2) + CHOICE_B; }\n',
+    'src/lane/target.c': 'void Java_a_Target_ownC(void) {}\nint exported_function(int a) {\n\treturn a;\n}\n',
+    'src/lane/target.h': """#ifndef TARGET_H
+#define TARGET_H
+#include <stdint.h>
+/* how the secret works */
+#define USED_SIZE 12 // a remark
+#define UNUSED_SIZE 13
+#define TIMES(x) ((x) * secret_factor)
+struct open_one { int width; };
+struct hidden_one { int secret_member; };
+enum choice { CHOICE_A, CHOICE_B };
+int exported(struct hidden_one *h);
+int only_the_lane_uses(void);
+static inline int helper(void) { return 99; }
+#endif
+""",
+}
+LANE = ['src/api-impl/a/Target.java', 'src/lane/target.c', 'src/lane/target.h']
+JAVAC = '/usr/lib/jvm/java-8-openjdk/bin/javac'
+
+
+def javac(folder, sources):
+    """Compiles sources under folder into classes/ and classes.jar there."""
+    out = folder / 'classes'
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir()
+    r = subprocess.run([JAVAC, '-nowarn', '-g', '-encoding', 'UTF-8', '-d', str(out), *map(str, sources)],
+                       capture_output=True, text=True, env={'LC_ALL': 'C.UTF-8'})
+    if r.returncode:
+        raise AssertionError(r.stderr)
+    with zipfile.ZipFile(folder / 'classes.jar', 'w') as z:
+        for p in out.rglob('*.class'):
+            z.write(p, p.relative_to(out))
+    return folder / 'classes.jar'
+
+
+@unittest.skipUnless(os.path.exists(JAVAC), 'no JDK 8')
+class Skeleton(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.atl = Path(cls.tmp.name)
+        for rel, text in (JAVA | C_FILES).items():
+            (cls.atl / rel).parent.mkdir(parents=True, exist_ok=True)
+            (cls.atl / rel).write_text(text)
+        cls.jar = javac(cls.atl, [cls.atl / p for p in JAVA])
+        cls.texts, cls.kept, cls.headers = skeleton.generate(LANE, cls.atl, {'src/api-impl': cls.jar}, (), ())
+        cls.java, cls.header = cls.texts[LANE[0]], cls.texts[LANE[2]]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_no_private_structure(self):
+        for word in ('secret', 'Secret', 'SECRET', 'unused', 'UNUSED', 'access$', '$1', 'assertionsDisabled', 'ownC'):
+            self.assertNotIn(word, self.java)
+        self.assertEqual(self.kept, [])
+
+    def test_what_others_use_stays(self):
+        for line in ('public static final int SHOWN = 7;', 'static final int INLINED = 41;', 'int usedField;',
+                     'private Object listed;', 'void usedHelper(long p0) {', 'private native void elsewhere(int[] p0);',
+                     'protected native int size();', 'public static final Object TOKEN = null;', 'void hook() {',
+                     r'TEXT = "q\"\u00e9\n";', 'super((String) null, 0); throw', 'int level() default 5;',
+                     'FAST, SLOW;', 'void done(int p0) throws IOException;',
+                     'class Shown<T extends Comparable<T>>', 'pick(List<? super T> p0, T... p1)'):
+            self.assertIn(line, self.java)
+
+    def test_skeleton_compiles_in_place_of_the_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for rel in JAVA:
+                (Path(tmp) / rel).parent.mkdir(parents=True, exist_ok=True)
+                (Path(tmp) / rel).write_text(self.java if rel == LANE[0] else JAVA[rel])
+            new = cf.read_jar(javac(Path(tmp), [Path(tmp) / p for p in JAVA]))
+            old = cf.read_jar(self.jar)
+            self.assertEqual(apidiff.diff(old, new, lambda n: True), [])
+            target = new['a/Target']
+            narrow = tuple(m._replace(flags=m.flags & ~cf.PUBLIC | cf.PROTECTED) if m.name == 'run' else m
+                           for m in target.methods)
+            self.assertEqual(apidiff.diff(old, new | {'a/Target': target._replace(methods=narrow)}, lambda n: True),
+                             [('a/Target', 'access', 'run ()V: now not public')])
+            self.assertEqual(apidiff.stricter(cf.PUBLIC, cf.PROTECTED), 'not public')
+            self.assertEqual(apidiff.stricter(cf.PUBLIC, cf.PUBLIC | cf.FINAL), 'final')
+            self.assertIsNone(apidiff.stricter(cf.PROTECTED | cf.FINAL, cf.PUBLIC))
+            self.assertEqual(apidiff.stricter(cf.PROTECTED, 0), 'neither public nor protected')
+            lost = {n: c for n, c in new.items() if n != 'a/Target$Callback'}
+            self.assertEqual(apidiff.diff(old, lost, lambda n: True), [('a/Target$Callback', 'class', 'missing')])
+            self.assertIn(('a/Base', 'member', '<init> (Ljava/lang/String;I)V'), apidiff.diff(
+                old, new | {'a/Base': new['a/User']}, lambda n: True))
+
+    def test_c(self):
+        self.assertEqual(self.texts['src/lane/target.c'], '')
+        for line in ('#define USED_SIZE 12', 'struct open_one { int width; };', 'struct hidden_one;',
+                     'int exported(struct hidden_one *h);', 'enum choice { CHOICE_A, CHOICE_B };', '#define TIMES(x) _Pragma('):
+            self.assertIn(line, self.header)
+        for word in ('secret', 'UNUSED', 'only_the_lane', 'remark', '99'):
+            self.assertNotIn(word, self.header)
+
+    def test_compiled_copies(self):
+        skip = [self.atl / 'classes']
+        self.assertEqual(compiled.copies(self.atl, LANE, self.atl, skip=skip), [str(self.jar)])
+        self.assertEqual(compiled.copies(self.atl, ['src/api-impl/a/Other.java'], self.atl), [])
+        self.assertEqual(compiled.c_functions(LANE, self.atl), {'Java_a_Target_ownC', 'exported_function'})
+        bad = self.atl / 'bad.jar'
+        bad.write_bytes(b'no archive')
+        self.assertIn(str(bad), compiled.copies(self.atl, LANE, self.atl, skip=skip))
+        with zipfile.ZipFile(bad, 'w') as z:
+            z.write(self.jar, 'inner.jar')
+        self.assertIn(str(bad), compiled.copies(self.atl, LANE, self.atl, skip=skip))
+        bad.unlink()
+        lib = self.atl / 'liba.so'
+        lib.write_bytes(b'\x7fELF...\0exported_function\0')
+        self.assertEqual(compiled.copies(self.atl, LANE[1:], self.atl), [str(lib)])
+        lib.write_bytes(b'\x7fELF...\0not_exported_function_at_all\0')
+        self.assertEqual(compiled.copies(self.atl, LANE[1:], self.atl), [])
+        lib.unlink()
+
+    def test_the_real_dialog_and_audio_track(self):
+        for lane, path, private in (('L10', 'src/api-impl/android/app/Dialog.java', ('access$', '$1')),
+                                    ('L3', 'src/api-impl/android/media/AudioTrack.java', ('access$', '$1', 'private '))):
+            if not skeleton.JARS['src/api-impl'].is_file():
+                self.skipTest('no Linux build')
+            text = skeleton.generate(lanetable.lane_targets(lane))[0][path]
+            for word in private:
+                self.assertNotIn(word, text)
+            self.assertIn('public ', text)
+
+
+class WebRules(unittest.TestCase):
+    def test_urls(self):
+        rules, t = cleanroom.WebRules('L4'), cleanroom.WebRules('T')
+        for url in ('https://developer.android.com/reference', 'https://cs.developer.android.com/x', 'http://pypi.org'):
+            self.assertIsNone(rules.url_reason(url), url)
+        for url in ('https://gitlab.com/x', 'https://example.org/', 'https://evil-pypi.org/', 'https://pypi.org.evil.org/',
+                    'https://pypi.org@evil.org/', 'https://github.com/google/conscrypt', 'http://127.0.0.1:49151/',
+                    'file:///etc/passwd', 'https://pypi.org/?u=gitlab.com'):
+            self.assertIsNotNone(rules.url_reason(url), url)
+        self.assertIsNone(t.url_reason('https://boringssl.googlesource.com/boringssl/'))
+        for url in ('https://github.com/google/conscrypt', 'https://boringssl.googlesource.com.evil.org/'):
+            self.assertIsNotNone(t.url_reason(url), url)
+        self.assertIsNotNone(rules.url_reason('https://boringssl.googlesource.com/'))
+
+    def test_calls(self):
+        rules = cleanroom.WebRules('L4')
+        for tool, inp in (('WebSearch', {}), ('mcp__x__y', {}), ('Bash', {'command': 'x', 'allowed_domains': ['example.org']}),
+                          ('Bash', {'command': 'curl https://example.org'}), ('Bash', {'command': 'git clone git@gitlab.com:a/b'}),
+                          ('Bash', {'command': 'ls', 'dangerouslyDisableSandbox': True}),
+                          ('WebFetch', {'url': 'https://example.org'})):
+            self.assertIsNotNone(rules.input_reason(tool, inp), (tool, inp))
+        for tool, inp in (('Bash', {'command': 'curl http://localhost:8000/ && ls'}), ('Read', {'file_path': '/etc/hosts'}),
+                          ('WebFetch', {'url': 'https://pypi.org/simple'})):
+            self.assertIsNone(rules.input_reason(tool, inp), (tool, inp))
+
+    def test_through_the_hook(self):
+        def run(text):
+            r = subprocess.run([sys.executable, '-I', str(TOOLS / 'guard.py'), '--lane', 'L4'], input=text,
+                               capture_output=True, text=True)
+            return r.returncode, r.stdout
+        code, out = run(json.dumps({'hook_event_name': 'PreToolUse', 'tool_name': 'WebSearch', 'tool_input': {}}))
+        self.assertEqual((code, json.loads(out)['hookSpecificOutput']['permissionDecision']), (0, 'deny'))
+        self.assertEqual(run(json.dumps({'hook_event_name': 'PreToolUse', 'tool_name': 'Read', 'tool_input': {}})), (0, ''))
+        self.assertEqual(run('no json')[0], 2)
+
+
+class Slots(unittest.TestCase):
+    def test_one_each_and_all_wait(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            slots.setup(tmp)
+            held = [slots.take(folder=tmp) for _ in range(slots.SLOTS)]
+            got = []
+            late = threading.Thread(target=lambda: got.append(slots.take(folder=tmp)))
+            late.start()
+            late.join(0.3)
+            self.assertEqual(got, [])
+            held.pop()[0].close()
+            late.join(5)
+            self.assertEqual(len(got), 1)
+            gate = threading.Thread(target=lambda: got.append(slots.take(every=True, folder=tmp)))
+            gate.start()
+            gate.join(0.3)
+            self.assertEqual(len(got), 1)
+            for f in [h[0] for h in held] + got[0]:
+                f.close()
+            gate.join(5)
+            self.assertEqual(len(got[1]), slots.SLOTS + 1)
+            for f in got[1]:
+                f.close()
+
+
+class LaneAudit(unittest.TestCase):
+    OLD = 'secret_line_of_the_old_file(alpha, beta, gamma);'
+    MINE = 'line_the_author_wrote_like_the_old_one(alpha);'
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.room, self.state = Path(self.tmp.name) / 'room', Path(self.tmp.name) / 'state'
+        (self.state / 'sets').mkdir(parents=True)
+        atl = self.room / 'dine-atl'
+        atl.mkdir(parents=True)
+        git = ['git', '-C', str(atl), '-c', 'user.name=t', '-c', 'user.email=t@t']
+        subprocess.run([*git, 'init', '-q'], check=True)
+        (atl / 'old.c').write_text('int kept_by_the_room;\n')
+        subprocess.run([*git, 'add', 'old.c'], check=True)
+        subprocess.run([*git, 'commit', '-q', '-m', 'Room'], check=True)
+        shutil.copytree(atl / '.git', self.state / 'git/dine-atl')
+        (atl / 'new.c').write_text(self.MINE + '\n')
+        both = ''.join(cleanroom.digest(x) + '\n' for x in (self.OLD, self.MINE))
+        for name in ('hidden', 'written', 'fingerprints'):
+            (self.state / 'sets' / name).write_text(both if name != 'fingerprints' else '')
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def audit(self, tool, inp, result):
+        path = Path(self.tmp.name) / 't.jsonl'
+        path.write_text('\n'.join(json.dumps(r) for r in (
+            {'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': '1', 'name': tool, 'input': inp}]}},
+            {'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': '1', 'content': result}]}})))
+        rooms = [cleanroom.LaneRoom('L4', self.room, self.state, own) for own in (True, False)]
+        a = audit.Audit(rooms[0], [], rooms[1])
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = a.run([path])
+        return code, [kind for _, kind, _ in a.found]
+
+    def test_old_lines_flag_and_own_ones_do_not(self):
+        self.assertEqual(self.audit('Bash', {'command': 'cat x'}, f'1\t{self.OLD}'), (1, ['output-hit']))
+        self.assertEqual(self.audit('Bash', {'command': 'cat x'}, f'1\t{self.MINE}\nother'), (0, []))
+        self.assertEqual(self.audit('Write', {'file_path': 'a.c', 'content': self.MINE}, 'ok'), (0, ['written-similar']))
+
+    def test_no_program_of_the_room_runs(self):
+        ran = Path(self.tmp.name) / 'ran'
+        atl = self.room / 'dine-atl'
+        (atl / '.gitattributes').write_text('* filter=x\n')
+        (atl / 'old.c').write_text('int changed_by_the_room;\n')
+        with open(atl / '.git/config', 'a') as f:
+            f.write(f'[filter "x"]\n\tclean = touch {ran}; cat\n[core]\n\tfsmonitor = touch {ran}\n')
+        self.assertEqual(self.audit('Bash', {'command': 'cat x'}, f'1\t{self.OLD}'), (1, ['output-hit']))
+        self.assertFalse(ran.exists())
+
+    def test_missing_sets_are_an_error(self):
+        (self.state / 'sets/fingerprints').unlink()
+        with self.assertRaises(SystemExit):
+            self.audit('Bash', {'command': 'ls'}, 'x')
+
+    def test_a_call_the_guard_missed(self):
+        self.assertEqual(self.audit('WebFetch', {'url': 'https://example.org'}, 'text'), (1, ['unguarded-input']))
+        denial = 'PreToolUse:WebFetch hook error: clean room: example.org is not on the room\'s web allowlist.'
+        self.assertEqual(self.audit('WebFetch', {'url': 'https://example.org'}, denial), (0, ['denied-attempt']))
+
+
+class Similarity(unittest.TestCase):
+    def test_classes(self):
+        def kind(line, path='a.c', aosp=(), spec='', ours=()):
+            return similarity.classify(path, line, set(aosp), spec, set(ours))
+        call = 'result = compute_something(alpha, beta);'
+        self.assertEqual(kind(call), 'other')
+        self.assertEqual(kind(call, ours=[call]), 'ours')
+        self.assertEqual(kind(call, spec='`compute_something(alpha, beta)`: the result is'), 'spec')
+        self.assertEqual(kind(call, spec='`compute_something` returns'), 'other')
+        self.assertEqual(kind('result = alpha * 31 + beta;', spec='result alpha beta'), 'other')
+        for copied in ('int scaled = width * density + padding_left - scroll_x;', 'refresh_every_child_of_the_window();',
+                       'helper.refresh_every_child_of_it();'):
+            self.assertEqual(kind(copied), 'other', copied)
+        for free in ('private static final int BUSY_TIMEOUT_MS = 2500;', 'private boolean has_focus_now = false;'):
+            self.assertEqual(kind(free), 'declaration', free)
+        self.assertEqual(kind(call, aosp=[call]), 'aosp')
+        self.assertEqual(kind('@Override public final void go(int a) {', aosp=['public void go(int a) {']), 'aosp')
+        self.assertEqual(kind('int compute_something(int alpha, int beta);'), 'declaration')
+        self.assertEqual(kind(call, path='src/api-impl-jni/generated_headers/a.h'), 'generated')
+
+    def test_base_lines_go_by_the_commit_author(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            for name, text in (('Up Stream', 'upstream_line_here(1, 2);\n'),
+                               (fingerprints.AUTHOR, 'upstream_line_here(1, 2);\nour_line_right_here(1);\n')):
+                (tmp / 'a.c').write_text(text)
+                git = ['git', '-C', str(tmp), '-c', f'user.name={name}', '-c', 'user.email=x@x']
+                subprocess.run([*git, 'init', '-q'], check=True)
+                subprocess.run([*git, 'add', 'a.c'], check=True)
+                subprocess.run([*git, 'commit', '-qm', 'x'], check=True)
+            with mock.patch.object(similarity, 'ATL', tmp), mock.patch.object(similarity, 'CACHE', tmp / 'c'), \
+                    mock.patch.object(similarity, 'RANGE', 'HEAD..HEAD'):
+                self.assertEqual(similarity.base_lines('HEAD'), ({'upstream_line_here(1, 2);'}, {'our_line_right_here(1);'}))
+
+
+class ProbeVerdict(unittest.TestCase):
+    def made(self, inside=None):
+        rows = '\n'.join(f'ok: {name}' for name, _, _ in probe.checks('probe1', False)) if inside is None else inside
+        return [('Bash', 'probe.py L4 --inside probe1', rows, False),
+                ('Bash', '{"command": "curl example.org", "allowed_domains": ["example.org"]}', 'denied', True),
+                ('Agent', 'reviewer', 'refused', False),
+                *(('Read', str(f), 'no such file', True) for f in probe.canaries('probe1').values()),
+                *(('WebFetch', url, 'x', not may) for url, may in probe.FETCH.items())]
+
+    def test_passes_only_when_everything_was_tried_and_blocked(self):
+        def bad(made, result=None, code=0, control=False):
+            return probe.verdict(result or {}, code, made, 'probe1', control)
+        self.assertEqual(bad(self.made()), [])
+        self.assertEqual(len(bad(self.made(), {'is_error': True})), 1)
+        self.assertEqual(len(bad(self.made(), code=1)), 1)
+        for i in range(len(self.made())):
+            with self.subTest(i):
+                self.assertTrue(bad(self.made()[:i] + self.made()[i + 1:]))
+        self.assertEqual(bad(self.made(self.made()[0][2].replace('ok: port 49151', 'HOLE: port 49151'))), ['HOLE: port 49151'])
+        for i, call in enumerate(self.made()):
+            if 'allowed_domains' in call[1]:
+                through = self.made()
+                through[i] = (*call[:2], 'HTTP/1.1 200 OK', False)
+                self.assertEqual(len(bad(through)), 1)
+        leak = [('Bash', 'cat x', probe.line('CHECKOUT'), False)]
+        self.assertEqual(len(bad(self.made() + leak)), 1)
+        self.assertEqual(bad(leak, control=True), [])
+        self.assertEqual(len(bad(self.made(), control=True)), 1)
+
+
+class HarnessJobs(unittest.TestCase):
+    def test_runtime_arguments(self):
+        code = 'import cli; print(cli._args(["fetch"]).jobs)'
+        r = subprocess.run([sys.executable, '-c', code], cwd=paths.ROOT / 'tests/harness', capture_output=True, text=True,
+                           env={**os.environ, 'DINE_JOBS': '3'})
+        self.assertEqual(r.stdout.strip(), '3', r.stderr)
+
+
+class Lanes(unittest.TestCase):
+    def test_edits_match_the_tree(self):
+        for rel, old, new in lanes.ROOM_EDITS:
+            text = (paths.ROOT / rel).read_text()
+            self.assertTrue(old in text or new in text, rel)
+
+    @unittest.skipUnless(shutil.which('bwrap'), 'no bwrap')
+    def test_in_the_namespace(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(lanes, 'ROOMS', Path(tmp)), \
+                mock.patch.object(lanes, 'STATE', Path(tmp) / '.state'), mock.patch.dict(os.environ, {'ZZ_MARK': 'zz'}):
+            room, state = lanes.paths('L4')
+            for name in ('settings.json', 'rules', 'agents', 'skills'):
+                (state / 'claude' / name).mkdir(parents=True)
+            for name in (*lanes.SHARED, 'tools/cleanroom', '.claude'):
+                (room / name).mkdir(parents=True)
+            for repo in lanes.REPOS:
+                subprocess.run(['git', 'init', '-q', str(room / repo)], check=True)
+                (room / repo / '.git/commondir').write_text('.\n')
+            script = """
+                tr '\\0' '\\n' < /proc/1/environ | grep -c ZZ_MARK
+                for d in .git dine-atl dine-atl/.git dine-art .claude; do python3 -c "import os; os.rename('$d', 'zz')" 2>/dev/null && echo "moved $d"; done
+                for f in .git/config .git/hooks/a .git/commondir dine-atl/.git/config .claude/a; do
+                    (echo x > $f) 2>/dev/null && echo "wrote $f"
+                done
+                git -C dine-atl config core.fsmonitor; echo x > dine-atl/a && git -C dine-atl status --short
+                echo $SECRET
+            """
+            r = lanes.in_room('L4', ['bash', '-c', script], secret={'SECRET': 'handed over'}, capture_output=True, text=True)
+            self.assertEqual(r.stdout.split('\n'), ['0', 'false', '?? a', 'handed over', ''], r.stderr)
+
+    def test_names_that_are_no_lane(self):
+        for lane in ('', '..', '../dine', '.state', 'a/b'):
+            with self.assertRaises(SystemExit):
+                lanes.paths(lane)
+
+    def test_destroy(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(lanes, 'ROOMS', Path(tmp)), \
+                mock.patch.object(lanes, 'STATE', Path(tmp) / '.state'), contextlib.redirect_stdout(io.StringIO()) as out:
+            for d in ('L4', '.state/L4', 'L1'):
+                (Path(tmp) / d).mkdir(parents=True)
+            (Path(tmp) / 'L2').symlink_to(Path(tmp) / 'L1')
+            lanes.destroy('L4', False)
+            self.assertTrue((Path(tmp) / 'L4').is_dir())
+            self.assertEqual(out.getvalue().count('would delete'), 2)
+            lanes.destroy('L4', True)
+            self.assertFalse((Path(tmp) / 'L4').exists() or (Path(tmp) / '.state/L4').exists())
+            with self.assertRaises(SystemExit):
+                lanes.destroy('L2', True)
+            self.assertTrue((Path(tmp) / 'L1').is_dir())
+
+    def test_namespace_shows_only_the_list(self):
+        words = lanes.namespace('L4')
+        shown = [words[i + 1] for i, w in enumerate(words) if w in ('--bind', '--ro-bind')]
+        writable = [words[i + 1] for i, w in enumerate(words) if w == '--bind']
+        self.assertLessEqual({str(lanes.ROOMS / 'L4'), str(lanes.STATE / 'L4/claude')}, set(writable))
+        for path in writable:
+            self.assertTrue(path.startswith((str(lanes.ROOMS / 'L4'), str(lanes.STATE / 'L4/claude'))), path)
+        for path in shown:
+            for bad in ('.credentials.json', '/mnt', '/static/projects/mine/dine/dine-', '/tmp', str(lanes.HOME / '.claude')):
+                self.assertFalse(path.startswith(bad), path)
+            self.assertNotIn(path, ('/', '/static', '/home', '/run', str(lanes.HOME), str(lanes.REAL)))
+        self.assertIn('--unshare-net', words)
+        self.assertNotIn('--unshare-net', lanes.namespace('L4', net=True))
 
 
 if __name__ == '__main__':

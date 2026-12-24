@@ -13,14 +13,17 @@ are taken out (a leak check for text the room will hold).
 import argparse
 import hashlib
 import json
+import multiprocessing
 import os
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cleanroom import FP_MIN, HIDDEN_MIN, digest, norm  # noqa: E402
+from lanetable import AOSP, ATL, RANGE  # noqa: E402
 
 AUTHOR = 'Lia Va'
 TEXT = ('.java', '.c', '.h', '.cpp', '.cc', '.m', '.mm', '.aidl', '.xml', '.py', '.sh', '.mk', '.bp',
@@ -103,6 +106,49 @@ def subtract(wanted, files):
         except (IsADirectoryError, FileNotFoundError, PermissionError, OSError):
             pass
     return before - len(wanted)
+
+
+def _present(job):
+    wanted, files = job
+    found = set()
+    for path in files:
+        try:
+            with open(path, errors='replace') as f:
+                found.update(s for s in map(norm, f) if s in wanted)
+        except OSError:
+            pass
+    return found
+
+
+def in_aosp(wanted, root):
+    """The lines of wanted that some AOSP file holds."""
+    files = list(aosp_files(root))
+    jobs = os.cpu_count() or 4
+    with multiprocessing.get_context('fork').Pool(jobs) as pool:
+        return set().union(*pool.imap_unordered(_present, [(wanted, files[i::jobs * 4]) for i in range(jobs * 4)]))
+
+
+def lane_sets(targets, repos, out):
+    """What the audit of a lane's room looks for: OUT/hidden, the lines of the lane's old files, and
+    OUT/fingerprints, its upstream lines and those of the range; both without AOSP's lines and the room's own."""
+    fps = range_lines(ATL, RANGE)
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        fps |= set().union(*pool.map(lambda t: blame_upstream(ATL, t), targets))
+    hidden = set().union(*(file_lines(ATL / t, HIDDEN_MIN) for t in targets))
+    every = fps | hidden
+    every -= in_aosp(every, AOSP)
+    raw = set(every)
+    for repo in repos:
+        for path in tracked(repo):
+            if path.endswith('.md'):  # other files' code may share lines with the lane's; a note may not
+                n = sum(not is_decl(s) for s in file_lines(path, FP_MIN) & hidden & every)
+                if n:
+                    print(f'{path}: {n} line(s) of the old files')
+    subtract(every, [p for repo in repos for p in tracked(repo)])
+    write_set(out / 'hidden', hidden & every)
+    write_set(out / 'fingerprints', fps & every)
+    write_set(out / 'written', (hidden | fps) & raw)
+    print(f'line sets: hidden {len(hidden & every)}, fingerprints {len(fps & every)}, written {len(raw)}')
 
 
 def aosp_files(root):

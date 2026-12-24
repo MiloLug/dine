@@ -19,7 +19,7 @@ from pathlib import Path
 
 import expect
 import scenario
-from common import ROOT, end, new_run_dir, parallel, spawn, stop_on_signals
+from common import JOBS, ROOT, end, new_run_dir, parallel, spawn, stop_on_signals
 from dine import gtkdrive, iosdrive
 
 SUITE = ROOT / "tests/android-compat/apps"
@@ -41,7 +41,7 @@ class Build:
 
 
 HEADLESS = Build("headless", ROOT / "out/linux/build/dine-atl-headless", SUITE / "expectations/linux-x86_64-headless.json",
-                 os.cpu_count() or 4)
+                 JOBS)
 # one app at a time: their windows share the display
 GTK = Build("gtk", ROOT / "out/linux/build/dine-atl", SUITE / "expectations/linux-x86_64-gtk.json", 1)
 IOS = Build("ios", None, SUITE / "expectations/ios-arm64-uikit.json", 1)

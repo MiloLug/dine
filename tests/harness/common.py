@@ -24,6 +24,8 @@ RUNS = OUT / "runs"                         # runs/<id>/<test>/: work dir + outp
 PREFIX = Path(os.environ.get("DINE_LINUX_PREFIX") or ROOT / "out/linux/prefix")
 CORE_JAR = PREFIX / "lib/java/core-all_classes.jar"   # art_standalone libcore, for javac/d8
 
+JOBS = int(os.environ.get("DINE_JOBS") or os.cpu_count() or 4)   # slots.py lowers it when suites run side by side
+
 UPSTREAM_TEST = re.compile(r"^\d{3,4}-")
 
 

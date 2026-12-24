@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cleanroom import RULES, Room, find_room, note  # noqa: E402
+from cleanroom import RULES, Room, WebRules, find_room, note  # noqa: E402
 
 
 WITHHELD = 'clean room: the guard failed on this output, so it was withheld. Tell the orchestrator.'
@@ -84,6 +84,13 @@ def main():
     event = None
     try:
         data = json.load(sys.stdin)
+        if sys.argv[1:2] == ['--lane']:
+            why = WebRules(sys.argv[2]).input_reason(data.get('tool_name', ''), data.get('tool_input') or {})
+            if why:
+                print(json.dumps({'hookSpecificOutput': {
+                    'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
+                    'permissionDecisionReason': f'clean room: {why}.'}}))
+            return 0
         event = data.get('hook_event_name')
         room = Room(find_room(__file__))
         handler = {'PreToolUse': pre, 'PostToolUse': post, 'PostToolUseFailure': failure}.get(event)

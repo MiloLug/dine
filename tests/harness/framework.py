@@ -17,7 +17,7 @@ from pathlib import Path
 
 import apk
 import expect
-from common import PREFIX, ROOT, new_run_dir, parallel, run, stop_on_signals
+from common import JOBS, PREFIX, ROOT, new_run_dir, parallel, run, stop_on_signals
 from dine import gtkdrive
 
 SUITES = ROOT / "dine-atl/tests/framework"
@@ -46,7 +46,7 @@ class Build:
 
 
 HEADLESS = Build(ROOT / "out/linux/build/dine-atl-headless", SUITES / "expectations/linux-x86_64-headless.json",
-                 os.cpu_count() or 4)
+                 JOBS)
 # one suite at a time: their windows share the display
 GTK = Build(ROOT / "out/linux/build/dine-atl", SUITES / "expectations/linux-x86_64-gtk.json", 1)
 

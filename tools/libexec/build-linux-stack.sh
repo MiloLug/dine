@@ -3,7 +3,7 @@
 # dine-art and dine-atl submodules), bionic_translation and libopensles from third_party/ clones.
 #
 # Usage: tools/dine linux build [stage...]   stages, in build order: bionic art opensles atl
-# atl-headless (default: all)
+# atl-headless (default: all); atl-java, only by name: the headless build's jars and jni_calls
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -38,9 +38,7 @@ meson_stage() {
   meson install -C "$BUILD/$name" --quiet
 }
 
-# Not installed: it runs from its build dir with RUN_FROM_BUILDDIR. Runs after `atl`, never beside
-# it: both builds write dine-atl/src/api-impl-jni/generated_headers.
-atl_headless_stage() {
+atl_headless_setup() {
   local dir="$BUILD/dine-atl-headless"
   # every run: an option added since the dir's setup would take its default, the desktop build's
   local options=(-Dhost=cli -Dloop=poll -Dui=headless -Dgfx=record -Ddevice=none -Dsystem=none -Dshell=none -Dmedia=none)
@@ -51,9 +49,21 @@ atl_headless_stage() {
   else
     meson configure "$dir" "${options[@]}"
   fi
-  meson compile -C "$dir" -j "$JOBS"
+}
+
+# Not installed: it runs from its build dir with RUN_FROM_BUILDDIR. Runs after `atl`, never beside
+# it: both builds write dine-atl/src/api-impl-jni/generated_headers.
+atl_headless_stage() {
+  atl_headless_setup
+  meson compile -C "$BUILD/dine-atl-headless" -j "$JOBS"
   # not built by default: the framework tests' --instrument runner
-  meson compile -C "$dir" -j "$JOBS" test_runner.jar
+  meson compile -C "$BUILD/dine-atl-headless" -j "$JOBS" test_runner.jar
+}
+
+# The jars, the JNI headers and jni_calls, without the C that needs them.
+atl_java_stage() {
+  atl_headless_setup
+  meson compile -C "$BUILD/dine-atl-headless" -j "$JOBS" api-impl.jar gstub.jar ghax.jar test_runner.jar jni_calls
 }
 
 art_stage() {
@@ -75,6 +85,7 @@ for s in "${stages[@]}"; do
               # not built by default: the --instrument runner of the framework tests' --gtk runs
               meson compile -C "$BUILD/dine-atl" -j "$JOBS" test_runner.jar ;;
     atl-headless) submodule dine-atl; atl_headless_stage ;;
+    atl-java) atl_java_stage ;;
     *) echo "unknown stage: $s" >&2; exit 1 ;;
   esac
 done

@@ -16,7 +16,6 @@ room.py run-settings ROOM RUN_SETTINGS.json
 import argparse
 import glob
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -24,7 +23,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cleanroom import GUARDED, digest, variants  # noqa: E402
+from cleanroom import GUARDED, STRINGS, WEB, digest, variants  # noqa: E402
 from fingerprints import is_decl  # noqa: E402
 
 REAL = Path(__file__).resolve().parents[2]
@@ -34,10 +33,6 @@ PROJECT = '-static-projects-mine-dine'
 MARK = '[rewrite target]'
 OLD_LINE_MIN = 20
 SESSIONS = ['atl-clean']
-WEB = ['android.googlesource.com', 'developer.android.com', 'source.android.com', 'developer.apple.com',
-       'freebsoft.org', 'mesonbuild.com', 'registry.khronos.org', 'docs.vulkan.org', 'pypi.org',
-       'files.pythonhosted.org']
-STRINGS = ['gitlab.com', 'milolug/dine-atl', 'milolug/dine-art', 'translation_layer.git', 'translation-layer.git']
 DIRTY_SCRATCH = ['/tmp/claude-1000/-static-projects-mine-dine', '/tmp/dine-dbg']
 # Caches that hold compiled or indexed copies of the dirty builds.
 CACHES = ['art', 'lldb', 'clang', 'claude', 'claude-cli-nodejs']
@@ -49,9 +44,9 @@ def sh(*args, cwd=None, **kw):
 
 def extract(repo, rev, dest):
     dest.mkdir(parents=True, exist_ok=True)
-    archive = subprocess.Popen(['git', '-C', str(repo), 'archive', rev], stdout=subprocess.PIPE)
-    sh('tar', '-x', '-C', str(dest), stdin=archive.stdout)
-    if archive.wait():
+    with subprocess.Popen(['git', '-C', str(repo), 'archive', rev], stdout=subprocess.PIPE) as archive:
+        sh('tar', '-x', '-C', str(dest), stdin=archive.stdout)
+    if archive.returncode:
         raise SystemExit(f'git archive {repo} {rev} failed')
 
 

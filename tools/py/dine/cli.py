@@ -133,8 +133,10 @@ def _linux(sub):
     p = sub.add_parser("linux", help="Linux ATL/ART stack")
     s = p.add_subparsers(dest="action", required=True)
     t = s.add_parser("build", help="bionic → art → opensles → atl into out/linux/prefix, then the "
-                                   "headless atl-headless in its build dir (default: all)")
-    t.add_argument("stages", nargs="*", choices=[[], "bionic", "art", "opensles", "atl", "atl-headless"],
+                                   "headless atl-headless in its build dir (default: all); atl-java: "
+                                   "only the headless build's jars and JNI headers")
+    t.add_argument("stages", nargs="*", choices=[[], "bionic", "art", "opensles", "atl", "atl-headless",
+                                                  "atl-java"],
                    metavar="stage")
     t.set_defaults(func=_linux_build)
 

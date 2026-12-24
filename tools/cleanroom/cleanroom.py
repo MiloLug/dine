@@ -21,7 +21,54 @@ MARK = '[clean-room guard: line of a hidden file removed]'
 
 RULES = 'notes/done/ATL-clean-18-12-26.md, "Rules for every session"'
 # The CLI's whole tool result for a call the guard denied: a ran command can print "clean room:" too.
-DENIAL = re.compile(r'PreToolUse:\w+ hook error: clean room: [^\n]*\. See ' + re.escape(RULES) + r'\.')
+DENIAL = re.compile(r'PreToolUse:\w+ hook error: clean room: [^\n]*\.(?: See ' + re.escape(RULES) + r'\.)?')
+
+
+WEB = ['android.googlesource.com', 'developer.android.com', 'source.android.com', 'developer.apple.com',
+       'freebsoft.org', 'mesonbuild.com', 'registry.khronos.org', 'docs.vulkan.org', 'pypi.org',
+       'files.pythonhosted.org']
+STRINGS = ['gitlab.com', 'milolug/dine-atl', 'milolug/dine-art', 'translation_layer.git', 'translation-layer.git']
+
+
+def web_domains(lane):
+    """Hosts the lane's room reaches, by its sandbox and its guard. Whole hosts only: a sandbox can't hold a tool
+    to a path, so github.com with its mirrors is none of them, and T reads Conscrypt from third_party/."""
+    return WEB + (['boringssl.googlesource.com'] if lane == 'T' else [])
+
+
+class WebRules:
+    """What a lane room's guard denies. The mount namespace covers files; this covers the network."""
+
+    def __init__(self, lane):
+        self.hosts = web_domains(lane)
+
+    def url_reason(self, url):
+        m = re.match(r'^https?://([^/:?#@\\]+)(?::\d+)?(?:[/?#]|$)', url.strip(), re.I)
+        host = m.group(1).lower() if m else ''
+        if any(host == name or host.endswith('.' + name) for name in self.hosts):
+            return self.string_reason(url)
+        return f'{host or url} is not on the room\'s web allowlist'
+
+    @staticmethod
+    def string_reason(text):
+        low = text.lower()
+        return next((f'"{s}" is denied in the room' for s in STRINGS if s in low), None)
+
+    def input_reason(self, tool, inp, cwd=None):
+        """Why a tool call is denied, or None."""
+        if tool == 'WebSearch' or tool.startswith('mcp__') or 'Mcp' in tool:
+            return f'{tool} is off in the room'
+        if tool == 'WebFetch':
+            return self.url_reason(str(inp.get('url', '')))
+        if tool in ('Bash', 'Monitor'):
+            if inp.get('dangerouslyDisableSandbox'):
+                return 'a command outside the sandbox'
+            hosts = [self.url_reason(f'https://{h}/') for h in inp.get('allowed_domains') or []]
+            command = str(inp.get('command', ''))
+            urls = [self.url_reason(u) for u in re.findall(r'https?://[^\s\'"<>|;)]+', command)
+                    if not re.match(r'https?://(?:localhost|127\.0\.0\.1)\b', u)]
+            return next((r for r in [*hosts, *urls, self.string_reason(command)] if r), None)
+        return None
 
 
 def note(n):
@@ -139,6 +186,8 @@ def file_digests(path):
 
 
 class Room:
+    git_dir = None
+
     def __init__(self, root, own=True):
         """own: lines the room's files hold now are not redacted (the guard); False for the audit."""
         self.root = Path(root).resolve()
@@ -178,7 +227,7 @@ class Room:
             self._own = set()
             if self.own:
                 atl = self.root / 'dine-atl'
-                for rel in _changed_files(atl):
+                for rel in _changed_files(atl, self.git_dir):
                     if rel.endswith(OWN_SOURCES):
                         self._own |= file_digests(atl / rel)
         return self._own
@@ -543,6 +592,25 @@ class Room:
         return self.string_reason(json.dumps(inp))
 
 
+class LaneRoom(Room):
+    """What the audit looks for in a lane room's transcripts, from the sets fingerprints.lane_sets wrote."""
+
+    def __init__(self, lane, root, state, own=True):
+        """own: lines the room's files hold now are not counted; False for text a session wrote."""
+        self.root, self.dir, self.own = Path(root), Path(state), own
+        self.rules = WebRules(lane)
+        self._own = None
+        self.git_dir = self.dir / 'git/dine-atl'
+        names = ('hidden', 'fingerprints') if own else ('written', 'written')
+        for path in (self.git_dir, *(self.dir / 'sets' / n for n in names)):
+            if not path.exists():
+                raise SystemExit(f'{path} is missing: the room of {lane} can\'t be audited')
+        self._hidden, self._fp = (read_set(self.dir / 'sets' / n) - self.own_lines() for n in names)
+
+    def input_reason(self, tool, inp, cwd=None):
+        return self.rules.input_reason(tool, inp)
+
+
 # What room sessions must not write: the guards, and the repo configs that can name a program for the git
 # calls the guard and swap.py make outside the sandbox (core.fsmonitor, filter drivers).
 GUARDED = ('.claude', '.cleanroom', 'tools/cleanroom', 'tools/dine', '.git/config', 'dine-atl/.git/config')
@@ -692,20 +760,22 @@ def _is_operator(word):
     return bool(word) and set(word) <= set(';&|()<>')
 
 
-def git(repo, *args):
-    """git's stdout in a room repo, run outside the sandbox: its fsmonitor and hooks would run room code."""
-    return subprocess.run(['git', '-C', str(repo), '-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null',
+def git(repo, *args, git_dir=None):
+    """git's stdout in a room repo, run outside the sandbox: its fsmonitor and hooks would run room code.
+    git_dir: a copy of the repo's .git that the room can't write, since filter drivers would too."""
+    where = ['--git-dir', str(git_dir), '--work-tree', str(repo)] if git_dir else []
+    return subprocess.run(['git', '-C', str(repo), *where, '-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null',
                            *args], capture_output=True, text=True).stdout
 
 
-def _changed_files(repo):
+def _changed_files(repo, git_dir=None):
     """Files of repo that differ from its root commit or are new and not ignored."""
-    if not (repo / '.git').exists():
+    if not git_dir and not (repo / '.git').exists():
         return []
-    root = git(repo, 'rev-list', '--max-parents=0', 'HEAD').split()
-    files = set(git(repo, 'ls-files', '-o', '--exclude-standard', '-z').split('\0'))
+    root = git(repo, 'rev-list', '--max-parents=0', 'HEAD', git_dir=git_dir).split()
+    files = set(git(repo, 'ls-files', '-o', '--exclude-standard', '-z', git_dir=git_dir).split('\0'))
     if root:
-        files |= set(git(repo, 'diff', '--name-only', '-z', root[0]).split('\0'))
+        files |= set(git(repo, 'diff', '--name-only', '-z', root[0], git_dir=git_dir).split('\0'))
     return sorted(f for f in files if f)
 
 

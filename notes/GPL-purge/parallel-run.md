@@ -1,8 +1,8 @@
 # The parallel clean-room run
 
 The plan for the rest of the GPL purge (:=general-todo::DINE-20=:): about 690 dine-atl files, wolfSSL,
-the docs, and a review of our own files. :=GPL-parallel::P2=: is done; next is
-:=GPL-parallel::P3=:, in a new session. What is GPL and how much is
+the docs, and a review of our own files. :=GPL-parallel::P2=: and :=GPL-parallel::P3=: are done; next is
+:=GPL-parallel::P4=:. What is GPL and how much is
 in `README.md`. The finished serial run is in `../done/ATL-clean-18-12-26.md` and `clean-room-run.md`.
 
 Its tasks are :=GPL-parallel::P2=: to :=GPL-parallel::P12=:, namespace `GPL-parallel`. Run them in that order, except where :=GPL-parallel::P8=: says
@@ -241,43 +241,37 @@ while the phone's language isn't English (:=bug-tracker::ART-37=:). Unit: 175 an
 
 ### P3: Room tooling
 
-Main session. New files in `tools/cleanroom/`, MIT, reusing `cleanroom.py`, `fingerprints.py`, `audit.py`, and the
-archive and notes-redaction code of `room.py`; tests in `tools/py/dine/test_cleanroom.py`.
+Done 2026-12-24. The scripts are in `tools/cleanroom/`, each with its usage in its docstring; tests in
+`tools/py/dine/test_cleanroom.py`.
 
-`lanes.py`, rooms in `/static/projects/mine/dine-rooms/<lane>`:
-- `create <lane>`: the tree of HEAD without the lane's targets and without their tracked JNI headers in
-  `src/api-impl-jni/generated_headers/`; one root commit per repo; skeletons in; shared inputs mounted
-  read-only; no dine-atl build output or installed copy from outside; the first Java build.
-- `run <lane> -- <command>`: the line above with its missing binds and a private `CLAUDE_CONFIG_DIR`. That holds
-  room settings, the rule files `comments`, `verify`, `design` and `delete`, and a separate login token. Never copy
-  `~/.claude/.credentials.json`: a refresh could log out the user's sessions.
-- `author <lane>`, `resume <lane> <message file>`: `claude -p` with `--session-id` or `--resume`, JSON output,
-  `--model opus --effort medium --permission-mode auto`, no WebSearch. The web allowlist is `room.py`'s `WEB`,
-  enforced by the CLI's sandbox settings and `guard.py`; room T
-  also gets `github.com/google/{conscrypt,boringssl}` and `boringssl.googlesource.com`. Agents: `reviewer`, and
-  `dine-peek` and `dine-debugger` for the gtk and headless targets, never the phone.
-- `destroy <lane>`, after `~/.claude/rules/delete.md`.
+| Script | Does |
+|---|---|
+| `lanes.py` | `create`, `run`, `author`, `resume`, `scan`, `destroy` of the room `/static/projects/mine/dine-rooms/<lane>` |
+| `skeleton.py` | the lane's files with only the members other files use, no bodies; reads the class files of the Linux build |
+| `compiled.py` | finds jars, objects and libraries that hold a lane's old code; `create` fails on one |
+| `slots.py` | 3 suite slots for all rooms; `slots.py run --all -- <command>` is the integrator's gate |
+| `similarity.py` | sorts a new file's lines that upstream also has into AOSP, spec, declaration, generated, ours and other |
+| `audit.py --lane` | looks for old lines and unguarded calls in the transcripts of a room |
+| `apidiff.py` | members an old jar offers and a new one doesn't |
+| `probe.py` | the isolation test of :=GPL-parallel::P4=: |
 
-`skeleton.py`:
-- Java: `javap -package -constants` over `hax.jar`, `test_runner.jar`, `ghax.jar` and `gstub.jar`. Leave out
-  synthetic members (`access$NNN`, `this$0`, `$assertionsDisabled`), anonymous and local classes, and every
-  package-private member no other file uses.
-- C headers: only the prototypes, types and macros other files use. C sources: an empty file.
-- Tested on `Dialog` and `AudioTrack`, whose raw `javap` output shows private structure.
-
-`slots.py`: suite slots for the whole machine, as lock files mounted into every room. Rooms share 3. The
-integrator's gate takes all of them, so timing tests run alone.
-
-`similarity.py`, from `hits.py` and `finalhits.py`: compares a new file with all upstream lines of the base, not
-only its lane's (every upstream-blamed line of dine-atl at the commit the rooms start from, plus the range
-`d658957d..2db81583`), and sorts the hits into AOSP, spec, declaration, generated, ours and other. The first three are
-accepted.
-
-`private_names.py` feeds the notes redaction, with the lanes in place of `out/cleanroom/areas.json`; `apidiff.py`,
-generalised from `View` to any class, compares old and new members at integration.
-
-Once :=GPL-parallel::P4=: passes, remove what only the serial room used: `swap.py`, `filter.py`, the redaction in `guard.py`, `hits.py`,
-`finalhits.py`. Keep `../dine-clean` and `out/cleanroom/` until then: those scripts read them.
+- `create` takes the superproject from `--rev` (default HEAD) and both forks from their HEAD: commit a finished lane
+  before the next room starts. `out/linux/build` must be built from those commits, since the skeletons come from it.
+- The room's files and the state the dirty side keeps for it (`dine-rooms/.state/<lane>/`: the line sets, the session
+  ids, the CLI's config dir with the transcripts) are apart. The room sees only the config dir.
+- `author <lane> <message file>` starts the session, `resume <lane> <message file>` goes on with it. Both block until the
+  turn ends, so start them as background tasks. The login token comes from `~/CLAUDE-TOKEN.env`.
+- Never run git from outside on a room's own `.git`: its config can name programs, and they would run on the host. The
+  copy in `dine-rooms/.state/<lane>/git/` is for that; the docstring of `lanes.py` has the command.
+- `run` has no network unless `run --net` is given.
+- A lane name that starts with `probe` makes a room with nothing taken out, for measuring.
+- In a room `tools/dine test` waits for a slot by itself. In the real checkout it doesn't.
+- `create` knows the lanes of `lanes.tsv`. Lane A isn't in it, and room T must also lose the wolfSSL sources
+  (:=GPL-parallel::P9=:): `create` refuses both until that is added.
+- Room T doesn't get `github.com`: the CLI's sandbox opens whole hosts only, so it would open the mirrors of the old code
+  too. Its author reads Conscrypt from the pinned `third_party/` clone that :=GPL-parallel::P9=: item 1 makes first.
+- `similarity.py` calls a line "spec" only when the spec holds every name in it, and "declaration" only when it computes
+  nothing. It prints the lines it accepts by these two as well.
 
 ### P4: Prove the room
 

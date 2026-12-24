@@ -26,7 +26,7 @@ import apk
 import common
 import expect
 import scenario
-from common import ROOT, new_run_dir, parallel, stop_on_signals
+from common import JOBS, ROOT, new_run_dir, parallel, stop_on_signals
 import uidrive.client
 
 from dine import gtkdrive, headless, iosdrive
@@ -497,7 +497,7 @@ class Setup:
 
 def setup(target: Target) -> Setup:
     apks = {GTK.name: "apks-gtk", IOS.name: "apks-ios"}.get(target.name, "apks")   # ios: none built
-    return Setup(target, BUILDS[target.name], OUT / apks, target.jobs or os.cpu_count() or 4)
+    return Setup(target, BUILDS[target.name], OUT / apks, target.jobs or JOBS)
 
 
 def apk_file(a: Apk, apks: Path) -> Path:
