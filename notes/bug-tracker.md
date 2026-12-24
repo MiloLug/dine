@@ -1074,7 +1074,9 @@ from its frame clock, whose timer is no waiting source for `g_main_context_pendi
   is expected to fail on gtk.
 - Where: `dine-atl/src/backends/loop/glib/loop.c` (`loop_main_yield`).
 - The test passed once (run 20261222-205302-758338) and failed again on the same build. After such a
-  pass `--update-expectations` drops its entry, which then has to go back.
+  pass `--update-expectations` drops its entry, which then has to go back. By elimination it was this
+  test that passed once more on 2026-12-24 (:=M7e::T8=:), in a whole run beside other suites; in 12 more
+  runs of its suite it failed each time (:=M7e::T14=:). If it recurs, the entry becomes "flaky".
 - Fix: let the ui backend say that its window has a layout or frame queued.
 
 ### ATL-130
@@ -2015,15 +2017,6 @@ processes only; a thread can set its own QoS class (`pthread_set_qos_class_self_
 - State: open, from the code. Found 2026-12-17.
 - Where: `dine-atl/src/api-impl/android/os/Process.java`, `src/api-impl-jni/os/android_os_Process.c`.
 
-### ATL-303
-
-**MediaCodec's natives end the process instead of throwing.** `native_constructor` calls `exit(0)` when
-FFmpeg lacks a codec that `MediaCodecList` lists, and `native_configure_audio` for a channel count other
-than 1 or 2, which the Java side rejects first. While it decodes, `exit(1)` ends the process when a frame
-can't be mapped (`av_hwframe_map`) or its dmabuf texture can't be built.
-- State: open, read from the code. Found 2026-12-20 (:=ATL-clean-18-12-26::C5=:).
-- Where: `dine-atl/src/api-impl-jni/media/android_media_MediaCodec.c`.
-
 ### ATL-307
 
 **`AAssetManager_open` may prefer framework-res's asset over the app's of the same name.** An app's
@@ -2229,21 +2222,10 @@ The last shown InputConnection is held the same way until the next one replaces 
   `callback_data->this`), `android_widget_SeekBar.c` (`setOnSeekBarChangeListener`),
   `android_widget_Spinner.c` (`setOnItemSelectedListener`, `native_setAdapter`); and
   `dine-atl/src/api-impl-jni/views/android_view_inputmethod_InputMethodManager.c` (`connection`).
-- Fix: a weak reference alone is not enough for SurfaceView: `native_configure_video` in
-  `media/android_media_MediaCodec.c` keeps the raw `surface_view_widget`, which would then outlive its
-  widget; the codec has to hold a reference to it. A listener's reference is released when the listener
+- Fix: a weak reference alone is not enough for SurfaceView. The codec and each scheduled frame hold the
+  widget since :=M7e::T8=: (2026-12-24), but `native_configure_video` still reads the raw `Surface.widget`,
+  which is safe only while a SurfaceView is never collected. A listener's reference is released when the listener
   is replaced and when the widget goes. Spinner also connects each new listener beside the old one.
-
-### ATL-368
-
-**gtk's MediaCodec copies too many bytes of a video's codec data.** `native_configure_video` allocates
-room for csd-0 and csd-1 together, but both `memcpy` calls copy that total instead of their own buffer's
-size. With both buffers present each call reads past the end of its source, and the second writes past the
-allocation when csd-0 is longer than FFmpeg's input padding.
-- State: open, read from the code, not reproduced; older than the clean run. Found 2026-12-23 (review of
-  the whole clean run).
-- Where: `dine-atl/src/api-impl-jni/media/android_media_MediaCodec.c` (`native_configure_video`).
-- Fix: copy csd-0's size in the first call and csd-1's in the second.
 
 ### ATL-370
 
@@ -2331,6 +2313,111 @@ capture that finds no input format yet waits for the next configuration change o
 it, or drops it and it's collected.
 - State: open, read from the code. Found 2026-12-13 (:=M7d::T3=:'s review).
 - Where: `dine-atl/src/api-impl/android/media/AudioTrack.java` (`setNativeState_l`, `anyPlaying`).
+
+### ATL-395
+
+**On iOS a looping MediaPlayer can have a gap, and `setNextMediaPlayer` leaves one.** Measured in
+recordings of the phone's output (2026-12-24): a loop at speed 1.5 has about 225 ms of silence per round; one
+with unequal left and right volumes about 237 ms for a stereo file and 450 ms for a mono one; the next
+player starts about 145 ms after the first one's end. A loop at speed 1 with equal volumes has none, and
+gtk has none in the pair or at speed 1.5.
+- State: open. Found 2026-12-24 (:=M7e::T6=:, :=M7e::T13=:). The mono figure is from before :=M7e::T16=:, which
+  recorded only the stereo one again (220 to 280 ms).
+- Where: `dine-atl/src/backends/media/ios/player.m` (the AVQueuePlayer's queue, `create_tap`),
+  `dine-atl/src/shared/media_player_service.c` (the next player's start).
+
+### ATL-396
+
+**On gtk a looping mp3 has about 45 ms of near silence per round.** GStreamer plays the padding the mp3
+encoder added. m4a, ogg and wav loop without a gap.
+- State: open. Found 2026-12-24 (:=M7e::T3=:), measured again in :=M7e::T13=:.
+- Where: `dine-atl/src/backends/media/desktop-linux/player.c`.
+
+### ATL-397
+
+**gtk's MediaPlayer has small faults with streams and odd files**, most of them GStreamer 1.28.9's:
+- an HLS stream with MPEG-TS segments loses some AAC frames: `tsdemux` drops them, with `gst-launch` and
+  a local .ts file too (9.75 of 9.98 s came), and FFmpeg drops none. To report upstream;
+- one of three http starts fell silent for 3 s after half a second; not looked into;
+- one early HLS seek landed at the end; not seen again in 60 tries;
+- a URL that stalls after PREPARED has only `souphttpsrc`'s own timeouts;
+- a very short local .ts has no length: with sound it plays with duration -1 and no seek, without sound it
+  fails as unsupported;
+- a clip whose sound has no decoder, beside a good picture, plays as silence with a log line instead of
+  an error;
+- `SEEK_CLOSEST` in an mp4 takes the frame before, at most 23 ms off for sound.
+- State: open. Found 2026-12-24 (:=M7e::T3=:, :=M7e::T13=:).
+- Where: `dine-atl/src/backends/media/desktop-linux/player.c`.
+
+### ATL-398
+
+**gtk shows no picture when the VAAPI driver decodes but can't export a frame as a dmabuf.** Each frame is
+dropped with "Failed to map frame". WSL's `d3d12` driver is one; `env.sh` sets llvmpipe under WSL, so
+`tools/dine` runs decode in software and don't meet it.
+- State: open; seen 2026-12-24 with the driver forced (:=M7e::T8=:).
+- Where: `dine-atl/src/api-impl-jni/media/android_media_MediaCodec.c`.
+- Fix: `av_hwframe_transfer_data`, then the software path. The file is replaced by the GPL purge
+  (`notes/GPL-purge/parallel-run.md`, lane L3).
+
+### ATL-399
+
+**An app's subclass of SoundPool can run its own `hashCode` and `equals` inside ATL's locks.** `music_pools` and
+`started_pools` are `WeakHashMap`s keyed by the pool, and the class isn't final.
+- State: open, read from the code; no app is known to do it. Found 2026-12-24 (:=M7e::T5=:).
+- Where: `dine-atl/src/api-impl/android/media/SoundPool.java`. MediaPlayer's set of
+  playing objects avoids it.
+
+### ATL-400
+
+**An ended app's record (`ATLLoadedApp`) is never freed.** The C `atl_app` holds a global reference to it for the
+VM's life, and the static lists `ATLAudioFocus.ended` and `AudioTrack.ended_apps` name it too. All three
+have to go together: a weak list alone frees nothing.
+- State: open, read from the code, no leak measured. Found 2026-12-24 (:=M7e::T16=:).
+- Where: `dine-atl/src/shared/app.c` (`atl_app_bind`),
+  `dine-atl/src/api-impl/android/atl/ATLAudioFocus.java`, `dine-atl/src/api-impl/android/media/AudioTrack.java`.
+
+### ATL-401
+
+**On iOS an app can take a cut file for a whole one when MediaExtractor's reads stay refused.** iOS ends every
+AVAssetReader while Dine is away. The extractor tries to open a new one for about 60 s; then
+`readSampleData` gives -1 and `advance` false, as at a file's end. A later call goes on from the same
+place, but an app that ends its stream at the first -1 loses the rest.
+- State: open. Found 2026-12-24 (:=M7e::T16=:). Open question: what the app should see instead.
+- Where: `dine-atl/src/shared/android_media_MediaExtractor.c` (`MEDIA_TRACK_LATER`),
+  `dine-atl/src/backends/media/ios/extractor.m`.
+
+### ATL-402
+
+**iOS's MediaExtractor and MediaCodec differ from gtk's in small ways.** Extractor:
+- a file whose edit list cuts seconds off the start gives packets only from about the cut on (217 of 432
+  in the sample); gtk gives them all;
+- an AMR sample holds 15 frames;
+- `max-input-size` is a guess (144179) where the file doesn't tell;
+- a truncated mp3 loses its last partial packet, and an mp3's duration includes its padding (1044898 us
+  for 1 s);
+- an MP4 file whose `ftyp` atom was cut off, and FLAC behind two ID3 tags or behind one with a footer, are
+  refused (made-up files only);
+- an error other than `AVErrorOperationInterrupted`, such as a reset of iOS's media services, ends the
+  track (by reading).
+
+Codec:
+- the times of an HE-AAC or MP3 buffer start inside the packet before, as the decoder holds frames back;
+- after a truncated MP3 packet the times are 26 ms off until a flush (seen in a probe);
+- FLAC without codec data, and AAC with neither codec data nor ADTS headers, don't decode.
+
+MediaMetadataRetriever: an mp3's bit rate is AVFoundation's estimate (82347 for a 0.2 s file, 64000 on gtk).
+- State: open. Found 2026-12-24 (:=M7e::T9=:, :=M7e::T11=:, :=M7e::T16=:).
+- Where: `dine-atl/src/backends/media/ios/extractor.m`, `codec.m`, `sound.m` (`media_ios_mime`),
+  `metadata.m`.
+
+### ATL-411
+
+**On iOS a MediaPlayer that iOS pauses twice at the same place stays silent.** It is started again once; when
+it made no progress since, it stays paused, so that it can't loop. The app sees `isPlaying()` true and hears
+no event.
+- State: open, read from the code; not seen. Found 2026-12-24 (:=M7e::T16=:).
+- Where: `dine-atl/src/backends/media/ios/player.m` (`play_on`).
+- Fix: report an error or a completion then; which one is open.
 
 ## DINE
 
@@ -2574,7 +2661,9 @@ unit` while other suites ran beside it (2026-11-30, :=M7a::T2=:'s baseline): the
 before "dump"`, not `ATL ended by itself, exit status 0`. It passed on a rerun alone.
 - State: open; seen again 2026-12-23 (:=M7d::T9=:), beside other suites: once in the whole run and
   in 2 of 5 reruns of the test alone. The whole suite passed on its rerun. Again 2026-12-24
-  (:=M7e::T1=:), beside other suites; the rerun passed.
+  (:=M7e::T1=:), beside other suites; the rerun passed. The same day
+  `test_run_row_fails_on_a_fault_after_the_last_step` failed once beside other suites (:=M7e::T7=:) and
+  passed twice alone.
 - Where: `tests/harness/test_interpreter.py` (`RunnerTest`): its shell exits at once and its child
   prints the barrier line 0.3 s later. Cause unverified: a timing race in `run_row` is suspected.
 
@@ -2651,7 +2740,9 @@ installed.
 
 **`media:speech` can fail while other suites run beside it.** The headless row read `stopped cut
 true` where it wants `done cut`: the stop came before the end of the utterance it follows.
-- State: open; seen once (2026-12-23, :=M7d::T8=:); alone the row passed 6 of 6.
+- State: open; seen once (2026-12-23, :=M7d::T8=:); alone the row passed 6 of 6. The native test
+  `media-speech` failed beside other suites too, once each in :=M7e::T3=:, :=M7e::T10=: and :=M7e::T12=:
+  (2026-12-24), and passed alone.
 - Where: `dine-atl/tests/interpreter/media.py` (`speech`), the media APK's `SpeechActivity`.
 - Workaround: run the row alone before calling it a regression.
 
@@ -2669,6 +2760,7 @@ every app start with no hint of the cause.
 **The native test `media-service` can fail under load:** `a release returns a blocked writer with its
 count`. It failed once on headless while other suites ran beside it (2026-12-24, :=M7e::T1=:'s baseline).
 - State: open; it passed on gtk in the same run, on the suite's rerun, in 10 runs alone and in 48 runs at
-  once. Suspected: the test gives the writer thread 30 ms to fill the track before it releases it, and a
+  once. On gtk its app-end half ("the app's end returns a blocked writer with its count") failed once beside
+  other suites (2026-12-24, :=M7e::T2=:) and passed alone. Suspected: the test gives the writer thread 30 ms to fill the track before it releases it, and a
   late writer has written nothing yet.
 - Where: `dine-atl/tests/media/service_test.c` (`release_and_end_race_a_writer`).

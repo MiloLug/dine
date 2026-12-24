@@ -10,10 +10,11 @@ features: the jobs item maps foreground services to iOS, and starting apps as se
 `notes/service-management/proposal.md`.
 
 Outside the items done (sensors, the vibrator, connectivity, location, the clipboard, the keystore,
-the wallpaper and push stubs, audio output, the microphone, speech, and the `shell` slot's),
-ATL implements platform features with Linux desktop code (GTK, FFmpeg, D-Bus) that
-only the gtk build has; headless and iOS builds throw `UnsatisfiedLinkError` when an app reaches it, except notifications, which
-do nothing there, and MediaCodec, which throws `IOException` (:=general-todo::ATL-302=:).
+the wallpaper and push stubs, audio output, the microphone, speech, media playback, audio decoding and
+MediaExtractor, and the `shell` slot's), ATL implements platform features with Linux desktop code (GTK,
+FFmpeg, D-Bus) that only the gtk build has; headless and iOS builds throw `UnsatisfiedLinkError` when an app
+reaches it, except notifications, which do nothing there, and video in MediaCodec, for which they list no
+decoder (:=atl-port::M9=:).
 Each feature moves behind its slot in an item of its own; built items are in
 `notes/done/platform-features.md`; :=atl-port::M7=: groups the items
 into stages :=atl-port::M7a=: to :=atl-port::M7e=:. Item :=platform-features::1=: builds the `device` slot and its test APK, and every later `device`
@@ -23,7 +24,8 @@ settles which test APK and runners its items use. Slot rules and the milestone r
 `notes/background-tasks.md`; :=atl-port::M7a=:'s plan (the `device` interface, the shared services, the backends
 and the tests) is `notes/done/M7a.md`, :=atl-port::M7b=:'s (the `shell` and `system` slots) is
 `notes/done/M7b.md`, :=atl-port::M7c=:'s (keystore, location, runtime permissions, the motion sensors) is
-`notes/done/M7c.md`, :=atl-port::M7d=:'s (audio output, the microphone) is `notes/done/M7d.md`.
+`notes/done/M7c.md`, :=atl-port::M7d=:'s (audio output, the microphone) is `notes/done/M7d.md`,
+:=atl-port::M7e=:'s (media playback, codecs, the extractor) is `notes/done/M7e.md`.
 
 ## Slots
 
@@ -96,42 +98,9 @@ Native paths below are under `dine-atl/src/api-impl-jni/`.
 
 ## The `media` slot
 
-Built: audio output, :=platform-features::6=:; the microphone, :=platform-features::7=:; speech,
+Built: audio output, :=platform-features::6=:; the microphone, :=platform-features::7=:; media playback,
+:=platform-features::8=:; media codecs and the extractor, :=platform-features::9=:; speech,
 :=platform-features::22=:.
-
-### 8. Media playback
-
-Planned in `notes/M7e.md` (:=atl-port::M7e=:).
-
-- Today: `MediaPlayer.java` is AOSP's API over `src/shared/media_player_service.c` and the media slot's
-  player; `MediaMetadataRetriever` reads a local file's tags, cover, size and length through the slot, but
-  no frame of a video; a `Ringtone` plays the Uri it is given.
-- Scope: all of MediaPlayer except copy protection and subtitles; playback speed, MediaDataSource,
-  MediaMetadataRetriever and ringtones that sound. MediaRecorder (:=general-todo::ATL-387=:) and VideoView
-  (:=general-todo::ATL-386=:) stay missing.
-- `none`: a synchronous `prepare()` throws `IOException` and sends no `onError`; a failed
-  `prepareAsync()` ends in `onError`, as for an unsupported file.
-- `desktop-linux`: GStreamer, with `gst-libav` for AAC.
-- `ios`: AVPlayer (files, http streams, HLS); plain http for media only
-  (`NSAllowsArbitraryLoadsForMedia`). Local Ogg Vorbis files play through stb_vorbis; Opus, webm, mkv and
-  Ogg streams report an error (:=general-todo::ATL-385=:).
-- On every backend a video file plays its sound without a picture until :=atl-port::M9=:.
-- Done when: headless gets the exception and `onError`; on the phone a bundled clip is heard (by hand).
-
-### 9. Media codecs
-
-Planned in `notes/M7e.md` (:=atl-port::M7e=:), with MediaExtractor.
-
-- Today: `media/android_media_MediaCodec.c` decodes with FFmpeg (aac, mp3, opus, h264, vp8, vp9;
-  VAAPI when present) and hands video frames over as GTK textures. A codec `MediaCodec` doesn't know
-  already throws; what still ends the process is :=bug-tracker::ATL-303=:.
-- Scope: audio decoding is written new, for AAC, MP3, Opus and FLAC; gtk's video decoding stays in
-  the old file with two crash fixes, until the GPL purge replaces it. Other decoders and every encoder:
-  :=general-todo::ATL-385=:.
-- `none`: no codecs: `createDecoderByType` throws `IOException` and the codec list is empty.
-- `ios`: AudioToolbox, audio decoders only; MediaExtractor (AVAssetReader) lists audio tracks only.
-  VideoToolbox and video tracks are :=atl-port::M9=:'s.
-- Done when: headless gets the exception; on the phone an AAC frame decodes to PCM.
 
 ### 10. Media session
 

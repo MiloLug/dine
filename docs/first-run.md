@@ -97,8 +97,9 @@ paru -S --needed swift-bin ipsw-bin wolfssl-jni bsd-compat-headers android-sdk-b
 - `pulseaudio-alsa`, `gst-plugins-base` and `gst-plugins-good` give the gtk build sound on WSL:
   ALSA's `default` (AudioTrack, AudioRecord) goes to WSLg's PulseAudio server (`PULSE_SERVER`),
   and GStreamer, which decodes SoundPool's files and plays MediaPlayer's, gets
-  decoders for Ogg Vorbis, Opus, WAV, FLAC and MP3. The gtk build links `gstreamer` and
-  `gst-plugins-base-libs`, which come with `gtk4`. Without `pulseaudio-alsa`, ALSA's `default` doesn't open: WSL has no sound
+  decoders for Ogg Vorbis, Opus, WAV, FLAC and MP3. MediaPlayer's http(s) needs
+  `gst-plugins-good` too. The gtk build links `gstreamer` and
+  `gst-plugins-base-libs`, which come with `gtk4`, and `libsoup3`, which comes with `webkitgtk-6.0`. Without `pulseaudio-alsa`, ALSA's `default` doesn't open: WSL has no sound
   card (`/proc/asound`).
 - `gst-libav` gives GStreamer FFmpeg's decoders, AAC (m4a) among them. Its version must match
   `gstreamer`'s; when the mirrors have dropped that version, `pacman -Syu` or the same version

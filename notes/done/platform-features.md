@@ -874,6 +874,97 @@ built:
 - Done when: headless logs an uninitialized recorder; on the phone 1 s of recording has a level above
   silence (by hand). Met on 2026-12-23, except that iOS's prompt didn't show.
 
+### 8. Media playback
+
+**Status: done (2026-12-24), :=atl-port::M7e=:.** As built:
+- `MediaPlayer` is AOSP's API over `src/shared/media_player_service.c`: mediaplayer.cpp's states and error rules, one
+  seek at a time with the last wanted one queued, the next player, duck, app end. The slot's player opens,
+  starts, pauses, seeks, loops, sets gain and speed and tells its place; what becomes of it comes back
+  through `atl_upcall_media_player`. So headless and the test player grade the state machine the phone runs.
+- A failed synchronous `prepare()` throws `IOException` and sends no `onError`; a failed `prepareAsync()` ends in
+  `onError`. Events go straight to the player's Handler, not through the app's main loop.
+- Sources (`android.atl.ATLMediaSource`): the slot sees a path or an http(s) URL. A whole file is played at its
+  own path. A part of a file, a deleted file and a MediaDataSource are copied to `<data dir>/cache/atl-media/` at
+  prepare; the copy lives until `reset`, `release` or the app's end, and a killed process's leftovers go at the
+  app's first source. `User-Agent` and cookies are sent, no other header (:=general-todo::ATL-390=:).
+- Focus's ducking and speech check and `AudioManager.isMusicActive` cover MediaPlayer. An app's end stops its
+  players.
+- `setSurface` and `setDisplay` are accepted, the sound plays, the video size reads 0 and a log line once per
+  app says there is no picture, until :=atl-port::M9=:.
+- `none`: no player opens: the `IOException` and `onError` above, as for an unsupported file.
+- `desktop-linux` (`player.c`): GStreamer into a `media_out` stream, `scaletempo` for speed; `uridecodebin` for local
+  files, `uridecodebin3` for http(s) and HLS. An http source that gives nothing fails after 60 s at most.
+- `ios` (`player.m`): an AVQueuePlayer per player on the session queue. A loop keeps fresh items of the same asset
+  queued behind the playing one, so `setLooping` during playback doesn't cut the sound. Unequal left and right
+  volumes go through an audio tap. Local Ogg Vorbis files play through stb_vorbis into a `media_out` stream.
+  Opus, webm, mkv and Ogg streams report an error (:=general-todo::ATL-385=:).
+- `ios`, leaving the front and interruptions: every player holds its place and plays on afterwards, `isPlaying()`
+  stays true, and the wait for a stalled source starts anew. A player iOS pauses by itself plays on after 0.5 s,
+  unless it got nowhere since the last time (:=bug-tracker::ATL-411=:).
+- `MediaMetadataRetriever` reads a local file's tags, cover, type, length, bit rate and a video's size and rotation;
+  no frames (:=atl-port::M9=:), and some keys stay null (:=general-todo::ATL-405=:). `none`: `setDataSource` throws.
+- A `Ringtone` plays the Uri it is given through a MediaPlayer; RingtoneManager knows no ringtones
+  (:=general-todo::ATL-337=:).
+- Measured in recordings (2026-12-24). Phone: m4a, mp3 and ogg at the right pitch on both sides, also at speed
+  1.5; "left only" on the left only; loops at speed 1 without a gap; http radio and HLS; Siri and Home for 5 s
+  during HLS, no beep lost or repeated; a ringtone. gtk: the same sources, except the HLS losses of
+  :=bug-tracker::ATL-397=:.
+- Tests: framework `media` (`MediaPlayerTest`, `MediaMetadataRetrieverTest`, `RingtoneTest`, `FocusTest`) over a
+  test player; `media:player`, `media:player-gtk`, and on the phone at volume 0 `media:player-ios`,
+  `media:player-loop-ios`, `media:player-paused-ios` and `media:away-ios`, which sends Dine away for 12 s; native
+  `media-player-service`, `media-desktop-player`, `media-hooks`, `media-none`. No row hears the output
+  (:=general-todo::TOOL-46=:).
+- Differs from the plan (`notes/done/M7e.md`):
+  - default 18: the loop is on AVQueuePlayer itself, not AVPlayerLooper, which would replace the playing item.
+  - `uridecodebin` for local files: `uridecodebin3` lost opens on a loaded machine.
+  - The slot has `media_player_speed` in place of `media_player_params`: no backend plays another pitch.
+  - The source reaches the slot at the prepare, not at `setDataSource`.
+  - The metadata is one struct read at once, not a getter per key.
+  - `createVolumeShaper` isn't there (:=general-todo::ATL-393=:).
+- Open: :=bug-tracker::ATL-395=:, :=bug-tracker::ATL-396=:, :=bug-tracker::ATL-397=:,
+  :=bug-tracker::ATL-411=:, :=general-todo::ATL-337=:,
+  :=general-todo::ATL-385=:, :=general-todo::ATL-386=: (VideoView), :=general-todo::ATL-387=: (MediaRecorder),
+  :=general-todo::ATL-389=: to :=general-todo::ATL-394=:, :=general-todo::ATL-403=:, :=general-todo::ATL-405=:,
+  :=general-todo::ATL-407=: (copy protection, subtitles), :=general-todo::ATL-408=:; checks for a person
+  :=general-todo::ATL-409=:, checks nobody ran :=general-todo::ATL-410=:. Sound in the background is
+  :=atl-port::M8d=:'s.
+- Done when: headless gets the exception and `onError`; on the phone a bundled clip is heard (by hand). Met on
+  2026-12-24, the clip in a recording of the phone's output instead of by ear.
+
+### 9. Media codecs
+
+**Status: done (2026-12-24), :=atl-port::M7e=:.** As built:
+- `MediaCodec` decodes AAC (LC and HE), MP3, Opus and FLAC to 16-bit PCM through the slot's decoders: a packet
+  in, frames out, no thread and no upcall. Java keeps the buffer queues, with real timeouts, the format change
+  before the first output, the end flag, callbacks and `CodecException`. Opus's pre-skip and preroll are dropped
+  in Java for every backend. An app's end closes its codecs and wakes the threads waiting in them.
+- `MediaCodecList` and `MediaCodecInfo` are AOSP's over the slot's list of types.
+- `MediaExtractor`: AOSP's API over one independent reading per selected track, merged by time in
+  `src/shared/android_media_MediaExtractor.c`. Samples are as Android's: start codes in H.264 and HEVC, AAC
+  without ADTS headers, csd buffers, PCM as 16-bit. Local sources only (:=general-todo::ATL-389=:).
+- `none`: the list is empty, `createDecoderByType` and the extractor's `setDataSource` throw `IOException`.
+- `desktop-linux`: libavcodec (`codec.c`) and libavformat (`extractor.c`), which may open only Android's file
+  formats, so a playlist opens nothing further. Video (h264, vp8, vp9) stays in the legacy
+  `src/api-impl-jni/media/android_media_MediaCodec.c`, into a SurfaceView only (:=general-todo::ATL-301=:); a missing
+  decoder is a `CodecException` and a frame that can't be shown is dropped.
+- `ios`: AudioConverter (`codec.m`) and AVAssetReader (`extractor.m`), audio only; VideoToolbox and video tracks are
+  :=atl-port::M9=:'s. A decoder may hold back part of a packet's frames until the next one. iOS ends every reader
+  when Dine leaves the screen: the extractor opens a new one and goes on behind the last sample it gave. A
+  MediaCodec that was decoding survived a trip to the background.
+- Tests: framework `media` (`MediaCodecTest`, `VideoCodecTest`, `MediaExtractorTest`); `media:codec`, `media:codec-gtk` and
+  `media:codec-ios` (the same files and packets, graded by their tones, on gtk and the phone alike),
+  `media:extractor-interrupted-ios`, `media:extractor-waits-ios`, `media:extractor-gives-up-ios`; native
+  `media-desktop-codec`, `media-desktop-extractor`, `media-codec-data`, `media-none`.
+- Differs from the plan (`notes/done/M7e.md`): the extractor's slot has a reading per track in place of `select` and
+  `advance`; start codes are written by our code, as FFmpeg's `mp4toannexb` filters add parameter sets that
+  Android's samples don't have; an `.flac` file gives `audio/flac` samples, not PCM.
+- Open: :=bug-tracker::ATL-398=:, :=bug-tracker::ATL-401=:, :=bug-tracker::ATL-402=:, :=general-todo::ATL-301=:,
+  :=general-todo::ATL-385=: (more formats, every encoder), :=general-todo::ATL-388=: (NDK media),
+  :=general-todo::ATL-389=:, :=general-todo::ATL-404=:, :=general-todo::ATL-406=:, :=general-todo::ATL-407=:; checks nobody
+  ran :=general-todo::ATL-410=:.
+- Done when: headless gets the exception; on the phone an AAC frame decodes to PCM. Met on 2026-12-24
+  (`media:codec`, `media:codec-ios`).
+
 ### 22. Speech
 
 **Status: done (2026-12-22), :=ATL-clean-18-12-26::C12=:.** As built:

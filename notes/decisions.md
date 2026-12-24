@@ -43,6 +43,20 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   backend only decodes (GStreamer; ExtAudioFile and stb_vorbis). Upstream's GtkMediaFile per sound isn't
   taken: a stream per beep crackles, and it has no rate or separate left and right gain.
 - An app's volume call does nothing on iOS (:=general-todo::ATL-379=:).
+- Media playback is in the `media` slot: AOSP's `MediaPlayer` over `src/shared/media_player_service.c` (mediaplayer.cpp's
+  states). Upstream's GtkMediaFile native (`android_media_MediaPlayer.c`) is gone and its edits don't apply; the
+  desktop player is `src/backends/media/desktop-linux/player.c`. As built: :=platform-features::8=:.
+- gtk's player opens local files with GStreamer's `uridecodebin` and URLs with `uridecodebin3` (HLS needs it): with
+  GStreamer 1.28.9 on an overloaded CPU `uridecodebin3` lost 13 of 960 local opens, with no frame, error or end,
+  and 0 of 1440 over http; `uridecodebin` lost 0 of 1920.
+- iOS loops a MediaPlayer on AVQueuePlayer with fresh items of the asset behind the playing one, not with
+  AVPlayerLooper, which replaces the playing item when `setLooping` comes during playback.
+- `MediaPlayer.createVolumeShaper` and AudioTrack's are left out: no backend ramps a gain (:=general-todo::ATL-393=:).
+- MediaCodec's audio, MediaExtractor and MediaMetadataRetriever are ours over the slot (`codec`, `extractor` and, on
+  iOS, `metadata` in each media backend). Upstream edits to `MediaCodec`'s audio natives, `MediaCodecList`,
+  `MediaCodecInfo` and `MediaMetadataRetriever` don't apply; its video edits still go to
+  `api-impl-jni/media/android_media_MediaCodec.c`, until the GPL purge replaces that file. As built:
+  :=platform-features::9=:.
 - Speech is in the `media` slot: AOSP's `TextToSpeech` over `src/shared/speech_service.c`, one queue per
   app. A flush or `stop()` drops the calling object's utterances only, as AOSP keeps a queue per
   caller. Only the desktop build links libspeechd. As built: :=platform-features::22=:.
@@ -634,6 +648,10 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   `ZeroAndReleasePages` (a memset off Linux), since `madvise(MADV_DONTNEED)` zeroes only on Linux
   and `Alloc` hands the chunk out as it is (:=bug-tracker::ART-34=:). Keep it when porting
   upstream's edits to `large_object_space.cc`.
+- `ServerSocket.accept` on Darwin: there is no `SO_DOMAIN`, so `BlockGuardOs.isInetSocket` asks `getsockname`; it asks
+  about the listener, since an accepted socket the peer reset has no name there. An accepted socket inherits
+  the listener's `O_NONBLOCK`, which `Linux_accept` clears (`libcore_io_Linux.cpp`). Keep both when porting
+  upstream edits to those files; `dine-0011-accept` tests them on the phone.
 - `OatFileAssistant::GetBestOatFile` returns null, like the dex open path: no oat file, no
   dex2oat. Don't port upstream's dex2oat block there (`79ab0c15`, `d58f96f9`).
 - The "not in a known location" boot class path warning prints only on Android targets
@@ -668,6 +686,9 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Dine's own Info.plist keys live in `apps/Dine/Resources/Info.plist`, merged into accord's partial
   plist by `tools/dine ios run` (`merge_info_plist`); a key in both stops the build. A stage adds its
   keys there.
+- `NSAllowsArbitraryLoadsForMedia` is in Info.plist for MediaPlayer's plain http, by the user's answer. On iOS 27.2
+  AVPlayer plays an http radio stream without it too (its media daemon loads the stream); it stays for the
+  older iOS versions we support, where nobody tried.
 - Temporary (:=general-todo::DINE-18=:): the launcher's "Reset app permissions" (the
   bottom bar's "…": a second top-bar item folds "Add App" into iOS's overflow) leaves a marker ATL
   takes; it goes with its four layers when a per-app permissions screen replaces it.

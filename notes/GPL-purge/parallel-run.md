@@ -77,7 +77,8 @@ untouched too, as assumed here? "Every non-test file" would include them.
 
 ## Facts
 
-Measured or read on 2026-12-23. :=atl-port::M7d=: and :=atl-port::M7e=: change part of this, so :=GPL-parallel::P2=: checks it again.
+Measured or read on 2026-12-23, before :=atl-port::M7d=: closed and :=atl-port::M7e=: ran. They change part of this ("After
+:=atl-port::M7e=:" below), so :=GPL-parallel::P2=: checks it again.
 
 ### What is left
 
@@ -115,6 +116,30 @@ Seams used both ways across lanes: `app/Dialog.java` with `view/Window.java` (L1
 
 The serial run took about 25 h of author time over 70 h for 4,843 lines. A phone pass takes about 18 min, a
 Linux suite 1 to 4 min.
+
+### After :=atl-port::M7e=:
+
+dine-atl at eb29d275 (2026-12-24). Paths under `src/`; the line counts are the TSV's of 2026-12-23.
+- Replaced by files written without their old text, so out of lane L3: `api-impl/android/media/`
+  `{MediaPlayer,MediaCodecInfo,MediaCodecList,MediaMetadataRetriever}.java` (158 lines). Out of L12:
+  `api-impl/android/util/Size.java` (7).
+- Deleted: `api-impl-jni/media/android_media_MediaPlayer.c` (33). Its glue is `shared/android_media_MediaPlayer.c`.
+- New, from AOSP or ours, with no upstream text: `api-impl/android/atl/{ATLMediaCodec,ATLMediaSource}.java`;
+  `api-impl/android/media/{MediaDataSource,MediaExtractor,MediaTimestamp,PlaybackParams,SyncParams,TimedMetaData,TimedText,Utils}.java`;
+  `api-impl/android/util/Range.java`; `shared/{android_atl_ATLMediaCodec,android_media_MediaExtractor,android_media_MediaMetadataRetriever,android_media_MediaPlayer,media_player_service}.c`;
+  `shared/{media_codecs,media_extractors,media_player_service}.h`;
+  `backends/media/desktop-linux/{codec,extractor,player}.c`; `backends/media/none/{codec,extractor,player}.c`;
+  `backends/media/ios/{codec,extractor,metadata,player}.m`, `backends/media/ios/vorbis.c`. Generated headers:
+  `android_atl_ATLMediaCodec.h`, `android_media_MediaExtractor.h`, `android_media_MediaMetadataRetriever.h`.
+- Of the files :=atl-port::M7e=: worked on, one is still upstream's: `api-impl-jni/media/android_media_MediaCodec.c`,
+  video only now, its audio part deleted. The session that had read it (dine-atl 6c1837be) wrote its two crash
+  fixes, `api-impl-jni/media/codec_data.{c,h}` (new), and edits of `VideoDecoder` in
+  `api-impl/android/media/MediaCodec.java`. The rest of L3 is as it was. `rewrite/C5.md` lists the natives as they were before.
+- Its replacement also checks what the old file doesn't: the scaler context and the picture's allocation for
+  NULL, and `avcodec_open2`'s failure in `native_start`, which only prints (by reading, the next buffer call then
+  throws `CodecException`). It should show a frame VAAPI can't export (:=bug-tracker::ATL-398=:) and must not read a freed widget
+  (:=bug-tracker::ATL-367=:).
+- `libandroid/media.c` is unchanged (:=general-todo::ATL-388=:).
 
 ### The room
 

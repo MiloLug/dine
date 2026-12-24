@@ -5,6 +5,12 @@ Entries of `notes/general-todo.md` that are done, in its namespace `general-todo
 
 ## Done
 
+### ATL-302
+
+**No MediaCodec on headless and iOS.** 2026-12-24, :=M7e::T7=: and :=M7e::T9=:: iOS decodes audio through the media
+slot, headless answers as a machine with no codecs, and the two expected failures are gone (dine-atl
+61b87811, e6df71d3).
+
 ### ATL-218
 
 **Save Image in the iOS share sheet.** 2026-12-08, :=M7c::T2=:: `NSPhotoLibraryAddUsageDescription` in

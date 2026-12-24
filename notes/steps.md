@@ -29,9 +29,9 @@
 - `notes/done/ATL-clean-18-12-26.md` (clean-room build of upstream ATL through 2db81583 and rewrite of
   the files it touches) - done
 - :=atl-port::M7d=: (`notes/done/M7d.md`) - done
-- :=atl-port::M7e=: (`notes/M7e.md`) - next
+- :=atl-port::M7e=: (`notes/done/M7e.md`) - done
 - :=GPL-parallel::P2=: to :=GPL-parallel::P12=: (`notes/GPL-purge/parallel-run.md`: the rest of the GPL
-  purge in parallel clean rooms, wolfSSL replaced) - planned
+  purge in parallel clean rooms, wolfSSL replaced) - next, from :=GPL-parallel::P2=:
 - :=multi-app::MA3=: - planned
 - :=atl-port::M8a=: - planned
 - :=multi-app::MA4=: - planned

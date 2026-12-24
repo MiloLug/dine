@@ -5,6 +5,17 @@ Entries of `notes/bug-tracker.md` that are fixed or discarded, in its namespace 
 
 ## Fixed
 
+### ATL-303
+
+**gtk's MediaCodec natives ended the process on a missing decoder or a frame that couldn't be mapped or built;
+the first is a `CodecException` now, the others drop the frame.** 2026-12-24, :=M7e::T8=:, dine-atl
+6c1837be.
+
+### ATL-368
+
+**gtk's MediaCodec copied too many bytes of a video's codec data; csd-0 and csd-1 are joined each by its own
+size (`codec_data.c`).** 2026-12-24, :=M7e::T8=:, dine-atl 6c1837be.
+
 ### ATL-1
 
 **The incremental hax.jar build didn't recompile a class whose only link to another class is a

@@ -34,12 +34,12 @@ its row here changes when that block does. A done stage's section is in `notes/d
 | :=atl-port::M6b3b=: | window state and popups | done |
 | :=atl-port::M6b3c=: | keyboard, screen edges, config | done |
 | :=atl-port::M6c=: | search ahead of :=atl-port::M7=: | done |
-| :=atl-port::M7=: | platform features in `notes/platform-features.md`, except :=atl-port::M8f=:'s | :=atl-port::M7a=:, :=atl-port::M7b=:, :=atl-port::M7c=:, :=atl-port::M7d=: done |
+| :=atl-port::M7=: | platform features in `notes/platform-features.md`, except :=atl-port::M8f=:'s | done |
 | :=atl-port::M7a=: | `device` slot, sensors, vibrator, connectivity: `notes/done/M7a.md` | done |
 | :=atl-port::M7b=: | `shell` slot: open links and files, share, file picker, MIME lookup; `system` slot: clipboard: `notes/done/M7b.md` | done |
 | :=atl-port::M7c=: | `system`: keystore, wallpaper and push stubs; `device`: location with runtime permissions, the motion sensors and the Info.plist merge: `notes/done/M7c.md` | done |
 | :=atl-port::M7d=: | `media` slot: audio output, microphone: `notes/done/M7d.md` | done |
-| :=atl-port::M7e=: | `media`: media playback, media codecs: `notes/M7e.md` | planned |
+| :=atl-port::M7e=: | `media`: media playback, media codecs, taking media files apart: `notes/done/M7e.md` | done |
 | :=atl-port::M8a=: | APK import and launch | planned |
 | :=atl-port::M8b=: | iOS lifecycle | planned |
 | :=atl-port::M8c=: | navigation settings store | planned |
@@ -125,7 +125,7 @@ A build selects one backend per slot with a meson option.
 | `ui` | windows (Activity, Dialog, PopupWindow, WindowManager views), view nodes (children, frame, visibility, background, padding), toolkit widgets, focus, IME, touch and key input | `gtk`, `uikit`, `headless` |
 | `gfx` | Canvas, Paint, Path, Bitmap, image decoding, text measurement and layout, fonts, NinePatch, RenderNode | `gsk` (GSK, Pango, GdkPixbuf), `coregraphics` (CoreGraphics, CoreText, ImageIO), `record` (a display list), later possibly `skia` |
 | `device` | the machine itself: what it senses, what it actuates, its links, its power; the same for every app: sensors, vibrator and haptics, connectivity, location, the host's access to location and motion (asked once per kind, for runtime permissions); later battery. Built in :=atl-port::M7a=:; location and the host's access in :=atl-port::M7c=: | `desktop-linux`, `ios`, `none` |
-| `media` | sound and video pipelines sharing one audio session: audio output, microphone, media playback, media codecs, media session; speech. Built in :=atl-port::M7d=: with audio output and the microphone; speech in :=ATL-clean-18-12-26::C12=: | `desktop-linux`, `ios`, `none` |
+| `media` | sound and video pipelines sharing one audio session: audio output, microphone, media playback, media codecs, media session; speech. Built in :=atl-port::M7d=: with audio output and the microphone; speech in :=ATL-clean-18-12-26::C12=:; playback, audio decoding, the extractor and metadata in :=atl-port::M7e=: | `desktop-linux`, `ios`, `none` |
 | `system` | what the OS keeps or runs on an app's behalf: clipboard, keystore, notifications, wallpaper; jobs, alarms, foreground services, downloads, push. Built in :=atl-port::M7b=: with the clipboard; keystore, wallpaper and push in :=atl-port::M7c=: | `desktop-linux`, `ios`, `none` |
 | `shell` | the host's other apps and its file-type registry: open links and files, share, file picker, MIME lookup. Built in :=atl-port::M7b=: | `desktop-linux`, `ios`, `none` |
 | `native` | loading the app's own `.so` files: bionic linker, libandroid (NDK), EGL and Vulkan surface shims | `bionic`, `none` |
@@ -282,39 +282,6 @@ by the decision and its reason written into its section. The Dine-only stages :=
 headless target yet: how they are graded is settled when the first one starts, and their sections
 list the checks known so far.
 
-### M7: platform features
-
-Four slots by kind, `device`, `media`, `system` and `shell`, and one item per platform feature, each
-with `desktop-linux`, `none` and `ios` backends and a section in a test APK:
-`notes/platform-features.md`. Its notifications, media session, downloads and jobs items need parts
-of :=atl-port::M8=:: they are stage :=atl-port::M8f=:.
-
-The other items form five stages, grouped by reach and by the iOS work they share. A stage's target is its
-items' test APK sections on headless and their phone checks.
-- **:=atl-port::M7a=::** the `device` slot, sensors, vibrator, connectivity: what the triage APKs reach. Done
-  (`notes/done/atl-port.md`).
-- **:=atl-port::M7b=::** the `shell` slot (open links and files, share, file picker, MIME lookup) and the
-  `system` slot with the clipboard: the pasteboard, types, and the sheets and pickers shown from
-  UIKit's thread; with them AOSP's intent-filter matching
-  (:=bug-tracker::ATL-34=:), one resolution answer for `resolveActivity` and
-  `startActivity`, and the D-Bus intent helpers in the gtk host backend. Done
-  (`notes/done/atl-port.md`).
-- **:=atl-port::M7c=::** keystore (`system`), location with runtime permissions, the motion sensors behind iOS's
-  Motion prompt (pressure, step counter, step detector) and the Info.plist merge (`device`; with it
-  Save Image in the share sheet, :=general-todo::ATL-218=:, and the bundle's languages,
-  :=bug-tracker::DINE-17=:), and the wallpaper and push stubs (`system`). A temporary
-  "Reset app permissions" item in Dine's launcher clears every app's kept permission answers until
-  a per-app permissions screen in the launcher's app info replaces it. Plan:
-  `notes/done/M7c.md`. Done (`notes/done/atl-port.md`).
-- **:=atl-port::M7d=::** the `media` slot: AudioTrack, SoundPool, AudioManager's
-  volume and audio focus across Dine's apps, and AudioRecord behind the MICROPHONE runtime
-  permission; on iOS AVAudioEngine, AVAudioSession's category from focus, stb_vorbis for Ogg
-  Vorbis and AVAudioApplication's microphone prompt. Plan:
-  `notes/done/M7d.md`. Done (`notes/done/atl-port.md`).
-- **:=atl-port::M7e=::** `media`: MediaPlayer, MediaCodec's audio decoders, MediaExtractor and
-  MediaMetadataRetriever; on iOS AVPlayer, AudioToolbox and AVAssetReader. The picture and
-  VideoToolbox are :=atl-port::M9=:'s. Plan: `notes/M7e.md`.
-
 ### M8: inside Dine
 
 The launcher installs and starts APKs; iOS foreground and background drive the Activity
@@ -379,8 +346,8 @@ imports `demo_app.apk` and shows both strings (by hand).
 - A pause without a stop (`willResignActive`: Control Center, the app switcher) would be new task
   state in `src/shared/activity.c`, with a cli `-c` command and a `nav` scenario step: decided here.
 - Phone check known so far: the nav APK's lifecycle lines around an iOS background and foreground.
-  pymobiledevice3 has `developer core-device hid button home` and `dvt launch --no-kill-existing`,
-  neither tried on the phone; otherwise by hand.
+  The harness verb `away(seconds)` makes that trip (`dvt launch` of Settings, then of Dine with
+  `--no-kill-existing`: the same process goes on); `media:away-ios` uses it since :=M7e::T16=:.
 
 #### M8c: navigation settings store
 
@@ -397,8 +364,9 @@ question 2's "exists and submits" take one log line each, question 5 one tap on 
 1 needs days of runs, question 4 the user's hands (another app playing audio); questions 6 to 8 are
 code reads or the user's decisions. The task identifiers and background modes come through Dine's
 Info.plist fragment (`apps/Dine/Resources/Info.plist`, since :=atl-port::M7c=:). Whether an app's
-sound goes on in the background is this stage's too: since :=atl-port::M7d=: the iOS `media` backend
-stops its engine and gives up the audio session as Dine leaves the front (:=platform-features::6=:).
+sound goes on in the background is this stage's too: the iOS `media` backend stops its engine, holds
+its MediaPlayers and gives up the audio session as Dine leaves the front (:=platform-features::6=:,
+:=platform-features::8=:), and iOS ends every AVAssetReader there (:=platform-features::9=:).
 The answers go into `notes/background-tasks.md` and set the iOS design of :=atl-port::M8f=:'s items.
 
 #### M8e: several apps
@@ -429,13 +397,14 @@ stop is that gap.
 Video, left by :=atl-port::M7e=:, once SurfaceView draws: a picture in MediaPlayer (`setSurface`,
 `setDisplay`, the video size) and `MediaMetadataRetriever.getFrameAtTime` on every backend; on iOS
 VideoToolbox decoders in MediaCodec and its codec list, and video tracks in MediaExtractor.
-MediaCodec into any Surface: :=general-todo::ATL-301=:.
+MediaCodec into any Surface: :=general-todo::ATL-301=:. A clip's rotation in its track's format:
+:=general-todo::ATL-404=:.
 
 ## Tests
 
 | Suite | Home | Builds | Oracle | From |
 |---|---|---|---|---|
-| runtime | `dine-art/tests/runtime` | Linux; on the phone `corpus.toml`'s `[ios]` list, seven authored tests, each in a fresh Dine (`test runtime --ios`) | expected output and per-platform expectations | now |
+| runtime | `dine-art/tests/runtime` | Linux; on the phone `corpus.toml`'s `[ios]` list, eight authored tests, each in a fresh Dine (`test runtime --ios`) | expected output and per-platform expectations | now |
 | framework | `dine-atl/tests/framework` | headless, gtk; not on iOS: Dine's embedded ATL host has no instrumentation (:=general-todo::TOOL-31=:) | JUnit through `--instrument` and `test_runner.jar`; later CTS subsets at Android 10 (graphics, text, content, view) | :=atl-port::M2=: |
 | package | `dine-atl/tests/package` | headless; not on iOS: its CLI rows check host-side files and Dine has no install path before :=atl-port::M8a=: (the interpreter suite's `installer:app-context` runs an in-app install on the phone) | expected parse results | :=multi-app::MA1=: |
 | apps | `tests/android-compat/apps` | headless, gtk; on the phone all five, each in a fresh Dine (`test apps --ios`) | reaches `onResume`, no crash, log markers | :=atl-port::M5d=: |

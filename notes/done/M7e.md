@@ -1,5 +1,9 @@
 # :=atl-port::M7e=:: media playback and media codecs
 
+The plan of :=atl-port::M7e=:, done, as written for its run: its paths are those of that run.
+What was built, and how it differs from this plan: items :=platform-features::8=: and
+:=platform-features::9=: in `notes/done/platform-features.md`. :=M7e::T16=: was added during the run.
+
 Stage :=atl-port::M7e=: of `notes/atl-port.md`: items :=platform-features::8=: (media playback) and
 :=platform-features::9=: (media codecs) of `notes/platform-features.md`, behind the `media` slot that
 :=atl-port::M7d=: built. Its tasks are in the namespace `M7e` (`notes/README.md`). Written for an
@@ -535,3 +539,8 @@ Reviewer round 1 (verdict: fix first; 6 major, 8 minor, a pre-mortem): all appli
 - From the pre-mortem: the MediaPlayer task split in two; a focus change during playback checked on the phone.
 - Left: the test player reads a file as raw PCM, so real gtk decoding is graded only by
   `media-desktop-player` and by ear. The by-hand task waits for the user and holds up the two after it.
+
+### T16: Fixes from the final review (added during the run)
+
+Two reviewers read the whole stage's change after :=M7e::T12=: and found 12 minor faults and one older one. This
+task fixed them before :=M7e::T14=:, and added the phone row `media:away-ios` with the harness verb `away`.

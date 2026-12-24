@@ -1280,19 +1280,13 @@ none.
 
 ### ATL-301
 
-**MediaCodec decodes video only into a SurfaceView's Surface.** `configure` throws
-`IllegalArgumentException` for any other Surface or none, and `setOutputSurface` keeps the first.
+**MediaCodec decodes video on gtk only, and there only into a SurfaceView's Surface.** `configure` throws
+`IllegalArgumentException` for a video format with any other Surface or none, and `setOutputSurface`
+keeps the first. Audio needs no Surface. Headless and iOS list no video decoder.
 - Owner: :=atl-port::M9=:.
 - Found 2026-12-20 (:=ATL-clean-18-12-26::C5=:).
 - Where: `dine-atl/src/api-impl/android/media/MediaCodec.java`,
   `dine-atl/src/api-impl-jni/media/android_media_MediaCodec.c`.
-
-### ATL-302
-
-**No MediaCodec on headless and iOS.** Its natives are in the gtk build only, so making a codec throws
-`IOException`; the framework rows that make one are expected failures on headless.
-- Found 2026-12-20 (:=ATL-clean-18-12-26::C5=:).
-- Where: `dine-atl/src/api-impl/android/media/MediaCodec.java`, `dine-atl/meson.build`.
 
 ### ATL-304
 
@@ -1719,10 +1713,12 @@ sound after a pause crackles, and a steady tone has a minor noise. At the sound 
 
 **More formats and codecs for `media`, on iOS and gtk.** The user asked for this ticket with
 :=atl-port::M7e=:'s scope (2026-12-24): "Also file a ticket for integrating more advanced endecoding
-later". What :=atl-port::M7e=: leaves out by its plan (`notes/M7e.md`, "Questions for you"):
+later". What :=atl-port::M7e=: leaves out by its plan (`notes/done/M7e.md`, "Questions for you"):
 - MediaPlayer on iOS: Opus, webm, mkv, and Ogg streams from the network; they report an error to the app.
 - MediaExtractor on iOS: Ogg.
 - MediaCodec on iOS and gtk: decoders for Vorbis, AMR and G.711, and every encoder.
+- MediaCodec on iOS and gtk: `audio/raw`, which Android decodes. An app's loop from MediaExtractor to
+  MediaCodec fails on a WAV file with `IOException` (:=M7e::T10=:).
 - FFmpeg on iOS is one way; :=atl-port::M7e=: left it to this ticket.
 - Also here: SoundPool's Ogg Opus on iOS, :=general-todo::ATL-381=:.
 - Where: `dine-atl/src/backends/media/`.
@@ -1752,8 +1748,8 @@ native code loads on headless or iOS, so today only gtk apps reach them.
 
 **MediaExtractor and MediaMetadataRetriever take no http(s) address.** By :=atl-port::M7e=:'s plan they read
 local sources only, on every backend: the extractor throws `IOException`, the retriever
-`IllegalArgumentException`. MediaPlayer is to play http(s) and HLS.
-- Found 2026-12-24 (`notes/M7e.md`, default 8).
+`IllegalArgumentException`. MediaPlayer plays http(s) and HLS.
+- Found 2026-12-24 (`notes/done/M7e.md`, default 8).
 - Where: `dine-atl/src/api-impl/android/media/`.
 
 ### ATL-390
@@ -1761,23 +1757,25 @@ local sources only, on every backend: the extractor throws `IOException`, the re
 **MediaPlayer sends only `User-Agent` and cookies of the http headers an app gives it.** iOS has public
 options for those two (`AVURLAssetHTTPUserAgentKey`, `AVURLAssetHTTPCookiesKey`) and none for others, so by
 :=atl-port::M7e=:'s plan any other header, `Authorization` among them, is logged once per name and not sent.
-- Found 2026-12-24 (`notes/M7e.md`, default 9).
-- Where: `dine-atl/src/backends/media/`.
+AOSP also sends the cookies of `CookieHandler.getDefault()`; here only those the app passes go out.
+- Found 2026-12-24 (`notes/done/M7e.md`, default 9; the cookies: :=M7e::T4=:).
+- Where: `dine-atl/src/api-impl/android/atl/ATLMediaSource.java` (`ofUrl`), `dine-atl/src/backends/media/`.
 
 ### ATL-391
 
 **A `MediaDataSource` is read whole before playback, not on demand.** By :=atl-port::M7e=:'s plan the player
 copies it into a file at prepare, on the preparing thread, so a long one starts late and an endless one
 never prepares; MediaExtractor and MediaMetadataRetriever copy it in `setDataSource`.
-- Found 2026-12-24 (`notes/M7e.md`, default 10).
-- Where: `dine-atl/src/api-impl/android/atl/ATLMediaSource.java` (:=M7e::T4=: adds it).
+- Found 2026-12-24 (`notes/done/M7e.md`, default 10).
+- Where: `dine-atl/src/api-impl/android/atl/ATLMediaSource.java`.
 
 ### ATL-392
 
 **MediaPlayer refuses speeds and pitches its backends can't play.** By :=atl-port::M7e=:'s plan
 `setPlaybackParams` throws `IllegalArgumentException` for a speed outside 0.5 to 2, a pitch other than 1,
-and, for an Ogg file on iOS, any speed but 1.
-- Found 2026-12-24 (`notes/M7e.md`, default 17).
+and any speed but 1 for an Ogg file or a live stream on iOS and for a URL that can't seek on gtk. Set
+before the prepare of such a source, the speed is accepted and reads 1 once it is prepared.
+- Found 2026-12-24 (`notes/done/M7e.md`, default 17).
 - Where: `dine-atl/src/backends/media/`.
 
 ### ATL-393
@@ -1797,7 +1795,118 @@ app that deletes its file between the two hears `onError`. A delete before the p
 source is copied.
 - Found 2026-12-24 (:=M7e::T4=:, by reading; not seen in a run).
 - Where: `dine-atl/src/api-impl/android/atl/ATLMediaSource.java`, `dine-atl/src/backends/media/`.
-- Unchecked: whether AVPlayer opens the file again later, so that a delete after the prepare breaks it too.
+- On the phone a file deleted after the prepare still played to its end and through a seek (m4a, mp3;
+  :=M7e::T6=:).
+
+### ATL-403
+
+**On iOS some sources have one volume for both sides**, the louder one's: an HLS stream, as an audio tap gets
+no sound there, and below iOS 27 a mono file. `setVolume(left, right)` with two values logs it once.
+- Found 2026-12-24 (:=M7e::T6=:, :=M7e::T13=:).
+- Where: `dine-atl/src/backends/media/ios/player.m` (`one_volume`, `create_tap`).
+
+### ATL-404
+
+**A track's MediaFormat from MediaExtractor leaves out what some apps read:** `rotation-degrees` (a portrait
+phone clip has no hint; it matters once :=atl-port::M9=: shows a picture), `encoder-delay` and
+`encoder-padding`, by which Android's MediaCodec cuts an encoder's priming and what a trimmed file leaves
+out (here the app hears both), the bit rate, the profile and the level.
+- On gtk the pictures of an MP4 track that starts late begin at the delay, which Android 10 ignores; and
+  some seeks in an MPEG-PS file (.mpg, .vob) land a few frames off, as FFmpeg gives some packets there no
+  time.
+- Found 2026-12-24 (:=M7e::T10=:).
+- Where: `struct media_track_format` in `dine-atl/src/slots/media.h`, the `extractor` file of each media
+  backend, `dine-atl/src/shared/android_media_MediaExtractor.c`.
+
+### ATL-405
+
+**MediaMetadataRetriever leaves keys unanswered.** Always null: `NUM_TRACKS`, `DATE`, `COMPOSER`, `WRITER`,
+`AUTHOR`, `DISC_NUMBER`, `COMPILATION`, `LOCATION`, `VIDEO_FRAME_COUNT`, `CAPTURE_FRAMERATE`, and the image,
+EXIF, XMP and colour keys. Android 10 fills the first eight from the same tags. Frames of a video are
+:=atl-port::M9=:'s.
+- Found 2026-12-24 (:=M7e::T12=:).
+- Where: `struct media_metadata` in `dine-atl/src/slots/media.h`, its three backends,
+  `dine-atl/src/shared/android_media_MediaMetadataRetriever.c`.
+
+### ATL-406
+
+**MediaCodec lacks calls some players use:** `setOnFrameRenderedListener` and `getMetrics` are absent, so a call
+ends in `NoSuchMethodError`; `KEY_AAC_MAX_OUTPUT_CHANNEL_COUNT` and `BUFFER_FLAG_PARTIAL_FRAME` are ignored.
+Encoders and input surfaces are :=general-todo::ATL-385=:, secure input :=general-todo::ATL-407=:.
+- Found 2026-12-24 (:=M7e::T7=:).
+- Where: `dine-atl/src/api-impl/android/media/MediaCodec.java`.
+
+### ATL-407
+
+**No copy protection and no subtitles in `media`.** The user left both out of :=atl-port::M7e=:. An app sees:
+- `MediaPlayer.prepareDrm` throws as for a source without DRM info, `addTimedTextSource` refuses every type,
+  and `getTrackInfo` gives the audio track only;
+- MediaCodec has no `queueSecureInputBuffer`, there is no `MediaDrm`, and `MediaExtractor.getPsshInfo` is
+  null; `getDrmInitData`, `getCasInfo` and `setMediaCas` are absent.
+- Found 2026-12-24 (`notes/done/M7e.md`, answer 1 and default 16; :=M7e::T7=:, :=M7e::T10=:).
+- Where: `dine-atl/src/api-impl/android/media/`.
+
+### ATL-408
+
+**MediaPlayer never sends `MEDIA_INFO_BUFFERING_START` and `MEDIA_INFO_BUFFERING_END`**, so an app that shows a
+spinner while a stream stalls shows none. The slot has no event for a stall.
+- Found 2026-12-24 (:=M7e::T2=:).
+- Where: `enum media_player_event` in `dine-atl/src/shared/upcall.h`, the `player` file of each media backend.
+
+### ATL-409
+
+**:=atl-port::M7e=: checks that need a person.** On the phone: Dine, "atl", "media by hand"; the play buttons are
+at the bottom.
+1. Ringer switch to silent. "Play m4a": silent. "Play with focus": heard. "Stop playing", "Abandon focus",
+   switch back.
+2. Start music in another app, come back. "Play m4a": both heard. "Pause or go on": the music goes on. "Play
+   with focus": the music stops. "Stop playing", "Abandon focus": it comes back.
+3. "Play m4a", then pull out or disconnect the headphones: it goes on from the speaker. The same with an
+   incoming call: it stops and goes on afterwards.
+4. "Play m4a", "Play mp3", "Play fast", "Play HLS" and "Play ringtone" sound without crackling.
+5. On the PC (`gtk`) the same buttons, for crackling only.
+- What a recording can answer was measured in :=M7e::T13=:.
+- Found 2026-12-24 (:=M7e::T13=:).
+- Where: `dine-atl/tests/interpreter/apks/media/src/dev/dine/media/ByHandActivity.java`.
+
+### ATL-410
+
+**:=atl-port::M7e=: checks nobody ran.** What its suites and recordings left unchecked:
+- MediaPlayer on the phone:
+  - whether AVPlayer activates the audio session by itself while it prepares or is paused (only
+    `AVPlayer.h` was read: "when playback starts");
+  - that AVPlayerItem's observers are told on the main queue, on which the fix of a use after free at a
+    close rests, and that iOS tells of an interruption within 0.5 s of its pause (else `play_on` plays once
+    during it);
+  - an end that iOS tells only after a whole later seek, which would complete falsely (by reading);
+  - an http source whose reported duration is wrong;
+  - unequal volumes with HE-AAC v2, with a remote file whose track names no format, with more than two
+    channels, and on iOS below 27;
+  - http playback without `NSAllowsArbitraryLoadsForMedia` on iOS 17.4 to 26.
+- MediaExtractor on the phone: a seek or an open while Dine is away; a reading while Dine keeps running in the
+  background; an interrupted A-law or mu-law file; PCM in MP4 or MOV with an edit list; the language of a
+  track that names none.
+- MediaCodec: HE-AAC v2 beyond a probe on the phone; Opus without codec data or with other packet lengths, and
+  3 to 8 channels other than 5.1, in a row (the phone was probed); decoding after iOS restarts its audio
+  service; FFmpeg versions other than 9.1; MediaCodecList's sample rates.
+- MediaExtractor on gtk: AMR, AC-3, MPEG-4 part 2, H.263, MPEG-2 and AV1; several edits in one track, on
+  the phone too; encrypted files. HEVC only on made-up units and one real file.
+- MediaMetadataRetriever on the phone: an ID3 genre number, an iTunes predefined genre, a FLAC with ID3 tags.
+- gtk's video: a hardware decoder's picture on screen; the codec's own reference to the widget, which only a
+  probe checked; the drop of a frame whose texture can't be built, by reading only. VideoCodecTest's check of
+  GTK's criticals passes unseen when stderr is a terminal or a pipe (the harness gives a file).
+- `getPlaybackParams` answers speed 0 while paused from memory of NuPlayer.cpp, which wasn't read.
+- `tools/dine test runtime --ios --network` wasn't run.
+- No test: a next player reset between its choice and its start; `reset()` beside a `setDataSource`, and a
+  time discontinuity after a reset; `setWakeMode`, `setScreenOnWhilePlaying`, the buffering listener; a
+  Ringtone at stream volume 0; ADTS AAC behind an ID3 tag (its row passes without the fix); on the
+  phone the length check of ADTS headers, the release of the PCM buffer at a format change (it prevents a
+  heap overflow) and the duration of a raw .flac with large blocks; the NULL checks
+  after failed allocations in the retriever, the codec list, focus and speech. No failing run for these
+  MediaPlayerTest cases: looping, seeks, SyncParams, `prepareAsync`, a player without a main Looper, http
+  headers and cookies.
+- Found 2026-12-24 (:=M7e::T2=: to :=M7e::T16=:, their result files' unverified lists).
+- Where: `dine-atl/src/backends/media/`, `dine-atl/src/api-impl/android/media/`, `dine-atl/tests/`.
 
 ## DINE
 
@@ -1985,7 +2094,7 @@ doesn't list it and a screenshot may not show it (`notes/dev-reference.md` "UI a
 
 ### TOOL-14
 
-**The runtime suite on the phone is seven authored tests.** `tools/dine test runtime --ios` runs
+**The runtime suite on the phone is eight authored tests.** `tools/dine test runtime --ios` runs
 `corpus.toml`'s `[ios]` list graded, each test in a fresh Dine. The phone runner of
 `notes/atl-port.md` "Tests" (a test mode in Dine, tests pushed and pulled, batches in one VM) has
 no stage. Until it exists the AOSP run-tests never run on arm64, and of the authored ones
@@ -2165,3 +2274,13 @@ no install path before :=atl-port::M8a=:; on the phone only the interpreter suit
 - Owner: none yet; waits on :=atl-port::M8a=:'s APK import.
 - Found 2026-11-29 (:=new-test-suite::TS5=:).
 - Where: `dine-atl/tests/package`.
+
+### TOOL-46
+
+**A `tools/dine` command that records the phone's sound.** The phone rows grade frames the engine rendered, not
+what is heard: a player whose left and right volumes both came out as the louder one passed them, and only
+a recording showed it (:=M7e::T13=:). A script made for that stage captures the phone's audio output through
+pymobiledevice3's screen stream and decodes it with libfdk-aac; with it a row could grade tones, sides and
+gaps.
+- Found 2026-12-24 (:=M7e::T13=:).
+- Where: `out/handoff/m7e/t13/cap.py` (gitignored: only on this PC).

@@ -1525,7 +1525,37 @@ Repro:
 - Static: `dexdump -d <apk> | grep -n '<class descriptor>'`, then the callers by the enclosing
   method header.
 
-### Platform features, done stages
+### M7: platform features
+
+Four slots by kind, `device`, `media`, `system` and `shell`, and one item per platform feature, each
+with `desktop-linux`, `none` and `ios` backends and a section in a test APK:
+`notes/platform-features.md`. Its notifications, media session, downloads and jobs items need parts
+of :=atl-port::M8=:: they are stage :=atl-port::M8f=:.
+
+**Status: done (2026-12-24), with :=atl-port::M7e=:.** The other items formed five stages, grouped by reach
+and by the iOS work they share. A stage's target was its items' test APK sections on headless and their
+phone checks.
+- **:=atl-port::M7a=::** the `device` slot, sensors, vibrator, connectivity: what the triage APKs reach. Done.
+- **:=atl-port::M7b=::** the `shell` slot (open links and files, share, file picker, MIME lookup) and the
+  `system` slot with the clipboard: the pasteboard, types, and the sheets and pickers shown from
+  UIKit's thread; with them AOSP's intent-filter matching
+  (:=bug-tracker::ATL-34=:), one resolution answer for `resolveActivity` and
+  `startActivity`, and the D-Bus intent helpers in the gtk host backend. Done.
+- **:=atl-port::M7c=::** keystore (`system`), location with runtime permissions, the motion sensors behind iOS's
+  Motion prompt (pressure, step counter, step detector) and the Info.plist merge (`device`; with it
+  Save Image in the share sheet, :=general-todo::ATL-218=:, and the bundle's languages,
+  :=bug-tracker::DINE-17=:), and the wallpaper and push stubs (`system`). A temporary
+  "Reset app permissions" item in Dine's launcher clears every app's kept permission answers until
+  a per-app permissions screen in the launcher's app info replaces it. Plan:
+  `notes/done/M7c.md`. Done.
+- **:=atl-port::M7d=::** the `media` slot: AudioTrack, SoundPool, AudioManager's
+  volume and audio focus across Dine's apps, and AudioRecord behind the MICROPHONE runtime
+  permission; on iOS AVAudioEngine, AVAudioSession's category from focus, stb_vorbis for Ogg
+  Vorbis and AVAudioApplication's microphone prompt. Plan:
+  `notes/done/M7d.md`. Done.
+- **:=atl-port::M7e=::** `media`: MediaPlayer, MediaCodec's audio decoders, MediaExtractor and
+  MediaMetadataRetriever; on iOS AVPlayer, AudioToolbox and AVAssetReader. The picture and
+  VideoToolbox are :=atl-port::M9=:'s. Plan: `notes/done/M7e.md`. Done.
 
 #### M7a: the `device` slot, sensors, vibrator and connectivity
 
@@ -1776,3 +1806,52 @@ Plan: `notes/done/M7d.md`. Items :=platform-features::6=: (audio output) and :=p
   :=general-todo::ATL-335=: and :=general-todo::ATL-337=:; tooling's :=bug-tracker::TOOL-43=: and
   :=bug-tracker::TOOL-44=:. A phone call during sound, Bluetooth headphones turned off while
   recording, and iOS's own microphone prompt were not tested (:=general-todo::ATL-383=:).
+
+#### M7e: media playback and media codecs
+
+Plan: `notes/done/M7e.md`. Items :=platform-features::8=: (media playback) and :=platform-features::9=:
+(media codecs and the extractor) of `notes/done/platform-features.md` hold what was built and how it
+differs from the plan.
+
+**Status: done (2026-12-24).** Built:
+- Four blocks of the `media` slot (`dine-atl/src/slots/media.h`): a player, audio decoders, an extractor and a
+  file's metadata, each in `none`, `desktop-linux` and `ios`.
+- AOSP ports (`dine-atl/doc/AOSP.md`): MediaPlayer with its state machine in shared C, MediaExtractor,
+  MediaMetadataRetriever, MediaCodecList, MediaCodecInfo, Ringtone's playback, PlaybackParams, SyncParams,
+  MediaTimestamp, MediaDataSource. MediaCodec's audio runs on the slot. The old MediaPlayer, codec list and
+  retriever files were deleted unread by the sessions that wrote their replacements.
+- gtk's video codec keeps its legacy file, with :=bug-tracker::ATL-303=: and :=bug-tracker::ATL-368=: fixed.
+- In Dine: AVFoundation, CoreMedia and MediaToolbox linked, `NSAllowsArbitraryLoadsForMedia` in its
+  Info.plist.
+- In dine-art: `ServerSocket.accept` works on iOS (dine-art b4f5700e, the runtime test `dine-0011-accept`).
+- On the PC: `gst-libav`, and `fdkaac` for one test file (`docs/first-run.md`).
+- Tests: listed in the items. The task results name a failing mutation run for the new checks, except those in
+  :=general-todo::ATL-410=:.
+- Checks (2026-12-24, dine 62419ce, dine-atl eb29d275, dine-art b4f5700e): framework 1244/1254 on headless and
+  one VM, 1252/1254 on gtk (10 and 2 expected); interpreter 111/111, gtk 51/51; native 26/26, gtk 36/36;
+  package 100/100; apps 4/5 on headless and gtk (`accelerometer` expected); runtime 587 pass with the 20
+  expected failures; `test unit` OK. On the iPhone 13: `test interpreter --ios` 48/48, `test apps --ios` 5/5,
+  `test toolchain` 15/15, `test runtime --ios` 7 pass and 1 skip, `test smoke`. The release build installed and
+  passed its bundle check. The 41 natives of the new classes are defined in the headless and iOS libraries,
+  and with the 8 of gtk's video codec in the gtk one.
+- The phone's sound was recorded and measured (:=M7e::T13=:); the results are in the items.
+- The plan's Unverified list:
+  - Whether AVPlayer activates the audio session while preparing or paused: read from its header only
+    ("when playback starts"), no run (:=general-todo::ATL-410=:). A session deactivates right after an
+    AVPlayer's pause without an error.
+  - Without an extension AVPlayer opens no m4a, mp3 or wav (-1010); `AVURLAssetOverrideMIMETypeKey` settles it.
+  - `NSAllowsArbitraryLoadsForMedia` lets AVPlayer reach a plain http host and 127.0.0.1. On iOS 27.2 an
+    http radio stream plays without the key too; older iOS wasn't tried.
+  - At volume 0 the position stays put when AVPlayer's `play` is never called, so the phone rows notice it.
+  - AudioConverter's cookie: csd-0 inside an ES descriptor for AAC and HE-AAC, a `dfLa` box around csd-0's
+    STREAMINFO for FLAC, OpusHead as it is, none for MP3.
+  - AVAssetReader gives compressed samples of mp3 and m4a, 1 to 129 packets in one sample buffer.
+  - `gst-libav` adds AAC. `uridecodebin3` plays HLS and loops m4a, ogg and wav without a gap, but lost 13 of
+    960 local opens on a loaded machine, so local files use `uridecodebin`.
+  - The loop on the phone has no gap at speed 1 with equal volumes; else :=bug-tracker::ATL-395=:.
+- Open: defects :=bug-tracker::ATL-395=: to :=bug-tracker::ATL-402=:, :=bug-tracker::ATL-411=:,
+  :=bug-tracker::ATL-367=:; left out or
+  narrower than Android :=general-todo::ATL-301=:, :=general-todo::ATL-337=:, :=general-todo::ATL-385=: to
+  :=general-todo::ATL-394=:, :=general-todo::ATL-403=: to :=general-todo::ATL-408=:; checks for a person
+  :=general-todo::ATL-409=:, checks nobody ran :=general-todo::ATL-410=:; tooling's
+  :=bug-tracker::TOOL-45=: and :=general-todo::TOOL-46=:.
