@@ -21,7 +21,7 @@ SUITE = ROOT / "dine-atl/tests/native"
 BUILDS = {"headless": ROOT / "out/linux/build/dine-atl-headless", "gtk": ROOT / "out/linux/build/dine-atl"}
 PROJECT = "android_translation_layer:"
 STATUS = {"OK": "pass", "TIMEOUT": "timeout"}   # any other meson result is a fail
-TIMEOUT = 300   # the whole meson run; meson's own per-test timeout is 30 s
+TIMEOUT = 300   # the whole meson run; meson's own per-test timeout is 30 s unless a row sets one
 
 
 def target(gtk: bool) -> tuple[str, Path, Path]:
