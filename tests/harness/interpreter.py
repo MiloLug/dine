@@ -32,6 +32,7 @@ import uidrive.client
 from dine import gtkdrive, headless, iosdrive
 from dine.dbg import agent
 from dine.dbg.targets.base import CmdError
+from dine.paths import DineError
 from scenario import (GOLDENS, GTK, HEADLESS, IOS, TARGETS, Apk, At, Command, Ctx, Failed, Scenario, Start, Stream,
                       Target, TimedOut)
 
@@ -344,6 +345,13 @@ class IosSession:
             return self._dump()
         if verb in ("back", "minimize", "restore"):
             return self._control(verb)
+        if verb == "away":
+            self.note(f"> away {args[0]:g} s")
+            try:
+                self.phone.away(args[0])
+            except DineError as e:
+                raise Failed(f"away: {e}") from None
+            return {"ok": True}
         if verb == "ls":
             self._ls = self._agent("ls")
             return self._ls

@@ -239,6 +239,11 @@ def start(apk: Apk, activity: str | None = None, title: str | None = None) -> Co
     return Command("start", (apk, activity, title))
 
 
+def away(seconds: float) -> Command:
+    """Another app in front of Dine for that long, then Dine again: ios."""
+    return Command("away", (seconds,))
+
+
 def insets(*dp) -> Command:
     return Command("insets", dp)
 
@@ -507,7 +512,7 @@ IOS_FAULTS = (r"atl is still starting", r"atl needs a process without a VM", r"a
               r"the navigation stack will not be updated", r"atl: no key window")
 # one phone, one Dine, a relaunch per row (one VM per process)
 IOS = Target("ios", "ios-arm64-uikit",
-             frozenset({"back", "minimize", "restore", "start", "activate", "declined", "insert", "tap", "drag", "press",
+             frozenset({"back", "minimize", "restore", "start", "away", "activate", "declined", "insert", "tap", "drag", "press",
                         "appearance", "ls", "dump"}), jobs=1, timeout=120, line_timeout=60, faults=IOS_FAULTS)
 TARGETS = {t.name: t for t in (HEADLESS, GTK, IOS)}
 

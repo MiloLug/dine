@@ -325,6 +325,36 @@ class LaunchTest(unittest.TestCase):
                 ios.launch("Dine")
 
 
+class AwayTest(unittest.TestCase):
+    LEAVES = "com.apple.Preferences"
+    RETURNS = ("--no-kill-existing", "XTL-T.dev.dine.Dine")
+
+    def away(self, refused: dict) -> list:
+        """The launches of a trip; refused: how often each app's launch fails."""
+        launched = []
+
+        def pmd(*args, timeout=60):
+            launched.append(args[5:])
+            if refused.get(args[-1], 0) > 0:
+                refused[args[-1]] -= 1
+                raise DineError(f"no {args[-1]}")
+            return ""
+        with mock.patch.object(ios, "require_tunnel"), mock.patch.object(ios, "_with_rsd", return_value="XTL-T.dev.dine.Dine"), \
+                mock.patch.object(ios, "pmd", pmd), mock.patch.object(ios.time, "sleep", lambda s: launched.append(s)):
+            try:
+                ios.away("Dine", 12)
+            except DineError as e:
+                launched.append(str(e))
+        return launched
+
+    def test_goes_and_returns(self):
+        self.assertEqual(self.away({}), [(self.LEAVES,), 12, self.RETURNS])
+
+    def test_returns_after_a_failure(self):
+        self.assertEqual(self.away({self.LEAVES: 1}), [(self.LEAVES,), self.RETURNS, f"no {self.LEAVES}"])
+        self.assertEqual(self.away({self.RETURNS[-1]: 1}), [(self.LEAVES,), 12, self.RETURNS, self.RETURNS])
+
+
 class ReleaseBundleTest(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())

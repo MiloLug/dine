@@ -147,6 +147,22 @@ def launch(app: str, suspended: bool = False) -> int:
                         "tools/dine ios tunnel start)") from None
 
 
+def away(app: str, seconds: float) -> None:
+    """Settings in front of the running app for that long. The app comes back whatever fails: a phone left on
+    another app locks, and only its owner can unlock it."""
+    require_tunnel()
+    bundle = _with_rsd(lambda rsd: _bundle_id(rsd, app))
+    launch_cmd = ("developer", "dvt", "launch", "--tunnel", "")
+    try:
+        pmd(*launch_cmd, "com.apple.Preferences")
+        time.sleep(seconds)
+    finally:
+        try:
+            pmd(*launch_cmd, "--no-kill-existing", bundle)
+        except DineError:
+            pmd(*launch_cmd, "--no-kill-existing", bundle)
+
+
 def _with_rsd(fn, timeout: float = 30):
     """Run `fn(rsd)` against the tunneld device in a fresh event loop: in-process, ~1 s cheaper than
     a pymobiledevice3 CLI run."""
@@ -357,7 +373,8 @@ DEV_MARKERS = {
               "control: listening on 127.0.0.1:",   # Sources/Dine/Dev/DevControl.swift
               "nav: surface ",          # Navigation.swift's #if DEBUG
               "ATL_DIALOG_ANSWERS", "ATL_DUMP_VIEWTREE", "ATL_TEST_MEDIA_SINK",
-              "ATL_TEST_EXTRACTOR_INTERRUPTS",
+              "ATL_TEST_EXTRACTOR_INTERRUPTS", "ATL_TEST_EXTRACTOR_TRIES", "ATL_TEST_PLAYER_STALL_MS",
+              "ATL_TEST_PLAYER_PAUSES_MS",
               "Java_android_atl_ATLTestHooks_"),  # ATL's test_hooks
     "Assets.car": ("ProbeBadge",),      # Dev.xcassets
     "dev/libuidrive.dylib": ("uidrive: injected into ",),   # uidrive's agent, built by build-ios-dev.sh

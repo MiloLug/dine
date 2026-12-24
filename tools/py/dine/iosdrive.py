@@ -135,6 +135,10 @@ class Phone:
     def alive(self, pid: int) -> bool:
         return any(p["pid"] == pid for p in _dvt("process list", ios.processes, APP))
 
+    def away(self, seconds: float) -> None:
+        """Dine leaves the screen for iOS's Settings and comes back, the same process."""
+        ios.away(APP, seconds)
+
     def end(self) -> None:
         for p in _dvt("process list", ios.processes, APP):
             _dvt("kill", ios.kill, p["pid"])

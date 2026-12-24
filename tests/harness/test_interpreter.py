@@ -13,8 +13,9 @@ import uidrive.client
 import interpreter
 import scenario
 from dine.dbg.targets.base import CmdError
+from dine.paths import DineError
 from scenario import (GTK, HEADLESS, IOS, Failed, Scenario, Start, Stream, Target, absent, activate, answer, appearance,
-                      at, back, check, declined, drag, dump, ends, expect, faults, field, gdkkey, golden, gone, insert,
+                      at, away, back, check, declined, drag, dump, ends, expect, faults, field, gdkkey, golden, gone, insert,
                       insets, keep, kept, key, logged, minimize, night, only, package_fixture, pause, press, replied,
                       restore, seek, settle, shows, source, start, state, strip, tag, tap, text, third_party, touch,
                       tree, unsupported, wait)
@@ -567,6 +568,7 @@ class FakePhone:
     def __init__(self, d: Path):
         self.events = d / "events.jsonl"
         self.events.write_text("")
+        self.trips = []
         self.seq, self.dead = 0, False
 
     def write(self, text: str, pid: int = 42, src: str = "syslog", kind: str = "line") -> None:
@@ -583,6 +585,11 @@ class FakePhone:
 
     def alive(self, pid):
         return not self.dead
+
+    def away(self, seconds):
+        self.trips.append(seconds)
+        if seconds < 0:
+            raise DineError("no launch")
 
 
 QUICK_IOS = dataclasses.replace(IOS, timeout=10, line_timeout=0.5)
@@ -659,6 +666,12 @@ class IosSessionTest(unittest.TestCase):
                          [{"apk": "dev/dialog.apk", "activity": None, "title": "dialog", "env": {}},
                           {"apk": "dev/widgets.apk", "activity": "a/B", "title": "t", "env": {}},
                           {"apk": "dev/widgets.apk", "activity": None, "title": "t", "env": {}}])
+
+    def test_away(self):
+        self.assertEqual(self.row([away(12)]), ("a:s", "pass", None))
+        self.assertEqual(self.phone.trips, [12])
+        name, status, problem = self.row([away(-1)], work="w2")
+        self.assertEqual((status, problem.split(" (log")[0]), ("fail", "away: no launch"))
 
     def test_activate_picks_the_exact_element(self):
         self.row([activate("PUSH"), insert("name", "x"), tap("PUSH")])
@@ -884,7 +897,7 @@ class SuiteTest(unittest.TestCase):
                 continue
             steps = list(sc.on("ios").steps)
             for i, st in enumerate(steps):
-                if isinstance(st, scenario.Command) and st.verb in ("back", "minimize", "restore", "start"):
+                if isinstance(st, scenario.Command) and st.verb in ("back", "minimize", "restore", "start", "away"):
                     until = next((j for j in range(i + 1, len(steps)) if isinstance(steps[j], scenario.Command)), len(steps))
                     with self.subTest(name, step=i):
                         self.assertTrue(any(isinstance(s, scenario.Wait) for s in steps[i + 1:until]), st)
