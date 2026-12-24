@@ -2,5 +2,25 @@
   "accelerometer": {
     "expect": "fail",
     "reason": "the none backend has no sensors: getDefaultSensor is null and initViews' Kotlin null check throws"
+  },
+  "chromadoze": {
+    "expect": "fail",
+    "reason": "Spinner's native constructor builds only with ui=gtk (ATL-63)"
+  },
+  "gltron": {
+    "expect": "fail",
+    "reason": "SurfaceView's native constructor builds only with ui=gtk (atl-port M9)"
+  },
+  "pinball": {
+    "expect": "fail",
+    "reason": "the headless build doesn't unpack the APK's native library, libgdx-box2d.so (ATL-106)"
+  },
+  "pixel-dungeon": {
+    "expect": "fail",
+    "reason": "SurfaceView's native constructor builds only with ui=gtk (atl-port M9)"
+  },
+  "vanilla-music": {
+    "expect": "fail",
+    "reason": "no android.widget.SearchView, so LibraryActivity doesn't load (ATL-412)"
   }
 }

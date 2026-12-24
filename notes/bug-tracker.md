@@ -251,6 +251,16 @@ record on that superclass there, and ATL runs an app whose minSdk is above 29 wi
 - Fix: `java.lang.Record` in libcore. The failing dex names no `ObjectMethods`; whether the class
   alone is enough is untested.
 
+### ART-37
+
+**`dine-0003-https` fails on a phone whose language isn't English.** The expected output holds the
+text SecTrust gives for a refused certificate, which iOS translates. The connections and refusals the
+test checks still print the expected lines.
+- State: open, seen with the phone in Spanish.
+- Where: `dine-art/tests/runtime/authored/dine-0003-https/expected-ios-arm64.txt`.
+- Fix: grade only the test's own lines.
+- Owner: :=GPL-parallel::P9=:.
+
 ## ATL
 
 ### ATL-2

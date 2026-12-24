@@ -1,1 +1,22 @@
-{}
+{
+  "chromadoze": {
+    "expect": "fail",
+    "reason": "Spinner has no native constructor on uikit (ATL-63)"
+  },
+  "gltron": {
+    "expect": "fail",
+    "reason": "SurfaceView has no native constructor on uikit (atl-port M9)"
+  },
+  "pinball": {
+    "expect": "fail",
+    "reason": "iOS doesn't load the APK's native library, libgdx-box2d.so"
+  },
+  "pixel-dungeon": {
+    "expect": "fail",
+    "reason": "SurfaceView has no native constructor on uikit (atl-port M9)"
+  },
+  "vanilla-music": {
+    "expect": "fail",
+    "reason": "no android.widget.SearchView, so LibraryActivity doesn't load (ATL-412)"
+  }
+}

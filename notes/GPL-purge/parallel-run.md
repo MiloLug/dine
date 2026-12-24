@@ -1,7 +1,8 @@
 # The parallel clean-room run
 
-The plan for the rest of the GPL purge (:=general-todo::DINE-20=:): about 650 dine-atl files, wolfSSL,
-the docs, and a review of our own files. It starts after :=atl-port::M7e=:. What is GPL and how much is
+The plan for the rest of the GPL purge (:=general-todo::DINE-20=:): about 690 dine-atl files, wolfSSL,
+the docs, and a review of our own files. :=GPL-parallel::P2=: is done; next is
+:=GPL-parallel::P3=:, in a new session. What is GPL and how much is
 in `README.md`. The finished serial run is in `../done/ATL-clean-18-12-26.md` and `clean-room-run.md`.
 
 Its tasks are :=GPL-parallel::P2=: to :=GPL-parallel::P12=:, namespace `GPL-parallel`. Run them in that order, except where :=GPL-parallel::P8=: says
@@ -54,6 +55,8 @@ The user's answers of 2026-12-23, their own words quoted.
 | TLS | Conscrypt 2.10.0 over BoringSSL, HTTP/2 on, the host's own roots on Linux |
 | TLS on iOS | own trust manager over SecTrust; `getAcceptedIssuers()` returns empty; "any error must reject, never accept"; tests with expired, self-signed and wrong-host certificates; hostname checking stays on |
 | Upstream's edits in dine-art | left alone: "I guess they are safe for now... just make sure all my edits stated as MIT somewhere" |
+| Upstream's own files in dine-art | rewritten (2026-12-24): "ok, rewrite their files (not the original art code)"; lane A |
+| iOS default time zone | added to :=GPL-parallel::P10=: (2026-12-24) |
 | Our lines in others' files | MIT everywhere, OpenJDK files included; the files keep their license |
 | bionic_translation | out; only the header copied into dine-art is replaced |
 | Our files holding moved code | rewrite only the derived parts |
@@ -71,66 +74,66 @@ lanes' old files.
 
 Upstream's dine-art edits are a known open risk, not cleared: of ART and libcore, which are Apache-2.0, only
 `libcore/ojluni/src`, `art/openjdkjvm` and `art/openjdkjvmti` are GPL-2.0 with the Classpath exception, and
-upstream's own edits state no license. They ship in the app. Open question for the user, at :=GPL-parallel::P2=:: do
-art_standalone's own files (`Makefile`, `art-standalone.pc.in`, the C interface of `libandroidfw`) stay
-untouched too, as assumed here? "Every non-test file" would include them.
+upstream's own edits state no license. They ship in the app.
 
 ## Facts
 
-Measured or read on 2026-12-23, before :=atl-port::M7d=: closed and :=atl-port::M7e=: ran. They change part of this ("After
-:=atl-port::M7e=:" below), so :=GPL-parallel::P2=: checks it again.
+"What is left" was counted on 2026-12-24 at dine-atl `06389e3f`. The rest was measured or read on 2026-12-23, before
+:=atl-port::M7d=: closed and :=atl-port::M7e=: ran: check a line number or path before using it.
 
 ### What is left
 
-From `dine-atl-files.tsv`: 688 files with 15,617 upstream lines not found in AOSP, docs, tests and
-generated files left out. That includes files the finished run already rewrote, whose remaining hits the
-user accepted; :=GPL-parallel::P2=: takes them out.
+`lanes.tsv` names the lane of each file; `lanes.py` cuts it from `dine-atl-files.tsv` and fails on a file no rule
+matches. 687 files, 17,870 upstream lines not found in AOSP, 3,655 of them docs. Left out: tests, generated and
+license files, and the 34 files with matches that the finished run wrote (`rewritten.txt`).
 
 | Lane | Contents | Files | Lines |
 |---|---|---|---|
 | L0 hubs | `src/api-impl-jni/{defines.h,util.[ch],gtk_util.[ch]}` | 5 | 167 |
-| L1 GL/EGL (pilot) | `gles_jni`, `khronos`, `android/opengl`, `android_opengl_GLES20.c`, `EGLImpl.c`, `libandroid/egl.c` | 17 | 1,249 |
-| L2 NDK, surface, IME service | `NativeActivity`, the rest of `libandroid`, `SurfaceView`, `InputMethodService`, `GLUtils` | 23 | 1,289 |
-| L3 media | `android/media`, its C, `libandroid/media.c`, `hardware`, vibrator | 43 | 1,069 |
-| L4 database, provider (pilot) | `android/database`, its C, `android/provider` | 28 | 952 |
-| L5 resources | `content/res`, `res/` | 50 | 1,283 |
-| L6 graphics | `android/graphics` without drawable, its C, `gsk`, `RenderNode`, `ATLCanvas` | 45 | 1,194 |
-| L7 drawable, text, animation | with their C | 73 | 1,332 |
-| L8 widgets | `android/widget`, its C, without `WebView` and `SurfaceView` | 67 | 1,533 |
-| L9 views, input, webkit | `android/view`, its C, `webkit`, `gesture`, `ATLKeyboardDialog` | 89 | 1,443 |
-| L10 app, os | `android/app`, its C, `android/os` without `MessageQueue` and `Process`, `preference` | 74 | 1,351 |
-| L11 content, pm, services | `content`, `pm`, `location`, `net`, `telephony`, `vending` and the like | 84 | 1,286 |
-| L12 host, atl, util | `main-executable`, `backends/{host,system}`, `android/atl`, `android/util`, test-runner, `ghax`, `gstub`, `htc`, `MessageQueue` (Java and C), `Process` | 87 | 1,363 |
-| D docs | `doc/`, `README.md`, `src/.clang-format`, `.gitignore`, upstream's two screenshots | 12 | 3,655 |
-| T TLS | :=GPL-parallel::P9=:; takes the conscrypt stand-ins, `SSLSockets`, `X509TrustManagerExtensions` from L11 | | |
-| Z small parts | :=GPL-parallel::P10=: | | |
+| L1 GL/EGL (pilot) | `gles_jni`, `khronos`, `android/opengl`, `android_opengl_GLES20.c`, `EGLImpl.c`, `libandroid/egl.c` | 18 | 1,246 |
+| L2 NDK, surface, IME service | `NativeActivity`, the rest of `libandroid`, `SurfaceView`, `InputMethodService`, `GLUtils`, `native_activity.h` | 20 | 1,241 |
+| L3 media | `android/media`, its C, `libandroid/media.c`, `hardware`, vibrator | 43 | 718 |
+| L4 database, provider (pilot) | `android/database`, its C, `android/provider` | 28 | 951 |
+| L5 resources | `content/res`, `AssetInputStream`, `res/` | 14 | 652 |
+| L6 graphics | `android/graphics` without drawable, its C, `gsk`, `RenderNode`, `ATLCanvas` | 51 | 1,224 |
+| L7 drawable, text, animation | with their C | 78 | 1,319 |
+| L8 widgets | `android/widget`, its C, without `WebView` and `SurfaceView` | 65 | 1,493 |
+| L9 views, input, webkit | `android/view`, its C, `backends/ui/gtk`, `webkit`, `gesture`, `ATLKeyboardDialog` | 94 | 1,411 |
+| L10 app, os | `android/app`, its C, `android/os` with `MessageQueue`, without `Process`, `preference` | 77 | 1,307 |
+| L11 content, pm, services | `content`, `pm`, `location`, `net`, `telephony`, `vending` and the like | 81 | 1,113 |
+| L12 host, atl, util | `main-executable`, `backends/{host,system}`, `android/atl`, `android/util`, test-runner, `ghax`, `gstub`, `htc`, `Process` | 88 | 1,272 |
+| D docs | `doc/`, `README.md`, `src/.clang-format`, `.gitignore`, upstream's two screenshots | 14 | 3,655 |
+| A dine-art's own files | `libandroidfw/androidfw_c_api.cpp` and its header, `LambdaProxy.java`, `Makefile`, `art-standalone.pc.in`, `.gitlab-ci.yml` | 6 | 1,438 |
+| T TLS | :=GPL-parallel::P9=:; takes the conscrypt stand-ins, `SSLSockets`, `X509TrustManagerExtensions` from L11 | 6 | 16 |
+| Z small parts | :=GPL-parallel::P10=:; the two `org.unifiedpush.*.xml` counted here | 2 | 40 |
 
-336 of the files have 5 lines or fewer. 50 more files are upstream's by category with 0 such lines (36 with
-an AOSP original, 14 without); they belong to a lane too.
-Four files leave their lane: `res/framework-res/meson.build` and `remove_unused_resources.py` go from L5 to :=GPL-parallel::P11=:, the
-two `org.unifiedpush.*.xml` from L12 to :=GPL-parallel::P10=:.
+360 of the files outside lane D have 5 lines or fewer. 56 of them have none and are upstream's by category; they are
+rewritten too. The build script, `remove_unused_resources.py` and `framework-res.apk` of `res/framework-res` belong to
+:=GPL-parallel::P11=: (`P11` in `lanes.tsv`).
 
 Seams used both ways across lanes: `app/Dialog.java` with `view/Window.java` (L10, L9);
-`InputMethodManager.java` with `widget/EditText.java` (L9, L8); `widgets/WrapperWidget.h` (L8, L9);
-`libandroid/native_window.h` (L1, L2, L3). Many lanes edit `src/jni_calls/jni_calls.list` and `meson.build`.
+`InputMethodManager.java` with `widget/EditText.java` (L9, L8). Many lanes edit `src/jni_calls/jni_calls.list` and
+`meson.build`. Upstream headers that another lane's files include (found by their `#include` lines):
+
+| Header | Lane | Used by |
+|---|---|---|
+| `src/api-impl-jni/AssetInputStream.h` | L5 | L9 |
+| `src/api-impl-jni/app/android_app_Activity.h` | L10 | L12 |
+| `src/api-impl-jni/content/android_content_Context.h` | L11 | L9, L12 |
+| `src/api-impl-jni/graphics/{AndroidPaint,java_paintable}.h` | L6 | L7 |
+| `src/api-impl-jni/views/AndroidLayout.h` | L9 | L8 |
+| `src/api-impl-jni/widgets/WrapperWidget.h` | L8 | L2, L9 |
+| `src/api-impl-jni/widgets/android_view_SurfaceView.h` | L2 | L1, L3 |
+| `src/backends/host/gtk/intents.h` | L12 | L10 |
+| `src/libandroid/native_window.h` | L2 | L1, L3 |
+| `src/main-executable/back_button.h` | L12 | L9 |
+| `src/shared/blend.h` | L12 | L6 |
 
 The serial run took about 25 h of author time over 70 h for 4,843 lines. A phone pass takes about 18 min, a
 Linux suite 1 to 4 min.
 
-### After :=atl-port::M7e=:
+### The video decoder after :=atl-port::M7e=:
 
-dine-atl at eb29d275 (2026-12-24). Paths under `src/`; the line counts are the TSV's of 2026-12-23.
-- Replaced by files written without their old text, so out of lane L3: `api-impl/android/media/`
-  `{MediaPlayer,MediaCodecInfo,MediaCodecList,MediaMetadataRetriever}.java` (158 lines). Out of L12:
-  `api-impl/android/util/Size.java` (7).
-- Deleted: `api-impl-jni/media/android_media_MediaPlayer.c` (33). Its glue is `shared/android_media_MediaPlayer.c`.
-- New, from AOSP or ours, with no upstream text: `api-impl/android/atl/{ATLMediaCodec,ATLMediaSource}.java`;
-  `api-impl/android/media/{MediaDataSource,MediaExtractor,MediaTimestamp,PlaybackParams,SyncParams,TimedMetaData,TimedText,Utils}.java`;
-  `api-impl/android/util/Range.java`; `shared/{android_atl_ATLMediaCodec,android_media_MediaExtractor,android_media_MediaMetadataRetriever,android_media_MediaPlayer,media_player_service}.c`;
-  `shared/{media_codecs,media_extractors,media_player_service}.h`;
-  `backends/media/desktop-linux/{codec,extractor,player}.c`; `backends/media/none/{codec,extractor,player}.c`;
-  `backends/media/ios/{codec,extractor,metadata,player}.m`, `backends/media/ios/vorbis.c`. Generated headers:
-  `android_atl_ATLMediaCodec.h`, `android_media_MediaExtractor.h`, `android_media_MediaMetadataRetriever.h`.
 - Of the files :=atl-port::M7e=: worked on, one is still upstream's: `api-impl-jni/media/android_media_MediaCodec.c`,
   video only now, its audio part deleted. The session that had read it (dine-atl 6c1837be) wrote its two crash
   fixes, `api-impl-jni/media/codec_data.{c,h}` (new), and edits of `VideoDecoder` in
@@ -177,10 +180,8 @@ Shared by the machine: one phone, bundle `dev.dine.Dine`, port 47802; `~/.config
 
 ### Sources
 
-- AOSP's newest tag is `android-17.0.0_r2`. `out/aosp` ends at `15.0.0_r36` and has no `core/res`.
-- The lines `res/` counts as upstream's come from AOSP commit `3d916f71dfbb5477c40a46c9b19c125f4c719045`,
-  which the inventory doesn't compare. Of 7 files checked, only `attrs.xml` (3 lines) and `config.xml` (2)
-  differ from it.
+- AOSP's newest tag is `android-17.0.0_r2`; `out/aosp` and the inventory go up to it. `res/` was updated to AOSP commit
+  `3d916f71dfbb5477c40a46c9b19c125f4c719045`, which both hold too.
 - By a comparison of members and imports, up to 148 Java files (1,490 lines) can take AOSP's file as it is.
   Nothing was compiled.
 
@@ -218,15 +219,25 @@ SecTrust: `SecTrustCreateWithCertificates` (leaf first), `SecPolicyCreateSSL(tru
 
 ### P2: Baseline and lanes
 
-Main session.
-- Propose 5 to 10 open-source apps that start in Dine and use GL, databases, widgets, notifications, media
-  and https; the user confirms the list. Each gets a row in `docs/first-run.md` §8 and a run in the apps
-  suite. The APKs stay in `third_party/apks/`.
-- Run every Linux and phone suite. The result is the reference for "no regression".
-- Fetch AOSP `android-17.0.0_r2`, `android-16.0.0_r4` and commit `3d916f71` (with `core/res`) into `out/aosp/`,
-  add them to `inventory.py`, regenerate the TSVs.
-- Recut the lane table and recheck the seams. A script proves that the lanes and the inventory hold the same
-  files, each once, the files with 0 lines included and the ones already rewritten left out.
+Done 2026-12-24 at dine `f9cfc99`, dine-atl `06389e3f`, dine-art `b4f5700e`. The reference for "no regression":
+
+| Suite | headless | gtk | phone |
+|---|---|---|---|
+| framework | 1244 of 1254, 10 expected failures; `--one-vm` the same | 1252 of 1254, 2 expected | |
+| interpreter | 111 of 111 | 51 of 51 | 48 of 48 |
+| native | 26 of 26 | 36 of 36 | |
+| apps | 10 of 16, 6 expected failures | 12 of 16, 4 expected | 11 of 16, 5 expected |
+| package | 100 of 100 | | |
+| toolchain, smoke | | | 15 of 15, pass |
+
+Runtime with `--network`: Linux 588 pass, 20 expected failures, 244 skipped; phone 7 of 8, `dine-0003-https` fails
+while the phone's language isn't English (:=bug-tracker::ART-37=:). Unit: 175 and 359 tests.
+
+- The apps suite has 11 new open-source apps (`docs/first-run.md` §8). Eight start on gtk. GL TRON, Pixel Dungeon and
+  Vanilla Music are expected failures: when a lane adds what they stop on, their entries go stale and the suite says so.
+  What the other tried apps stop on is :=general-todo::ATL-412=:.
+- `forecastie` also passes only after its weather came over https, so it needs the network and that service.
+- `out/aosp/` has `android-17.0.0_r2`, `android-16.0.0_r4` and `base-3d916f71` (with `core/res`).
 
 ### P3: Room tooling
 
@@ -288,7 +299,7 @@ The main session writes `aosp_swap.py`; the `implementer` agent runs it package 
   declared it too: it would build, pass, and throw `UnsatisfiedLinkError` in an app.
 - Run the Linux suites per package, bisect a red package per file, add the rows to `dine-atl/doc/AOSP.md`.
 - Nobody edits a swapped file by hand. One that needs adapting stays in its lane.
-- Resources equal to `3d916f71` count as AOSP's; the remaining lines take AOSP's text.
+- Resources: `attrs.xml` has one line that isn't in AOSP; it takes AOSP's text.
 - One phone pass at the end. The user gets the list of classes that did nothing before and now do real work.
 
 ### P6: Interface specs
@@ -319,11 +330,15 @@ integrator's and spec writers' hours per lane. It settles the number of rooms.
 
 ### P8: The other lanes
 
-6 rooms, unless the pilot says otherwise. Order: L2, L3, L5, L6, L7, L12, then L8, L9, L10, L11. T (:=GPL-parallel::P9=:) and Z (:=GPL-parallel::P10=:)
+6 rooms, unless the pilot says otherwise. Order: L2, L3, L5, L6, L7, L12, then L8, L9, L10, L11. A, T (:=GPL-parallel::P9=:) and Z (:=GPL-parallel::P10=:)
 take rooms as they free up. A new room starts from the latest integrated commit.
 - Finished lanes merge in batches: the Linux gate for the stack, one phone pass, bisect when red. The failing lane's
   author fixes it. Rerun a flaky test alone before blaming a lane.
 - Open questions go to the user in batches; the author goes on with other files.
+- Lane A is in dine-art, so its room needs a tree without these files there, and a spec by hand: `androidfw_c_api.h` is what
+  dine-atl's C and ART's build use, so its function names, types and struct layouts stay. `LambdaProxy.java` is upstream's
+  own file under OpenJDK's license (GPL-2.0 with the Classpath exception); its replacement also closes
+  :=bug-tracker::ART-28=:. The files are not in `lanes.tsv`, which covers dine-atl only.
 - L11 and L12 also document each non-Android class nothing in our repos uses, in `dine-atl/doc/`: what it is, who made
   it, which apps expect it. They are `com/htc/*`, `com/google/android/vending/*` (Play's license check and
   expansion-file downloader; use Google's published source if its license allows) and `ATLKeyboardViewer`.
@@ -352,7 +367,7 @@ commit; the real checkout keeps wolfSSL until item 7. A dirty subagent writes th
 6. Tests against local servers, on by default: valid, expired, self-signed, wrong host, untrusted root, empty chain, an
    injected evaluation error, the two-argument `checkServerTrusted`, `X509TrustManagerExtensions` with a bad chain,
    HTTP/2 and a server with HTTP/1.1 only, TLS 1.2 and 1.3, resumption, close during read, the keystore tests, and
-   :=bug-tracker::ART-35=:.
+   :=bug-tracker::ART-35=:. `dine-0003-https` stops comparing iOS's translated text (:=bug-tracker::ART-37=:).
 7. When all pass on Linux and the phone, delete wolfSSL everywhere and close :=bug-tracker::ART-35=: and
    :=bug-tracker::DINE-4=: if their tests say so.
 
@@ -362,7 +377,8 @@ Room Z.
 - Time zones, from a spec of the behaviour in `../ART-merge-14-12-26.md`: ids resolve through ICU, `equals` and
   `hashCode` go by id and rules, Linux takes the host's default zone. Upstream's class shape stays out of the spec.
   This closes
-  :=bug-tracker::ART-3=: for Linux. What supplies the default zone on iOS is open: ask the user whether to add it here.
+  :=bug-tracker::ART-3=: for Linux. On iOS Dine
+  gives the VM the phone's current zone id.
   That note's `MethodHandles` commit has no effect on our build and is dropped.
 - `dine-art/bionic_translation/linker/dlfcn.h`, from the public dlfcn interface; ART's `java_vm_ext.cc` and
   `ti/agent.cc` include it.
@@ -370,7 +386,7 @@ Room Z.
 
 ### P11: Our own files, generated files, docs
 
-- The 169 `ours_review_*` files (:=general-todo::DINE-10=:): dirty reviewers compare each with upstream's history and
+- The 178 `ours_review_*` files (:=general-todo::DINE-10=:): dirty reviewers compare each with upstream's history and
   mark derived functions. Those are cut out, specified and written by a clean author, with the cut file as skeleton.
   A file found clean is listed with its evidence.
 - `R.java`, `Manifest.java` (both pairs) and `framework-res.apk`: one build step makes them together with `aapt` from

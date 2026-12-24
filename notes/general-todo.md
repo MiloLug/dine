@@ -315,7 +315,7 @@ without glib").
 (:=atl-port::M9=:). The gtk host's unpacking threw for an APK with such an entry, because its thread
 belongs to no app yet; since :=ATL-clean-18-12-26::C5=: (2026-12-20) `AssetManager.extractFromAPK` finds the
 app by the APKs and writes into its data dir.
-- State: the cli side is from the notes, not checked in code. gtk: read from the code; osmdroid, which
+- State: seen on headless with Vector Pinball (`pinball` in the apps suite), which finds no `libgdx-box2d.so`. gtk: read from the code; osmdroid, which
   showed the throw (2026-12-09, `lib/x86_64/libsqliteX.so`), wasn't started again.
 - Where: the cli host's APK loading; `dine-atl/src/main-executable/main.c` (`extract_from_apk`),
   `src/api-impl/android/content/res/AssetManager.java` (`extractFromAPK`).
@@ -1892,6 +1892,21 @@ spinner while a stream stalls shows none. The slot has no event for a stall.
 - Found 2026-12-24 (:=M7e::T2=: to :=M7e::T16=:, their result files' unverified lists).
 - Where: `dine-atl/src/backends/media/`, `dine-atl/src/api-impl/android/media/`, `dine-atl/tests/`.
 
+### ATL-412
+
+**Android API that ordinary open-source apps stop on at start.** 18 apps from F-Droid were started on the
+headless and gtk builds; these stop on a missing class, method or field:
+- `android.widget.SearchView`: Vanilla Music (`vanilla-music` in the apps suite), Editor;
+- `android.widget.SimpleCursorAdapter`: OI Shopping List;
+- `View.getMeasuredHeightAndState()`: Material Tea Timer;
+- `android.media.MediaScannerConnection.MediaScannerConnectionClient`: Markers;
+- `Settings.System.DEFAULT_ALARM_ALERT_URI`: Simple Alarm Clock.
+
+Two stop for another reason, cause unknown: Puzzles says it "is missing a required file" and exits, Flym
+throws "Cannot access database on the main thread".
+- State: open. Lane L9 rewrites `View` and may close its line (:=GPL-parallel::P8=:); nothing else owns the rest.
+- Also in: `notes/lacking-entities-stash.md` (`SimpleCursorAdapter`, `getMeasuredHeightAndState`).
+
 ## DINE
 
 ### DINE-6
@@ -1965,10 +1980,10 @@ that call `DownloadManager`; Option 4 documents the limit), and :=atl-port::M8d=
 
 ### DINE-14
 
-**Check the licences of the APKs dev builds bundle.** `tools/libexec/build-ios-dev.sh` puts six
-third-party APKs from atl_test_apks into `Dine.app/dev`; that repo's README says "to our knowledge"
-they allow redistribution, and no upstream licence was read (Gravity Defied's first). The seventh,
-osmdroid's demo app, is Apache-2.0 (its row says so).
+**Check the licences of the APKs dev builds bundle.** `tools/libexec/build-ios-dev.sh` puts 18
+third-party APKs into `Dine.app/dev`. Six are from atl_test_apks, whose README says "to our knowledge" they allow
+redistribution; no upstream licence was read (Gravity Defied's first). osmdroid's demo app is Apache-2.0. The 11 from
+F-Droid have the licence F-Droid lists in their rows, most of them GPL-3.0, which asks for the source to go along.
 - Until then dev builds go to nobody (`docs/first-run.md` §8). Release builds bundle none.
 - Wanted: each APK's licence, next to its row there. :=bug-tracker::DINE-5=: covers api-impl.jar's notices only.
 

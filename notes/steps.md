@@ -30,8 +30,9 @@
   the files it touches) - done
 - :=atl-port::M7d=: (`notes/done/M7d.md`) - done
 - :=atl-port::M7e=: (`notes/done/M7e.md`) - done
-- :=GPL-parallel::P2=: to :=GPL-parallel::P12=: (`notes/GPL-purge/parallel-run.md`: the rest of the GPL
-  purge in parallel clean rooms, wolfSSL replaced) - next, from :=GPL-parallel::P2=:
+- :=GPL-parallel::P2=: (`notes/GPL-purge/parallel-run.md`) - done
+- :=GPL-parallel::P3=: to :=GPL-parallel::P12=: (the same note: the rest of the GPL purge in parallel clean rooms,
+  wolfSSL replaced) - next, from :=GPL-parallel::P3=:
 - :=multi-app::MA3=: - planned
 - :=atl-port::M8a=: - planned
 - :=multi-app::MA4=: - planned

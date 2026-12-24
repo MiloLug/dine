@@ -17,8 +17,10 @@ AOSP_URL = "https://android.googlesource.com/platform/frameworks/base"
 TAGS = [
     "android-4.4.4_r2", "android-5.1.1_r38", "android-6.0.1_r81", "android-7.1.2_r39",
     "android-8.1.0_r81", "android-security-10.0.0_r75", "android-11.0.0_r48",
-    "android-13.0.0_r84", "android-15.0.0_r36",
+    "android-13.0.0_r84", "android-15.0.0_r36", "android-16.0.0_r4", "android-17.0.0_r2",
 ]
+# res/framework-res was updated to this untagged commit
+COMMITS = ["3d916f71dfbb5477c40a46c9b19c125f4c719045"]
 SPARSE = [
     "core/java", "core/res", "core/jni", "graphics", "media", "location", "opengl", "telephony",
     "drm", "sax", "wifi", "keystore", "test-runner", "test-base", "test-mock", "data/fonts",
@@ -122,8 +124,10 @@ def compare_aosp(clone, rows):
     wanted = {r["path"]: aosp_tail(r["path"]) for r in rows}
     seen = collections.defaultdict(set)
     found, blobs = {}, set()
-    for tag in TAGS:
-        git(clone, "fetch", "-q", "--depth", "1", "--filter=blob:none", "--no-tags", "origin", "tag", tag)
+    for tag in TAGS + COMMITS:
+        ref = ["tag", tag] if tag in TAGS else [tag]
+        subprocess.run(["git", "-C", clone, "fetch", "-q", "--depth", "1", "--filter=blob:none", "--no-tags",
+                        "origin", *ref], check=True)
         subprocess.run(["git", "-C", clone, "checkout", "-q", "-f", tag], check=True, capture_output=True)
         blobs.update(tree(clone, tag).values())
         index = collections.defaultdict(list)

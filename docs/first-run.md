@@ -277,6 +277,17 @@ are never committed. The tools look for exactly these files:
 | `views_widgets_samples_flower_finder.apk` | `test apps`, the iOS dev payload | atl_test_apks |
 | `com.leocardz.multitouch.test_19.apk` | `test apps`, the iOS dev payload | atl_test_apks |
 | `com.ashwin.example.accelerometerdemo.apk` | `test apps`, the iOS dev payload | atl_test_apks |
+| `net.pmarks.chromadoze_30.apk` | `test apps`, the iOS dev payload | F-Droid repo, GPL-3.0 |
+| `org.billthefarmer.currency_158.apk` | `test apps`, the iOS dev payload | F-Droid repo, GPL-3.0 |
+| `cz.martykan.forecastie_75.apk` | `test apps`, the iOS dev payload | F-Droid repo, GPL-3.0+ |
+| `com.glTron_4.apk` | `test apps`, the iOS dev payload | F-Droid archive, GPL-3.0 |
+| `org.isoron.uhabits_20302.apk` | `test apps`, the iOS dev payload | F-Droid repo, GPL-3.0 |
+| `org.openintents.notepad_10084.apk` | `test apps`, the iOS dev payload | F-Droid archive, Apache-2.0 |
+| `com.dozingcatsoftware.bouncy_43.apk` | `test apps`, the iOS dev payload | F-Droid repo, GPL-3.0 |
+| `com.watabou.pixeldungeon_74.apk` | `test apps`, the iOS dev payload | F-Droid archive, GPL-3.0 |
+| `com.replica.replicaisland_14.apk` | `test apps`, the iOS dev payload | F-Droid archive, Apache-2.0 |
+| `org.moire.opensudoku_20260625.apk` | `test apps`, the iOS dev payload | F-Droid archive, GPL-3.0+ |
+| `ch.blinkenlights.android.vanilla_11000.apk` | `test apps`, the iOS dev payload | F-Droid archive, GPL-3.0 |
 | `OpenStreetMapViewer-release.apk` | Dine dev payload only (by hand, no test) | osmdroid 6.1.20's demo app, Apache-2.0: [osmdroid-dist-6.1.20.zip](https://github.com/osmdroid/osmdroid/releases/download/osmdroid-parent-6.1.20/osmdroid-dist-6.1.20.zip) `apk/` |
 
 ```sh
@@ -287,6 +298,16 @@ com.leocardz.multitouch.test_19,com.ashwin.example.accelerometerdemo}.apk third_
 curl -L -o out/downloads/osmdroid-dist-6.1.20.zip \
   https://github.com/osmdroid/osmdroid/releases/download/osmdroid-parent-6.1.20/osmdroid-dist-6.1.20.zip
 unzip -j out/downloads/osmdroid-dist-6.1.20.zip apk/OpenStreetMapViewer-release.apk -d third_party/apks/
+for a in net.pmarks.chromadoze_30 \
+  org.billthefarmer.currency_158 cz.martykan.forecastie_75 \
+  org.isoron.uhabits_20302 com.dozingcatsoftware.bouncy_43; do
+  curl -fL -o third_party/apks/$a.apk https://f-droid.org/repo/$a.apk
+done
+for a in com.glTron_4 org.openintents.notepad_10084 \
+  com.watabou.pixeldungeon_74 com.replica.replicaisland_14 \
+  org.moire.opensudoku_20260625 ch.blinkenlights.android.vanilla_11000; do
+  curl -fL -o third_party/apks/$a.apk https://f-droid.org/archive/$a.apk
+done
 ```
 
 A new third-party APK gets a row here; the tools name it by this file name.

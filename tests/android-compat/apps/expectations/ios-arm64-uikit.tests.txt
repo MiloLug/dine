@@ -1,5 +1,16 @@
 accelerometer
 adaptive-icon
+chromadoze
+currency
 flower-finder
+forecastie
 gd
+gltron
+habits
 multitouch
+notepad
+pinball
+pixel-dungeon
+replica-island
+sudoku
+vanilla-music

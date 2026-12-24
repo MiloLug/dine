@@ -21,7 +21,10 @@ agent=$(python -m uidrive agent-src)   # an assignment, so set -e stops on a fai
 ios_cmake "$agent" "$ROOT/out/ios/build/uidrive"
 install -m755 "$ROOT/out/ios/build/uidrive/libuidrive.dylib" "$DEV/"
 
-real=("$ROOT"/third_party/apks/{demo_app,org.happysanta.gd_29,AdaptiveIconDemo,views_widgets_samples_flower_finder,com.leocardz.multitouch.test_19,com.ashwin.example.accelerometerdemo,OpenStreetMapViewer-release}.apk)
+list=$(python3 -c 'import sys, tomllib
+print(*(a["apk"] for a in tomllib.load(open(sys.argv[1], "rb")).values()), sep="\n")' "$ROOT/tests/android-compat/apps/apps.toml")   # an assignment, so set -e stops on a failure
+mapfile -t real <<<"$list"
+real=("${real[@]/#/$ROOT/third_party/apks/}" "$ROOT"/third_party/apks/{demo_app,OpenStreetMapViewer-release}.apk)
 for f in "${real[@]}"; do
   [[ -f $f ]] || { echo "missing $f: docs/first-run.md lists the APKs" >&2; exit 1; }
 done

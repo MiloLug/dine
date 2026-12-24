@@ -28,3 +28,58 @@ markers = ["- onResume - yay!"]
 apk = "com.ashwin.example.accelerometerdemo.apk"
 activity = "com/ashwin/example/accelerometerdemo/MainActivity"
 markers = ["- onResume - yay!"]
+
+[chromadoze]
+apk = "net.pmarks.chromadoze_30.apk"
+activity = "net/pmarks/chromadoze/ChromaDoze"
+markers = ["- onResume - yay!"]
+
+[currency]
+apk = "org.billthefarmer.currency_158.apk"
+activity = "org/billthefarmer/currency/Main"
+markers = ["- onResume - yay!"]
+
+[forecastie]
+apk = "cz.martykan.forecastie_75.apk"
+activity = "cz/martykan/forecastie/activities/SplashActivity"
+markers = ["- onResume - yay!", "done successfully"] # the second: its weather came over https
+
+[gltron]
+apk = "com.glTron_4.apk"
+activity = "com/glTron/glTron"
+markers = ["- onResume - yay!"]
+
+[habits]
+apk = "org.isoron.uhabits_20302.apk"
+activity = "org/isoron/uhabits/activities/habits/list/ListHabitsActivity"
+markers = ["- onResume - yay!"]
+
+[notepad]
+apk = "org.openintents.notepad_10084.apk"
+activity = "org/openintents/notepad/noteslist/NotesList"
+markers = ["- onResume - yay!"]
+
+[pinball]
+apk = "com.dozingcatsoftware.bouncy_43.apk"
+activity = "com/dozingcatsoftware/bouncy/BouncyActivity"
+markers = ["- onResume - yay!"]
+
+[pixel-dungeon]
+apk = "com.watabou.pixeldungeon_74.apk"
+activity = "com/watabou/pixeldungeon/PixelDungeon"
+markers = ["- onResume - yay!"]
+
+[replica-island]
+apk = "com.replica.replicaisland_14.apk"
+activity = "com/replica/replicaisland/MainMenuActivity"
+markers = ["- onResume - yay!"]
+
+[sudoku]
+apk = "org.moire.opensudoku_20260625.apk"
+activity = "org/moire/opensudoku/gui/screen/title/TitleScreenActivity"
+markers = ["- onResume - yay!"]
+
+[vanilla-music]
+apk = "ch.blinkenlights.android.vanilla_11000.apk"
+activity = "ch/blinkenlights/android/vanilla/LibraryActivity"
+markers = ["- onResume - yay!"]

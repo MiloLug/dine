@@ -4,11 +4,11 @@ LICENSE-APACHE-2.0.txt	(top)	license_text	aosp	0	73	62	11	8	8
 LICENSE-MIT.txt	(top)	license_text	none	0	22	22	0	0	0		
 LICENSE.txt	(top)	license_text	none	0	675	0	675	553	553		
 NOTICE-AOSP.txt	(top)	license_text	aosp	0	11	11	0	0	0		
-README.md	(top)	upstream_only	none	0	129	49	80	52	52		
+README.md	(top)	upstream_only	none	0	132	52	80	52	52		
 build-aux/d8-jar.sh	build-aux	ours	none	0	18	18	0	0	0		
 build-aux/java_jar.py	build-aux	ours	none	0	92	92	0	0	0		
 build-aux/jni_calls.py	build-aux	ours	none	0	447	447	0	0	0		
-doc/AOSP.md	doc	ours	portions	0	331	331	0	0	0		
+doc/AOSP.md	doc	ours	portions	0	344	344	0	0	0		
 doc/Architecture.md	doc	upstream_doc	none	0	52	25	27	21	21		
 doc/Build.md	doc	upstream_doc	none	0	112	5	107	74	74		
 doc/CodeStyle.md	doc	upstream_doc	none	0	41	0	41	34	34		
@@ -18,7 +18,7 @@ doc/QuickHelp.md	doc	upstream_doc	none	0	256	27	229	137	137
 doc/Semantics.md	doc	upstream_doc	none	0	28	0	28	23	23		
 doc/android_translation_architecture.svg	doc	upstream_doc	none	0	3166	0	3166	3161	3161		
 doc/logo.svg	doc	upstream_doc	none	0	61	0	61	57	57		
-meson.build	(top)	upstream_only	none	0	883	879	4	2	2		
+meson.build	(top)	upstream_only	none	0	978	974	4	2	2		
 meson_options.txt	(top)	ours	none	0	26	26	0	0	0		
 protocol/input-method-unstable-v2.xml	protocol	third_party_permissive	none	0	490	0	490	392	392		
 protocol/meson.build	protocol	ours	none	0	5	5	0	0	0		
@@ -1742,7 +1742,7 @@ res/framework-res/res/drawable-nodpi/text_cursor_holo_light.9.png	res/framework-
 res/framework-res/res/drawable-watch/dialog_background_material.xml	res/framework-res	aosp_identical	aosp	0	19	0	19	12	0		core/res/res/drawable-watch/dialog_background_material.xml
 res/framework-res/res/drawable-watch/global_actions_item_grey_background.xml	res/framework-res	aosp_identical	aosp	0	20	0	20	14	0		core/res/res/drawable-watch/global_actions_item_grey_background.xml
 res/framework-res/res/drawable-watch/global_actions_item_grey_background_shape.xml	res/framework-res	aosp_identical	aosp	0	22	0	22	15	0		core/res/res/drawable-watch/global_actions_item_grey_background_shape.xml
-res/framework-res/res/drawable-watch/ic_lock_power_off.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	26	0	26	20	1		core/res/res/drawable-watch/ic_lock_power_off.xml
+res/framework-res/res/drawable-watch/ic_lock_power_off.xml	res/framework-res	aosp_identical	aosp	0	26	0	26	20	0		core/res/res/drawable-watch/ic_lock_power_off.xml
 res/framework-res/res/drawable-watch/progress_horizontal_material.xml	res/framework-res	aosp_identical	aosp	0	46	0	46	39	0		core/res/res/drawable-watch/progress_horizontal_material.xml
 res/framework-res/res/drawable-watch/sym_def_app_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable-watch/sym_def_app_icon.xml
 res/framework-res/res/drawable-watch/sym_def_app_icon_background.xml	res/framework-res	aosp_identical	none	0	5	0	5	3	0		core/res/res/drawable-watch/sym_def_app_icon_background.xml
@@ -1929,58 +1929,58 @@ res/framework-res/res/drawable/perm_group_sms.xml	res/framework-res	aosp_identic
 res/framework-res/res/drawable/perm_group_storage.xml	res/framework-res	aosp_identical	aosp	0	27	0	27	20	0		core/res/res/drawable/perm_group_storage.xml
 res/framework-res/res/drawable/pointer_alias_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_alias_icon.xml
 res/framework-res/res/drawable/pointer_alias_large_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_alias_large_icon.xml
-res/framework-res/res/drawable/pointer_alias_vector.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	33	0	33	28	2		core/res/res/drawable/pointer_alias_vector.xml
+res/framework-res/res/drawable/pointer_alias_vector.xml	res/framework-res	aosp_identical	aosp	0	33	0	33	28	0		core/res/res/drawable/pointer_alias_vector.xml
 res/framework-res/res/drawable/pointer_alias_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_alias_vector_icon.xml
 res/framework-res/res/drawable/pointer_all_scroll_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_all_scroll_icon.xml
 res/framework-res/res/drawable/pointer_all_scroll_large_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_all_scroll_large_icon.xml
-res/framework-res/res/drawable/pointer_all_scroll_vector.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	28	0	28	22	1		core/res/res/drawable/pointer_all_scroll_vector.xml
+res/framework-res/res/drawable/pointer_all_scroll_vector.xml	res/framework-res	aosp_identical	aosp	0	28	0	28	22	0		core/res/res/drawable/pointer_all_scroll_vector.xml
 res/framework-res/res/drawable/pointer_all_scroll_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_all_scroll_vector_icon.xml
 res/framework-res/res/drawable/pointer_arrow_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_arrow_icon.xml
 res/framework-res/res/drawable/pointer_arrow_large_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_arrow_large_icon.xml
-res/framework-res/res/drawable/pointer_arrow_vector.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	28	0	28	22	1		core/res/res/drawable/pointer_arrow_vector.xml
+res/framework-res/res/drawable/pointer_arrow_vector.xml	res/framework-res	aosp_identical	aosp	0	28	0	28	22	0		core/res/res/drawable/pointer_arrow_vector.xml
 res/framework-res/res/drawable/pointer_arrow_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_arrow_vector_icon.xml
 res/framework-res/res/drawable/pointer_cell_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_cell_icon.xml
 res/framework-res/res/drawable/pointer_cell_large_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_cell_large_icon.xml
-res/framework-res/res/drawable/pointer_cell_vector.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	27	0	27	22	1		core/res/res/drawable/pointer_cell_vector.xml
+res/framework-res/res/drawable/pointer_cell_vector.xml	res/framework-res	aosp_identical	aosp	0	27	0	27	22	0		core/res/res/drawable/pointer_cell_vector.xml
 res/framework-res/res/drawable/pointer_cell_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_cell_vector_icon.xml
 res/framework-res/res/drawable/pointer_context_menu_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_context_menu_icon.xml
 res/framework-res/res/drawable/pointer_context_menu_large_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_context_menu_large_icon.xml
-res/framework-res/res/drawable/pointer_context_menu_vector.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	34	0	34	29	3		core/res/res/drawable/pointer_context_menu_vector.xml
+res/framework-res/res/drawable/pointer_context_menu_vector.xml	res/framework-res	aosp_identical	aosp	0	34	0	34	29	0		core/res/res/drawable/pointer_context_menu_vector.xml
 res/framework-res/res/drawable/pointer_context_menu_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_context_menu_vector_icon.xml
 res/framework-res/res/drawable/pointer_copy_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_copy_icon.xml
 res/framework-res/res/drawable/pointer_copy_large_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_copy_large_icon.xml
-res/framework-res/res/drawable/pointer_copy_vector.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	31	0	31	26	1		core/res/res/drawable/pointer_copy_vector.xml
+res/framework-res/res/drawable/pointer_copy_vector.xml	res/framework-res	aosp_identical	aosp	0	31	0	31	26	0		core/res/res/drawable/pointer_copy_vector.xml
 res/framework-res/res/drawable/pointer_copy_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_copy_vector_icon.xml
 res/framework-res/res/drawable/pointer_crosshair_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_crosshair_icon.xml
 res/framework-res/res/drawable/pointer_crosshair_large_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_crosshair_large_icon.xml
-res/framework-res/res/drawable/pointer_crosshair_vector.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	28	0	28	23	1		core/res/res/drawable/pointer_crosshair_vector.xml
+res/framework-res/res/drawable/pointer_crosshair_vector.xml	res/framework-res	aosp_identical	aosp	0	28	0	28	23	0		core/res/res/drawable/pointer_crosshair_vector.xml
 res/framework-res/res/drawable/pointer_crosshair_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_crosshair_vector_icon.xml
 res/framework-res/res/drawable/pointer_grab_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_grab_icon.xml
 res/framework-res/res/drawable/pointer_grab_large_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_grab_large_icon.xml
-res/framework-res/res/drawable/pointer_grab_vector.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	27	0	27	22	1		core/res/res/drawable/pointer_grab_vector.xml
+res/framework-res/res/drawable/pointer_grab_vector.xml	res/framework-res	aosp_identical	aosp	0	27	0	27	22	0		core/res/res/drawable/pointer_grab_vector.xml
 res/framework-res/res/drawable/pointer_grab_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_grab_vector_icon.xml
 res/framework-res/res/drawable/pointer_grabbing_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_grabbing_icon.xml
 res/framework-res/res/drawable/pointer_grabbing_large_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_grabbing_large_icon.xml
-res/framework-res/res/drawable/pointer_grabbing_vector.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	27	0	27	22	1		core/res/res/drawable/pointer_grabbing_vector.xml
+res/framework-res/res/drawable/pointer_grabbing_vector.xml	res/framework-res	aosp_identical	aosp	0	27	0	27	22	0		core/res/res/drawable/pointer_grabbing_vector.xml
 res/framework-res/res/drawable/pointer_grabbing_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_grabbing_vector_icon.xml
 res/framework-res/res/drawable/pointer_hand_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_hand_icon.xml
 res/framework-res/res/drawable/pointer_hand_large_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_hand_large_icon.xml
-res/framework-res/res/drawable/pointer_hand_vector.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	27	0	27	22	1		core/res/res/drawable/pointer_hand_vector.xml
+res/framework-res/res/drawable/pointer_hand_vector.xml	res/framework-res	aosp_identical	aosp	0	27	0	27	22	0		core/res/res/drawable/pointer_hand_vector.xml
 res/framework-res/res/drawable/pointer_hand_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_hand_vector_icon.xml
 res/framework-res/res/drawable/pointer_handwriting_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_handwriting_icon.xml
-res/framework-res/res/drawable/pointer_handwriting_vector.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	28	0	28	23	2		core/res/res/drawable/pointer_handwriting_vector.xml
+res/framework-res/res/drawable/pointer_handwriting_vector.xml	res/framework-res	aosp_identical	aosp	0	28	0	28	23	0		core/res/res/drawable/pointer_handwriting_vector.xml
 res/framework-res/res/drawable/pointer_handwriting_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_handwriting_vector_icon.xml
 res/framework-res/res/drawable/pointer_help_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_help_icon.xml
 res/framework-res/res/drawable/pointer_help_large_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_help_large_icon.xml
-res/framework-res/res/drawable/pointer_help_vector.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	30	0	30	25	1		core/res/res/drawable/pointer_help_vector.xml
+res/framework-res/res/drawable/pointer_help_vector.xml	res/framework-res	aosp_identical	aosp	0	30	0	30	25	0		core/res/res/drawable/pointer_help_vector.xml
 res/framework-res/res/drawable/pointer_help_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_help_vector_icon.xml
 res/framework-res/res/drawable/pointer_horizontal_double_arrow_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_horizontal_double_arrow_icon.xml
 res/framework-res/res/drawable/pointer_horizontal_double_arrow_large_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_horizontal_double_arrow_large_icon.xml
-res/framework-res/res/drawable/pointer_horizontal_double_arrow_vector.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	27	0	27	22	1		core/res/res/drawable/pointer_horizontal_double_arrow_vector.xml
+res/framework-res/res/drawable/pointer_horizontal_double_arrow_vector.xml	res/framework-res	aosp_identical	aosp	0	27	0	27	22	0		core/res/res/drawable/pointer_horizontal_double_arrow_vector.xml
 res/framework-res/res/drawable/pointer_horizontal_double_arrow_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_horizontal_double_arrow_vector_icon.xml
 res/framework-res/res/drawable/pointer_nodrop_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_nodrop_icon.xml
 res/framework-res/res/drawable/pointer_nodrop_large_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_nodrop_large_icon.xml
-res/framework-res/res/drawable/pointer_nodrop_vector.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	31	0	31	26	1		core/res/res/drawable/pointer_nodrop_vector.xml
+res/framework-res/res/drawable/pointer_nodrop_vector.xml	res/framework-res	aosp_identical	aosp	0	31	0	31	26	0		core/res/res/drawable/pointer_nodrop_vector.xml
 res/framework-res/res/drawable/pointer_nodrop_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_nodrop_vector_icon.xml
 res/framework-res/res/drawable/pointer_spot_anchor_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_spot_anchor_icon.xml
 res/framework-res/res/drawable/pointer_spot_anchor_vector.xml	res/framework-res	aosp_identical	aosp	0	29	0	29	24	0		core/res/res/drawable/pointer_spot_anchor_vector.xml
@@ -1993,23 +1993,23 @@ res/framework-res/res/drawable/pointer_spot_touch_vector.xml	res/framework-res	a
 res/framework-res/res/drawable/pointer_spot_touch_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_spot_touch_vector_icon.xml
 res/framework-res/res/drawable/pointer_text_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_text_icon.xml
 res/framework-res/res/drawable/pointer_text_large_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_text_large_icon.xml
-res/framework-res/res/drawable/pointer_text_vector.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	27	0	27	22	1		core/res/res/drawable/pointer_text_vector.xml
+res/framework-res/res/drawable/pointer_text_vector.xml	res/framework-res	aosp_identical	aosp	0	27	0	27	22	0		core/res/res/drawable/pointer_text_vector.xml
 res/framework-res/res/drawable/pointer_text_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_text_vector_icon.xml
 res/framework-res/res/drawable/pointer_top_left_diagonal_double_arrow_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_top_left_diagonal_double_arrow_icon.xml
 res/framework-res/res/drawable/pointer_top_left_diagonal_double_arrow_large_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_top_left_diagonal_double_arrow_large_icon.xml
-res/framework-res/res/drawable/pointer_top_left_diagonal_double_arrow_vector.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	28	0	28	23	1		core/res/res/drawable/pointer_top_left_diagonal_double_arrow_vector.xml
+res/framework-res/res/drawable/pointer_top_left_diagonal_double_arrow_vector.xml	res/framework-res	aosp_identical	aosp	0	28	0	28	23	0		core/res/res/drawable/pointer_top_left_diagonal_double_arrow_vector.xml
 res/framework-res/res/drawable/pointer_top_left_diagonal_double_arrow_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_top_left_diagonal_double_arrow_vector_icon.xml
 res/framework-res/res/drawable/pointer_top_right_diagonal_double_arrow_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_top_right_diagonal_double_arrow_icon.xml
 res/framework-res/res/drawable/pointer_top_right_diagonal_double_arrow_large_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_top_right_diagonal_double_arrow_large_icon.xml
-res/framework-res/res/drawable/pointer_top_right_diagonal_double_arrow_vector.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	27	0	27	22	1		core/res/res/drawable/pointer_top_right_diagonal_double_arrow_vector.xml
+res/framework-res/res/drawable/pointer_top_right_diagonal_double_arrow_vector.xml	res/framework-res	aosp_identical	aosp	0	27	0	27	22	0		core/res/res/drawable/pointer_top_right_diagonal_double_arrow_vector.xml
 res/framework-res/res/drawable/pointer_top_right_diagonal_double_arrow_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_top_right_diagonal_double_arrow_vector_icon.xml
 res/framework-res/res/drawable/pointer_vertical_double_arrow_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_vertical_double_arrow_icon.xml
 res/framework-res/res/drawable/pointer_vertical_double_arrow_large_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_vertical_double_arrow_large_icon.xml
-res/framework-res/res/drawable/pointer_vertical_double_arrow_vector.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	27	0	27	22	1		core/res/res/drawable/pointer_vertical_double_arrow_vector.xml
+res/framework-res/res/drawable/pointer_vertical_double_arrow_vector.xml	res/framework-res	aosp_identical	aosp	0	27	0	27	22	0		core/res/res/drawable/pointer_vertical_double_arrow_vector.xml
 res/framework-res/res/drawable/pointer_vertical_double_arrow_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_vertical_double_arrow_vector_icon.xml
 res/framework-res/res/drawable/pointer_vertical_text_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_vertical_text_icon.xml
 res/framework-res/res/drawable/pointer_vertical_text_large_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_vertical_text_large_icon.xml
-res/framework-res/res/drawable/pointer_vertical_text_vector.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	27	0	27	22	1		core/res/res/drawable/pointer_vertical_text_vector.xml
+res/framework-res/res/drawable/pointer_vertical_text_vector.xml	res/framework-res	aosp_identical	aosp	0	27	0	27	22	0		core/res/res/drawable/pointer_vertical_text_vector.xml
 res/framework-res/res/drawable/pointer_vertical_text_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_vertical_text_vector_icon.xml
 res/framework-res/res/drawable/pointer_wait.xml	res/framework-res	aosp_identical	none	0	84	0	84	83	0		core/res/res/drawable/pointer_wait.xml
 res/framework-res/res/drawable/pointer_wait_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_wait_icon.xml
@@ -2105,11 +2105,11 @@ res/framework-res/res/drawable/pointer_wait_vector_9.xml	res/framework-res	aosp_
 res/framework-res/res/drawable/pointer_wait_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_wait_vector_icon.xml
 res/framework-res/res/drawable/pointer_zoom_in_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_zoom_in_icon.xml
 res/framework-res/res/drawable/pointer_zoom_in_large_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_zoom_in_large_icon.xml
-res/framework-res/res/drawable/pointer_zoom_in_vector.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	29	0	29	24	2		core/res/res/drawable/pointer_zoom_in_vector.xml
+res/framework-res/res/drawable/pointer_zoom_in_vector.xml	res/framework-res	aosp_identical	aosp	0	29	0	29	24	0		core/res/res/drawable/pointer_zoom_in_vector.xml
 res/framework-res/res/drawable/pointer_zoom_in_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_zoom_in_vector_icon.xml
 res/framework-res/res/drawable/pointer_zoom_out_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_zoom_out_icon.xml
 res/framework-res/res/drawable/pointer_zoom_out_large_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_zoom_out_large_icon.xml
-res/framework-res/res/drawable/pointer_zoom_out_vector.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	29	0	29	24	2		core/res/res/drawable/pointer_zoom_out_vector.xml
+res/framework-res/res/drawable/pointer_zoom_out_vector.xml	res/framework-res	aosp_identical	aosp	0	29	0	29	24	0		core/res/res/drawable/pointer_zoom_out_vector.xml
 res/framework-res/res/drawable/pointer_zoom_out_vector_icon.xml	res/framework-res	aosp_identical	none	0	5	0	5	4	0		core/res/res/drawable/pointer_zoom_out_vector_icon.xml
 res/framework-res/res/drawable/popup_background_material.xml	res/framework-res	aosp_identical	aosp	0	25	0	25	16	0		core/res/res/drawable/popup_background_material.xml
 res/framework-res/res/drawable/popup_inline_error.xml	res/framework-res	aosp_identical	aosp	0	23	0	23	4	0		core/res/res/drawable/popup_inline_error.xml
@@ -2500,9 +2500,9 @@ res/framework-res/res/values-w480dp/bools.xml	res/framework-res	aosp_identical	a
 res/framework-res/res/values-w640dp/bools.xml	res/framework-res	aosp_identical	aosp	0	21	0	21	13	0		core/res/res/values-w640dp/bools.xml
 res/framework-res/res/values-w640dp/dimens.xml	res/framework-res	aosp_identical	aosp	0	20	0	20	13	0		core/res/res/values-w640dp/dimens.xml
 res/framework-res/res/values-w720dp/bools.xml	res/framework-res	aosp_identical	aosp	0	19	0	19	12	0		core/res/res/values-w720dp/bools.xml
-res/framework-res/res/values-watch/colors.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	43	0	43	29	27		core/res/res/values-watch/colors.xml
+res/framework-res/res/values-watch/colors.xml	res/framework-res	aosp_identical	aosp	0	43	0	43	29	0		core/res/res/values-watch/colors.xml
 res/framework-res/res/values-watch/colors_device_defaults.xml	res/framework-res	aosp_identical	aosp	0	66	0	66	38	0		core/res/res/values-watch/colors_device_defaults.xml
-res/framework-res/res/values-watch/config.xml	res/framework-res	aosp_clean	aosp	0	99	0	99	40	0		core/res/res/values-watch/config.xml
+res/framework-res/res/values-watch/config.xml	res/framework-res	aosp_identical	aosp	0	99	0	99	40	0		core/res/res/values-watch/config.xml
 res/framework-res/res/values-watch/config_material.xml	res/framework-res	aosp_clean	aosp	0	32	0	32	17	0		core/res/res/values-watch/config_material.xml
 res/framework-res/res/values-watch/dimens.xml	res/framework-res	aosp_identical	aosp	0	36	0	36	19	0		core/res/res/values-watch/dimens.xml
 res/framework-res/res/values-watch/dimens_material.xml	res/framework-res	aosp_identical	aosp	0	65	0	65	47	0		core/res/res/values-watch/dimens_material.xml
@@ -2513,33 +2513,33 @@ res/framework-res/res/values-watch/strings.xml	res/framework-res	aosp_identical	
 res/framework-res/res/values-watch/styles.xml	res/framework-res	aosp_clean	aosp	0	76	0	76	52	0		core/res/res/values-watch/styles.xml
 res/framework-res/res/values-watch/styles_device_default.xml	res/framework-res	aosp_identical	aosp	0	40	0	40	33	0		core/res/res/values-watch/styles_device_default.xml
 res/framework-res/res/values-watch/styles_material.xml	res/framework-res	aosp_identical	aosp	0	122	0	122	100	0		core/res/res/values-watch/styles_material.xml
-res/framework-res/res/values-watch/themes_device_defaults.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	491	0	491	401	3		core/res/res/values-watch/themes_device_defaults.xml
-res/framework-res/res/values-watch/themes_material.xml	res/framework-res	aosp_clean	aosp	0	84	0	84	62	0		core/res/res/values-watch/themes_material.xml
+res/framework-res/res/values-watch/themes_device_defaults.xml	res/framework-res	aosp_clean	aosp	0	491	0	491	401	0		core/res/res/values-watch/themes_device_defaults.xml
+res/framework-res/res/values-watch/themes_material.xml	res/framework-res	aosp_identical	aosp	0	84	0	84	62	0		core/res/res/values-watch/themes_material.xml
 res/framework-res/res/values-xlarge-land/dimens.xml	res/framework-res	aosp_identical	aosp	0	23	0	23	4	0		core/res/res/values-xlarge-land/dimens.xml
 res/framework-res/res/values-xlarge/dimens.xml	res/framework-res	aosp_identical	aosp	0	30	0	30	7	0		core/res/res/values-xlarge/dimens.xml
 res/framework-res/res/values/arrays.xml	res/framework-res	aosp_clean	aosp	0	233	0	233	188	0		core/res/res/values/arrays.xml
-res/framework-res/res/values/attrs.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	10392	0	10392	6643	32		core/res/res/values/attrs.xml
+res/framework-res/res/values/attrs.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	10392	0	10392	6643	1		core/res/res/values/attrs.xml
 res/framework-res/res/values/attrs_car.xml	res/framework-res	aosp_identical	aosp	0	24	0	24	14	0		core/res/res/values/attrs_car.xml
 res/framework-res/res/values/attrs_manifest.xml	res/framework-res	aosp_clean	aosp	0	3985	0	3985	2991	0		core/res/res/values/attrs_manifest.xml
 res/framework-res/res/values/bools.xml	res/framework-res	aosp_identical	aosp	0	35	0	35	26	0		core/res/res/values/bools.xml
 res/framework-res/res/values/cloneable_apps.xml	res/framework-res	aosp_identical	aosp	0	22	0	22	15	0		core/res/res/values/cloneable_apps.xml
-res/framework-res/res/values/colors.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	664	0	664	477	147		core/res/res/values/colors.xml
+res/framework-res/res/values/colors.xml	res/framework-res	aosp_identical	aosp	0	664	0	664	477	0		core/res/res/values/colors.xml
 res/framework-res/res/values/colors_car.xml	res/framework-res	aosp_identical	aosp	0	292	0	292	205	0		core/res/res/values/colors_car.xml
 res/framework-res/res/values/colors_device_defaults.xml	res/framework-res	aosp_identical	aosp	0	84	0	84	61	0		core/res/res/values/colors_device_defaults.xml
 res/framework-res/res/values/colors_holo.xml	res/framework-res	aosp_identical	aosp	0	104	0	104	69	0		core/res/res/values/colors_holo.xml
 res/framework-res/res/values/colors_leanback.xml	res/framework-res	aosp_identical	aosp	0	30	0	30	19	0		core/res/res/values/colors_leanback.xml
 res/framework-res/res/values/colors_legacy.xml	res/framework-res	aosp_identical	aosp	0	49	0	49	30	0		core/res/res/values/colors_legacy.xml
 res/framework-res/res/values/colors_material.xml	res/framework-res	aosp_identical	aosp	0	149	0	149	101	0		core/res/res/values/colors_material.xml
-res/framework-res/res/values/config.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	7094	2	7092	4166	9		core/res/res/values/config.xml
+res/framework-res/res/values/config.xml	res/framework-res	aosp_clean	aosp	0	7094	2	7092	4166	0		core/res/res/values/config.xml
 res/framework-res/res/values/config_battery_saver.xml	res/framework-res	aosp_identical	aosp	0	97	0	97	31	0		core/res/res/values/config_battery_saver.xml
-res/framework-res/res/values/config_battery_stats.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	51	0	51	30	1		core/res/res/values/config_battery_stats.xml
-res/framework-res/res/values/config_device_idle.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	135	0	135	41	6		core/res/res/values/config_device_idle.xml
-res/framework-res/res/values/config_display.xml	res/framework-res	aosp_clean	aosp	0	33	0	33	6	0		core/res/res/values/config_display.xml
+res/framework-res/res/values/config_battery_stats.xml	res/framework-res	aosp_identical	aosp	0	51	0	51	30	0		core/res/res/values/config_battery_stats.xml
+res/framework-res/res/values/config_device_idle.xml	res/framework-res	aosp_identical	aosp	0	135	0	135	41	0		core/res/res/values/config_device_idle.xml
+res/framework-res/res/values/config_display.xml	res/framework-res	aosp_identical	aosp	0	33	0	33	6	0		core/res/res/values/config_display.xml
 res/framework-res/res/values/config_material.xml	res/framework-res	aosp_identical	aosp	0	41	0	41	20	0		core/res/res/values/config_material.xml
-res/framework-res/res/values/config_telephony.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	433	0	433	263	3		core/res/res/values/config_telephony.xml
-res/framework-res/res/values/config_tv_external_input_logging.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	50	0	50	26	1		core/res/res/values/config_tv_external_input_logging.xml
+res/framework-res/res/values/config_telephony.xml	res/framework-res	aosp_identical	aosp	0	433	0	433	263	0		core/res/res/values/config_telephony.xml
+res/framework-res/res/values/config_tv_external_input_logging.xml	res/framework-res	aosp_identical	aosp	0	50	0	50	26	0		core/res/res/values/config_tv_external_input_logging.xml
 res/framework-res/res/values/cross_profile_apps.xml	res/framework-res	aosp_identical	aosp	0	24	0	24	16	0		core/res/res/values/cross_profile_apps.xml
-res/framework-res/res/values/dimens.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	1057	0	1057	503	2		core/res/res/values/dimens.xml
+res/framework-res/res/values/dimens.xml	res/framework-res	aosp_clean	aosp	0	1057	0	1057	503	0		core/res/res/values/dimens.xml
 res/framework-res/res/values/dimens_car.xml	res/framework-res	aosp_identical	aosp	0	160	0	160	88	0		core/res/res/values/dimens_car.xml
 res/framework-res/res/values/dimens_leanback.xml	res/framework-res	aosp_identical	aosp	0	94	0	94	60	0		core/res/res/values/dimens_leanback.xml
 res/framework-res/res/values/dimens_material.xml	res/framework-res	aosp_identical	aosp	0	207	0	207	136	0		core/res/res/values/dimens_material.xml
@@ -2551,24 +2551,24 @@ res/framework-res/res/values/donottranslate-maps.xml	res/framework-res	aosp_iden
 res/framework-res/res/values/donottranslate-names.xml	res/framework-res	aosp_identical	none	0	11	0	11	8	0		core/res/res/values/donottranslate-names.xml
 res/framework-res/res/values/donottranslate.xml	res/framework-res	aosp_identical	aosp	0	32	0	32	8	0		core/res/res/values/donottranslate.xml
 res/framework-res/res/values/donottranslate_material.xml	res/framework-res	aosp_identical	aosp	0	32	0	32	23	0		core/res/res/values/donottranslate_material.xml
-res/framework-res/res/values/ids.xml	res/framework-res	aosp_clean	aosp	0	293	0	293	159	0		core/res/res/values/ids.xml
+res/framework-res/res/values/ids.xml	res/framework-res	aosp_identical	aosp	0	293	0	293	159	0		core/res/res/values/ids.xml
 res/framework-res/res/values/integers.xml	res/framework-res	aosp_identical	aosp	0	37	0	37	13	0		core/res/res/values/integers.xml
-res/framework-res/res/values/locale_config.xml	res/framework-res	aosp_clean	aosp	0	622	0	622	613	0		core/res/res/values/locale_config.xml
+res/framework-res/res/values/locale_config.xml	res/framework-res	aosp_identical	aosp	0	622	0	622	613	0		core/res/res/values/locale_config.xml
 res/framework-res/res/values/policy_exempt_apps.xml	res/framework-res	aosp_identical	aosp	0	24	0	24	16	0		core/res/res/values/policy_exempt_apps.xml
 res/framework-res/res/values/public-final.xml	res/framework-res	upstream_file_aosp_original	none	0	3204	0	3204	2872	0		core/res/res/values/public-final.xml
 res/framework-res/res/values/required_apps_managed_device.xml	res/framework-res	aosp_identical	aosp	0	34	0	34	15	0		core/res/res/values/required_apps_managed_device.xml
 res/framework-res/res/values/required_apps_managed_profile.xml	res/framework-res	aosp_identical	aosp	0	31	0	31	12	0		core/res/res/values/required_apps_managed_profile.xml
 res/framework-res/res/values/required_apps_managed_user.xml	res/framework-res	aosp_identical	aosp	0	33	0	33	14	0		core/res/res/values/required_apps_managed_user.xml
-res/framework-res/res/values/strings.xml	res/framework-res	aosp_clean	aosp	0	6521	0	6521	3188	0		core/res/res/values/strings.xml
-res/framework-res/res/values/styles.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	1731	0	1731	1410	9		core/res/res/values/styles.xml
+res/framework-res/res/values/strings.xml	res/framework-res	aosp_identical	aosp	0	6521	0	6521	3188	0		core/res/res/values/strings.xml
+res/framework-res/res/values/styles.xml	res/framework-res	aosp_identical	aosp	0	1731	0	1731	1410	0		core/res/res/values/styles.xml
 res/framework-res/res/values/styles_car.xml	res/framework-res	aosp_identical	aosp	0	28	0	28	20	0		core/res/res/values/styles_car.xml
 res/framework-res/res/values/styles_device_defaults.xml	res/framework-res	aosp_identical	aosp	0	458	0	458	418	0		core/res/res/values/styles_device_defaults.xml
 res/framework-res/res/values/styles_holo.xml	res/framework-res	aosp_identical	aosp	0	1200	0	1200	911	0		core/res/res/values/styles_holo.xml
 res/framework-res/res/values/styles_leanback.xml	res/framework-res	aosp_identical	aosp	0	99	0	99	78	0		core/res/res/values/styles_leanback.xml
 res/framework-res/res/values/styles_material.xml	res/framework-res	aosp_identical	aosp	0	1314	0	1314	1071	0		core/res/res/values/styles_material.xml
-res/framework-res/res/values/symbols.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	4581	0	4581	3994	70		core/res/res/values/symbols.xml
+res/framework-res/res/values/symbols.xml	res/framework-res	aosp_clean	aosp	0	4581	0	4581	3994	0		core/res/res/values/symbols.xml
 res/framework-res/res/values/themes.xml	res/framework-res	aosp_clean	aosp	0	914	0	914	715	0		core/res/res/values/themes.xml
-res/framework-res/res/values/themes_device_defaults.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	6182	0	6182	5385	204		core/res/res/values/themes_device_defaults.xml
+res/framework-res/res/values/themes_device_defaults.xml	res/framework-res	aosp_identical	aosp	0	6182	0	6182	5385	0		core/res/res/values/themes_device_defaults.xml
 res/framework-res/res/values/themes_holo.xml	res/framework-res	aosp_clean	aosp	0	1244	0	1244	934	0		core/res/res/values/themes_holo.xml
 res/framework-res/res/values/themes_leanback.xml	res/framework-res	aosp_identical	aosp	0	133	0	133	104	0		core/res/res/values/themes_leanback.xml
 res/framework-res/res/values/themes_material.xml	res/framework-res	aosp_clean	aosp	0	1417	0	1417	1088	0		core/res/res/values/themes_material.xml
@@ -2595,7 +2595,7 @@ res/framework-res/res/xml/apns.xml	res/framework-res	aosp_identical	aosp	0	25	0	
 res/framework-res/res/xml/audio_assets.xml	res/framework-res	aosp_identical	aosp	0	36	0	36	14	0		core/res/res/xml/audio_assets.xml
 res/framework-res/res/xml/autofill_compat_accessibility_service.xml	res/framework-res	aosp_identical	aosp	0	22	0	22	14	0		core/res/res/xml/autofill_compat_accessibility_service.xml
 res/framework-res/res/xml/autotext.xml	res/framework-res	aosp_identical	aosp	0	20	0	20	2	0		core/res/res/xml/autotext.xml
-res/framework-res/res/xml/bookmarks.xml	res/framework-res	aosp_with_upstream_lines	aosp	0	59	0	59	49	4		core/res/res/xml/bookmarks.xml
+res/framework-res/res/xml/bookmarks.xml	res/framework-res	aosp_identical	aosp	0	59	0	59	49	0		core/res/res/xml/bookmarks.xml
 res/framework-res/res/xml/color_extraction.xml	res/framework-res	aosp_identical	aosp	0	249	0	249	239	0		core/res/res/xml/color_extraction.xml
 res/framework-res/res/xml/config_user_types.xml	res/framework-res	aosp_identical	aosp	0	117	0	117	91	0		core/res/res/xml/config_user_types.xml
 res/framework-res/res/xml/config_webview_packages.xml	res/framework-res	aosp_identical	aosp	0	21	0	21	13	0		core/res/res/xml/config_webview_packages.xml
@@ -2659,12 +2659,13 @@ src/api-impl-jni/generated_headers/android_atl_ATLInstaller.h	src/api-impl-jni	g
 src/api-impl-jni/generated_headers/android_atl_ATLKeyboardDialog.h	src/api-impl-jni	generated	generated	0	39	15	24	11	11		
 src/api-impl-jni/generated_headers/android_atl_ATLKeystore.h	src/api-impl-jni	generated	generated	0	53	47	6	1	1		
 src/api-impl-jni/generated_headers/android_atl_ATLLoadedApp.h	src/api-impl-jni	generated	generated	0	29	27	2	1	1		
+src/api-impl-jni/generated_headers/android_atl_ATLMediaCodec.h	src/api-impl-jni	generated	generated	0	81	73	8	5	5		
 src/api-impl-jni/generated_headers/android_atl_ATLPaths.h	src/api-impl-jni	generated	generated	0	21	19	2	1	1		
 src/api-impl-jni/generated_headers/android_atl_ATLPermissions.h	src/api-impl-jni	generated	generated	0	65	63	2	1	1		
 src/api-impl-jni/generated_headers/android_atl_ATLPickedFiles.h	src/api-impl-jni	generated	generated	0	31	29	2	1	1		
 src/api-impl-jni/generated_headers/android_atl_ATLPush.h	src/api-impl-jni	generated	generated	0	37	33	4	1	1		
 src/api-impl-jni/generated_headers/android_atl_ATLShell.h	src/api-impl-jni	generated	generated	0	81	73	8	5	5		
-src/api-impl-jni/generated_headers/android_atl_ATLTestHooks.h	src/api-impl-jni	generated	generated	0	483	481	2	1	1		
+src/api-impl-jni/generated_headers/android_atl_ATLTestHooks.h	src/api-impl-jni	generated	generated	0	539	537	2	1	1		
 src/api-impl-jni/generated_headers/android_atl_GVariantBuilderParcel.h	src/api-impl-jni	generated	generated	0	115	78	37	15	15		
 src/api-impl-jni/generated_headers/android_atl_GVariantIterParcel.h	src/api-impl-jni	generated	generated	0	115	78	37	15	15		
 src/api-impl-jni/generated_headers/android_content_Context.h	src/api-impl-jni	generated	generated	0	115	74	41	24	24		
@@ -2701,8 +2702,10 @@ src/api-impl-jni/generated_headers/android_location_LocationManager.h	src/api-im
 src/api-impl-jni/generated_headers/android_media_AudioManager.h	src/api-impl-jni	generated	generated	0	155	96	59	45	45		
 src/api-impl-jni/generated_headers/android_media_AudioRecord.h	src/api-impl-jni	generated	generated	0	117	57	60	17	17		
 src/api-impl-jni/generated_headers/android_media_AudioTrack.h	src/api-impl-jni	generated	generated	0	215	139	76	19	19		
-src/api-impl-jni/generated_headers/android_media_MediaCodec.h	src/api-impl-jni	generated	generated	0	121	34	87	29	29		
-src/api-impl-jni/generated_headers/android_media_MediaPlayer.h	src/api-impl-jni	generated	generated	0	61	0	61	21	21		
+src/api-impl-jni/generated_headers/android_media_MediaCodec.h	src/api-impl-jni	generated	generated	0	115	36	79	27	27		
+src/api-impl-jni/generated_headers/android_media_MediaExtractor.h	src/api-impl-jni	generated	generated	0	131	129	2	1	1		
+src/api-impl-jni/generated_headers/android_media_MediaMetadataRetriever.h	src/api-impl-jni	generated	generated	0	117	115	2	1	1		
+src/api-impl-jni/generated_headers/android_media_MediaPlayer.h	src/api-impl-jni	generated	generated	0	283	196	87	10	10		
 src/api-impl-jni/generated_headers/android_media_SoundPool.h	src/api-impl-jni	generated	generated	0	117	69	48	10	10		
 src/api-impl-jni/generated_headers/android_media_session_MediaSession.h	src/api-impl-jni	generated	generated	0	33	4	29	13	13		
 src/api-impl-jni/generated_headers/android_net_ConnectivityManager.h	src/api-impl-jni	generated	generated	0	117	96	21	9	9		
@@ -2750,9 +2753,10 @@ src/api-impl-jni/graphics/android_view_RenderNode.c	src/api-impl-jni	upstream_on
 src/api-impl-jni/graphics/java_paintable.h	src/api-impl-jni	upstream_only	none	0	11	10	1	1	1		
 src/api-impl-jni/gtk_util.c	src/api-impl-jni	upstream_only	none	0	73	3	70	33	33	gtk	
 src/api-impl-jni/gtk_util.h	src/api-impl-jni	upstream_only	none	0	13	7	6	4	4		
-src/api-impl-jni/media/android_media_MediaCodec.c	src/api-impl-jni	upstream_only	none	0	520	12	508	344	344	gtk	
-src/api-impl-jni/media/android_media_MediaPlayer.c	src/api-impl-jni	upstream_only	none	0	74	3	71	33	33	gtk	
+src/api-impl-jni/media/android_media_MediaCodec.c	src/api-impl-jni	upstream_only	none	0	421	99	322	198	198	gtk	
 src/api-impl-jni/media/android_media_session_MediaSession.c	src/api-impl-jni	upstream_only	none	0	115	16	99	68	68	gtk	
+src/api-impl-jni/media/codec_data.c	src/api-impl-jni	ours_review_cut	none	0	13	13	0	0	0	gtk	
+src/api-impl-jni/media/codec_data.h	src/api-impl-jni	ours_review_cut	none	0	15	15	0	0	0		
 src/api-impl-jni/media/org.mpris.MediaPlayer2.xml	src/api-impl-jni	upstream_only	none	0	31	0	31	31	31		
 src/api-impl-jni/native_activity.h	src/api-impl-jni	aosp_unmatched	aosp	0	311	0	311	59	59		
 src/api-impl-jni/os/android_os_Process.c	src/api-impl-jni	aosp_unmatched	aosp	0	80	54	26	3	3	ios,headless,gtk	
@@ -2795,7 +2799,7 @@ src/api-impl/android/animation/AnimationHandler.java	src/api-impl	aosp_with_upst
 src/api-impl/android/animation/Animator.java	src/api-impl	aosp_with_upstream_lines	aosp	0	821	0	821	199	17		core/java/android/animation/Animator.java
 src/api-impl/android/animation/AnimatorInflater.java	src/api-impl	aosp_with_upstream_lines	aosp	0	1080	0	1080	636	49		core/java/android/animation/AnimatorInflater.java
 src/api-impl/android/animation/AnimatorListenerAdapter.java	src/api-impl	aosp_clean	aosp	0	70	46	24	0	0		core/java/android/animation/AnimatorListenerAdapter.java
-src/api-impl/android/animation/AnimatorSet.java	src/api-impl	aosp_with_upstream_lines	aosp	0	2244	0	2244	1071	53		core/java/android/animation/AnimatorSet.java
+src/api-impl/android/animation/AnimatorSet.java	src/api-impl	aosp_with_upstream_lines	aosp	0	2244	0	2244	1071	52		core/java/android/animation/AnimatorSet.java
 src/api-impl/android/animation/ArgbEvaluator.java	src/api-impl	aosp_clean	aosp	0	95	76	19	0	0		core/java/android/animation/ArgbEvaluator.java
 src/api-impl/android/animation/BidirectionalTypeConverter.java	src/api-impl	aosp_clean	aosp	0	76	62	14	0	0		core/java/android/animation/BidirectionalTypeConverter.java
 src/api-impl/android/animation/FloatArrayEvaluator.java	src/api-impl	aosp_clean	aosp	0	80	66	14	0	0		core/java/android/animation/FloatArrayEvaluator.java
@@ -2815,7 +2819,7 @@ src/api-impl/android/animation/TimeAnimator.java	src/api-impl	aosp_clean	aosp	0	
 src/api-impl/android/animation/TimeInterpolator.java	src/api-impl	aosp_clean	aosp	0	37	0	37	2	0		core/java/android/animation/TimeInterpolator.java
 src/api-impl/android/animation/TypeConverter.java	src/api-impl	aosp_clean	aosp	0	58	44	14	0	0		core/java/android/animation/TypeConverter.java
 src/api-impl/android/animation/TypeEvaluator.java	src/api-impl	aosp_clean	aosp	0	46	27	19	1	0		core/java/android/animation/TypeEvaluator.java
-src/api-impl/android/animation/ValueAnimator.java	src/api-impl	aosp_with_upstream_lines	aosp	0	1738	0	1738	604	31		core/java/android/animation/ValueAnimator.java
+src/api-impl/android/animation/ValueAnimator.java	src/api-impl	aosp_with_upstream_lines	aosp	0	1738	0	1738	604	30		core/java/android/animation/ValueAnimator.java
 src/api-impl/android/annotation/AnyRes.java	src/api-impl	aosp_clean	aosp	0	41	18	23	1	0		core/java/android/annotation/AnyRes.java
 src/api-impl/android/annotation/ColorInt.java	src/api-impl	aosp_clean	aosp	0	44	18	26	0	0		core/java/android/annotation/ColorInt.java
 src/api-impl/android/annotation/DrawableRes.java	src/api-impl	aosp_clean	aosp	0	39	16	23	1	0		core/java/android/annotation/DrawableRes.java
@@ -2838,7 +2842,7 @@ src/api-impl/android/app/ATLActionBar.java	src/api-impl	upstream_only	portions	0
 src/api-impl/android/app/ActionBar.java	src/api-impl	aosp_clean	aosp	0	294	278	16	0	0		core/java/android/app/ActionBar.java
 src/api-impl/android/app/Activity.java	src/api-impl	aosp_with_upstream_lines	portions	0	1900	1556	344	80	13		core/java/android/app/Activity.java
 src/api-impl/android/app/ActivityGroup.java	src/api-impl	upstream_file_aosp_original	none	0	11	0	11	5	3		core/java/android/app/ActivityGroup.java
-src/api-impl/android/app/ActivityManager.java	src/api-impl	upstream_file_aosp_original	none	0	290	6	284	167	70		core/java/android/app/ActivityManager.java
+src/api-impl/android/app/ActivityManager.java	src/api-impl	upstream_file_aosp_original	none	0	290	6	284	167	66		core/java/android/app/ActivityManager.java
 src/api-impl/android/app/ActivityOptions.java	src/api-impl	upstream_file_aosp_original	none	0	28	0	28	11	7		core/java/android/app/ActivityOptions.java
 src/api-impl/android/app/ActivityThread.java	src/api-impl	upstream_file_aosp_original	none	0	33	7	26	9	3		core/java/android/app/ActivityThread.java
 src/api-impl/android/app/AlarmManager.java	src/api-impl	upstream_file_aosp_original	none	0	112	19	93	52	32		core/java/android/app/AlarmManager.java
@@ -2900,7 +2904,7 @@ src/api-impl/android/appwidget/AppWidgetManager.java	src/api-impl	upstream_file_
 src/api-impl/android/appwidget/AppWidgetProvider.java	src/api-impl	upstream_file_aosp_original	none	0	14	0	14	4	2		core/java/android/appwidget/AppWidgetProvider.java
 src/api-impl/android/atl/ATLAccountStore.java	src/api-impl	upstream_only	none	0	255	252	3	0	0		
 src/api-impl/android/atl/ATLAccounts.java	src/api-impl	upstream_only	portions	0	673	657	16	0	0		
-src/api-impl/android/atl/ATLAudioFocus.java	src/api-impl	upstream_only	portions	0	484	479	5	0	0		
+src/api-impl/android/atl/ATLAudioFocus.java	src/api-impl	upstream_only	portions	0	487	484	3	0	0		
 src/api-impl/android/atl/ATLCanvas.java	src/api-impl	upstream_only	portions	0	290	168	122	67	67		
 src/api-impl/android/atl/ATLClassLoader.java	src/api-impl	ours_no_signal	none	0	18	18	0	0	0		
 src/api-impl/android/atl/ATLClipboard.java	src/api-impl	upstream_only	portions	0	230	226	4	0	0		
@@ -2910,9 +2914,11 @@ src/api-impl/android/atl/ATLInstallerUi.java	src/api-impl	upstream_only	none	0	1
 src/api-impl/android/atl/ATLKeyboardDialog.java	src/api-impl	upstream_only	none	0	41	29	12	4	4		
 src/api-impl/android/atl/ATLKeyboardViewer.java	src/api-impl	upstream_only	none	0	39	0	39	21	21		
 src/api-impl/android/atl/ATLKeystore.java	src/api-impl	ours_review_cut	none	0	27	27	0	0	0		
-src/api-impl/android/atl/ATLLoadedApp.java	src/api-impl	upstream_only	portions	0	741	640	101	30	30		
+src/api-impl/android/atl/ATLLoadedApp.java	src/api-impl	upstream_only	portions	0	743	642	101	30	30		
 src/api-impl/android/atl/ATLLoadedAppManager.java	src/api-impl	upstream_only	none	0	59	17	42	20	20		
+src/api-impl/android/atl/ATLMediaCodec.java	src/api-impl	ours_review_cut	none	0	157	157	0	0	0		
 src/api-impl/android/atl/ATLMediaContentProvider.java	src/api-impl	upstream_only	none	0	151	14	137	89	89		
+src/api-impl/android/atl/ATLMediaSource.java	src/api-impl	upstream_only	none	0	239	234	5	0	0		
 src/api-impl/android/atl/ATLPaths.java	src/api-impl	upstream_only	none	0	24	5	19	10	10		
 src/api-impl/android/atl/ATLPermissions.java	src/api-impl	upstream_only	portions	0	411	398	13	0	0		
 src/api-impl/android/atl/ATLPickedFiles.java	src/api-impl	upstream_only	portions	0	238	217	21	6	6		
@@ -2921,7 +2927,7 @@ src/api-impl/android/atl/ATLPush.java	src/api-impl	upstream_only	none	0	61	58	3	
 src/api-impl/android/atl/ATLRegistry.java	src/api-impl	upstream_only	none	0	502	484	18	2	2		
 src/api-impl/android/atl/ATLShell.java	src/api-impl	upstream_only	portions	0	530	519	11	0	0		
 src/api-impl/android/atl/ATLSigHelper.java	src/api-impl	upstream_only	none	0	41	31	10	2	2		
-src/api-impl/android/atl/ATLTestHooks.java	src/api-impl	ours_review_cut	none	0	356	356	0	0	0		
+src/api-impl/android/atl/ATLTestHooks.java	src/api-impl	ours_review_cut	none	0	381	381	0	0	0		
 src/api-impl/android/atl/ATLToggles.java	src/api-impl	upstream_only	none	0	12	0	12	6	6		
 src/api-impl/android/atl/GVariantBuilderParcel.java	src/api-impl	upstream_only	none	0	36	0	36	19	19		
 src/api-impl/android/atl/GVariantIterParcel.java	src/api-impl	upstream_only	none	0	36	0	36	19	19		
@@ -3042,7 +3048,7 @@ src/api-impl/android/database/sqlite/SQLiteConstraintException.java	src/api-impl
 src/api-impl/android/database/sqlite/SQLiteCursor.java	src/api-impl	aosp_with_upstream_lines	aosp	0	281	0	281	122	12		core/java/android/database/sqlite/SQLiteCursor.java
 src/api-impl/android/database/sqlite/SQLiteCursorDriver.java	src/api-impl	aosp_clean	aosp	0	56	0	56	6	0		core/java/android/database/sqlite/SQLiteCursorDriver.java
 src/api-impl/android/database/sqlite/SQLiteCustomFunction.java	src/api-impl	aosp_clean	aosp	0	57	0	57	14	0		core/java/android/database/sqlite/SQLiteCustomFunction.java
-src/api-impl/android/database/sqlite/SQLiteDatabase.java	src/api-impl	aosp_with_upstream_lines	aosp	0	2226	8	2218	625	18		core/java/android/database/sqlite/SQLiteDatabase.java
+src/api-impl/android/database/sqlite/SQLiteDatabase.java	src/api-impl	aosp_with_upstream_lines	aosp	0	2226	8	2218	625	17		core/java/android/database/sqlite/SQLiteDatabase.java
 src/api-impl/android/database/sqlite/SQLiteDatabaseConfiguration.java	src/api-impl	aosp_with_upstream_lines	aosp	0	184	7	177	47	3		core/java/android/database/sqlite/SQLiteDatabaseConfiguration.java
 src/api-impl/android/database/sqlite/SQLiteDatabaseCorruptException.java	src/api-impl	aosp_clean	aosp	0	32	0	32	4	0		core/java/android/database/sqlite/SQLiteDatabaseCorruptException.java
 src/api-impl/android/database/sqlite/SQLiteDatabaseLockedException.java	src/api-impl	aosp_clean	aosp	0	37	0	37	4	0		core/java/android/database/sqlite/SQLiteDatabaseLockedException.java
@@ -3194,28 +3200,36 @@ src/api-impl/android/media/AudioDeviceInfo.java	src/api-impl	upstream_file_aosp_
 src/api-impl/android/media/AudioFocusRequest.java	src/api-impl	aosp_with_upstream_lines	aosp	0	522	16	506	99	3		media/java/android/media/AudioFocusRequest.java
 src/api-impl/android/media/AudioFormat.java	src/api-impl	aosp_clean	aosp	0	1208	1198	10	0	0		media/java/android/media/AudioFormat.java
 src/api-impl/android/media/AudioManager.java	src/api-impl	aosp_with_upstream_lines	portions	0	350	245	105	50	14		media/java/android/media/AudioManager.java
-src/api-impl/android/media/AudioRecord.java	src/api-impl	aosp_with_upstream_lines	portions	0	577	530	47	11	3		media/java/android/media/AudioRecord.java
+src/api-impl/android/media/AudioRecord.java	src/api-impl	aosp_with_upstream_lines	portions	0	579	532	47	11	3		media/java/android/media/AudioRecord.java
 src/api-impl/android/media/AudioTimestamp.java	src/api-impl	aosp_clean	aosp	0	91	88	3	0	0		media/java/android/media/AudioTimestamp.java
-src/api-impl/android/media/AudioTrack.java	src/api-impl	aosp_with_upstream_lines	portions	0	1222	1122	100	21	5		media/java/android/media/AudioTrack.java
+src/api-impl/android/media/AudioTrack.java	src/api-impl	aosp_with_upstream_lines	portions	0	1246	1146	100	21	5		media/java/android/media/AudioTrack.java
 src/api-impl/android/media/ExifInterface.java	src/api-impl	upstream_file_aosp_original	none	0	10	0	10	4	1		media/java/android/media/ExifInterface.java
-src/api-impl/android/media/MediaCodec.java	src/api-impl	aosp_with_upstream_lines	portions	0	424	326	98	22	11		media/java/android/media/MediaCodec.java
-src/api-impl/android/media/MediaCodecInfo.java	src/api-impl	upstream_file_aosp_original	none	0	208	0	208	143	63		media/java/android/media/MediaCodecInfo.java
-src/api-impl/android/media/MediaCodecList.java	src/api-impl	upstream_file_aosp_original	none	0	36	0	36	25	24		media/java/android/media/MediaCodecList.java
+src/api-impl/android/media/MediaCodec.java	src/api-impl	aosp_with_upstream_lines	portions	0	956	860	96	20	11		media/java/android/media/MediaCodec.java
+src/api-impl/android/media/MediaCodecInfo.java	src/api-impl	aosp_clean	aosp	0	4298	4295	3	0	0		media/java/android/media/MediaCodecInfo.java
+src/api-impl/android/media/MediaCodecList.java	src/api-impl	aosp_clean	aosp	0	294	291	3	0	0		media/java/android/media/MediaCodecList.java
 src/api-impl/android/media/MediaCrypto.java	src/api-impl	upstream_file_aosp_original	none	0	4	0	4	1	1		media/java/android/media/MediaCrypto.java
+src/api-impl/android/media/MediaDataSource.java	src/api-impl	aosp_clean	aosp	0	63	60	3	0	0		media/java/android/media/MediaDataSource.java
 src/api-impl/android/media/MediaDescription.java	src/api-impl	upstream_file_aosp_original	none	0	46	0	46	22	17		media/java/android/media/MediaDescription.java
+src/api-impl/android/media/MediaExtractor.java	src/api-impl	aosp_clean	portions	0	430	419	11	0	0		media/java/android/media/MediaExtractor.java
 src/api-impl/android/media/MediaFormat.java	src/api-impl	aosp_clean	aosp	0	1630	1594	36	0	0		media/java/android/media/MediaFormat.java
 src/api-impl/android/media/MediaMetadata.java	src/api-impl	upstream_file_aosp_original	none	0	50	0	50	23	10		media/java/android/media/MediaMetadata.java
-src/api-impl/android/media/MediaMetadataRetriever.java	src/api-impl	upstream_file_aosp_original	none	0	46	0	46	23	17		media/java/android/media/MediaMetadataRetriever.java
-src/api-impl/android/media/MediaPlayer.java	src/api-impl	upstream_file_aosp_original	none	0	101	0	101	56	54		media/java/android/media/MediaPlayer.java
+src/api-impl/android/media/MediaMetadataRetriever.java	src/api-impl	aosp_clean	portions	0	342	318	24	1	0		media/java/android/media/MediaMetadataRetriever.java
+src/api-impl/android/media/MediaPlayer.java	src/api-impl	aosp_with_upstream_lines	portions	0	1137	1084	53	7	7		media/java/android/media/MediaPlayer.java
 src/api-impl/android/media/MediaRecorder.java	src/api-impl	aosp_with_upstream_lines	portions	0	96	31	65	42	33		media/java/android/media/MediaRecorder.java
 src/api-impl/android/media/MediaRouter.java	src/api-impl	upstream_file_aosp_original	none	0	17	0	17	7	3		media/java/android/media/MediaRouter.java
 src/api-impl/android/media/MediaScannerConnection.java	src/api-impl	upstream_file_aosp_original	none	0	10	0	10	3	3		media/java/android/media/MediaScannerConnection.java
+src/api-impl/android/media/MediaTimestamp.java	src/api-impl	aosp_clean	aosp	0	133	121	12	0	0		media/java/android/media/MediaTimestamp.java
+src/api-impl/android/media/PlaybackParams.java	src/api-impl	aosp_clean	aosp	0	255	241	14	0	0		media/java/android/media/PlaybackParams.java
 src/api-impl/android/media/Rating.java	src/api-impl	aosp_clean	aosp	0	309	289	20	0	0		media/java/android/media/Rating.java
-src/api-impl/android/media/Ringtone.java	src/api-impl	aosp_clean	portions	0	88	81	7	2	0		media/java/android/media/Ringtone.java
-src/api-impl/android/media/RingtoneManager.java	src/api-impl	aosp_clean	portions	0	139	128	11	2	0		media/java/android/media/RingtoneManager.java
+src/api-impl/android/media/Ringtone.java	src/api-impl	aosp_clean	portions	0	191	184	7	2	0		media/java/android/media/Ringtone.java
+src/api-impl/android/media/RingtoneManager.java	src/api-impl	aosp_clean	portions	0	153	142	11	2	0		media/java/android/media/RingtoneManager.java
 src/api-impl/android/media/SoundPool.java	src/api-impl	aosp_with_upstream_lines	portions	0	560	514	46	9	1		media/java/android/media/SoundPool.java
+src/api-impl/android/media/SyncParams.java	src/api-impl	aosp_clean	aosp	0	284	270	14	0	0		media/java/android/media/SyncParams.java
 src/api-impl/android/media/ThumbnailUtils.java	src/api-impl	upstream_file_aosp_original	none	0	10	0	10	3	2		media/java/android/media/ThumbnailUtils.java
+src/api-impl/android/media/TimedMetaData.java	src/api-impl	aosp_clean	aosp	0	96	83	13	0	0		media/java/android/media/TimedMetaData.java
+src/api-impl/android/media/TimedText.java	src/api-impl	ours_review_cut	portions	0	26	26	0	0	0		
 src/api-impl/android/media/ToneGenerator.java	src/api-impl	upstream_file_aosp_original	none	0	10	0	10	4	4		media/java/android/media/ToneGenerator.java
+src/api-impl/android/media/Utils.java	src/api-impl	aosp_clean	aosp	0	335	319	16	0	0		media/java/android/media/Utils.java
 src/api-impl/android/media/audiofx/AudioEffect.java	src/api-impl	upstream_file_aosp_original	none	0	15	0	15	7	5		media/java/android/media/audiofx/AudioEffect.java
 src/api-impl/android/media/audiofx/Equalizer.java	src/api-impl	upstream_file_aosp_original	none	0	7	0	7	3	2		media/java/android/media/audiofx/Equalizer.java
 src/api-impl/android/media/projection/MediaProjectionManager.java	src/api-impl	upstream_file_aosp_original	none	0	4	0	4	1	1		media/java/android/media/projection/MediaProjectionManager.java
@@ -3253,10 +3267,10 @@ src/api-impl/android/nfc/NfcAdapter.java	src/api-impl	upstream_file_aosp_origina
 src/api-impl/android/nfc/NfcManager.java	src/api-impl	upstream_file_aosp_original	none	0	7	0	7	3	2		core/java/android/nfc/NfcManager.java
 src/api-impl/android/opengl/EGL14.java	src/api-impl	upstream_file_aosp_original	none	0	99	0	99	69	68		opengl/java/android/opengl/EGL14.java
 src/api-impl/android/opengl/EGLConfig.java	src/api-impl	aosp_with_upstream_lines	aosp	0	39	0	39	11	6		opengl/java/android/opengl/EGLConfig.java
-src/api-impl/android/opengl/EGLContext.java	src/api-impl	aosp_with_upstream_lines	aosp	0	39	0	39	11	6		opengl/java/android/opengl/EGLContext.java
-src/api-impl/android/opengl/EGLDisplay.java	src/api-impl	aosp_with_upstream_lines	aosp	0	39	0	39	11	6		opengl/java/android/opengl/EGLDisplay.java
+src/api-impl/android/opengl/EGLContext.java	src/api-impl	aosp_with_upstream_lines	aosp	0	39	0	39	11	5		opengl/java/android/opengl/EGLContext.java
+src/api-impl/android/opengl/EGLDisplay.java	src/api-impl	aosp_with_upstream_lines	aosp	0	39	0	39	11	5		opengl/java/android/opengl/EGLDisplay.java
 src/api-impl/android/opengl/EGLObjectHandle.java	src/api-impl	aosp_clean	aosp	0	55	0	55	13	0		opengl/java/android/opengl/EGLObjectHandle.java
-src/api-impl/android/opengl/EGLSurface.java	src/api-impl	aosp_with_upstream_lines	aosp	0	39	0	39	11	6		opengl/java/android/opengl/EGLSurface.java
+src/api-impl/android/opengl/EGLSurface.java	src/api-impl	aosp_with_upstream_lines	aosp	0	39	0	39	11	5		opengl/java/android/opengl/EGLSurface.java
 src/api-impl/android/opengl/GLES10.java	src/api-impl	upstream_file_aosp_original	none	0	4	0	4	1	1		opengl/java/android/opengl/GLES10.java
 src/api-impl/android/opengl/GLES20.java	src/api-impl	aosp_clean	aosp	0	1932	1789	143	1	0		opengl/java/android/opengl/GLES20.java
 src/api-impl/android/opengl/GLSurfaceView.java	src/api-impl	aosp_with_upstream_lines	aosp	0	1937	0	1937	778	45		opengl/java/android/opengl/GLSurfaceView.java
@@ -3266,7 +3280,7 @@ src/api-impl/android/opengl/Matrix.java	src/api-impl	aosp_clean	aosp	0	987	947	4
 src/api-impl/android/os/AsyncTask.java	src/api-impl	aosp_with_upstream_lines	aosp	0	759	109	650	131	3		core/java/android/os/AsyncTask.java
 src/api-impl/android/os/BadParcelableException.java	src/api-impl	aosp_clean	aosp	0	37	17	20	1	0		core/java/android/os/BadParcelableException.java
 src/api-impl/android/os/BaseBundle.java	src/api-impl	upstream_file_aosp_original	none	0	371	0	371	123	13		core/java/android/os/BaseBundle.java
-src/api-impl/android/os/BatteryManager.java	src/api-impl	upstream_file_aosp_original	none	0	12	0	12	5	2		core/java/android/os/BatteryManager.java
+src/api-impl/android/os/BatteryManager.java	src/api-impl	upstream_file_aosp_original	none	0	12	0	12	5	1		core/java/android/os/BatteryManager.java
 src/api-impl/android/os/Binder.java	src/api-impl	aosp_clean	portions	0	163	133	30	9	0		core/java/android/os/Binder.java
 src/api-impl/android/os/Build.java	src/api-impl	aosp_with_upstream_lines	aosp	0	1043	3	1040	172	101		core/java/android/os/Build.java
 src/api-impl/android/os/Bundle.java	src/api-impl	aosp_with_upstream_lines	aosp	0	1176	0	1176	414	49		core/java/android/os/Bundle.java
@@ -3286,7 +3300,7 @@ src/api-impl/android/os/IMessenger.java	src/api-impl	upstream_only	portions	0	11
 src/api-impl/android/os/LocaleList.java	src/api-impl	aosp_with_upstream_lines	aosp	0	527	0	527	246	18		core/java/android/os/LocaleList.java
 src/api-impl/android/os/Looper.java	src/api-impl	aosp_with_upstream_lines	aosp	0	311	9	302	65	3		core/java/android/os/Looper.java
 src/api-impl/android/os/MemoryFile.java	src/api-impl	aosp_clean	aosp	0	347	313	34	0	0		core/java/android/os/MemoryFile.java
-src/api-impl/android/os/Message.java	src/api-impl	aosp_with_upstream_lines	aosp	0	538	0	538	193	9		core/java/android/os/Message.java
+src/api-impl/android/os/Message.java	src/api-impl	aosp_with_upstream_lines	aosp	0	538	0	538	193	8		core/java/android/os/Message.java
 src/api-impl/android/os/MessageQueue.java	src/api-impl	aosp_with_upstream_lines	aosp	0	558	1	557	298	13		core/java/android/os/MessageQueue.java
 src/api-impl/android/os/Messenger.java	src/api-impl	aosp_clean	aosp	0	152	120	32	1	0		core/java/android/os/Messenger.java
 src/api-impl/android/os/OperationCanceledException.java	src/api-impl	aosp_clean	aosp	0	33	0	33	5	0		core/java/android/os/OperationCanceledException.java
@@ -3297,7 +3311,7 @@ src/api-impl/android/os/Parcelable.java	src/api-impl	upstream_file_aosp_original
 src/api-impl/android/os/PatternMatcher.java	src/api-impl	aosp_clean	aosp	0	562	538	24	1	0		core/java/android/os/PatternMatcher.java
 src/api-impl/android/os/PersistableBundle.java	src/api-impl	upstream_file_aosp_original	none	0	15	6	9	4	1		core/java/android/os/PersistableBundle.java
 src/api-impl/android/os/PowerManager.java	src/api-impl	aosp_with_upstream_lines	portions	0	249	203	46	17	3		core/java/android/os/PowerManager.java
-src/api-impl/android/os/Process.java	src/api-impl	aosp_with_upstream_lines	aosp	0	849	10	839	150	19		core/java/android/os/Process.java
+src/api-impl/android/os/Process.java	src/api-impl	aosp_with_upstream_lines	aosp	0	849	10	839	150	18		core/java/android/os/Process.java
 src/api-impl/android/os/RemoteCallbackList.java	src/api-impl	upstream_file_aosp_original	none	0	12	0	12	5	3		core/java/android/os/RemoteCallbackList.java
 src/api-impl/android/os/RemoteException.java	src/api-impl	aosp_clean	aosp	0	31	0	31	5	0		core/java/android/os/RemoteException.java
 src/api-impl/android/os/ResultReceiver.java	src/api-impl	upstream_file_aosp_original	none	0	50	0	50	26	14		core/java/android/os/ResultReceiver.java
@@ -3308,7 +3322,7 @@ src/api-impl/android/os/SystemClock.java	src/api-impl	aosp_clean	aosp	0	186	88	9
 src/api-impl/android/os/SystemProperties.java	src/api-impl	upstream_file_aosp_original	none	0	57	4	53	34	32		core/java/android/os/SystemProperties.java
 src/api-impl/android/os/SystemVibrator.java	src/api-impl	aosp_clean	aosp	0	418	398	20	0	0		core/java/android/os/SystemVibrator.java
 src/api-impl/android/os/Trace.java	src/api-impl	aosp_with_upstream_lines	aosp	0	333	0	333	74	2		core/java/android/os/Trace.java
-src/api-impl/android/os/UserHandle.java	src/api-impl	aosp_with_upstream_lines	aosp	0	235	0	235	63	5		core/java/android/os/UserHandle.java
+src/api-impl/android/os/UserHandle.java	src/api-impl	aosp_with_upstream_lines	aosp	0	235	0	235	63	4		core/java/android/os/UserHandle.java
 src/api-impl/android/os/UserManager.java	src/api-impl	upstream_file_aosp_original	none	0	14	0	14	7	1		core/java/android/os/UserManager.java
 src/api-impl/android/os/VibrationEffect.java	src/api-impl	aosp_clean	aosp	0	797	776	21	0	0		core/java/android/os/VibrationEffect.java
 src/api-impl/android/os/Vibrator.java	src/api-impl	aosp_clean	aosp	0	285	265	20	0	0		core/java/android/os/Vibrator.java
@@ -3414,7 +3428,7 @@ src/api-impl/android/text/TextDirectionHeuristics.java	src/api-impl	aosp_clean	a
 src/api-impl/android/text/TextPaint.java	src/api-impl	aosp_clean	aosp	0	82	3	79	23	0		core/java/android/text/TextPaint.java
 src/api-impl/android/text/TextUtils.java	src/api-impl	aosp_clean	aosp	0	2223	2198	25	1	0		core/java/android/text/TextUtils.java
 src/api-impl/android/text/TextWatcher.java	src/api-impl	upstream_file_aosp_original	none	0	10	0	10	4	2		core/java/android/text/TextWatcher.java
-src/api-impl/android/text/format/DateFormat.java	src/api-impl	aosp_with_upstream_lines	aosp	0	601	0	601	251	8		core/java/android/text/format/DateFormat.java
+src/api-impl/android/text/format/DateFormat.java	src/api-impl	aosp_with_upstream_lines	aosp	0	601	0	601	251	7		core/java/android/text/format/DateFormat.java
 src/api-impl/android/text/format/DateUtils.java	src/api-impl	aosp_clean	aosp	0	859	842	17	0	0		core/java/android/text/format/DateUtils.java
 src/api-impl/android/text/format/Formatter.java	src/api-impl	upstream_file_aosp_original	none	0	31	0	31	19	16		core/java/android/text/format/Formatter.java
 src/api-impl/android/text/format/Time.java	src/api-impl	upstream_file_aosp_original	none	0	8	0	8	3	2		core/java/android/text/format/Time.java
@@ -3513,9 +3527,10 @@ src/api-impl/android/util/Pools.java	src/api-impl	aosp_clean	aosp	0	185	140	45	1
 src/api-impl/android/util/PrefixPrinter.java	src/api-impl	aosp_clean	aosp	0	50	0	50	12	0		core/java/android/util/PrefixPrinter.java
 src/api-impl/android/util/Printer.java	src/api-impl	aosp_clean	aosp	0	31	0	31	2	0		core/java/android/util/Printer.java
 src/api-impl/android/util/Property.java	src/api-impl	aosp_with_upstream_lines	aosp	0	105	25	80	15	1		core/java/android/util/Property.java
+src/api-impl/android/util/Range.java	src/api-impl	aosp_clean	aosp	0	360	343	17	0	0		core/java/android/util/Range.java
 src/api-impl/android/util/Rational.java	src/api-impl	aosp_with_upstream_lines	aosp	0	595	0	595	160	9		core/java/android/util/Rational.java
 src/api-impl/android/util/ReflectiveProperty.java	src/api-impl	aosp_clean	aosp	0	166	149	17	0	0		core/java/android/util/ReflectiveProperty.java
-src/api-impl/android/util/Size.java	src/api-impl	upstream_file_aosp_original	none	0	20	0	20	10	7		core/java/android/util/Size.java
+src/api-impl/android/util/Size.java	src/api-impl	aosp_clean	aosp	0	154	147	7	0	0		core/java/android/util/Size.java
 src/api-impl/android/util/SizeF.java	src/api-impl	aosp_clean	aosp	0	182	168	14	0	0		core/java/android/util/SizeF.java
 src/api-impl/android/util/Slog.java	src/api-impl	aosp_clean	aosp	0	98	0	98	39	0		core/java/android/util/Slog.java
 src/api-impl/android/util/SparseArray.java	src/api-impl	aosp_clean	aosp	0	491	455	36	1	0		core/java/android/util/SparseArray.java
@@ -3570,7 +3585,7 @@ src/api-impl/android/view/TextureView.java	src/api-impl	upstream_file_aosp_origi
 src/api-impl/android/view/ThreadedRenderer.java	src/api-impl	upstream_file_aosp_original	none	0	5	0	5	1	1		core/java/android/view/ThreadedRenderer.java
 src/api-impl/android/view/TouchDelegate.java	src/api-impl	upstream_file_aosp_original	none	0	9	0	9	2	1		core/java/android/view/TouchDelegate.java
 src/api-impl/android/view/VelocityTracker.java	src/api-impl	upstream_file_aosp_original	none	0	54	0	54	34	28		core/java/android/view/VelocityTracker.java
-src/api-impl/android/view/View.java	src/api-impl	aosp_with_upstream_lines	aosp	0	8142	7244	898	231	36		core/java/android/view/View.java
+src/api-impl/android/view/View.java	src/api-impl	aosp_with_upstream_lines	aosp	0	8142	7244	898	231	35		core/java/android/view/View.java
 src/api-impl/android/view/ViewAnimationUtils.java	src/api-impl	upstream_file_aosp_original	none	0	11	0	11	3	3		core/java/android/view/ViewAnimationUtils.java
 src/api-impl/android/view/ViewConfiguration.java	src/api-impl	aosp_clean	aosp	0	381	289	92	21	0		core/java/android/view/ViewConfiguration.java
 src/api-impl/android/view/ViewGroup.java	src/api-impl	aosp_with_upstream_lines	aosp	0	3574	3268	306	90	4		core/java/android/view/ViewGroup.java
@@ -3835,21 +3850,32 @@ src/backends/host/gtk/intents.h	src/backends	upstream_only	none	0	15	9	6	4	4
 src/backends/loop/cfrunloop/loop.c	src/backends	ours_review_cut	none	0	222	222	0	0	0	ios	
 src/backends/loop/glib/loop.c	src/backends	ours_review_cut	none	0	181	181	0	0	0	gtk	
 src/backends/loop/poll/loop.c	src/backends	ours_review_cut	none	0	207	207	0	0	0	headless	
+src/backends/media/desktop-linux/codec.c	src/backends	ours_review_cut	none	0	214	214	0	0	0	gtk	
+src/backends/media/desktop-linux/extractor.c	src/backends	upstream_only	none	0	788	783	5	4	4	gtk	
 src/backends/media/desktop-linux/in.c	src/backends	ours_review_cut	none	0	146	146	0	0	0	gtk	
 src/backends/media/desktop-linux/out.c	src/backends	ours_review_cut	none	0	418	418	0	0	0	gtk	
-src/backends/media/desktop-linux/sound.c	src/backends	ours_review_cut	none	0	237	237	0	0	0	gtk	
+src/backends/media/desktop-linux/player.c	src/backends	upstream_only	none	0	986	983	3	3	3	gtk	
+src/backends/media/desktop-linux/sound.c	src/backends	ours_review_cut	none	0	212	212	0	0	0	gtk	
 src/backends/media/desktop-linux/speech.c	src/backends	ours_review_cut	none	0	311	311	0	0	0	gtk	
 src/backends/media/desktop-linux/stub.c	src/backends	ours_no_signal	none	0	10	10	0	0	0	gtk	
 src/backends/media/desktop-linux/volume.c	src/backends	ours_review_cut	none	0	73	73	0	0	0	gtk	
+src/backends/media/ios/codec.m	src/backends	ours_no_signal	none	0	524	524	0	0	0	ios	
+src/backends/media/ios/extractor.m	src/backends	upstream_only	none	0	607	604	3	3	3	ios	
 src/backends/media/ios/in.m	src/backends	ours_review_cut	none	0	340	340	0	0	0	ios	
-src/backends/media/ios/out.m	src/backends	ours_no_signal	none	0	615	615	0	0	0	ios	
-src/backends/media/ios/session.m	src/backends	ours_no_signal	none	0	208	208	0	0	0	ios	
-src/backends/media/ios/setup.h	src/backends	ours_no_signal	none	0	41	41	0	0	0		
-src/backends/media/ios/sound.m	src/backends	upstream_only	none	0	424	419	5	4	4	ios	
+src/backends/media/ios/metadata.m	src/backends	ours_no_signal	none	0	323	323	0	0	0	ios	
+src/backends/media/ios/out.m	src/backends	ours_no_signal	none	0	653	653	0	0	0	ios	
+src/backends/media/ios/player.m	src/backends	ours_no_signal	none	0	791	791	0	0	0	ios	
+src/backends/media/ios/session.m	src/backends	ours_no_signal	none	0	261	261	0	0	0	ios	
+src/backends/media/ios/setup.h	src/backends	ours_no_signal	none	0	75	75	0	0	0		
+src/backends/media/ios/sound.m	src/backends	upstream_only	none	0	230	225	5	4	4	ios	
 src/backends/media/ios/speech.m	src/backends	ours_review_cut	none	0	211	211	0	0	0	ios	
 src/backends/media/ios/volume.m	src/backends	ours_no_signal	none	0	42	42	0	0	0	ios	
+src/backends/media/ios/vorbis.c	src/backends	ours_no_signal	none	0	299	299	0	0	0	ios	
+src/backends/media/none/codec.c	src/backends	ours_review_cut	none	0	49	49	0	0	0	headless,gtk	
+src/backends/media/none/extractor.c	src/backends	ours_no_signal	none	0	68	68	0	0	0	headless,gtk	
 src/backends/media/none/in.c	src/backends	ours_no_signal	none	0	44	44	0	0	0	headless,gtk	
 src/backends/media/none/out.c	src/backends	ours_no_signal	none	0	111	111	0	0	0	headless,gtk	
+src/backends/media/none/player.c	src/backends	ours_no_signal	none	0	73	73	0	0	0	headless,gtk	
 src/backends/media/none/session.c	src/backends	ours_no_signal	none	0	29	29	0	0	0	headless,gtk	
 src/backends/media/none/sound.c	src/backends	ours_no_signal	none	0	87	87	0	0	0	headless,gtk	
 src/backends/media/none/speech.c	src/backends	ours_review_cut	none	0	37	37	0	0	0	headless,gtk	
@@ -3923,7 +3949,7 @@ src/ghax/meson.build	src/ghax	ours	none	0	11	11	0	0	0
 src/gstub/com/google/android/gms/maps/internal/CreatorImpl.java	src/gstub	upstream_only	none	0	60	0	60	43	43		
 src/gstub/com/google/android/gms/providerinstaller/ProviderInstallerImpl.java	src/gstub	upstream_only	none	0	9	0	9	3	3		
 src/gstub/meson.build	src/gstub	ours	none	0	11	11	0	0	0		
-src/jni_calls/jni_calls.list	src/jni_calls	ours	none	0	444	444	0	0	0		
+src/jni_calls/jni_calls.list	src/jni_calls	ours	none	0	453	453	0	0	0		
 src/jni_calls/jni_calls_rt.c	src/jni_calls	ours_review_cut	none	0	88	88	0	0	0	ios,headless,gtk	
 src/jni_calls/jni_calls_rt.h	src/jni_calls	ours_review_cut	none	0	44	44	0	0	0		
 src/libandroid/asset_manager.c	src/libandroid	upstream_only	none	0	135	2	133	69	69	gtk	
@@ -3956,15 +3982,16 @@ src/shared/alert.c	src/shared	ours_no_signal	none	0	74	74	0	0	0	ios,headless,gtk
 src/shared/alert.h	src/shared	ours_no_signal	none	0	24	24	0	0	0		
 src/shared/android_app_Dialog.c	src/shared	upstream_only	none	0	154	150	4	2	2	ios,headless,gtk	
 src/shared/android_app_WallpaperManager.c	src/shared	ours_review_cut	none	0	41	41	0	0	0	ios,headless,gtk	
-src/shared/android_atl_ATLAudioFocus.c	src/shared	ours_no_signal	none	0	91	91	0	0	0	ios,headless,gtk	
+src/shared/android_atl_ATLAudioFocus.c	src/shared	ours_no_signal	none	0	100	100	0	0	0	ios,headless,gtk	
 src/shared/android_atl_ATLCanvas.c	src/shared	upstream_only	none	0	143	141	2	1	1	ios,headless,gtk	
 src/shared/android_atl_ATLClipboard.c	src/shared	upstream_only	none	0	117	115	2	1	1	ios,headless,gtk	
 src/shared/android_atl_ATLKeystore.c	src/shared	ours_review_cut	none	0	105	105	0	0	0	ios,headless,gtk	
+src/shared/android_atl_ATLMediaCodec.c	src/shared	ours_review_cut	none	0	160	160	0	0	0	ios,headless,gtk	
 src/shared/android_atl_ATLPermissions.c	src/shared	ours_no_signal	none	0	62	62	0	0	0	ios,headless,gtk	
 src/shared/android_atl_ATLPickedFiles.c	src/shared	ours_review_cut	none	0	53	53	0	0	0	ios,headless,gtk	
 src/shared/android_atl_ATLPush.c	src/shared	upstream_only	none	0	71	69	2	0	0	ios,headless,gtk	
 src/shared/android_atl_ATLShell.c	src/shared	ours_review_cut	none	0	178	178	0	0	0	ios,headless,gtk	
-src/shared/android_atl_ATLTestHooks.c	src/shared	ours_review_cut	none	0	396	396	0	0	0	ios,headless,gtk	
+src/shared/android_atl_ATLTestHooks.c	src/shared	ours_review_cut	none	0	416	416	0	0	0	ios,headless,gtk	
 src/shared/android_content_Context.c	src/shared	upstream_only	none	0	57	55	2	1	1	ios,headless,gtk	
 src/shared/android_graphics_Bitmap.c	src/shared	upstream_only	none	0	120	115	5	3	3	ios,headless,gtk	
 src/shared/android_graphics_BitmapFactory.c	src/shared	ours_review_cut	none	0	30	30	0	0	0	ios,headless,gtk	
@@ -3983,11 +4010,14 @@ src/shared/android_location_LocationManager.c	src/shared	ours_review_cut	none	0	
 src/shared/android_media_AudioManager.c	src/shared	ours_review_cut	none	0	24	24	0	0	0	ios,headless,gtk	
 src/shared/android_media_AudioRecord.c	src/shared	ours_review_jni	portions	0	126	126	0	0	0	ios,headless,gtk	
 src/shared/android_media_AudioTrack.c	src/shared	upstream_only	portions	0	177	175	2	1	1	ios,headless,gtk	
+src/shared/android_media_MediaExtractor.c	src/shared	ours_no_signal	portions	0	306	306	0	0	0	ios,headless,gtk	
+src/shared/android_media_MediaMetadataRetriever.c	src/shared	upstream_only	portions	0	94	90	4	4	4	ios,headless,gtk	
+src/shared/android_media_MediaPlayer.c	src/shared	ours_review_jni	portions	0	364	364	0	0	0	ios,headless,gtk	
 src/shared/android_media_SoundPool.c	src/shared	ours_review_cut	none	0	73	73	0	0	0	ios,headless,gtk	
 src/shared/android_net_ConnectivityManager.c	src/shared	ours_review_cut	none	0	69	69	0	0	0	ios,headless,gtk	
 src/shared/android_opengl_GLES20.c	src/shared	ours_review_cut	none	0	7	7	0	0	0	ios,headless,gtk	
 src/shared/android_os_SystemVibrator.c	src/shared	ours_review_cut	none	0	50	50	0	0	0	ios,headless,gtk	
-src/shared/android_speech_tts_TextToSpeech.c	src/shared	ours_review_cut	none	0	116	116	0	0	0	ios,headless,gtk	
+src/shared/android_speech_tts_TextToSpeech.c	src/shared	ours_review_cut	none	0	120	120	0	0	0	ios,headless,gtk	
 src/shared/android_text_Layout.c	src/shared	upstream_only	none	0	389	359	30	8	8	ios,headless,gtk	
 src/shared/android_view_View.c	src/shared	upstream_only	none	0	168	164	4	2	2	ios,headless,gtk	
 src/shared/android_view_ViewGroup.c	src/shared	upstream_only	none	0	26	20	6	2	2	ios,headless,gtk	
@@ -4001,7 +4031,7 @@ src/shared/android_widget_ProgressBar.c	src/shared	upstream_only	none	0	28	21	7	
 src/shared/android_widget_ScrollView.c	src/shared	ours_review_jni	none	0	38	38	0	0	0	ios,headless,gtk	
 src/shared/android_widget_TextView.c	src/shared	upstream_only	none	0	104	96	8	3	3	ios,headless,gtk	
 src/shared/android_widget_Toast.c	src/shared	ours_review_cut	none	0	35	35	0	0	0	ios,headless,gtk	
-src/shared/app.c	src/shared	ours_review_cut	none	0	169	169	0	0	0	ios,headless,gtk	
+src/shared/app.c	src/shared	ours_review_cut	none	0	194	194	0	0	0	ios,headless,gtk	
 src/shared/app.h	src/shared	ours_review_cut	none	0	118	118	0	0	0		
 src/shared/bitmap.c	src/shared	ours_review_cut	none	0	313	313	0	0	0	ios,headless,gtk	
 src/shared/bitmap.h	src/shared	ours_review_cut	none	0	41	41	0	0	0		
@@ -4029,12 +4059,18 @@ src/shared/location_service.h	src/shared	ours_no_signal	none	0	51	51	0	0	0
 src/shared/matrix.h	src/shared	ours_review_cut	none	0	20	20	0	0	0		
 src/shared/media_clock.c	src/shared	ours_no_signal	none	0	246	246	0	0	0	ios,headless,gtk	
 src/shared/media_clock.h	src/shared	ours_no_signal	none	0	30	30	0	0	0		
+src/shared/media_codecs.h	src/shared	ours_review_cut	none	0	9	9	0	0	0		
+src/shared/media_extractors.h	src/shared	ours_no_signal	none	0	9	9	0	0	0		
 src/shared/media_focus.c	src/shared	ours_no_signal	none	0	118	118	0	0	0	ios,headless,gtk	
-src/shared/media_focus.h	src/shared	ours_no_signal	none	0	35	35	0	0	0		
-src/shared/media_hooks.c	src/shared	ours_no_signal	none	0	815	815	0	0	0	ios,headless,gtk	
-src/shared/media_hooks.h	src/shared	ours_no_signal	none	0	137	137	0	0	0		
-src/shared/media_service.c	src/shared	ours_no_signal	portions	0	968	968	0	0	0	ios,headless,gtk	
-src/shared/media_service.h	src/shared	ours_no_signal	none	0	110	110	0	0	0		
+src/shared/media_focus.h	src/shared	ours_no_signal	none	0	34	34	0	0	0		
+src/shared/media_hooks.c	src/shared	ours_no_signal	none	0	1094	1094	0	0	0	ios,headless,gtk	
+src/shared/media_hooks.h	src/shared	ours_no_signal	none	0	162	162	0	0	0		
+src/shared/media_player_service.c	src/shared	upstream_only	portions	0	823	811	12	0	0	ios,headless,gtk	
+src/shared/media_player_service.h	src/shared	ours_no_signal	none	0	112	112	0	0	0		
+src/shared/media_service.c	src/shared	ours_no_signal	portions	0	978	978	0	0	0	ios,headless,gtk	
+src/shared/media_service.h	src/shared	ours_no_signal	none	0	113	113	0	0	0		
+src/shared/media_voices.c	src/shared	ours_no_signal	none	0	260	260	0	0	0	ios,headless,gtk	
+src/shared/media_voices.h	src/shared	ours_no_signal	none	0	40	40	0	0	0		
 src/shared/menu.h	src/shared	ours_review_cut	none	0	11	11	0	0	0		
 src/shared/nav.h	src/shared	ours_no_signal	none	0	78	78	0	0	0		
 src/shared/night.c	src/shared	ours_review_cut	none	0	42	42	0	0	0	ios,headless,gtk	
@@ -4071,7 +4107,7 @@ src/shared/test_hooks.h	src/shared	ours_no_signal	none	0	42	42	0	0	0
 src/shared/text.c	src/shared	ours_review_cut	none	0	23	23	0	0	0	ios,headless,gtk	
 src/shared/text.h	src/shared	ours_review_cut	none	0	12	12	0	0	0		
 src/shared/upcall.c	src/shared	ours_review_cut	none	0	195	195	0	0	0	ios,headless,gtk	
-src/shared/upcall.h	src/shared	ours_review_cut	none	0	140	140	0	0	0		
+src/shared/upcall.h	src/shared	ours_review_cut	none	0	152	152	0	0	0		
 src/shared/vibrator_service.c	src/shared	ours_review_cut	portions	0	335	335	0	0	0	ios,headless,gtk	
 src/shared/vibrator_service.h	src/shared	ours_review_cut	none	0	45	45	0	0	0		
 src/shared/view.h	src/shared	ours_review_cut	none	0	12	12	0	0	0		
@@ -4081,7 +4117,7 @@ src/slots/device.h	src/slots	ours_no_signal	none	0	137	137	0	0	0
 src/slots/gfx.h	src/slots	ours_review_cut	none	0	206	206	0	0	0		
 src/slots/host.h	src/slots	ours_no_signal	none	0	35	35	0	0	0		
 src/slots/loop.h	src/slots	ours_review_cut	none	0	41	41	0	0	0		
-src/slots/media.h	src/slots	ours_no_signal	none	0	156	156	0	0	0		
+src/slots/media.h	src/slots	ours_no_signal	none	0	317	317	0	0	0		
 src/slots/shell.h	src/slots	ours_review_cut	none	0	59	59	0	0	0		
 src/slots/system.h	src/slots	ours_review_cut	none	0	68	68	0	0	0		
 src/slots/ui.h	src/slots	upstream_only	none	0	391	387	4	3	3		
@@ -4096,7 +4132,7 @@ src/test-runner/android/test/AssertionFailedError.java	src/test-runner	aosp_clea
 src/test-runner/android/test/ClassPathPackageInfoSource.java	src/test-runner	aosp_with_upstream_lines	aosp	0	266	17	249	115	4		test-runner/src/android/test/ClassPathPackageInfoSource.java
 src/test-runner/android/test/ComparisonFailure.java	src/test-runner	aosp_clean	aosp	0	35	0	35	7	0		test-runner/src/android/test/ComparisonFailure.java
 src/test-runner/android/test/FlakyTest.java	src/test-runner	aosp_clean	aosp	0	47	0	47	5	0		test-base/src/android/test/FlakyTest.java
-src/test-runner/android/test/InstrumentationTestCase.java	src/test-runner	aosp_with_upstream_lines	aosp	0	367	0	367	152	5		test-base/src/android/test/InstrumentationTestCase.java
+src/test-runner/android/test/InstrumentationTestCase.java	src/test-runner	aosp_with_upstream_lines	aosp	0	367	0	367	152	5		test-base/hiddenapi/src/android/test/InstrumentationTestCase.java
 src/test-runner/android/test/InstrumentationTestRunner.java	src/test-runner	aosp_with_upstream_lines	aosp	0	852	1	851	345	9		test-runner/src/android/test/InstrumentationTestRunner.java
 src/test-runner/android/test/InstrumentationTestSuite.java	src/test-runner	aosp_with_upstream_lines	aosp	0	76	0	76	19	1		test-base/src/android/test/InstrumentationTestSuite.java
 src/test-runner/android/test/LaunchPerformanceBase.java	src/test-runner	aosp_clean	aosp	0	49	0	49	13	0		test-runner/src/android/test/LaunchPerformanceBase.java
@@ -4240,9 +4276,9 @@ tests/framework/device/src/dev/dine/framework/device/TestVibrator.java	tests	our
 tests/framework/device/src/dev/dine/framework/device/VibrationEffectTest.java	tests	ours	none	0	59	59	0	0	0		
 tests/framework/device/src/dev/dine/framework/device/VibratorTest.java	tests	upstream_test	none	0	212	204	8	5	5		
 tests/framework/expectations/linux-x86_64-gtk.json	tests	ours	none	0	10	10	0	0	0		
-tests/framework/expectations/linux-x86_64-gtk.tests.txt	tests	ours	none	0	1174	1174	0	0	0		
-tests/framework/expectations/linux-x86_64-headless.json	tests	ours	none	0	50	50	0	0	0		
-tests/framework/expectations/linux-x86_64-headless.tests.txt	tests	ours	none	0	1174	1174	0	0	0		
+tests/framework/expectations/linux-x86_64-gtk.tests.txt	tests	ours	none	0	1254	1254	0	0	0		
+tests/framework/expectations/linux-x86_64-headless.json	tests	ours	none	0	42	42	0	0	0		
+tests/framework/expectations/linux-x86_64-headless.tests.txt	tests	ours	none	0	1254	1254	0	0	0		
 tests/framework/graphics/AndroidManifest.xml	tests	ours	none	0	5	5	0	0	0		
 tests/framework/graphics/res/color/themed.xml	tests	upstream_test	none	0	4	2	2	1	1		
 tests/framework/graphics/res/drawable-nodpi/frame.9.png	tests	ours	none	1	0	0	0	0	0		
@@ -4346,16 +4382,23 @@ tests/framework/lifecycle/src/dev/dine/framework/lifecycle/ShadowedFieldTest.jav
 tests/framework/lifecycle/src/dev/dine/framework/lifecycle/ShadowingActivity.java	tests	ours	none	0	15	15	0	0	0		
 tests/framework/lifecycle/src/dev/dine/framework/lifecycle/StartSyncTest.java	tests	ours	none	0	43	43	0	0	0		
 tests/framework/lifecycle/src/dev/dine/framework/lifecycle/TaskEndTest.java	tests	upstream_test	none	0	43	42	1	1	1		
-tests/framework/media/AndroidManifest.xml	tests	ours	none	0	6	6	0	0	0		
+tests/framework/media/AndroidManifest.xml	tests	ours	none	0	8	8	0	0	0		
+tests/framework/media/res/raw/language.ogg	tests	ours	none	1	0	0	0	0	0		
+tests/framework/media/res/raw/silence.wav	tests	ours	none	1	0	0	0	0	0		
 tests/framework/media/src/dev/dine/framework/media/AudioManagerTest.java	tests	upstream_test	none	0	79	71	8	5	5		
-tests/framework/media/src/dev/dine/framework/media/AudioRecordTest.java	tests	upstream_test	none	0	240	232	8	5	5		
-tests/framework/media/src/dev/dine/framework/media/AudioTrackTest.java	tests	upstream_test	none	0	420	411	9	5	5		
-tests/framework/media/src/dev/dine/framework/media/FocusTest.java	tests	upstream_test	none	0	412	398	14	5	5		
-tests/framework/media/src/dev/dine/framework/media/MediaCodecTest.java	tests	ours	none	0	59	59	0	0	0		
+tests/framework/media/src/dev/dine/framework/media/AudioRecordTest.java	tests	upstream_test	none	0	267	259	8	5	5		
+tests/framework/media/src/dev/dine/framework/media/AudioTrackTest.java	tests	upstream_test	none	0	483	474	9	5	5		
+tests/framework/media/src/dev/dine/framework/media/FocusTest.java	tests	upstream_test	none	0	496	482	14	5	5		
+tests/framework/media/src/dev/dine/framework/media/MediaCodecTest.java	tests	ours	none	0	784	784	0	0	0		
+tests/framework/media/src/dev/dine/framework/media/MediaExtractorTest.java	tests	upstream_test	none	0	581	569	12	0	0		
+tests/framework/media/src/dev/dine/framework/media/MediaMetadataRetrieverTest.java	tests	upstream_test	none	0	243	238	5	0	0		
+tests/framework/media/src/dev/dine/framework/media/MediaPlayerTest.java	tests	upstream_test	none	0	878	859	19	5	5		
 tests/framework/media/src/dev/dine/framework/media/MediaSessionTest.java	tests	upstream_test	none	0	105	100	5	0	0		
-tests/framework/media/src/dev/dine/framework/media/RingtoneTest.java	tests	upstream_test	none	0	42	39	3	3	3		
+tests/framework/media/src/dev/dine/framework/media/RingtoneTest.java	tests	upstream_test	none	0	193	189	4	3	3		
 tests/framework/media/src/dev/dine/framework/media/SoundPoolTest.java	tests	upstream_test	none	0	325	309	16	5	5		
+tests/framework/media/src/dev/dine/framework/media/SoundProvider.java	tests	upstream_test	none	0	47	19	28	14	14		
 tests/framework/media/src/dev/dine/framework/media/TextToSpeechTest.java	tests	upstream_test	none	0	228	221	7	5	5		
+tests/framework/media/src/dev/dine/framework/media/VideoCodecTest.java	tests	upstream_test	none	0	211	202	9	2	2		
 tests/framework/permissions-legacy/AndroidManifest.xml	tests	ours	none	0	9	9	0	0	0		
 tests/framework/permissions-legacy/src/dev/dine/framework/permissionslegacy/ImageTargetTest.java	tests	upstream_test	none	0	24	21	3	2	2		
 tests/framework/permissions-legacy/src/dev/dine/framework/permissionslegacy/ReviewActivity.java	tests	ours	none	0	6	6	0	0	0		
@@ -4495,17 +4538,47 @@ tests/interpreter/apks/legacy/src/dev/dine/legacy/Splash.java	tests	ours	none	0	
 tests/interpreter/apks/legacy/src/dev/dine/legacy/Wait.java	tests	upstream_test	none	0	32	28	4	2	2		
 tests/interpreter/apks/looper/AndroidManifest.xml	tests	ours	none	0	12	12	0	0	0		
 tests/interpreter/apks/looper/src/dev/dine/looper/MainActivity.java	tests	upstream_test	none	0	123	117	6	2	2		
-tests/interpreter/apks/media/AndroidManifest.xml	tests	ours	none	0	16	16	0	0	0		
+tests/interpreter/apks/media/AndroidManifest.xml	tests	ours	none	0	23	23	0	0	0		
+tests/interpreter/apks/media/make_packets.py	tests	ours	none	0	63	63	0	0	0		
 tests/interpreter/apks/media/res/raw/blip_ogg.ogg	tests	ours	none	1	0	0	0	0	0		
 tests/interpreter/apks/media/res/raw/blip_wav.wav	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/blip_wav24.wav	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/clip.h264	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/clip_mp4.mp4	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/clip_silent.mp4	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/clip_turned.mp4	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/packets_aac.bin	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/packets_aac_mono.bin	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/packets_flac.bin	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/packets_he_aac.bin	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/packets_mp3.bin	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/packets_opus.bin	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/packets_opus_six.bin	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/tags_flac.flac	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/tags_m4a.m4a	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/tags_mp3.mp3	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/tags_ogg.ogg	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/tone_flac.mp4	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/tone_he.m4a	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/tone_m4a.m4a	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/tone_mov.mov	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/tone_mp3.mp3	tests	ours	none	1	0	0	0	0	0		
+tests/interpreter/apks/media/res/raw/tone_opus.mp4	tests	ours	none	1	0	0	0	0	0		
 tests/interpreter/apks/media/src/dev/dine/media/AudioOut.java	tests	ours	none	0	154	154	0	0	0		
-tests/interpreter/apks/media/src/dev/dine/media/ByHandActivity.java	tests	upstream_test	none	0	170	167	3	2	2		
+tests/interpreter/apks/media/src/dev/dine/media/AwayActivity.java	tests	upstream_test	none	0	120	113	7	4	4		
+tests/interpreter/apks/media/src/dev/dine/media/ByHandActivity.java	tests	upstream_test	none	0	365	362	3	2	2		
+tests/interpreter/apks/media/src/dev/dine/media/CodecActivity.java	tests	upstream_test	none	0	534	529	5	4	4		
+tests/interpreter/apks/media/src/dev/dine/media/FileServer.java	tests	upstream_test	none	0	98	95	3	2	2		
 tests/interpreter/apks/media/src/dev/dine/media/FocusActivity.java	tests	upstream_test	none	0	36	33	3	2	2		
-tests/interpreter/apks/media/src/dev/dine/media/MainActivity.java	tests	upstream_test	none	0	33	29	4	2	2		
+tests/interpreter/apks/media/src/dev/dine/media/GivingUpActivity.java	tests	upstream_test	none	0	45	40	5	2	2		
+tests/interpreter/apks/media/src/dev/dine/media/MainActivity.java	tests	upstream_test	none	0	47	41	6	2	2		
 tests/interpreter/apks/media/src/dev/dine/media/Microphone.java	tests	ours	none	0	50	50	0	0	0		
+tests/interpreter/apks/media/src/dev/dine/media/PlayerActivity.java	tests	upstream_test	none	0	120	113	7	4	4		
 tests/interpreter/apks/media/src/dev/dine/media/Sounds.java	tests	upstream_test	none	0	81	79	2	0	0		
+tests/interpreter/apks/media/src/dev/dine/media/SourcesActivity.java	tests	upstream_test	none	0	174	167	7	2	2		
 tests/interpreter/apks/media/src/dev/dine/media/SpeechActivity.java	tests	upstream_test	none	0	79	76	3	2	2		
 tests/interpreter/apks/media/src/dev/dine/media/Volume.java	tests	ours	none	0	34	34	0	0	0		
+tests/interpreter/apks/media/src/dev/dine/media/WaitingActivity.java	tests	upstream_test	none	0	47	40	7	4	4		
 tests/interpreter/apks/nav/AndroidManifest.xml	tests	ours	none	0	27	27	0	0	0		
 tests/interpreter/apks/nav/src/dev/dine/nav/AnswerActivity.java	tests	upstream_test	none	0	26	21	5	2	2		
 tests/interpreter/apks/nav/src/dev/dine/nav/BackStartActivity.java	tests	upstream_test	none	0	37	32	5	2	2		
@@ -4631,11 +4704,11 @@ tests/interpreter/device.py	tests	ours	none	0	157	157	0	0	0
 tests/interpreter/dialog.py	tests	ours	none	0	493	493	0	0	0		
 tests/interpreter/draw.py	tests	ours	none	0	43	43	0	0	0		
 tests/interpreter/expectations/ios-arm64-uikit.json	tests	ours	none	0	1	1	0	0	0		
-tests/interpreter/expectations/ios-arm64-uikit.tests.txt	tests	ours	none	0	40	40	0	0	0		
+tests/interpreter/expectations/ios-arm64-uikit.tests.txt	tests	ours	none	0	48	48	0	0	0		
 tests/interpreter/expectations/linux-x86_64-gtk.json	tests	ours	none	0	1	1	0	0	0		
-tests/interpreter/expectations/linux-x86_64-gtk.tests.txt	tests	ours	none	0	49	49	0	0	0		
+tests/interpreter/expectations/linux-x86_64-gtk.tests.txt	tests	ours	none	0	51	51	0	0	0		
 tests/interpreter/expectations/linux-x86_64-headless.json	tests	ours	none	0	1	1	0	0	0		
-tests/interpreter/expectations/linux-x86_64-headless.tests.txt	tests	ours	none	0	109	109	0	0	0		
+tests/interpreter/expectations/linux-x86_64-headless.tests.txt	tests	ours	none	0	111	111	0	0	0		
 tests/interpreter/frames.py	tests	ours	none	0	59	59	0	0	0		
 tests/interpreter/goldens/demo_app.480.viewtree	tests	ours	none	0	5	5	0	0	0		
 tests/interpreter/goldens/demo_app.viewtree	tests	ours	none	0	5	5	0	0	0		
@@ -4662,7 +4735,7 @@ tests/interpreter/installer.py	tests	ours	none	0	17	17	0	0	0
 tests/interpreter/keyboard.py	tests	ours	none	0	222	222	0	0	0		
 tests/interpreter/lists.py	tests	ours	none	0	25	25	0	0	0		
 tests/interpreter/looper.py	tests	ours	none	0	31	31	0	0	0		
-tests/interpreter/media.py	tests	ours	none	0	199	199	0	0	0		
+tests/interpreter/media.py	tests	ours	none	0	472	472	0	0	0		
 tests/interpreter/nav.py	tests	ours	none	0	273	273	0	0	0		
 tests/interpreter/pan.py	tests	ours	none	0	31	31	0	0	0		
 tests/interpreter/permissions.py	tests	ours	none	0	71	71	0	0	0		
@@ -4680,17 +4753,24 @@ tests/libandroid/sensor_test.c	tests	upstream_test	none	0	814	807	7	7	7	headless
 tests/libandroid/trace_test.c	tests	ours	none	0	26	26	0	0	0	headless,gtk	
 tests/loop/loop_test.c	tests	upstream_test	none	0	216	213	3	3	3	headless,gtk	
 tests/loop/pointers_test.c	tests	ours	none	0	153	153	0	0	0	headless,gtk	
+tests/media/codec_data_test.c	tests	upstream_test	none	0	47	43	4	4	4	gtk	
+tests/media/desktop_codec_test.c	tests	ours	none	0	268	268	0	0	0	gtk	
+tests/media/desktop_extractor_test.c	tests	upstream_test	none	0	747	742	5	4	4	gtk	
+tests/media/desktop_player_test.c	tests	upstream_test	none	0	896	893	3	3	3	gtk	
+tests/media/desktop_sound_test.c	tests	upstream_test	none	0	328	325	3	3	3	gtk	
 tests/media/desktop_speech_test.c	tests	upstream_test	none	0	308	305	3	3	3	gtk	
 tests/media/focus_test.c	tests	ours	none	0	148	148	0	0	0	headless,gtk	
-tests/media/hooks_test.c	tests	upstream_test	none	0	633	630	3	3	3	headless,gtk	
-tests/media/none_test.c	tests	upstream_test	none	0	246	243	3	3	3	headless,gtk	
-tests/media/service_test.c	tests	upstream_test	none	0	907	904	3	3	3	headless,gtk	
+tests/media/hooks_test.c	tests	upstream_test	none	0	811	808	3	3	3	headless,gtk	
+tests/media/none_test.c	tests	upstream_test	none	0	313	310	3	3	3	headless,gtk	
+tests/media/player_service_test.c	tests	upstream_test	none	0	807	804	3	3	3	headless,gtk	
+tests/media/service_test.c	tests	upstream_test	none	0	942	939	3	3	3	headless,gtk	
 tests/media/speech_test.c	tests	upstream_test	none	0	563	560	3	3	3	headless,gtk	
-tests/native/README.md	tests	ours	none	0	120	120	0	0	0		
+tests/media/voices_test.c	tests	ours	none	0	227	227	0	0	0	headless,gtk	
+tests/native/README.md	tests	ours	none	0	158	158	0	0	0		
 tests/native/expectations/linux-x86_64-gtk.json	tests	ours	none	0	1	1	0	0	0		
-tests/native/expectations/linux-x86_64-gtk.tests.txt	tests	ours	none	0	29	29	0	0	0		
+tests/native/expectations/linux-x86_64-gtk.tests.txt	tests	ours	none	0	36	36	0	0	0		
 tests/native/expectations/linux-x86_64-headless.json	tests	ours	none	0	1	1	0	0	0		
-tests/native/expectations/linux-x86_64-headless.tests.txt	tests	ours	none	0	24	24	0	0	0		
+tests/native/expectations/linux-x86_64-headless.tests.txt	tests	ours	none	0	26	26	0	0	0		
 tests/package/README.md	tests	ours	none	0	31	31	0	0	0		
 tests/package/expectations/linux-x86_64-headless.json	tests	ours	none	0	1	1	0	0	0		
 tests/package/expectations/linux-x86_64-headless.tests.txt	tests	ours	none	0	99	99	0	0	0		
