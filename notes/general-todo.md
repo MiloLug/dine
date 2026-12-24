@@ -1542,11 +1542,12 @@ text, icon, actions and click; headless and iOS show nothing (:=platform-feature
 
 ### ATL-337
 
-**A `Ringtone` plays nothing, and `RingtoneManager` knows none.** Missing: `getIncludeDrm`,
+**`RingtoneManager` knows no ringtones and no default.** A `Ringtone` plays the Uri it is given, but not a
+default one, and has no fallback sound. Missing: `getIncludeDrm`,
 `setIncludeDrm`, `setActualDefaultRingtoneUri`, `openDefaultRingtoneUri`. A `RingtonePreference` needs an
 app that answers `ACTION_RINGTONE_PICKER`.
 - Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
-- Where: `dine-atl/src/api-impl/android/media/Ringtone.java`, `RingtoneManager.java`.
+- Where: `dine-atl/src/api-impl/android/media/RingtoneManager.java`, `Ringtone.java`.
 
 ### ATL-339
 
