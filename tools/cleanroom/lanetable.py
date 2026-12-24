@@ -9,6 +9,9 @@ AOSP = REAL / 'out/aosp'
 ROOMS = REAL.parent / 'dine-rooms'
 NOTES = REAL / 'notes/GPL-purge'
 RANGE = 'd658957d..2db81583'  # upstream commits after our last merge
+# blame gives a text that was replaced and put back to whoever put it back: a file that equals this commit's is
+# blamed there. inventory.py has the same constant.
+BEFORE_SWAPS = '06389e3f'
 
 
 def lanes():

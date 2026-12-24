@@ -8,7 +8,7 @@ README.md	(top)	upstream_only	none	0	132	52	80	52	52
 build-aux/d8-jar.sh	build-aux	ours	none	0	18	18	0	0	0		
 build-aux/java_jar.py	build-aux	ours	none	0	92	92	0	0	0		
 build-aux/jni_calls.py	build-aux	ours	none	0	447	447	0	0	0		
-doc/AOSP.md	doc	ours	portions	0	344	344	0	0	0		
+doc/AOSP.md	doc	ours	portions	0	394	394	0	0	0		
 doc/Architecture.md	doc	upstream_doc	none	0	52	25	27	21	21		
 doc/Build.md	doc	upstream_doc	none	0	112	5	107	74	74		
 doc/CodeStyle.md	doc	upstream_doc	none	0	41	0	41	34	34		
@@ -2814,18 +2814,23 @@ src/api-impl/android/animation/Keyframes.java	src/api-impl	aosp_clean	aosp	0	91	
 src/api-impl/android/animation/LayoutTransition.java	src/api-impl	upstream_file_aosp_original	none	0	148	132	16	2	0		core/java/android/animation/LayoutTransition.java
 src/api-impl/android/animation/ObjectAnimator.java	src/api-impl	aosp_with_upstream_lines	aosp	0	730	0	730	227	18		core/java/android/animation/ObjectAnimator.java
 src/api-impl/android/animation/PropertyValuesHolder.java	src/api-impl	aosp_clean	aosp	0	1465	1445	20	0	0		core/java/android/animation/PropertyValuesHolder.java
-src/api-impl/android/animation/StateListAnimator.java	src/api-impl	upstream_file_aosp_original	none	0	14	0	14	5	4		core/java/android/animation/StateListAnimator.java
+src/api-impl/android/animation/StateListAnimator.java	src/api-impl	aosp_clean	aosp	0	334	316	18	0	0		core/java/android/animation/StateListAnimator.java
 src/api-impl/android/animation/TimeAnimator.java	src/api-impl	aosp_clean	aosp	0	101	83	18	0	0		core/java/android/animation/TimeAnimator.java
 src/api-impl/android/animation/TimeInterpolator.java	src/api-impl	aosp_clean	aosp	0	37	0	37	2	0		core/java/android/animation/TimeInterpolator.java
 src/api-impl/android/animation/TypeConverter.java	src/api-impl	aosp_clean	aosp	0	58	44	14	0	0		core/java/android/animation/TypeConverter.java
 src/api-impl/android/animation/TypeEvaluator.java	src/api-impl	aosp_clean	aosp	0	46	27	19	1	0		core/java/android/animation/TypeEvaluator.java
 src/api-impl/android/animation/ValueAnimator.java	src/api-impl	aosp_with_upstream_lines	aosp	0	1738	0	1738	604	30		core/java/android/animation/ValueAnimator.java
 src/api-impl/android/annotation/AnyRes.java	src/api-impl	aosp_clean	aosp	0	41	18	23	1	0		core/java/android/annotation/AnyRes.java
+src/api-impl/android/annotation/ArrayRes.java	src/api-impl	aosp_clean	aosp	0	38	15	23	1	0		core/java/android/annotation/ArrayRes.java
+src/api-impl/android/annotation/CheckResult.java	src/api-impl	aosp_clean	aosp	0	59	44	15	0	0		core/java/android/annotation/CheckResult.java
 src/api-impl/android/annotation/ColorInt.java	src/api-impl	aosp_clean	aosp	0	44	18	26	0	0		core/java/android/annotation/ColorInt.java
 src/api-impl/android/annotation/DrawableRes.java	src/api-impl	aosp_clean	aosp	0	39	16	23	1	0		core/java/android/annotation/DrawableRes.java
 src/api-impl/android/annotation/FloatRange.java	src/api-impl	aosp_clean	aosp	0	57	18	39	1	0		core/java/android/annotation/FloatRange.java
+src/api-impl/android/annotation/Hide.java	src/api-impl	aosp_clean	aosp	0	45	20	25	0	0		core/java/android/annotation/Hide.java
+src/api-impl/android/annotation/IdRes.java	src/api-impl	aosp_clean	aosp	0	38	15	23	1	0		core/java/android/annotation/IdRes.java
 src/api-impl/android/annotation/IntDef.java	src/api-impl	aosp_clean	aosp	0	68	0	68	7	0		core/java/android/annotation/IntDef.java
 src/api-impl/android/annotation/IntRange.java	src/api-impl	aosp_clean	aosp	0	50	12	38	1	0		core/java/android/annotation/IntRange.java
+src/api-impl/android/annotation/LayoutRes.java	src/api-impl	aosp_clean	aosp	0	38	15	23	1	0		core/java/android/annotation/LayoutRes.java
 src/api-impl/android/annotation/NonNull.java	src/api-impl	aosp_clean	aosp	0	40	6	34	2	0		core/java/android/annotation/NonNull.java
 src/api-impl/android/annotation/Nullable.java	src/api-impl	aosp_clean	aosp	0	47	4	43	2	0		core/java/android/annotation/Nullable.java
 src/api-impl/android/annotation/PrivateApi.java	src/api-impl	aosp_identical	aosp	0	31	0	31	2	0		core/java/android/annotation/PrivateApi.java
@@ -2838,6 +2843,7 @@ src/api-impl/android/annotation/TargetApi.java	src/api-impl	aosp_clean	aosp	0	38
 src/api-impl/android/annotation/TestApi.java	src/api-impl	aosp_clean	aosp	0	44	15	29	0	0		core/java/android/annotation/TestApi.java
 src/api-impl/android/annotation/UnsupportedAppUsage.java	src/api-impl	aosp_clean	aosp	0	130	0	130	12	0		core/java/android/annotation/UnsupportedAppUsage.java
 src/api-impl/android/annotation/Widget.java	src/api-impl	aosp_clean	aosp	0	39	3	36	2	0		core/java/android/annotation/Widget.java
+src/api-impl/android/annotation/WorkerThread.java	src/api-impl	aosp_clean	aosp	0	50	32	18	0	0		core/java/android/annotation/WorkerThread.java
 src/api-impl/android/app/ATLActionBar.java	src/api-impl	upstream_only	portions	0	499	490	9	2	2		
 src/api-impl/android/app/ActionBar.java	src/api-impl	aosp_clean	aosp	0	294	278	16	0	0		core/java/android/app/ActionBar.java
 src/api-impl/android/app/Activity.java	src/api-impl	aosp_with_upstream_lines	portions	0	1900	1556	344	80	13		core/java/android/app/Activity.java
@@ -2925,7 +2931,7 @@ src/api-impl/android/atl/ATLPickedFiles.java	src/api-impl	upstream_only	portions
 src/api-impl/android/atl/ATLProvider.java	src/api-impl	upstream_only	none	0	51	0	51	34	34		
 src/api-impl/android/atl/ATLPush.java	src/api-impl	upstream_only	none	0	61	58	3	3	3		
 src/api-impl/android/atl/ATLRegistry.java	src/api-impl	upstream_only	none	0	502	484	18	2	2		
-src/api-impl/android/atl/ATLShell.java	src/api-impl	upstream_only	portions	0	530	519	11	0	0		
+src/api-impl/android/atl/ATLShell.java	src/api-impl	upstream_only	portions	0	531	520	11	0	0		
 src/api-impl/android/atl/ATLSigHelper.java	src/api-impl	upstream_only	none	0	41	31	10	2	2		
 src/api-impl/android/atl/ATLTestHooks.java	src/api-impl	ours_review_cut	none	0	381	381	0	0	0		
 src/api-impl/android/atl/ATLToggles.java	src/api-impl	upstream_only	none	0	12	0	12	6	6		
@@ -2943,9 +2949,9 @@ src/api-impl/android/content/BroadcastReceiver.java	src/api-impl	upstream_file_a
 src/api-impl/android/content/ClipData.java	src/api-impl	aosp_clean	aosp	0	1002	961	41	0	0		core/java/android/content/ClipData.java
 src/api-impl/android/content/ClipDescription.java	src/api-impl	aosp_clean	aosp	0	358	332	26	0	0		core/java/android/content/ClipDescription.java
 src/api-impl/android/content/ClipboardManager.java	src/api-impl	aosp_clean	aosp	0	215	178	37	1	0		core/java/android/content/ClipboardManager.java
-src/api-impl/android/content/ComponentCallbacks.java	src/api-impl	upstream_file_aosp_original	none	0	8	6	2	0	0		core/java/android/content/ComponentCallbacks.java
-src/api-impl/android/content/ComponentCallbacks2.java	src/api-impl	upstream_file_aosp_original	none	0	13	11	2	0	0		core/java/android/content/ComponentCallbacks2.java
-src/api-impl/android/content/ComponentName.java	src/api-impl	aosp_with_upstream_lines	aosp	0	271	0	271	97	11		core/java/android/content/ComponentName.java
+src/api-impl/android/content/ComponentCallbacks.java	src/api-impl	aosp_clean	aosp	0	69	52	17	0	0		core/java/android/content/ComponentCallbacks.java
+src/api-impl/android/content/ComponentCallbacks2.java	src/api-impl	aosp_clean	aosp	0	182	166	16	0	0		core/java/android/content/ComponentCallbacks2.java
+src/api-impl/android/content/ComponentName.java	src/api-impl	aosp_clean	aosp	0	393	340	53	0	0		core/java/android/content/ComponentName.java
 src/api-impl/android/content/ContentCaptureOptions.java	src/api-impl	upstream_file_aosp_original	none	0	26	0	26	13	4		core/java/android/content/ContentCaptureOptions.java
 src/api-impl/android/content/ContentProvider.java	src/api-impl	aosp_with_upstream_lines	portions	0	349	295	54	12	6		core/java/android/content/ContentProvider.java
 src/api-impl/android/content/ContentProviderClient.java	src/api-impl	aosp_with_upstream_lines	portions	0	232	180	52	12	5		core/java/android/content/ContentProviderClient.java
@@ -2956,7 +2962,7 @@ src/api-impl/android/content/ContentUris.java	src/api-impl	aosp_clean	aosp	0	143
 src/api-impl/android/content/ContentValues.java	src/api-impl	aosp_clean	aosp	0	562	533	29	0	0		core/java/android/content/ContentValues.java
 src/api-impl/android/content/Context.java	src/api-impl	aosp_with_upstream_lines	portions	0	1121	789	332	104	68		core/java/android/content/Context.java
 src/api-impl/android/content/ContextWrapper.java	src/api-impl	upstream_file_aosp_original	none	0	140	37	103	45	12		core/java/android/content/ContextWrapper.java
-src/api-impl/android/content/DialogInterface.java	src/api-impl	upstream_file_aosp_original	none	0	35	5	30	15	6		core/java/android/content/DialogInterface.java
+src/api-impl/android/content/DialogInterface.java	src/api-impl	aosp_clean	aosp	0	159	141	18	1	0		core/java/android/content/DialogInterface.java
 src/api-impl/android/content/Intent.java	src/api-impl	aosp_with_upstream_lines	portions	0	1149	212	937	711	300		core/java/android/content/Intent.java
 src/api-impl/android/content/IntentFilter.java	src/api-impl	aosp_clean	aosp	0	2048	2025	23	0	0		core/java/android/content/IntentFilter.java
 src/api-impl/android/content/IntentSender.java	src/api-impl	upstream_file_aosp_original	none	0	40	35	5	1	1		core/java/android/content/IntentSender.java
@@ -2976,7 +2982,7 @@ src/api-impl/android/content/pm/ActivityInfo.java	src/api-impl	aosp_with_upstrea
 src/api-impl/android/content/pm/ApplicationInfo.java	src/api-impl	aosp_with_upstream_lines	aosp	0	771	92	679	171	42		core/java/android/content/pm/ApplicationInfo.java
 src/api-impl/android/content/pm/ComponentInfo.java	src/api-impl	aosp_with_upstream_lines	aosp	0	201	27	174	58	10		core/java/android/content/pm/ComponentInfo.java
 src/api-impl/android/content/pm/ConfigurationInfo.java	src/api-impl	aosp_with_upstream_lines	aosp	0	141	31	110	24	3		core/java/android/content/pm/ConfigurationInfo.java
-src/api-impl/android/content/pm/FeatureInfo.java	src/api-impl	aosp_with_upstream_lines	aosp	0	112	27	85	21	3		core/java/android/content/pm/FeatureInfo.java
+src/api-impl/android/content/pm/FeatureInfo.java	src/api-impl	aosp_clean	aosp	0	147	126	21	0	0		core/java/android/content/pm/FeatureInfo.java
 src/api-impl/android/content/pm/InstrumentationInfo.java	src/api-impl	aosp_with_upstream_lines	aosp	0	122	38	84	21	1		core/java/android/content/pm/InstrumentationInfo.java
 src/api-impl/android/content/pm/LabeledIntent.java	src/api-impl	upstream_file_aosp_original	none	0	8	0	8	2	1		core/java/android/content/pm/LabeledIntent.java
 src/api-impl/android/content/pm/LauncherApps.java	src/api-impl	upstream_file_aosp_original	none	0	4	0	4	1	0		core/java/android/content/pm/LauncherApps.java
@@ -2985,7 +2991,7 @@ src/api-impl/android/content/pm/PackageCodec.java	src/api-impl	upstream_only	non
 src/api-impl/android/content/pm/PackageInfo.java	src/api-impl	aosp_with_upstream_lines	aosp	0	256	0	256	40	9		core/java/android/content/pm/PackageInfo.java
 src/api-impl/android/content/pm/PackageInstaller.java	src/api-impl	upstream_file_aosp_original	none	0	341	313	28	8	2		core/java/android/content/pm/PackageInstaller.java
 src/api-impl/android/content/pm/PackageItemInfo.java	src/api-impl	aosp_with_upstream_lines	aosp	0	313	42	271	79	13		core/java/android/content/pm/PackageItemInfo.java
-src/api-impl/android/content/pm/PackageManager.java	src/api-impl	aosp_with_upstream_lines	aosp	0	3780	307	3473	521	219		core/java/android/content/pm/PackageManager.java
+src/api-impl/android/content/pm/PackageManager.java	src/api-impl	aosp_with_upstream_lines	aosp	0	3781	308	3473	521	219		core/java/android/content/pm/PackageManager.java
 src/api-impl/android/content/pm/PackageParser.java	src/api-impl	aosp_with_upstream_lines	aosp	0	4084	113	3971	2611	207		core/java/android/content/pm/PackageParser.java
 src/api-impl/android/content/pm/PackageUserState.java	src/api-impl	aosp_clean	aosp	0	59	32	27	1	0		core/java/android/content/pm/PackageUserState.java
 src/api-impl/android/content/pm/PathPermission.java	src/api-impl	aosp_clean	aosp	0	43	0	43	12	0		core/java/android/content/pm/PathPermission.java
@@ -2999,7 +3005,7 @@ src/api-impl/android/content/pm/ShortcutInfo.java	src/api-impl	upstream_file_aos
 src/api-impl/android/content/pm/ShortcutManager.java	src/api-impl	upstream_file_aosp_original	none	0	28	0	28	10	6		core/java/android/content/pm/ShortcutManager.java
 src/api-impl/android/content/pm/Signature.java	src/api-impl	aosp_clean	aosp	0	363	330	33	1	0		core/java/android/content/pm/Signature.java
 src/api-impl/android/content/pm/SigningInfo.java	src/api-impl	upstream_file_aosp_original	none	0	31	15	16	6	2		core/java/android/content/pm/SigningInfo.java
-src/api-impl/android/content/pm/VerifierInfo.java	src/api-impl	aosp_with_upstream_lines	aosp	0	61	0	61	12	1		core/java/android/content/pm/VerifierInfo.java
+src/api-impl/android/content/pm/VerifierInfo.java	src/api-impl	aosp_clean	aosp	0	87	59	28	0	0		core/java/android/content/pm/VerifierInfo.java
 src/api-impl/android/content/res/AssetFileDescriptor.java	src/api-impl	aosp_with_upstream_lines	aosp	0	346	0	346	149	20		core/java/android/content/res/AssetFileDescriptor.java
 src/api-impl/android/content/res/AssetManager.java	src/api-impl	aosp_with_upstream_lines	portions	0	693	523	170	37	5		core/java/android/content/res/AssetManager.java
 src/api-impl/android/content/res/ColorStateList.java	src/api-impl	aosp_with_upstream_lines	aosp	0	856	0	856	321	22		core/java/android/content/res/ColorStateList.java
@@ -3022,14 +3028,15 @@ src/api-impl/android/database/ContentObservable.java	src/api-impl	aosp_clean	aos
 src/api-impl/android/database/ContentObserver.java	src/api-impl	aosp_with_upstream_lines	aosp	0	251	0	251	43	14		core/java/android/database/ContentObserver.java
 src/api-impl/android/database/CrossProcessCursor.java	src/api-impl	aosp_clean	aosp	0	78	0	78	4	0		core/java/android/database/CrossProcessCursor.java
 src/api-impl/android/database/Cursor.java	src/api-impl	aosp_clean	aosp	0	478	0	478	47	0		core/java/android/database/Cursor.java
+src/api-impl/android/database/CursorIndexOutOfBoundsException.java	src/api-impl	aosp_clean	aosp	0	34	20	14	0	0		core/java/android/database/CursorIndexOutOfBoundsException.java
 src/api-impl/android/database/CursorWindow.java	src/api-impl	aosp_with_upstream_lines	aosp	0	629	0	629	166	102		core/java/android/database/CursorWindow.java
-src/api-impl/android/database/CursorWrapper.java	src/api-impl	upstream_file_aosp_original	none	0	220	0	220	128	46		core/java/android/database/CursorWrapper.java
+src/api-impl/android/database/CursorWrapper.java	src/api-impl	aosp_clean	aosp	0	211	189	22	1	0		core/java/android/database/CursorWrapper.java
 src/api-impl/android/database/DataSetObservable.java	src/api-impl	aosp_clean	aosp	0	54	0	54	9	0		core/java/android/database/DataSetObservable.java
 src/api-impl/android/database/DataSetObserver.java	src/api-impl	aosp_clean	aosp	0	41	0	41	3	0		core/java/android/database/DataSetObserver.java
 src/api-impl/android/database/DatabaseErrorHandler.java	src/api-impl	aosp_clean	aosp	0	31	0	31	2	0		core/java/android/database/DatabaseErrorHandler.java
-src/api-impl/android/database/DatabaseUtils.java	src/api-impl	aosp_with_upstream_lines	aosp	0	1315	0	1315	512	36		core/java/android/database/DatabaseUtils.java
-src/api-impl/android/database/DefaultDatabaseErrorHandler.java	src/api-impl	aosp_with_upstream_lines	aosp	0	117	0	117	31	1		core/java/android/database/DefaultDatabaseErrorHandler.java
-src/api-impl/android/database/MatrixCursor.java	src/api-impl	aosp_with_upstream_lines	aosp	0	332	0	332	150	30		core/java/android/database/MatrixCursor.java
+src/api-impl/android/database/DatabaseUtils.java	src/api-impl	aosp_clean	aosp	0	1454	1416	38	1	0		core/java/android/database/DatabaseUtils.java
+src/api-impl/android/database/DefaultDatabaseErrorHandler.java	src/api-impl	aosp_clean	aosp	0	110	60	50	1	0		core/java/android/database/DefaultDatabaseErrorHandler.java
+src/api-impl/android/database/MatrixCursor.java	src/api-impl	aosp_clean	aosp	0	330	303	27	1	0		core/java/android/database/MatrixCursor.java
 src/api-impl/android/database/MergeCursor.java	src/api-impl	aosp_clean	aosp	0	240	215	25	0	0		core/java/android/database/MergeCursor.java
 src/api-impl/android/database/Observable.java	src/api-impl	aosp_clean	aosp	0	85	53	32	1	0		core/java/android/database/Observable.java
 src/api-impl/android/database/SQLException.java	src/api-impl	aosp_clean	aosp	0	37	0	37	6	0		core/java/android/database/SQLException.java
@@ -3065,15 +3072,25 @@ src/api-impl/android/database/sqlite/SQLiteOpenHelper.java	src/api-impl	aosp_wit
 src/api-impl/android/database/sqlite/SQLiteOutOfMemoryException.java	src/api-impl	aosp_clean	aosp	0	29	0	29	4	0		core/java/android/database/sqlite/SQLiteOutOfMemoryException.java
 src/api-impl/android/database/sqlite/SQLiteProgram.java	src/api-impl	aosp_clean	aosp	0	221	0	221	88	0		core/java/android/database/sqlite/SQLiteProgram.java
 src/api-impl/android/database/sqlite/SQLiteQuery.java	src/api-impl	aosp_clean	aosp	0	88	0	88	28	0		core/java/android/database/sqlite/SQLiteQuery.java
-src/api-impl/android/database/sqlite/SQLiteQueryBuilder.java	src/api-impl	aosp_with_upstream_lines	aosp	0	649	0	649	208	3		core/java/android/database/sqlite/SQLiteQueryBuilder.java
+src/api-impl/android/database/sqlite/SQLiteQueryBuilder.java	src/api-impl	aosp_clean	aosp	0	661	626	35	0	0		core/java/android/database/sqlite/SQLiteQueryBuilder.java
 src/api-impl/android/database/sqlite/SQLiteReadOnlyDatabaseException.java	src/api-impl	aosp_clean	aosp	0	29	0	29	4	0		core/java/android/database/sqlite/SQLiteReadOnlyDatabaseException.java
 src/api-impl/android/database/sqlite/SQLiteSession.java	src/api-impl	aosp_clean	aosp	0	967	0	967	297	0		core/java/android/database/sqlite/SQLiteSession.java
 src/api-impl/android/database/sqlite/SQLiteStatement.java	src/api-impl	aosp_clean	aosp	0	167	0	167	65	0		core/java/android/database/sqlite/SQLiteStatement.java
 src/api-impl/android/database/sqlite/SQLiteStatementInfo.java	src/api-impl	aosp_clean	aosp	0	43	0	43	4	0		core/java/android/database/sqlite/SQLiteStatementInfo.java
 src/api-impl/android/database/sqlite/SQLiteTableLockedException.java	src/api-impl	aosp_clean	aosp	0	29	0	29	4	0		core/java/android/database/sqlite/SQLiteTableLockedException.java
 src/api-impl/android/database/sqlite/SQLiteTransactionListener.java	src/api-impl	aosp_clean	aosp	0	41	0	41	4	0		core/java/android/database/sqlite/SQLiteTransactionListener.java
-src/api-impl/android/gesture/GestureOverlayView.java	src/api-impl	upstream_file_aosp_original	none	0	26	0	26	8	4		core/java/android/gesture/GestureOverlayView.java
-src/api-impl/android/gesture/GestureStore.java	src/api-impl	upstream_file_aosp_original	none	0	9	0	9	2	1		core/java/android/gesture/GestureStore.java
+src/api-impl/android/gesture/Gesture.java	src/api-impl	aosp_clean	aosp	0	340	321	19	0	0		core/java/android/gesture/Gesture.java
+src/api-impl/android/gesture/GestureConstants.java	src/api-impl	aosp_clean	aosp	0	28	16	12	0	0		core/java/android/gesture/GestureConstants.java
+src/api-impl/android/gesture/GestureOverlayView.java	src/api-impl	aosp_clean	aosp	0	806	783	23	0	0		core/java/android/gesture/GestureOverlayView.java
+src/api-impl/android/gesture/GesturePoint.java	src/api-impl	aosp_clean	aosp	0	53	39	14	0	0		core/java/android/gesture/GesturePoint.java
+src/api-impl/android/gesture/GestureStore.java	src/api-impl	aosp_clean	aosp	0	337	318	19	1	0		core/java/android/gesture/GestureStore.java
+src/api-impl/android/gesture/GestureStroke.java	src/api-impl	aosp_clean	aosp	0	247	232	15	0	0		core/java/android/gesture/GestureStroke.java
+src/api-impl/android/gesture/GestureUtils.java	src/api-impl	aosp_clean	aosp	0	595	579	16	0	0		core/java/android/gesture/GestureUtils.java
+src/api-impl/android/gesture/Instance.java	src/api-impl	aosp_clean	aosp	0	115	103	12	0	0		core/java/android/gesture/Instance.java
+src/api-impl/android/gesture/InstanceLearner.java	src/api-impl	aosp_clean	aosp	0	90	76	14	0	0		core/java/android/gesture/InstanceLearner.java
+src/api-impl/android/gesture/Learner.java	src/api-impl	aosp_clean	aosp	0	86	74	12	0	0		core/java/android/gesture/Learner.java
+src/api-impl/android/gesture/OrientedBoundingBox.java	src/api-impl	aosp_clean	aosp	0	87	75	12	0	0		core/java/android/gesture/OrientedBoundingBox.java
+src/api-impl/android/gesture/Prediction.java	src/api-impl	aosp_clean	aosp	0	35	23	12	0	0		core/java/android/gesture/Prediction.java
 src/api-impl/android/graphics/Bitmap.java	src/api-impl	aosp_with_upstream_lines	portions	0	794	652	142	25	13		graphics/java/android/graphics/Bitmap.java
 src/api-impl/android/graphics/BitmapFactory.java	src/api-impl	aosp_with_upstream_lines	aosp	0	703	17	686	152	25		graphics/java/android/graphics/BitmapFactory.java
 src/api-impl/android/graphics/BitmapRegionDecoder.java	src/api-impl	upstream_file_aosp_original	none	0	14	0	14	5	4		graphics/java/android/graphics/BitmapRegionDecoder.java
@@ -3108,12 +3125,12 @@ src/api-impl/android/graphics/Picture.java	src/api-impl	upstream_file_aosp_origi
 src/api-impl/android/graphics/PixelFormat.java	src/api-impl	aosp_clean	aosp	0	140	0	140	77	0		graphics/java/android/graphics/PixelFormat.java
 src/api-impl/android/graphics/Point.java	src/api-impl	aosp_clean	aosp	0	179	137	42	1	0		graphics/java/android/graphics/Point.java
 src/api-impl/android/graphics/PointF.java	src/api-impl	aosp_clean	aosp	0	177	152	25	1	0		graphics/java/android/graphics/PointF.java
-src/api-impl/android/graphics/PorterDuff.java	src/api-impl	aosp_with_upstream_lines	aosp	0	101	7	94	21	17		graphics/java/android/graphics/PorterDuff.java
+src/api-impl/android/graphics/PorterDuff.java	src/api-impl	aosp_clean	aosp	0	404	381	23	1	0		graphics/java/android/graphics/PorterDuff.java
 src/api-impl/android/graphics/PorterDuffColorFilter.java	src/api-impl	aosp_with_upstream_lines	aosp	0	139	12	127	32	1		graphics/java/android/graphics/PorterDuffColorFilter.java
 src/api-impl/android/graphics/PorterDuffXfermode.java	src/api-impl	aosp_clean	aosp	0	38	0	38	6	0		graphics/java/android/graphics/PorterDuffXfermode.java
 src/api-impl/android/graphics/RadialGradient.java	src/api-impl	upstream_file_aosp_original	none	0	39	34	5	1	0		graphics/java/android/graphics/RadialGradient.java
-src/api-impl/android/graphics/Rect.java	src/api-impl	aosp_with_upstream_lines	aosp	0	542	0	542	209	36		graphics/java/android/graphics/Rect.java
-src/api-impl/android/graphics/RectF.java	src/api-impl	aosp_with_upstream_lines	aosp	0	520	0	520	187	32		graphics/java/android/graphics/RectF.java
+src/api-impl/android/graphics/Rect.java	src/api-impl	aosp_clean	aosp	0	657	630	27	0	0		graphics/java/android/graphics/Rect.java
+src/api-impl/android/graphics/RectF.java	src/api-impl	aosp_clean	aosp	0	613	587	26	0	0		graphics/java/android/graphics/RectF.java
 src/api-impl/android/graphics/Region.java	src/api-impl	upstream_file_aosp_original	none	0	263	7	256	150	91		graphics/java/android/graphics/Region.java
 src/api-impl/android/graphics/RegionIterator.java	src/api-impl	ours_review_cut	none	0	21	21	0	0	0		
 src/api-impl/android/graphics/Shader.java	src/api-impl	aosp_with_upstream_lines	portions	0	102	86	16	7	2		graphics/java/android/graphics/Shader.java
@@ -3124,12 +3141,12 @@ src/api-impl/android/graphics/Xfermode.java	src/api-impl	aosp_clean	aosp	0	39	21
 src/api-impl/android/graphics/drawable/AdaptiveIconDrawable.java	src/api-impl	aosp_with_upstream_lines	aosp	0	1151	3	1148	567	17		graphics/java/android/graphics/drawable/AdaptiveIconDrawable.java
 src/api-impl/android/graphics/drawable/Animatable.java	src/api-impl	aosp_clean	aosp	0	41	21	20	1	0		graphics/java/android/graphics/drawable/Animatable.java
 src/api-impl/android/graphics/drawable/Animatable2.java	src/api-impl	aosp_clean	aosp	0	63	45	18	0	0		graphics/java/android/graphics/drawable/Animatable2.java
-src/api-impl/android/graphics/drawable/AnimatedRotateDrawable.java	src/api-impl	aosp_with_upstream_lines	aosp	0	221	162	59	17	1		graphics/java/android/graphics/drawable/AnimatedRotateDrawable.java
+src/api-impl/android/graphics/drawable/AnimatedRotateDrawable.java	src/api-impl	aosp_clean	aosp	0	289	265	24	0	0		graphics/java/android/graphics/drawable/AnimatedRotateDrawable.java
 src/api-impl/android/graphics/drawable/AnimatedStateListDrawable.java	src/api-impl	ours_review_cut	none	0	14	14	0	0	0		
-src/api-impl/android/graphics/drawable/AnimatedVectorDrawable.java	src/api-impl	upstream_file_aosp_original	none	0	25	9	16	8	4		graphics/java/android/graphics/drawable/AnimatedVectorDrawable.java
+src/api-impl/android/graphics/drawable/AnimatedVectorDrawable.java	src/api-impl	aosp_clean	aosp	0	735	716	19	1	0		graphics/java/android/graphics/drawable/AnimatedVectorDrawable.java
 src/api-impl/android/graphics/drawable/AnimationDrawable.java	src/api-impl	aosp_with_upstream_lines	aosp	0	369	14	355	135	10		graphics/java/android/graphics/drawable/AnimationDrawable.java
 src/api-impl/android/graphics/drawable/BitmapDrawable.java	src/api-impl	aosp_clean	portions	0	657	596	61	17	0		graphics/java/android/graphics/drawable/BitmapDrawable.java
-src/api-impl/android/graphics/drawable/ClipDrawable.java	src/api-impl	aosp_with_upstream_lines	aosp	0	238	8	230	100	4		graphics/java/android/graphics/drawable/ClipDrawable.java
+src/api-impl/android/graphics/drawable/ClipDrawable.java	src/api-impl	aosp_clean	aosp	0	247	194	53	1	0		graphics/java/android/graphics/drawable/ClipDrawable.java
 src/api-impl/android/graphics/drawable/ColorDrawable.java	src/api-impl	aosp_with_upstream_lines	portions	0	104	62	42	14	1		graphics/java/android/graphics/drawable/ColorDrawable.java
 src/api-impl/android/graphics/drawable/ColorStateListDrawable.java	src/api-impl	upstream_file_aosp_original	none	0	23	2	21	11	5		graphics/java/android/graphics/drawable/ColorStateListDrawable.java
 src/api-impl/android/graphics/drawable/Drawable.java	src/api-impl	aosp_with_upstream_lines	aosp	0	720	456	264	79	20		graphics/java/android/graphics/drawable/Drawable.java
@@ -3137,19 +3154,19 @@ src/api-impl/android/graphics/drawable/DrawableContainer.java	src/api-impl	aosp_
 src/api-impl/android/graphics/drawable/DrawableWrapper.java	src/api-impl	aosp_with_upstream_lines	aosp	0	560	4	556	247	7		graphics/java/android/graphics/drawable/DrawableWrapper.java
 src/api-impl/android/graphics/drawable/GradientDrawable.java	src/api-impl	aosp_with_upstream_lines	aosp	0	1350	6	1344	744	74		graphics/java/android/graphics/drawable/GradientDrawable.java
 src/api-impl/android/graphics/drawable/Icon.java	src/api-impl	aosp_clean	portions	0	307	295	12	1	0		graphics/java/android/graphics/drawable/Icon.java
-src/api-impl/android/graphics/drawable/InsetDrawable.java	src/api-impl	aosp_with_upstream_lines	aosp	0	244	181	63	17	1		graphics/java/android/graphics/drawable/InsetDrawable.java
+src/api-impl/android/graphics/drawable/InsetDrawable.java	src/api-impl	aosp_clean	aosp	0	461	433	28	1	0		graphics/java/android/graphics/drawable/InsetDrawable.java
 src/api-impl/android/graphics/drawable/LayerDrawable.java	src/api-impl	aosp_with_upstream_lines	aosp	0	842	92	750	393	25		graphics/java/android/graphics/drawable/LayerDrawable.java
-src/api-impl/android/graphics/drawable/LevelListDrawable.java	src/api-impl	aosp_with_upstream_lines	aosp	0	250	0	250	115	2		graphics/java/android/graphics/drawable/LevelListDrawable.java
+src/api-impl/android/graphics/drawable/LevelListDrawable.java	src/api-impl	aosp_clean	aosp	0	248	188	60	1	0		graphics/java/android/graphics/drawable/LevelListDrawable.java
 src/api-impl/android/graphics/drawable/NinePatchDrawable.java	src/api-impl	upstream_file_aosp_original	none	0	160	126	34	11	0		graphics/java/android/graphics/drawable/NinePatchDrawable.java
 src/api-impl/android/graphics/drawable/PaintableFilter.java	src/api-impl	upstream_only	none	0	30	25	5	0	0		
-src/api-impl/android/graphics/drawable/PictureDrawable.java	src/api-impl	aosp_with_upstream_lines	portions	0	58	46	12	3	1		graphics/java/android/graphics/drawable/PictureDrawable.java
+src/api-impl/android/graphics/drawable/PictureDrawable.java	src/api-impl	aosp_clean	aosp	0	99	81	18	1	0		graphics/java/android/graphics/drawable/PictureDrawable.java
 src/api-impl/android/graphics/drawable/RippleDrawable.java	src/api-impl	upstream_file_aosp_original	none	0	46	7	39	17	9		graphics/java/android/graphics/drawable/RippleDrawable.java
 src/api-impl/android/graphics/drawable/RotateDrawable.java	src/api-impl	aosp_clean	aosp	0	221	179	42	8	0		graphics/java/android/graphics/drawable/RotateDrawable.java
 src/api-impl/android/graphics/drawable/ScaleDrawable.java	src/api-impl	aosp_clean	aosp	0	196	141	55	16	0		graphics/java/android/graphics/drawable/ScaleDrawable.java
 src/api-impl/android/graphics/drawable/ShapeDrawable.java	src/api-impl	aosp_with_upstream_lines	aosp	0	647	0	647	282	8		graphics/java/android/graphics/drawable/ShapeDrawable.java
 src/api-impl/android/graphics/drawable/StateListDrawable.java	src/api-impl	aosp_with_upstream_lines	aosp	0	332	20	312	134	8		graphics/java/android/graphics/drawable/StateListDrawable.java
 src/api-impl/android/graphics/drawable/StubState.java	src/api-impl	upstream_only	none	0	28	21	7	2	2		
-src/api-impl/android/graphics/drawable/TransitionDrawable.java	src/api-impl	upstream_file_aosp_original	none	0	25	5	20	8	5		graphics/java/android/graphics/drawable/TransitionDrawable.java
+src/api-impl/android/graphics/drawable/TransitionDrawable.java	src/api-impl	aosp_clean	aosp	0	268	244	24	0	0		graphics/java/android/graphics/drawable/TransitionDrawable.java
 src/api-impl/android/graphics/drawable/VectorDrawable.java	src/api-impl	aosp_with_upstream_lines	aosp	0	2334	3	2331	1335	495		graphics/java/android/graphics/drawable/VectorDrawable.java
 src/api-impl/android/graphics/drawable/shapes/OvalShape.java	src/api-impl	aosp_clean	aosp	0	54	18	36	1	0		graphics/java/android/graphics/drawable/shapes/OvalShape.java
 src/api-impl/android/graphics/drawable/shapes/PathShape.java	src/api-impl	aosp_clean	aosp	0	107	66	41	1	0		graphics/java/android/graphics/drawable/shapes/PathShape.java
@@ -3188,7 +3205,7 @@ src/api-impl/android/location/Criteria.java	src/api-impl	aosp_clean	aosp	0	408	4
 src/api-impl/android/location/Geocoder.java	src/api-impl	aosp_clean	portions	0	70	61	9	2	0		location/java/android/location/Geocoder.java
 src/api-impl/android/location/GnssStatus.java	src/api-impl	upstream_file_aosp_original	none	0	37	0	37	19	5		location/java/android/location/GnssStatus.java
 src/api-impl/android/location/GpsSatellite.java	src/api-impl	aosp_clean	aosp	0	127	103	24	0	0		location/java/android/location/GpsSatellite.java
-src/api-impl/android/location/GpsStatus.java	src/api-impl	upstream_file_aosp_original	none	0	32	0	32	16	5		location/java/android/location/GpsStatus.java
+src/api-impl/android/location/GpsStatus.java	src/api-impl	aosp_clean	aosp	0	255	233	22	0	0		location/java/android/location/GpsStatus.java
 src/api-impl/android/location/Location.java	src/api-impl	aosp_clean	aosp	0	1271	1268	3	0	0		core/java/android/location/Location.java
 src/api-impl/android/location/LocationListener.java	src/api-impl	aosp_clean	aosp	0	77	72	5	1	0		location/java/android/location/LocationListener.java
 src/api-impl/android/location/LocationManager.java	src/api-impl	aosp_clean	portions	0	696	643	53	13	0		location/java/android/location/LocationManager.java
@@ -3203,7 +3220,7 @@ src/api-impl/android/media/AudioManager.java	src/api-impl	aosp_with_upstream_lin
 src/api-impl/android/media/AudioRecord.java	src/api-impl	aosp_with_upstream_lines	portions	0	579	532	47	11	3		media/java/android/media/AudioRecord.java
 src/api-impl/android/media/AudioTimestamp.java	src/api-impl	aosp_clean	aosp	0	91	88	3	0	0		media/java/android/media/AudioTimestamp.java
 src/api-impl/android/media/AudioTrack.java	src/api-impl	aosp_with_upstream_lines	portions	0	1246	1146	100	21	5		media/java/android/media/AudioTrack.java
-src/api-impl/android/media/ExifInterface.java	src/api-impl	upstream_file_aosp_original	none	0	10	0	10	4	1		media/java/android/media/ExifInterface.java
+src/api-impl/android/media/ExifInterface.java	src/api-impl	aosp_clean	aosp	0	4014	3992	22	1	0		media/java/android/media/ExifInterface.java
 src/api-impl/android/media/MediaCodec.java	src/api-impl	aosp_with_upstream_lines	portions	0	956	860	96	20	11		media/java/android/media/MediaCodec.java
 src/api-impl/android/media/MediaCodecInfo.java	src/api-impl	aosp_clean	aosp	0	4298	4295	3	0	0		media/java/android/media/MediaCodecInfo.java
 src/api-impl/android/media/MediaCodecList.java	src/api-impl	aosp_clean	aosp	0	294	291	3	0	0		media/java/android/media/MediaCodecList.java
@@ -3248,6 +3265,7 @@ src/api-impl/android/net/NetworkCapabilities.java	src/api-impl	aosp_clean	aosp	0
 src/api-impl/android/net/NetworkInfo.java	src/api-impl	aosp_clean	aosp	0	587	567	20	0	0		core/java/android/net/NetworkInfo.java
 src/api-impl/android/net/NetworkRequest.java	src/api-impl	aosp_clean	aosp	0	482	475	7	0	0		core/java/android/net/NetworkRequest.java
 src/api-impl/android/net/NetworkSpecifier.java	src/api-impl	aosp_clean	aosp	0	78	66	12	0	0		core/java/android/net/NetworkSpecifier.java
+src/api-impl/android/net/ParseException.java	src/api-impl	aosp_clean	aosp	0	39	21	18	0	0		core/java/android/net/ParseException.java
 src/api-impl/android/net/SSLCertificateSocketFactory.java	src/api-impl	upstream_file_aosp_original	none	0	4	0	4	1	1		core/java/android/net/SSLCertificateSocketFactory.java
 src/api-impl/android/net/SSLSessionCache.java	src/api-impl	upstream_file_aosp_original	none	0	8	0	8	2	2		core/java/android/net/SSLSessionCache.java
 src/api-impl/android/net/StringNetworkSpecifier.java	src/api-impl	aosp_clean	aosp	0	83	66	17	0	0		core/java/android/net/StringNetworkSpecifier.java
@@ -3257,6 +3275,7 @@ src/api-impl/android/net/UidRange.java	src/api-impl	aosp_clean	aosp	0	149	133	16
 src/api-impl/android/net/Uri.java	src/api-impl	aosp_clean	aosp	0	2333	2283	50	1	0		core/java/android/net/Uri.java
 src/api-impl/android/net/UriCodec.java	src/api-impl	aosp_clean	aosp	0	178	138	40	1	0		core/java/android/net/UriCodec.java
 src/api-impl/android/net/UrlQuerySanitizer.java	src/api-impl	aosp_clean	aosp	0	913	891	22	1	0		core/java/android/net/UrlQuerySanitizer.java
+src/api-impl/android/net/WebAddress.java	src/api-impl	aosp_clean	aosp	0	210	193	17	0	0		core/java/android/net/WebAddress.java
 src/api-impl/android/net/http/X509TrustManagerExtensions.java	src/api-impl	upstream_file_aosp_original	none	0	16	0	16	5	4		core/java/android/net/http/X509TrustManagerExtensions.java
 src/api-impl/android/net/nsd/NsdManager.java	src/api-impl	upstream_file_aosp_original	none	0	4	0	4	1	1		core/java/android/net/nsd/NsdManager.java
 src/api-impl/android/net/ssl/SSLSockets.java	src/api-impl	upstream_only	none	0	10	0	10	3	3		
@@ -3267,10 +3286,10 @@ src/api-impl/android/nfc/NfcAdapter.java	src/api-impl	upstream_file_aosp_origina
 src/api-impl/android/nfc/NfcManager.java	src/api-impl	upstream_file_aosp_original	none	0	7	0	7	3	2		core/java/android/nfc/NfcManager.java
 src/api-impl/android/opengl/EGL14.java	src/api-impl	upstream_file_aosp_original	none	0	99	0	99	69	68		opengl/java/android/opengl/EGL14.java
 src/api-impl/android/opengl/EGLConfig.java	src/api-impl	aosp_with_upstream_lines	aosp	0	39	0	39	11	6		opengl/java/android/opengl/EGLConfig.java
-src/api-impl/android/opengl/EGLContext.java	src/api-impl	aosp_with_upstream_lines	aosp	0	39	0	39	11	5		opengl/java/android/opengl/EGLContext.java
-src/api-impl/android/opengl/EGLDisplay.java	src/api-impl	aosp_with_upstream_lines	aosp	0	39	0	39	11	5		opengl/java/android/opengl/EGLDisplay.java
+src/api-impl/android/opengl/EGLContext.java	src/api-impl	aosp_clean	aosp	0	39	12	27	1	0		opengl/java/android/opengl/EGLContext.java
+src/api-impl/android/opengl/EGLDisplay.java	src/api-impl	aosp_clean	aosp	0	39	12	27	1	0		opengl/java/android/opengl/EGLDisplay.java
 src/api-impl/android/opengl/EGLObjectHandle.java	src/api-impl	aosp_clean	aosp	0	55	0	55	13	0		opengl/java/android/opengl/EGLObjectHandle.java
-src/api-impl/android/opengl/EGLSurface.java	src/api-impl	aosp_with_upstream_lines	aosp	0	39	0	39	11	5		opengl/java/android/opengl/EGLSurface.java
+src/api-impl/android/opengl/EGLSurface.java	src/api-impl	aosp_clean	aosp	0	39	12	27	1	0		opengl/java/android/opengl/EGLSurface.java
 src/api-impl/android/opengl/GLES10.java	src/api-impl	upstream_file_aosp_original	none	0	4	0	4	1	1		opengl/java/android/opengl/GLES10.java
 src/api-impl/android/opengl/GLES20.java	src/api-impl	aosp_clean	aosp	0	1932	1789	143	1	0		opengl/java/android/opengl/GLES20.java
 src/api-impl/android/opengl/GLSurfaceView.java	src/api-impl	aosp_with_upstream_lines	aosp	0	1937	0	1937	778	45		opengl/java/android/opengl/GLSurfaceView.java
@@ -3312,7 +3331,7 @@ src/api-impl/android/os/PatternMatcher.java	src/api-impl	aosp_clean	aosp	0	562	5
 src/api-impl/android/os/PersistableBundle.java	src/api-impl	upstream_file_aosp_original	none	0	15	6	9	4	1		core/java/android/os/PersistableBundle.java
 src/api-impl/android/os/PowerManager.java	src/api-impl	aosp_with_upstream_lines	portions	0	249	203	46	17	3		core/java/android/os/PowerManager.java
 src/api-impl/android/os/Process.java	src/api-impl	aosp_with_upstream_lines	aosp	0	849	10	839	150	18		core/java/android/os/Process.java
-src/api-impl/android/os/RemoteCallbackList.java	src/api-impl	upstream_file_aosp_original	none	0	12	0	12	5	3		core/java/android/os/RemoteCallbackList.java
+src/api-impl/android/os/RemoteCallbackList.java	src/api-impl	aosp_clean	aosp	0	331	313	18	0	0		core/java/android/os/RemoteCallbackList.java
 src/api-impl/android/os/RemoteException.java	src/api-impl	aosp_clean	aosp	0	31	0	31	5	0		core/java/android/os/RemoteException.java
 src/api-impl/android/os/ResultReceiver.java	src/api-impl	upstream_file_aosp_original	none	0	50	0	50	26	14		core/java/android/os/ResultReceiver.java
 src/api-impl/android/os/ServiceManager.java	src/api-impl	upstream_file_aosp_original	none	0	7	0	7	3	0		core/java/android/os/ServiceManager.java
@@ -3322,7 +3341,7 @@ src/api-impl/android/os/SystemClock.java	src/api-impl	aosp_clean	aosp	0	186	88	9
 src/api-impl/android/os/SystemProperties.java	src/api-impl	upstream_file_aosp_original	none	0	57	4	53	34	32		core/java/android/os/SystemProperties.java
 src/api-impl/android/os/SystemVibrator.java	src/api-impl	aosp_clean	aosp	0	418	398	20	0	0		core/java/android/os/SystemVibrator.java
 src/api-impl/android/os/Trace.java	src/api-impl	aosp_with_upstream_lines	aosp	0	333	0	333	74	2		core/java/android/os/Trace.java
-src/api-impl/android/os/UserHandle.java	src/api-impl	aosp_with_upstream_lines	aosp	0	235	0	235	63	4		core/java/android/os/UserHandle.java
+src/api-impl/android/os/UserHandle.java	src/api-impl	aosp_clean	aosp	0	314	290	24	0	0		core/java/android/os/UserHandle.java
 src/api-impl/android/os/UserManager.java	src/api-impl	upstream_file_aosp_original	none	0	14	0	14	7	1		core/java/android/os/UserManager.java
 src/api-impl/android/os/VibrationEffect.java	src/api-impl	aosp_clean	aosp	0	797	776	21	0	0		core/java/android/os/VibrationEffect.java
 src/api-impl/android/os/Vibrator.java	src/api-impl	aosp_clean	aosp	0	285	265	20	0	0		core/java/android/os/Vibrator.java
@@ -3366,6 +3385,7 @@ src/api-impl/android/provider/MediaStore.java	src/api-impl	upstream_file_aosp_or
 src/api-impl/android/provider/Settings.java	src/api-impl	upstream_file_aosp_original	none	0	240	4	236	150	109		core/java/android/provider/Settings.java
 src/api-impl/android/provider/Telephony.java	src/api-impl	upstream_file_aosp_original	none	0	6	0	6	2	2		core/java/android/provider/Telephony.java
 src/api-impl/android/provider/UserDictionary.java	src/api-impl	aosp_clean	aosp	0	188	151	37	1	0		core/java/android/provider/UserDictionary.java
+src/api-impl/android/ravenwood/annotation/RavenwoodKeepWholeClass.java	src/api-impl	aosp_clean	aosp	0	59	40	19	0	0		java/android/ravenwood/annotation/RavenwoodKeepWholeClass.java
 src/api-impl/android/security/keystore/AndroidKeyStoreAuthenticatedAESCipherSpi.java	src/api-impl	aosp_clean	portions	0	129	124	5	2	0		keystore/java/android/security/keystore/AndroidKeyStoreAuthenticatedAESCipherSpi.java
 src/api-impl/android/security/keystore/AndroidKeyStoreBCWorkaroundProvider.java	src/api-impl	aosp_clean	aosp	0	109	95	14	0	0		keystore/java/android/security/keystore/AndroidKeyStoreBCWorkaroundProvider.java
 src/api-impl/android/security/keystore/AndroidKeyStoreCipherSpiBase.java	src/api-impl	aosp_clean	portions	0	221	217	4	0	0		keystore/java/android/security/keystore/AndroidKeyStoreCipherSpiBase.java
@@ -3403,7 +3423,7 @@ src/api-impl/android/telephony/SubscriptionManager.java	src/api-impl	upstream_fi
 src/api-impl/android/telephony/TelephonyManager.java	src/api-impl	upstream_file_aosp_original	none	0	72	0	72	34	11		telephony/java/android/telephony/TelephonyManager.java
 src/api-impl/android/text/Annotation.java	src/api-impl	aosp_clean	aosp	0	72	54	18	0	0		core/java/android/text/Annotation.java
 src/api-impl/android/text/AutoText.java	src/api-impl	aosp_clean	aosp	0	280	259	21	1	0		core/java/android/text/AutoText.java
-src/api-impl/android/text/BidiFormatter.java	src/api-impl	upstream_file_aosp_original	none	0	12	0	12	5	4		core/java/android/text/BidiFormatter.java
+src/api-impl/android/text/BidiFormatter.java	src/api-impl	aosp_clean	aosp	0	983	978	5	0	0		core/java/android/text/BidiFormatter.java
 src/api-impl/android/text/BoringLayout.java	src/api-impl	upstream_file_aosp_original	none	0	18	0	18	8	6		core/java/android/text/BoringLayout.java
 src/api-impl/android/text/ClipboardManager.java	src/api-impl	aosp_clean	aosp	0	43	24	19	2	0		core/java/android/text/ClipboardManager.java
 src/api-impl/android/text/Editable.java	src/api-impl	aosp_clean	aosp	0	151	138	13	0	0		core/java/android/text/Editable.java
@@ -3427,12 +3447,12 @@ src/api-impl/android/text/TextDirectionHeuristic.java	src/api-impl	aosp_clean	ao
 src/api-impl/android/text/TextDirectionHeuristics.java	src/api-impl	aosp_clean	aosp	0	305	288	17	1	0		core/java/android/text/TextDirectionHeuristics.java
 src/api-impl/android/text/TextPaint.java	src/api-impl	aosp_clean	aosp	0	82	3	79	23	0		core/java/android/text/TextPaint.java
 src/api-impl/android/text/TextUtils.java	src/api-impl	aosp_clean	aosp	0	2223	2198	25	1	0		core/java/android/text/TextUtils.java
-src/api-impl/android/text/TextWatcher.java	src/api-impl	upstream_file_aosp_original	none	0	10	0	10	4	2		core/java/android/text/TextWatcher.java
+src/api-impl/android/text/TextWatcher.java	src/api-impl	aosp_clean	aosp	0	60	56	4	0	0		core/java/android/text/TextWatcher.java
 src/api-impl/android/text/format/DateFormat.java	src/api-impl	aosp_with_upstream_lines	aosp	0	601	0	601	251	7		core/java/android/text/format/DateFormat.java
 src/api-impl/android/text/format/DateUtils.java	src/api-impl	aosp_clean	aosp	0	859	842	17	0	0		core/java/android/text/format/DateUtils.java
 src/api-impl/android/text/format/Formatter.java	src/api-impl	upstream_file_aosp_original	none	0	31	0	31	19	16		core/java/android/text/format/Formatter.java
 src/api-impl/android/text/format/Time.java	src/api-impl	upstream_file_aosp_original	none	0	8	0	8	3	2		core/java/android/text/format/Time.java
-src/api-impl/android/text/method/BaseKeyListener.java	src/api-impl	upstream_file_aosp_original	none	0	21	18	3	0	0		core/java/android/text/method/BaseKeyListener.java
+src/api-impl/android/text/method/BaseKeyListener.java	src/api-impl	ours_aosp	aosp	0	202	202	0	0	0		
 src/api-impl/android/text/method/BaseMovementMethod.java	src/api-impl	upstream_file_aosp_original	none	0	41	29	12	3	1		core/java/android/text/method/BaseMovementMethod.java
 src/api-impl/android/text/method/DateKeyListener.java	src/api-impl	aosp_clean	aosp	0	129	113	16	0	0		core/java/android/text/method/DateKeyListener.java
 src/api-impl/android/text/method/DateTimeKeyListener.java	src/api-impl	aosp_clean	aosp	0	140	124	16	0	0		core/java/android/text/method/DateTimeKeyListener.java
@@ -3440,7 +3460,7 @@ src/api-impl/android/text/method/DialerKeyListener.java	src/api-impl	aosp_clean	
 src/api-impl/android/text/method/DigitsKeyListener.java	src/api-impl	aosp_clean	aosp	0	429	408	21	0	0		core/java/android/text/method/DigitsKeyListener.java
 src/api-impl/android/text/method/KeyListener.java	src/api-impl	aosp_clean	aosp	0	88	70	18	1	0		core/java/android/text/method/KeyListener.java
 src/api-impl/android/text/method/LinkMovementMethod.java	src/api-impl	upstream_file_aosp_original	none	0	8	0	8	3	2		core/java/android/text/method/LinkMovementMethod.java
-src/api-impl/android/text/method/MetaKeyKeyListener.java	src/api-impl	upstream_file_aosp_original	none	0	9	6	3	0	0		core/java/android/text/method/MetaKeyKeyListener.java
+src/api-impl/android/text/method/MetaKeyKeyListener.java	src/api-impl	ours_aosp	aosp	0	668	668	0	0	0		
 src/api-impl/android/text/method/MovementMethod.java	src/api-impl	aosp_clean	aosp	0	62	41	21	1	0		core/java/android/text/method/MovementMethod.java
 src/api-impl/android/text/method/NumberKeyListener.java	src/api-impl	aosp_clean	aosp	0	203	186	17	0	0		core/java/android/text/method/NumberKeyListener.java
 src/api-impl/android/text/method/PasswordTransformationMethod.java	src/api-impl	aosp_with_upstream_lines	aosp	0	180	0	180	88	9		core/java/android/text/method/PasswordTransformationMethod.java
@@ -3450,7 +3470,7 @@ src/api-impl/android/text/method/SingleLineTransformationMethod.java	src/api-imp
 src/api-impl/android/text/method/TextKeyListener.java	src/api-impl	upstream_file_aosp_original	none	0	15	0	15	7	6		core/java/android/text/method/TextKeyListener.java
 src/api-impl/android/text/method/TimeKeyListener.java	src/api-impl	aosp_clean	aosp	0	140	124	16	0	0		core/java/android/text/method/TimeKeyListener.java
 src/api-impl/android/text/method/TransformationMethod.java	src/api-impl	aosp_clean	aosp	0	49	21	28	0	0		core/java/android/text/method/TransformationMethod.java
-src/api-impl/android/text/style/AbsoluteSizeSpan.java	src/api-impl	aosp_with_upstream_lines	portions	0	40	36	4	1	1		core/java/android/text/style/AbsoluteSizeSpan.java
+src/api-impl/android/text/style/AbsoluteSizeSpan.java	src/api-impl	aosp_clean	aosp	0	101	98	3	0	0		core/java/android/text/style/AbsoluteSizeSpan.java
 src/api-impl/android/text/style/AlignmentSpan.java	src/api-impl	aosp_clean	portions	0	27	19	8	0	0		core/java/android/text/style/AlignmentSpan.java
 src/api-impl/android/text/style/BackgroundColorSpan.java	src/api-impl	aosp_clean	portions	0	25	22	3	0	0		core/java/android/text/style/BackgroundColorSpan.java
 src/api-impl/android/text/style/BulletSpan.java	src/api-impl	aosp_clean	portions	0	59	56	3	0	0		core/java/android/text/style/BulletSpan.java
@@ -3458,16 +3478,16 @@ src/api-impl/android/text/style/CharacterStyle.java	src/api-impl	aosp_clean	port
 src/api-impl/android/text/style/ClickableSpan.java	src/api-impl	aosp_clean	portions	0	20	17	3	0	0		core/java/android/text/style/ClickableSpan.java
 src/api-impl/android/text/style/DynamicDrawableSpan.java	src/api-impl	aosp_clean	aosp	0	195	170	25	1	0		core/java/android/text/style/DynamicDrawableSpan.java
 src/api-impl/android/text/style/ForegroundColorSpan.java	src/api-impl	aosp_clean	portions	0	25	22	3	0	0		core/java/android/text/style/ForegroundColorSpan.java
-src/api-impl/android/text/style/ImageSpan.java	src/api-impl	upstream_file_aosp_original	none	0	40	7	33	14	7		core/java/android/text/style/ImageSpan.java
+src/api-impl/android/text/style/ImageSpan.java	src/api-impl	aosp_clean	aosp	0	281	267	14	1	0		core/java/android/text/style/ImageSpan.java
 src/api-impl/android/text/style/LeadingMarginSpan.java	src/api-impl	upstream_file_aosp_original	none	0	13	1	12	3	2		core/java/android/text/style/LeadingMarginSpan.java
-src/api-impl/android/text/style/LineBackgroundSpan.java	src/api-impl	upstream_file_aosp_original	none	0	4	0	4	1	1		core/java/android/text/style/LineBackgroundSpan.java
+src/api-impl/android/text/style/LineBackgroundSpan.java	src/api-impl	aosp_clean	aosp	0	32	28	4	0	0		core/java/android/text/style/LineBackgroundSpan.java
 src/api-impl/android/text/style/LineHeightSpan.java	src/api-impl	aosp_clean	aosp	0	62	45	17	0	0		core/java/android/text/style/LineHeightSpan.java
 src/api-impl/android/text/style/LocaleSpan.java	src/api-impl	aosp_with_upstream_lines	portions	0	37	35	2	1	1		core/java/android/text/style/LocaleSpan.java
 src/api-impl/android/text/style/MetricAffectingSpan.java	src/api-impl	aosp_clean	portions	0	40	34	6	0	0		core/java/android/text/style/MetricAffectingSpan.java
 src/api-impl/android/text/style/ParagraphStyle.java	src/api-impl	aosp_clean	aosp	0	28	11	17	0	0		core/java/android/text/style/ParagraphStyle.java
 src/api-impl/android/text/style/QuoteSpan.java	src/api-impl	aosp_clean	portions	0	49	45	4	0	0		core/java/android/text/style/QuoteSpan.java
-src/api-impl/android/text/style/RelativeSizeSpan.java	src/api-impl	aosp_with_upstream_lines	portions	0	30	26	4	1	1		core/java/android/text/style/RelativeSizeSpan.java
-src/api-impl/android/text/style/ReplacementSpan.java	src/api-impl	upstream_file_aosp_original	none	0	18	10	8	2	1		core/java/android/text/style/ReplacementSpan.java
+src/api-impl/android/text/style/RelativeSizeSpan.java	src/api-impl	aosp_clean	aosp	0	73	70	3	0	0		core/java/android/text/style/RelativeSizeSpan.java
+src/api-impl/android/text/style/ReplacementSpan.java	src/api-impl	aosp_clean	aosp	0	100	93	7	1	0		core/java/android/text/style/ReplacementSpan.java
 src/api-impl/android/text/style/ScaleXSpan.java	src/api-impl	aosp_clean	portions	0	30	26	4	0	0		core/java/android/text/style/ScaleXSpan.java
 src/api-impl/android/text/style/StrikethroughSpan.java	src/api-impl	aosp_clean	portions	0	15	12	3	0	0		core/java/android/text/style/StrikethroughSpan.java
 src/api-impl/android/text/style/StyleSpan.java	src/api-impl	aosp_clean	portions	0	65	53	12	3	0		core/java/android/text/style/StyleSpan.java
@@ -3508,7 +3528,7 @@ src/api-impl/android/util/DisplayMetrics.java	src/api-impl	aosp_with_upstream_li
 src/api-impl/android/util/FloatMath.java	src/api-impl	aosp_clean	aosp	0	135	104	31	1	0		core/java/android/util/FloatMath.java
 src/api-impl/android/util/FloatProperty.java	src/api-impl	aosp_clean	aosp	0	40	0	40	7	0		core/java/android/util/FloatProperty.java
 src/api-impl/android/util/IntProperty.java	src/api-impl	aosp_clean	aosp	0	46	24	22	0	0		core/java/android/util/IntProperty.java
-src/api-impl/android/util/JsonReader.java	src/api-impl	aosp_with_upstream_lines	aosp	0	1172	0	1172	537	13		core/java/android/util/JsonReader.java
+src/api-impl/android/util/JsonReader.java	src/api-impl	aosp_clean	aosp	0	1176	999	177	1	0		core/java/android/util/JsonReader.java
 src/api-impl/android/util/JsonScope.java	src/api-impl	aosp_clean	aosp	0	68	0	68	9	0		core/java/android/util/JsonScope.java
 src/api-impl/android/util/JsonToken.java	src/api-impl	aosp_clean	aosp	0	82	0	82	11	0		core/java/android/util/JsonToken.java
 src/api-impl/android/util/JsonWriter.java	src/api-impl	aosp_clean	aosp	0	530	408	122	1	0		core/java/android/util/JsonWriter.java
@@ -3518,6 +3538,7 @@ src/api-impl/android/util/LogWriter.java	src/api-impl	aosp_clean	aosp	0	86	68	18
 src/api-impl/android/util/LongArray.java	src/api-impl	aosp_with_upstream_lines	aosp	0	228	0	228	84	7		core/java/android/util/LongArray.java
 src/api-impl/android/util/LongSparseArray.java	src/api-impl	aosp_clean	aosp	0	447	397	50	1	0		core/java/android/util/LongSparseArray.java
 src/api-impl/android/util/LruCache.java	src/api-impl	aosp_clean	aosp	0	384	321	63	1	0		core/java/android/util/LruCache.java
+src/api-impl/android/util/MalformedJsonException.java	src/api-impl	aosp_clean	aosp	0	34	15	19	0	0		core/java/android/util/MalformedJsonException.java
 src/api-impl/android/util/MapCollections.java	src/api-impl	aosp_clean	aosp	0	561	528	33	1	0		core/java/android/util/MapCollections.java
 src/api-impl/android/util/MathUtils.java	src/api-impl	aosp_clean	aosp	0	297	270	27	1	0		core/java/android/util/MathUtils.java
 src/api-impl/android/util/NoSuchPropertyException.java	src/api-impl	aosp_clean	aosp	0	33	19	14	0	0		core/java/android/util/NoSuchPropertyException.java
@@ -3526,9 +3547,9 @@ src/api-impl/android/util/Patterns.java	src/api-impl	aosp_clean	aosp	0	567	541	2
 src/api-impl/android/util/Pools.java	src/api-impl	aosp_clean	aosp	0	185	140	45	1	0		core/java/android/util/Pools.java
 src/api-impl/android/util/PrefixPrinter.java	src/api-impl	aosp_clean	aosp	0	50	0	50	12	0		core/java/android/util/PrefixPrinter.java
 src/api-impl/android/util/Printer.java	src/api-impl	aosp_clean	aosp	0	31	0	31	2	0		core/java/android/util/Printer.java
-src/api-impl/android/util/Property.java	src/api-impl	aosp_with_upstream_lines	aosp	0	105	25	80	15	1		core/java/android/util/Property.java
+src/api-impl/android/util/Property.java	src/api-impl	aosp_clean	aosp	0	109	75	34	1	0		core/java/android/util/Property.java
 src/api-impl/android/util/Range.java	src/api-impl	aosp_clean	aosp	0	360	343	17	0	0		core/java/android/util/Range.java
-src/api-impl/android/util/Rational.java	src/api-impl	aosp_with_upstream_lines	aosp	0	595	0	595	160	9		core/java/android/util/Rational.java
+src/api-impl/android/util/Rational.java	src/api-impl	aosp_clean	aosp	0	608	580	28	1	0		core/java/android/util/Rational.java
 src/api-impl/android/util/ReflectiveProperty.java	src/api-impl	aosp_clean	aosp	0	166	149	17	0	0		core/java/android/util/ReflectiveProperty.java
 src/api-impl/android/util/Size.java	src/api-impl	aosp_clean	aosp	0	154	147	7	0	0		core/java/android/util/Size.java
 src/api-impl/android/util/SizeF.java	src/api-impl	aosp_clean	aosp	0	182	168	14	0	0		core/java/android/util/SizeF.java
@@ -3554,12 +3575,14 @@ src/api-impl/android/view/ContextMenu.java	src/api-impl	aosp_clean	aosp	0	101	76
 src/api-impl/android/view/ContextThemeWrapper.java	src/api-impl	upstream_file_aosp_original	none	0	87	0	87	46	25		core/java/android/view/ContextThemeWrapper.java
 src/api-impl/android/view/Display.java	src/api-impl	upstream_file_aosp_original	none	0	99	6	93	43	28		core/java/android/view/Display.java
 src/api-impl/android/view/DisplayCutout.java	src/api-impl	upstream_file_aosp_original	none	0	27	0	27	12	4		core/java/android/view/DisplayCutout.java
+src/api-impl/android/view/DisplayList.java	src/api-impl	aosp_clean	aosp	0	688	669	19	0	0		core/java/android/view/DisplayList.java
 src/api-impl/android/view/DisplayListCanvas.java	src/api-impl	upstream_file_aosp_original	none	0	13	0	13	5	1		core/java/android/view/DisplayListCanvas.java
 src/api-impl/android/view/FocusFinder.java	src/api-impl	aosp_clean	aosp	0	978	952	26	3	0		core/java/android/view/FocusFinder.java
 src/api-impl/android/view/GestureDetector.java	src/api-impl	aosp_with_upstream_lines	aosp	0	829	0	829	364	27		core/java/android/view/GestureDetector.java
 src/api-impl/android/view/Gravity.java	src/api-impl	aosp_clean	aosp	0	445	399	46	0	0		core/java/android/view/Gravity.java
 src/api-impl/android/view/HapticFeedbackConstants.java	src/api-impl	aosp_clean	aosp	0	150	136	14	0	0		core/java/android/view/HapticFeedbackConstants.java
-src/api-impl/android/view/HardwareCanvas.java	src/api-impl	upstream_file_aosp_original	none	0	6	0	6	1	1		core/java/android/view/HardwareCanvas.java
+src/api-impl/android/view/HardwareCanvas.java	src/api-impl	aosp_clean	aosp	0	236	229	7	0	0		core/java/android/view/HardwareCanvas.java
+src/api-impl/android/view/HardwareLayer.java	src/api-impl	aosp_clean	aosp	0	227	213	14	0	0		core/java/android/view/HardwareLayer.java
 src/api-impl/android/view/InflateException.java	src/api-impl	aosp_clean	aosp	0	42	22	20	1	0		core/java/android/view/InflateException.java
 src/api-impl/android/view/InputDevice.java	src/api-impl	upstream_file_aosp_original	none	0	92	0	92	45	26		core/java/android/view/InputDevice.java
 src/api-impl/android/view/InputEvent.java	src/api-impl	aosp_with_upstream_lines	aosp	0	222	0	222	40	2		core/java/android/view/InputEvent.java
@@ -3572,18 +3595,19 @@ src/api-impl/android/view/Menu.java	src/api-impl	upstream_file_aosp_original	non
 src/api-impl/android/view/MenuInflater.java	src/api-impl	aosp_with_upstream_lines	aosp	0	453	0	453	232	9		core/java/android/view/MenuInflater.java
 src/api-impl/android/view/MenuItem.java	src/api-impl	upstream_file_aosp_original	none	0	87	0	87	41	8		core/java/android/view/MenuItem.java
 src/api-impl/android/view/MotionEvent.java	src/api-impl	aosp_with_upstream_lines	aosp	0	3658	129	3529	880	92		core/java/android/view/MotionEvent.java
-src/api-impl/android/view/OrientationEventListener.java	src/api-impl	upstream_file_aosp_original	none	0	17	0	17	7	6		core/java/android/view/OrientationEventListener.java
+src/api-impl/android/view/OrientationEventListener.java	src/api-impl	aosp_clean	aosp	0	175	164	11	0	0		core/java/android/view/OrientationEventListener.java
+src/api-impl/android/view/OrientationListener.java	src/api-impl	aosp_clean	aosp	0	112	96	16	0	0		core/java/android/view/OrientationListener.java
 src/api-impl/android/view/PointerIcon.java	src/api-impl	upstream_file_aosp_original	none	0	10	0	10	3	3		core/java/android/view/PointerIcon.java
 src/api-impl/android/view/RenderNode.java	src/api-impl	upstream_file_aosp_original	none	0	333	5	328	210	169		core/java/android/view/RenderNode.java
 src/api-impl/android/view/ScaleGestureDetector.java	src/api-impl	upstream_file_aosp_original	none	0	39	0	39	19	7		core/java/android/view/ScaleGestureDetector.java
 src/api-impl/android/view/SoundEffectConstants.java	src/api-impl	aosp_clean	aosp	0	61	41	20	1	0		core/java/android/view/SoundEffectConstants.java
-src/api-impl/android/view/SubMenu.java	src/api-impl	upstream_file_aosp_original	none	0	24	11	13	4	0		core/java/android/view/SubMenu.java
+src/api-impl/android/view/SubMenu.java	src/api-impl	aosp_clean	aosp	0	113	105	8	1	0		core/java/android/view/SubMenu.java
 src/api-impl/android/view/Surface.java	src/api-impl	upstream_file_aosp_original	none	0	22	5	17	7	6		core/java/android/view/Surface.java
 src/api-impl/android/view/SurfaceHolder.java	src/api-impl	aosp_clean	aosp	0	291	0	291	34	0		core/java/android/view/SurfaceHolder.java
 src/api-impl/android/view/SurfaceView.java	src/api-impl	upstream_file_aosp_original	none	0	239	8	231	98	17		core/java/android/view/SurfaceView.java
 src/api-impl/android/view/TextureView.java	src/api-impl	upstream_file_aosp_original	none	0	41	9	32	13	7		core/java/android/view/TextureView.java
 src/api-impl/android/view/ThreadedRenderer.java	src/api-impl	upstream_file_aosp_original	none	0	5	0	5	1	1		core/java/android/view/ThreadedRenderer.java
-src/api-impl/android/view/TouchDelegate.java	src/api-impl	upstream_file_aosp_original	none	0	9	0	9	2	1		core/java/android/view/TouchDelegate.java
+src/api-impl/android/view/TouchDelegate.java	src/api-impl	aosp_clean	aosp	0	152	143	9	1	0		core/java/android/view/TouchDelegate.java
 src/api-impl/android/view/VelocityTracker.java	src/api-impl	upstream_file_aosp_original	none	0	54	0	54	34	28		core/java/android/view/VelocityTracker.java
 src/api-impl/android/view/View.java	src/api-impl	aosp_with_upstream_lines	aosp	0	8142	7244	898	231	35		core/java/android/view/View.java
 src/api-impl/android/view/ViewAnimationUtils.java	src/api-impl	upstream_file_aosp_original	none	0	11	0	11	3	3		core/java/android/view/ViewAnimationUtils.java
@@ -3591,7 +3615,7 @@ src/api-impl/android/view/ViewConfiguration.java	src/api-impl	aosp_clean	aosp	0	
 src/api-impl/android/view/ViewGroup.java	src/api-impl	aosp_with_upstream_lines	aosp	0	3574	3268	306	90	4		core/java/android/view/ViewGroup.java
 src/api-impl/android/view/ViewGroupOverlay.java	src/api-impl	upstream_file_aosp_original	none	0	15	0	15	7	4		core/java/android/view/ViewGroupOverlay.java
 src/api-impl/android/view/ViewManager.java	src/api-impl	aosp_clean	aosp	0	39	20	19	0	0		core/java/android/view/ViewManager.java
-src/api-impl/android/view/ViewOutlineProvider.java	src/api-impl	upstream_file_aosp_original	none	0	7	0	7	4	4		core/java/android/view/ViewOutlineProvider.java
+src/api-impl/android/view/ViewOutlineProvider.java	src/api-impl	aosp_clean	aosp	0	90	85	5	0	0		core/java/android/view/ViewOutlineProvider.java
 src/api-impl/android/view/ViewOverlay.java	src/api-impl	upstream_file_aosp_original	none	0	10	0	10	4	3		core/java/android/view/ViewOverlay.java
 src/api-impl/android/view/ViewParent.java	src/api-impl	upstream_file_aosp_original	none	0	39	12	27	13	4		core/java/android/view/ViewParent.java
 src/api-impl/android/view/ViewPropertyAnimator.java	src/api-impl	upstream_file_aosp_original	none	0	177	0	177	114	76		core/java/android/view/ViewPropertyAnimator.java
@@ -3608,31 +3632,31 @@ src/api-impl/android/view/accessibility/AccessibilityManager.java	src/api-impl	a
 src/api-impl/android/view/accessibility/AccessibilityNodeInfo.java	src/api-impl	upstream_file_aosp_original	none	0	65	0	65	39	35		core/java/android/view/accessibility/AccessibilityNodeInfo.java
 src/api-impl/android/view/accessibility/AccessibilityNodeProvider.java	src/api-impl	upstream_file_aosp_original	none	0	4	0	4	1	1		core/java/android/view/accessibility/AccessibilityNodeProvider.java
 src/api-impl/android/view/accessibility/CaptioningManager.java	src/api-impl	upstream_file_aosp_original	none	0	27	0	27	14	7		core/java/android/view/accessibility/CaptioningManager.java
-src/api-impl/android/view/animation/AccelerateDecelerateInterpolator.java	src/api-impl	upstream_file_aosp_original	none	0	9	0	9	4	1		core/java/android/view/animation/AccelerateDecelerateInterpolator.java
+src/api-impl/android/view/animation/AccelerateDecelerateInterpolator.java	src/api-impl	aosp_clean	aosp	0	40	35	5	1	0		core/java/android/view/animation/AccelerateDecelerateInterpolator.java
 src/api-impl/android/view/animation/AccelerateInterpolator.java	src/api-impl	aosp_with_upstream_lines	aosp	0	67	0	67	20	1		core/java/android/view/animation/AccelerateInterpolator.java
-src/api-impl/android/view/animation/AlphaAnimation.java	src/api-impl	upstream_file_aosp_original	none	0	7	0	7	2	0		core/java/android/view/animation/AlphaAnimation.java
+src/api-impl/android/view/animation/AlphaAnimation.java	src/api-impl	aosp_clean	aosp	0	92	87	5	1	0		core/java/android/view/animation/AlphaAnimation.java
 src/api-impl/android/view/animation/Animation.java	src/api-impl	aosp_clean	aosp	0	1291	1259	32	0	0		core/java/android/view/animation/Animation.java
 src/api-impl/android/view/animation/AnimationSet.java	src/api-impl	upstream_file_aosp_original	none	0	8	0	8	3	2		core/java/android/view/animation/AnimationSet.java
 src/api-impl/android/view/animation/AnimationUtils.java	src/api-impl	upstream_file_aosp_original	none	0	15	0	15	6	4		core/java/android/view/animation/AnimationUtils.java
-src/api-impl/android/view/animation/AnticipateInterpolator.java	src/api-impl	upstream_file_aosp_original	none	0	6	0	6	2	2		core/java/android/view/animation/AnticipateInterpolator.java
-src/api-impl/android/view/animation/BaseInterpolator.java	src/api-impl	upstream_file_aosp_original	none	0	4	0	4	1	1		core/java/android/view/animation/BaseInterpolator.java
-src/api-impl/android/view/animation/CycleInterpolator.java	src/api-impl	upstream_file_aosp_original	none	0	6	0	6	2	2		core/java/android/view/animation/CycleInterpolator.java
+src/api-impl/android/view/animation/AnticipateInterpolator.java	src/api-impl	aosp_clean	aosp	0	58	54	4	0	0		core/java/android/view/animation/AnticipateInterpolator.java
+src/api-impl/android/view/animation/BaseInterpolator.java	src/api-impl	aosp_clean	aosp	0	39	36	3	0	0		core/java/android/view/animation/BaseInterpolator.java
+src/api-impl/android/view/animation/CycleInterpolator.java	src/api-impl	aosp_clean	aosp	0	49	45	4	0	0		core/java/android/view/animation/CycleInterpolator.java
 src/api-impl/android/view/animation/DecelerateInterpolator.java	src/api-impl	upstream_file_aosp_original	none	0	23	0	23	13	8		core/java/android/view/animation/DecelerateInterpolator.java
 src/api-impl/android/view/animation/Interpolator.java	src/api-impl	aosp_clean	aosp	0	33	13	20	1	0		core/java/android/view/animation/Interpolator.java
 src/api-impl/android/view/animation/LinearInterpolator.java	src/api-impl	upstream_file_aosp_original	none	0	9	0	9	4	1		core/java/android/view/animation/LinearInterpolator.java
-src/api-impl/android/view/animation/OvershootInterpolator.java	src/api-impl	upstream_file_aosp_original	none	0	17	0	17	7	6		core/java/android/view/animation/OvershootInterpolator.java
+src/api-impl/android/view/animation/OvershootInterpolator.java	src/api-impl	aosp_clean	aosp	0	61	54	7	0	0		core/java/android/view/animation/OvershootInterpolator.java
 src/api-impl/android/view/animation/PathInterpolator.java	src/api-impl	upstream_file_aosp_original	none	0	19	0	19	8	5		core/java/android/view/animation/PathInterpolator.java
 src/api-impl/android/view/animation/RotateAnimation.java	src/api-impl	aosp_clean	aosp	0	185	162	23	0	0		core/java/android/view/animation/RotateAnimation.java
-src/api-impl/android/view/animation/ScaleAnimation.java	src/api-impl	upstream_file_aosp_original	none	0	6	0	6	2	1		core/java/android/view/animation/ScaleAnimation.java
+src/api-impl/android/view/animation/ScaleAnimation.java	src/api-impl	aosp_clean	aosp	0	291	286	5	1	0		core/java/android/view/animation/ScaleAnimation.java
 src/api-impl/android/view/animation/Transformation.java	src/api-impl	aosp_clean	aosp	0	251	230	21	1	0		core/java/android/view/animation/Transformation.java
-src/api-impl/android/view/animation/TranslateAnimation.java	src/api-impl	upstream_file_aosp_original	none	0	8	0	8	3	2		core/java/android/view/animation/TranslateAnimation.java
-src/api-impl/android/view/autofill/AutofillId.java	src/api-impl	upstream_file_aosp_original	none	0	4	0	4	1	1		core/java/android/view/autofill/AutofillId.java
+src/api-impl/android/view/animation/TranslateAnimation.java	src/api-impl	aosp_clean	aosp	0	185	179	6	1	0		core/java/android/view/animation/TranslateAnimation.java
+src/api-impl/android/view/autofill/AutofillId.java	src/api-impl	aosp_clean	aosp	0	269	262	7	0	0		core/java/android/view/autofill/AutofillId.java
 src/api-impl/android/view/autofill/AutofillManager.java	src/api-impl	upstream_file_aosp_original	none	0	21	0	21	8	8		core/java/android/view/autofill/AutofillManager.java
 src/api-impl/android/view/autofill/AutofillValue.java	src/api-impl	upstream_file_aosp_original	none	0	12	0	12	5	5		core/java/android/view/autofill/AutofillValue.java
 src/api-impl/android/view/inputmethod/BaseInputConnection.java	src/api-impl	aosp_with_upstream_lines	aosp	0	238	0	238	61	6		core/java/android/view/inputmethod/BaseInputConnection.java
-src/api-impl/android/view/inputmethod/CompletionInfo.java	src/api-impl	upstream_file_aosp_original	none	0	4	0	4	1	1		core/java/android/view/inputmethod/CompletionInfo.java
-src/api-impl/android/view/inputmethod/CorrectionInfo.java	src/api-impl	aosp_with_upstream_lines	aosp	0	104	0	104	32	4		core/java/android/view/inputmethod/CorrectionInfo.java
-src/api-impl/android/view/inputmethod/CursorAnchorInfo.java	src/api-impl	upstream_file_aosp_original	none	0	6	0	6	2	2		core/java/android/view/inputmethod/CursorAnchorInfo.java
+src/api-impl/android/view/inputmethod/CompletionInfo.java	src/api-impl	aosp_clean	aosp	0	172	152	20	0	0		core/java/android/view/inputmethod/CompletionInfo.java
+src/api-impl/android/view/inputmethod/CorrectionInfo.java	src/api-impl	aosp_clean	aosp	0	106	69	37	1	0		core/java/android/view/inputmethod/CorrectionInfo.java
+src/api-impl/android/view/inputmethod/CursorAnchorInfo.java	src/api-impl	aosp_clean	aosp	0	642	624	18	0	0		core/java/android/view/inputmethod/CursorAnchorInfo.java
 src/api-impl/android/view/inputmethod/EditorInfo.java	src/api-impl	aosp_with_upstream_lines	portions	0	48	27	21	15	8		core/java/android/view/inputmethod/EditorInfo.java
 src/api-impl/android/view/inputmethod/ExtractedTextRequest.java	src/api-impl	aosp_clean	aosp	0	87	57	30	1	0		core/java/android/view/inputmethod/ExtractedTextRequest.java
 src/api-impl/android/view/inputmethod/InputBinding.java	src/api-impl	aosp_clean	aosp	0	153	128	25	1	0		core/java/android/view/inputmethod/InputBinding.java
@@ -3643,6 +3667,7 @@ src/api-impl/android/view/inputmethod/InputMethodInfo.java	src/api-impl	upstream
 src/api-impl/android/view/inputmethod/InputMethodManager.java	src/api-impl	upstream_file_aosp_original	none	0	168	123	45	19	13		core/java/android/view/inputmethod/InputMethodManager.java
 src/api-impl/android/view/inputmethod/InputMethodSession.java	src/api-impl	aosp_clean	aosp	0	196	190	6	1	0		core/java/android/view/inputmethod/InputMethodSession.java
 src/api-impl/android/view/inputmethod/InputMethodSubtype.java	src/api-impl	upstream_file_aosp_original	none	0	8	0	8	3	2		core/java/android/view/inputmethod/InputMethodSubtype.java
+src/api-impl/android/view/inputmethod/SparseRectFArray.java	src/api-impl	aosp_clean	aosp	0	314	297	17	0	0		core/java/android/view/inputmethod/SparseRectFArray.java
 src/api-impl/android/view/textservice/TextServicesManager.java	src/api-impl	upstream_file_aosp_original	none	0	4	0	4	1	1		core/java/android/view/textservice/TextServicesManager.java
 src/api-impl/android/view/translation/ViewTranslationCallback.java	src/api-impl	upstream_file_aosp_original	none	0	3	0	3	1	1		core/java/android/view/translation/ViewTranslationCallback.java
 src/api-impl/android/webkit/CookieManager.java	src/api-impl	upstream_file_aosp_original	none	0	51	3	48	22	19		core/java/android/webkit/CookieManager.java
@@ -3652,7 +3677,7 @@ src/api-impl/android/webkit/MimeTypeMap.java	src/api-impl	aosp_clean	aosp	0	131	
 src/api-impl/android/webkit/ServiceWorkerClient.java	src/api-impl	aosp_clean	aosp	0	49	33	16	1	0		core/java/android/webkit/ServiceWorkerClient.java
 src/api-impl/android/webkit/ServiceWorkerController.java	src/api-impl	upstream_file_aosp_original	none	0	15	0	15	7	5		core/java/android/webkit/ServiceWorkerController.java
 src/api-impl/android/webkit/ServiceWorkerWebSettings.java	src/api-impl	upstream_file_aosp_original	none	0	29	0	29	14	14		core/java/android/webkit/ServiceWorkerWebSettings.java
-src/api-impl/android/webkit/URLUtil.java	src/api-impl	upstream_file_aosp_original	none	0	37	0	37	21	9		core/java/android/webkit/URLUtil.java
+src/api-impl/android/webkit/URLUtil.java	src/api-impl	aosp_clean	aosp	0	418	413	5	0	0		core/java/android/webkit/URLUtil.java
 src/api-impl/android/webkit/ValueCallback.java	src/api-impl	aosp_clean	aosp	0	30	14	16	0	0		core/java/android/webkit/ValueCallback.java
 src/api-impl/android/webkit/ViewAnimator.java	src/api-impl	upstream_only	none	0	12	0	12	3	3		
 src/api-impl/android/webkit/WebChromeClient.java	src/api-impl	upstream_file_aosp_original	none	0	4	0	4	1	0		core/java/android/webkit/WebChromeClient.java
@@ -3666,18 +3691,19 @@ src/api-impl/android/widget/AbsListView.java	src/api-impl	aosp_clean	aosp	0	4757
 src/api-impl/android/widget/AbsSeekBar.java	src/api-impl	upstream_file_aosp_original	none	0	39	9	30	11	7		core/java/android/widget/AbsSeekBar.java
 src/api-impl/android/widget/AbsSpinner.java	src/api-impl	aosp_with_upstream_lines	aosp	0	389	0	389	193	8		core/java/android/widget/AbsSpinner.java
 src/api-impl/android/widget/AbsoluteLayout.java	src/api-impl	aosp_with_upstream_lines	aosp	0	220	6	214	77	8		core/java/android/widget/AbsoluteLayout.java
-src/api-impl/android/widget/Adapter.java	src/api-impl	aosp_with_upstream_lines	aosp	0	147	0	147	13	1		core/java/android/widget/Adapter.java
+src/api-impl/android/widget/Adapter.java	src/api-impl	aosp_clean	aosp	0	170	133	37	1	0		core/java/android/widget/Adapter.java
 src/api-impl/android/widget/AdapterView.java	src/api-impl	aosp_with_upstream_lines	aosp	0	1092	0	1092	365	7		core/java/android/widget/AdapterView.java
-src/api-impl/android/widget/ArrayAdapter.java	src/api-impl	aosp_with_upstream_lines	aosp	0	473	0	473	181	18		core/java/android/widget/ArrayAdapter.java
+src/api-impl/android/widget/ArrayAdapter.java	src/api-impl	aosp_clean	aosp	0	626	593	33	0	0		core/java/android/widget/ArrayAdapter.java
 src/api-impl/android/widget/AutoCompleteTextView.java	src/api-impl	aosp_with_upstream_lines	aosp	0	1522	12	1510	446	27		core/java/android/widget/AutoCompleteTextView.java
 src/api-impl/android/widget/BaseAdapter.java	src/api-impl	aosp_clean	aosp	0	79	0	79	24	0		core/java/android/widget/BaseAdapter.java
 src/api-impl/android/widget/BaseExpandableListAdapter.java	src/api-impl	aosp_clean	aosp	0	137	0	137	29	0		core/java/android/widget/BaseExpandableListAdapter.java
 src/api-impl/android/widget/Button.java	src/api-impl	upstream_file_aosp_original	none	0	62	25	37	14	5		core/java/android/widget/Button.java
-src/api-impl/android/widget/CheckBox.java	src/api-impl	upstream_file_aosp_original	none	0	23	9	14	4	2		core/java/android/widget/CheckBox.java
-src/api-impl/android/widget/Checkable.java	src/api-impl	upstream_file_aosp_original	none	0	10	2	8	3	2		core/java/android/widget/Checkable.java
+src/api-impl/android/widget/CheckBox.java	src/api-impl	aosp_clean	aosp	0	78	55	23	1	0		core/java/android/widget/CheckBox.java
+src/api-impl/android/widget/Checkable.java	src/api-impl	aosp_clean	aosp	0	44	28	16	1	0		core/java/android/widget/Checkable.java
 src/api-impl/android/widget/CheckedTextView.java	src/api-impl	aosp_clean	portions	0	157	143	14	1	0		core/java/android/widget/CheckedTextView.java
 src/api-impl/android/widget/CompoundButton.java	src/api-impl	aosp_with_upstream_lines	portions	0	138	64	74	33	14		core/java/android/widget/CompoundButton.java
-src/api-impl/android/widget/CursorAdapter.java	src/api-impl	aosp_with_upstream_lines	aosp	0	519	0	519	164	15		core/java/android/widget/CursorAdapter.java
+src/api-impl/android/widget/CursorAdapter.java	src/api-impl	aosp_clean	aosp	0	538	499	39	0	0		core/java/android/widget/CursorAdapter.java
+src/api-impl/android/widget/CursorFilter.java	src/api-impl	aosp_clean	aosp	0	72	54	18	0	0		core/java/android/widget/CursorFilter.java
 src/api-impl/android/widget/CursorTreeAdapter.java	src/api-impl	upstream_file_aosp_original	none	0	196	0	196	115	70		core/java/android/widget/CursorTreeAdapter.java
 src/api-impl/android/widget/DatePicker.java	src/api-impl	upstream_file_aosp_original	none	0	77	0	77	39	23		core/java/android/widget/DatePicker.java
 src/api-impl/android/widget/EdgeEffect.java	src/api-impl	upstream_file_aosp_original	none	0	28	0	28	16	15		core/java/android/widget/EdgeEffect.java
@@ -3693,7 +3719,7 @@ src/api-impl/android/widget/FrameLayout.java	src/api-impl	aosp_with_upstream_lin
 src/api-impl/android/widget/Gallery.java	src/api-impl	aosp_clean	aosp	0	1205	1167	38	2	0		core/java/android/widget/Gallery.java
 src/api-impl/android/widget/GridLayout.java	src/api-impl	aosp_with_upstream_lines	aosp	0	3025	0	3025	1319	50		core/java/android/widget/GridLayout.java
 src/api-impl/android/widget/GridView.java	src/api-impl	aosp_with_upstream_lines	aosp	0	1704	6	1698	890	61		core/java/android/widget/GridView.java
-src/api-impl/android/widget/HeaderViewListAdapter.java	src/api-impl	aosp_with_upstream_lines	aosp	0	266	0	266	133	4		core/java/android/widget/HeaderViewListAdapter.java
+src/api-impl/android/widget/HeaderViewListAdapter.java	src/api-impl	aosp_clean	aosp	0	276	245	31	0	0		core/java/android/widget/HeaderViewListAdapter.java
 src/api-impl/android/widget/HeterogeneousExpandableList.java	src/api-impl	aosp_clean	aosp	0	106	0	106	5	0		core/java/android/widget/HeterogeneousExpandableList.java
 src/api-impl/android/widget/HorizontalScrollView.java	src/api-impl	aosp_with_upstream_lines	portions	0	181	141	40	20	11		core/java/android/widget/HorizontalScrollView.java
 src/api-impl/android/widget/ImageButton.java	src/api-impl	upstream_file_aosp_original	none	0	24	7	17	5	2		core/java/android/widget/ImageButton.java
@@ -3709,7 +3735,7 @@ src/api-impl/android/widget/PopupMenu.java	src/api-impl	aosp_with_upstream_lines
 src/api-impl/android/widget/PopupWindow.java	src/api-impl	aosp_clean	aosp	0	2484	2438	46	1	0		core/java/android/widget/PopupWindow.java
 src/api-impl/android/widget/ProgressBar.java	src/api-impl	upstream_file_aosp_original	none	0	127	7	120	65	53		core/java/android/widget/ProgressBar.java
 src/api-impl/android/widget/RadioButton.java	src/api-impl	aosp_with_upstream_lines	portions	0	43	24	19	6	2		core/java/android/widget/RadioButton.java
-src/api-impl/android/widget/RadioGroup.java	src/api-impl	aosp_with_upstream_lines	aosp	0	418	2	416	145	5		core/java/android/widget/RadioGroup.java
+src/api-impl/android/widget/RadioGroup.java	src/api-impl	aosp_clean	aosp	0	399	370	29	1	0		core/java/android/widget/RadioGroup.java
 src/api-impl/android/widget/RatingBar.java	src/api-impl	upstream_file_aosp_original	none	0	27	9	18	6	2		core/java/android/widget/RatingBar.java
 src/api-impl/android/widget/RelativeLayout.java	src/api-impl	aosp_with_upstream_lines	aosp	0	1696	0	1696	838	75		core/java/android/widget/RelativeLayout.java
 src/api-impl/android/widget/RemoteViews.java	src/api-impl	upstream_file_aosp_original	none	0	40	0	40	16	13		core/java/android/widget/RemoteViews.java
@@ -3717,8 +3743,8 @@ src/api-impl/android/widget/ScrollView.java	src/api-impl	aosp_with_upstream_line
 src/api-impl/android/widget/Scroller.java	src/api-impl	aosp_clean	aosp	0	606	545	61	0	0		core/java/android/widget/Scroller.java
 src/api-impl/android/widget/SectionIndexer.java	src/api-impl	aosp_clean	aosp	0	80	62	18	1	0		core/java/android/widget/SectionIndexer.java
 src/api-impl/android/widget/SeekBar.java	src/api-impl	upstream_file_aosp_original	none	0	58	9	49	28	20		core/java/android/widget/SeekBar.java
-src/api-impl/android/widget/SimpleAdapter.java	src/api-impl	aosp_with_upstream_lines	aosp	0	383	0	383	131	12		core/java/android/widget/SimpleAdapter.java
-src/api-impl/android/widget/Space.java	src/api-impl	upstream_file_aosp_original	none	0	24	9	15	4	3		core/java/android/widget/Space.java
+src/api-impl/android/widget/SimpleAdapter.java	src/api-impl	aosp_clean	aosp	0	428	379	49	0	0		core/java/android/widget/SimpleAdapter.java
+src/api-impl/android/widget/Space.java	src/api-impl	aosp_clean	aosp	0	102	81	21	0	0		core/java/android/widget/Space.java
 src/api-impl/android/widget/Spinner.java	src/api-impl	upstream_file_aosp_original	none	0	82	6	76	45	34		core/java/android/widget/Spinner.java
 src/api-impl/android/widget/SpinnerAdapter.java	src/api-impl	aosp_clean	aosp	0	43	0	43	2	0		core/java/android/widget/SpinnerAdapter.java
 src/api-impl/android/widget/Switch.java	src/api-impl	upstream_file_aosp_original	none	0	31	14	17	6	4		core/java/android/widget/Switch.java
@@ -3737,23 +3763,28 @@ src/api-impl/android/widget/Toolbar.java	src/api-impl	upstream_file_aosp_origina
 src/api-impl/android/widget/ViewAnimator.java	src/api-impl	aosp_clean	aosp	0	343	0	343	123	0		core/java/android/widget/ViewAnimator.java
 src/api-impl/android/widget/ViewFlipper.java	src/api-impl	upstream_file_aosp_original	none	0	15	0	15	5	1		core/java/android/widget/ViewFlipper.java
 src/api-impl/android/widget/ViewSwitcher.java	src/api-impl	aosp_clean	aosp	0	140	117	23	1	0		core/java/android/widget/ViewSwitcher.java
+src/api-impl/android/widget/WrapperListAdapter.java	src/api-impl	aosp_clean	aosp	0	34	20	14	0	0		core/java/android/widget/WrapperListAdapter.java
 src/api-impl/android/widget/ZoomButton.java	src/api-impl	upstream_file_aosp_original	none	0	26	12	14	4	2		core/java/android/widget/ZoomButton.java
 src/api-impl/android/widget/ZoomButtonsController.java	src/api-impl	upstream_file_aosp_original	none	0	6	0	6	2	2		core/java/android/widget/ZoomButtonsController.java
 src/api-impl/androidx/annotation/NonNull.java	src/api-impl	aosp_unmatched	aosp	0	41	15	26	0	0		
 src/api-impl/com/android/internal/Manifest.java	src/api-impl	generated	generated	0	1756	0	1756	1011	1011		
 src/api-impl/com/android/internal/R.java	src/api-impl	generated	generated	0	100485	42	100443	73867	73867		
 src/api-impl/com/android/internal/annotations/GuardedBy.java	src/api-impl	aosp_clean	aosp	0	34	30	4	0	0		core/java/com/android/internal/annotations/GuardedBy.java
+src/api-impl/com/android/internal/annotations/VisibleForTesting.java	src/api-impl	aosp_clean	aosp	0	52	50	2	0	0		core/java/com/android/internal/annotations/VisibleForTesting.java
 src/api-impl/com/android/internal/graphics/ColorUtils.java	src/api-impl	aosp_clean	aosp	0	701	670	31	1	0		core/java/com/android/internal/graphics/ColorUtils.java
-src/api-impl/com/android/internal/graphics/cam/Cam.java	src/api-impl	aosp_with_upstream_lines	aosp	0	521	0	521	214	41		core/java/com/android/internal/graphics/cam/Cam.java
+src/api-impl/com/android/internal/graphics/cam/Cam.java	src/api-impl	aosp_clean	aosp	0	520	492	28	1	0		core/java/com/android/internal/graphics/cam/Cam.java
 src/api-impl/com/android/internal/graphics/cam/CamUtils.java	src/api-impl	aosp_clean	aosp	0	290	243	47	1	0		core/java/com/android/internal/graphics/cam/CamUtils.java
-src/api-impl/com/android/internal/graphics/cam/Frame.java	src/api-impl	aosp_with_upstream_lines	aosp	0	207	0	207	84	19		core/java/com/android/internal/graphics/cam/Frame.java
+src/api-impl/com/android/internal/graphics/cam/Frame.java	src/api-impl	aosp_clean	aosp	0	206	171	35	1	0		core/java/com/android/internal/graphics/cam/Frame.java
 src/api-impl/com/android/internal/graphics/cam/HctSolver.java	src/api-impl	aosp_clean	aosp	0	723	671	52	1	0		core/java/com/android/internal/graphics/cam/HctSolver.java
 src/api-impl/com/android/internal/location/ProviderProperties.java	src/api-impl	aosp_clean	aosp	0	155	153	2	0	0		location/java/com/android/internal/location/ProviderProperties.java
 src/api-impl/com/android/internal/policy/PhoneLayoutInflater.java	src/api-impl	aosp_clean	aosp	0	78	59	19	0	0		core/java/com/android/internal/policy/PhoneLayoutInflater.java
 src/api-impl/com/android/internal/util/ArrayUtils.java	src/api-impl	aosp_with_upstream_lines	aosp	0	316	18	298	137	8		core/java/com/android/internal/util/ArrayUtils.java
 src/api-impl/com/android/internal/util/CharSequences.java	src/api-impl	aosp_clean	aosp	0	138	119	19	0	0		core/java/com/android/internal/util/CharSequences.java
+src/api-impl/com/android/internal/util/FastMath.java	src/api-impl	aosp_clean	aosp	0	39	24	15	0	0		core/java/com/android/internal/util/FastMath.java
 src/api-impl/com/android/internal/util/FastXmlSerializer.java	src/api-impl	aosp_clean	aosp	0	422	382	40	1	0		core/java/com/android/internal/util/FastXmlSerializer.java
 src/api-impl/com/android/internal/util/GrowingArrayUtils.java	src/api-impl	aosp_clean	aosp	0	217	186	31	1	0		core/java/com/android/internal/util/GrowingArrayUtils.java
+src/api-impl/com/android/internal/util/Preconditions.java	src/api-impl	aosp_clean	aosp	0	633	616	17	0	0		core/java/com/android/internal/util/Preconditions.java
+src/api-impl/com/android/internal/util/StringPool.java	src/api-impl	aosp_clean	aosp	0	80	66	14	0	0		core/java/com/android/internal/util/StringPool.java
 src/api-impl/com/android/internal/util/XmlUtils.java	src/api-impl	aosp_clean	aosp	0	968	930	38	1	0		core/java/com/android/internal/util/XmlUtils.java
 src/api-impl/com/android/internal/widget/PreferenceImageView.java	src/api-impl	aosp_clean	aosp	0	74	58	16	0	0		core/java/com/android/internal/widget/PreferenceImageView.java
 src/api-impl/com/android/org/conscrypt/OpenSSLSocketFactoryImpl.java	src/api-impl	upstream_only	none	0	6	0	6	1	1		
@@ -4121,41 +4152,41 @@ src/slots/media.h	src/slots	ours_no_signal	none	0	317	317	0	0	0
 src/slots/shell.h	src/slots	ours_review_cut	none	0	59	59	0	0	0		
 src/slots/system.h	src/slots	ours_review_cut	none	0	68	68	0	0	0		
 src/slots/ui.h	src/slots	upstream_only	none	0	391	387	4	3	3		
-src/test-runner/android/test/ActivityInstrumentationTestCase.java	src/test-runner	aosp_with_upstream_lines	aosp	0	95	0	95	29	1		test-runner/src/android/test/ActivityInstrumentationTestCase.java
-src/test-runner/android/test/ActivityInstrumentationTestCase2.java	src/test-runner	aosp_with_upstream_lines	aosp	0	193	0	193	48	2		test-runner/src/android/test/ActivityInstrumentationTestCase2.java
+src/test-runner/android/test/ActivityInstrumentationTestCase.java	src/test-runner	aosp_clean	aosp	0	97	41	56	2	0		test-runner/src/android/test/ActivityInstrumentationTestCase.java
+src/test-runner/android/test/ActivityInstrumentationTestCase2.java	src/test-runner	aosp_clean	aosp	0	197	83	114	2	0		test-runner/src/android/test/ActivityInstrumentationTestCase2.java
 src/test-runner/android/test/ActivityTestCase.java	src/test-runner	aosp_clean	aosp	0	84	0	84	21	0		test-runner/src/android/test/ActivityTestCase.java
 src/test-runner/android/test/ActivityUnitTestCase.java	src/test-runner	aosp_with_upstream_lines	aosp	0	347	1	346	102	2		test-runner/src/android/test/ActivityUnitTestCase.java
-src/test-runner/android/test/AndroidTestCase.java	src/test-runner	aosp_with_upstream_lines	aosp	0	178	0	178	63	1		test-base/src/android/test/AndroidTestCase.java
+src/test-runner/android/test/AndroidTestCase.java	src/test-runner	aosp_clean	aosp	0	184	95	89	2	0		test-base/src/android/test/AndroidTestCase.java
 src/test-runner/android/test/AndroidTestRunner.java	src/test-runner	aosp_with_upstream_lines	aosp	0	249	0	249	130	17		test-runner/src/android/test/AndroidTestRunner.java
-src/test-runner/android/test/ApplicationTestCase.java	src/test-runner	aosp_with_upstream_lines	aosp	0	181	0	181	43	1		test-runner/src/android/test/ApplicationTestCase.java
+src/test-runner/android/test/ApplicationTestCase.java	src/test-runner	aosp_clean	aosp	0	183	68	115	2	0		test-runner/src/android/test/ApplicationTestCase.java
 src/test-runner/android/test/AssertionFailedError.java	src/test-runner	aosp_clean	aosp	0	36	0	36	5	0		test-runner/src/android/test/AssertionFailedError.java
 src/test-runner/android/test/ClassPathPackageInfoSource.java	src/test-runner	aosp_with_upstream_lines	aosp	0	266	17	249	115	4		test-runner/src/android/test/ClassPathPackageInfoSource.java
 src/test-runner/android/test/ComparisonFailure.java	src/test-runner	aosp_clean	aosp	0	35	0	35	7	0		test-runner/src/android/test/ComparisonFailure.java
 src/test-runner/android/test/FlakyTest.java	src/test-runner	aosp_clean	aosp	0	47	0	47	5	0		test-base/src/android/test/FlakyTest.java
-src/test-runner/android/test/InstrumentationTestCase.java	src/test-runner	aosp_with_upstream_lines	aosp	0	367	0	367	152	5		test-base/hiddenapi/src/android/test/InstrumentationTestCase.java
+src/test-runner/android/test/InstrumentationTestCase.java	src/test-runner	aosp_clean	aosp	0	371	255	116	2	0		test-base/src/android/test/InstrumentationTestCase.java
 src/test-runner/android/test/InstrumentationTestRunner.java	src/test-runner	aosp_with_upstream_lines	aosp	0	852	1	851	345	9		test-runner/src/android/test/InstrumentationTestRunner.java
-src/test-runner/android/test/InstrumentationTestSuite.java	src/test-runner	aosp_with_upstream_lines	aosp	0	76	0	76	19	1		test-base/src/android/test/InstrumentationTestSuite.java
+src/test-runner/android/test/InstrumentationTestSuite.java	src/test-runner	aosp_clean	aosp	0	82	32	50	2	0		test-base/src/android/test/InstrumentationTestSuite.java
 src/test-runner/android/test/LaunchPerformanceBase.java	src/test-runner	aosp_clean	aosp	0	49	0	49	13	0		test-runner/src/android/test/LaunchPerformanceBase.java
-src/test-runner/android/test/MoreAsserts.java	src/test-runner	aosp_with_upstream_lines	aosp	0	582	0	582	225	10		test-runner/src/android/test/MoreAsserts.java
+src/test-runner/android/test/MoreAsserts.java	src/test-runner	aosp_clean	aosp	0	591	388	203	2	0		test-runner/src/android/test/MoreAsserts.java
 src/test-runner/android/test/NoExecTestResult.java	src/test-runner	aosp_clean	aosp	0	39	0	39	6	0		test-runner/src/android/test/NoExecTestResult.java
-src/test-runner/android/test/PerformanceTestCase.java	src/test-runner	aosp_with_upstream_lines	aosp	0	68	0	68	10	2		test-base/src/android/test/PerformanceTestCase.java
+src/test-runner/android/test/PerformanceTestCase.java	src/test-runner	aosp_clean	aosp	0	73	18	55	1	0		test-base/src/android/test/PerformanceTestCase.java
 src/test-runner/android/test/RenamingDelegatingContext.java	src/test-runner	aosp_with_upstream_lines	aosp	0	257	0	257	112	4		test-runner/src/android/test/RenamingDelegatingContext.java
 src/test-runner/android/test/RepetitiveTest.java	src/test-runner	aosp_clean	aosp	0	42	0	42	5	0		test-base/src/android/test/RepetitiveTest.java
 src/test-runner/android/test/SimpleCache.java	src/test-runner	aosp_clean	aosp	0	36	0	36	10	0		test-runner/src/android/test/SimpleCache.java
 src/test-runner/android/test/SyncBaseInstrumentation.java	src/test-runner	aosp_clean	aosp	0	85	0	85	29	0		test-runner/src/android/test/SyncBaseInstrumentation.java
-src/test-runner/android/test/TestCaseUtil.java	src/test-runner	aosp_with_upstream_lines	aosp	0	129	0	129	55	6		test-runner/src/android/test/TestCaseUtil.java
+src/test-runner/android/test/TestCaseUtil.java	src/test-runner	aosp_clean	aosp	0	136	82	54	2	0		test-runner/src/android/test/TestCaseUtil.java
 src/test-runner/android/test/TestPrinter.java	src/test-runner	aosp_clean	aosp	0	95	0	95	36	0		test-runner/src/android/test/TestPrinter.java
 src/test-runner/android/test/TestSuiteProvider.java	src/test-runner	aosp_clean	aosp	0	33	0	33	3	0		test-runner/src/android/test/TestSuiteProvider.java
 src/test-runner/android/test/UiThreadTest.java	src/test-runner	aosp_clean	aosp	0	39	0	39	4	0		test-base/src/android/test/UiThreadTest.java
 src/test-runner/android/test/ViewAsserts.java	src/test-runner	aosp_clean	aosp	0	381	0	381	143	0		test-runner/src/android/test/ViewAsserts.java
 src/test-runner/android/test/suitebuilder/AssignableFrom.java	src/test-runner	aosp_clean	aosp	0	32	0	32	6	0		test-runner/src/android/test/suitebuilder/AssignableFrom.java
 src/test-runner/android/test/suitebuilder/SmokeTestSuiteBuilder.java	src/test-runner	aosp_clean	aosp	0	34	0	34	6	0		test-runner/src/android/test/suitebuilder/SmokeTestSuiteBuilder.java
-src/test-runner/android/test/suitebuilder/TestGrouping.java	src/test-runner	aosp_with_upstream_lines	aosp	0	223	0	223	92	10		test-runner/src/android/test/suitebuilder/TestGrouping.java
-src/test-runner/android/test/suitebuilder/TestMethod.java	src/test-runner	aosp_with_upstream_lines	aosp	0	149	0	149	75	1		test-runner/src/android/test/suitebuilder/TestMethod.java
-src/test-runner/android/test/suitebuilder/TestPredicates.java	src/test-runner	aosp_with_upstream_lines	aosp	0	78	0	78	22	1		test-runner/src/android/test/suitebuilder/TestPredicates.java
-src/test-runner/android/test/suitebuilder/TestSuiteBuilder.java	src/test-runner	aosp_with_upstream_lines	aosp	0	277	0	277	100	1		test-runner/src/android/test/suitebuilder/TestSuiteBuilder.java
+src/test-runner/android/test/suitebuilder/TestGrouping.java	src/test-runner	aosp_clean	aosp	0	231	159	72	2	0		test-runner/src/android/test/suitebuilder/TestGrouping.java
+src/test-runner/android/test/suitebuilder/TestMethod.java	src/test-runner	aosp_clean	aosp	0	152	115	37	3	0		test-runner/src/android/test/suitebuilder/TestMethod.java
+src/test-runner/android/test/suitebuilder/TestPredicates.java	src/test-runner	aosp_clean	aosp	0	85	39	46	1	0		test-runner/src/android/test/suitebuilder/TestPredicates.java
+src/test-runner/android/test/suitebuilder/TestSuiteBuilder.java	src/test-runner	aosp_clean	aosp	0	287	178	109	2	0		test-runner/src/android/test/suitebuilder/TestSuiteBuilder.java
 src/test-runner/android/test/suitebuilder/UnitTestSuiteBuilder.java	src/test-runner	aosp_clean	aosp	0	35	0	35	7	0		test-runner/src/android/test/suitebuilder/UnitTestSuiteBuilder.java
-src/test-runner/android/test/suitebuilder/annotation/HasAnnotation.java	src/test-runner	aosp_with_upstream_lines	aosp	0	43	0	43	8	1		test-runner/src/android/test/suitebuilder/annotation/HasAnnotation.java
+src/test-runner/android/test/suitebuilder/annotation/HasAnnotation.java	src/test-runner	aosp_clean	aosp	0	46	14	32	1	0		test-runner/src/android/test/suitebuilder/annotation/HasAnnotation.java
 src/test-runner/android/test/suitebuilder/annotation/HasClassAnnotation.java	src/test-runner	aosp_clean	aosp	0	40	0	40	6	0		test-runner/src/android/test/suitebuilder/annotation/HasClassAnnotation.java
 src/test-runner/android/test/suitebuilder/annotation/HasMethodAnnotation.java	src/test-runner	aosp_clean	aosp	0	40	0	40	6	0		test-runner/src/android/test/suitebuilder/annotation/HasMethodAnnotation.java
 src/test-runner/android/test/suitebuilder/annotation/LargeTest.java	src/test-runner	aosp_identical	aosp	0	36	0	36	4	0		test-base/src/android/test/suitebuilder/annotation/LargeTest.java
@@ -4164,7 +4195,7 @@ src/test-runner/android/test/suitebuilder/annotation/SmallTest.java	src/test-run
 src/test-runner/android/test/suitebuilder/annotation/Smoke.java	src/test-runner	aosp_identical	aosp	0	36	0	36	4	0		test-base/src/android/test/suitebuilder/annotation/Smoke.java
 src/test-runner/android/test/suitebuilder/annotation/Suppress.java	src/test-runner	aosp_clean	aosp	0	38	0	38	4	0		test-base/src/android/test/suitebuilder/annotation/Suppress.java
 src/test-runner/com/android/internal/util/Predicate.java	src/test-runner	aosp_clean	aosp	0	36	0	36	3	0		test-base/src/com/android/internal/util/Predicate.java
-src/test-runner/com/android/internal/util/Predicates.java	src/test-runner	aosp_with_upstream_lines	aosp	0	117	0	117	52	38		core/java/com/android/internal/util/Predicates.java
+src/test-runner/com/android/internal/util/Predicates.java	src/test-runner	aosp_clean	aosp	0	127	101	26	1	0		core/java/com/android/internal/util/Predicates.java
 src/test-runner/dalvik/annotation/BrokenTest.java	src/test-runner	aosp_unmatched	aosp	0	33	0	33	4	4		
 src/test-runner/dalvik/annotation/SideEffect.java	src/test-runner	aosp_unmatched	aosp	0	35	0	35	4	4		
 src/test-runner/meson.build	src/test-runner	ours	none	0	11	11	0	0	0		
@@ -4196,7 +4227,7 @@ tests/framework/basics/res/xml/transition_set.xml	tests	upstream_test	none	0	6	5
 tests/framework/basics/src/dev/dine/framework/NamedPreference.java	tests	ours	none	0	16	16	0	0	0		
 tests/framework/basics/src/dev/dine/framework/basics/AccessibilityManagerTest.java	tests	upstream_test	none	0	14	13	1	0	0		
 tests/framework/basics/src/dev/dine/framework/basics/ActionBarTest.java	tests	upstream_test	none	0	182	170	12	10	10		
-tests/framework/basics/src/dev/dine/framework/basics/AnimationTest.java	tests	upstream_test	none	0	157	154	3	0	0		
+tests/framework/basics/src/dev/dine/framework/basics/AnimationTest.java	tests	upstream_test	none	0	172	169	3	0	0		
 tests/framework/basics/src/dev/dine/framework/basics/AppStateTest.java	tests	upstream_test	none	0	101	98	3	0	0		
 tests/framework/basics/src/dev/dine/framework/basics/AppThreadTest.java	tests	ours	none	0	18	18	0	0	0		
 tests/framework/basics/src/dev/dine/framework/basics/ApplicationTest.java	tests	upstream_test	none	0	155	147	8	4	4		
@@ -4276,14 +4307,15 @@ tests/framework/device/src/dev/dine/framework/device/TestVibrator.java	tests	our
 tests/framework/device/src/dev/dine/framework/device/VibrationEffectTest.java	tests	ours	none	0	59	59	0	0	0		
 tests/framework/device/src/dev/dine/framework/device/VibratorTest.java	tests	upstream_test	none	0	212	204	8	5	5		
 tests/framework/expectations/linux-x86_64-gtk.json	tests	ours	none	0	10	10	0	0	0		
-tests/framework/expectations/linux-x86_64-gtk.tests.txt	tests	ours	none	0	1254	1254	0	0	0		
+tests/framework/expectations/linux-x86_64-gtk.tests.txt	tests	ours	none	0	1258	1258	0	0	0		
 tests/framework/expectations/linux-x86_64-headless.json	tests	ours	none	0	42	42	0	0	0		
-tests/framework/expectations/linux-x86_64-headless.tests.txt	tests	ours	none	0	1254	1254	0	0	0		
+tests/framework/expectations/linux-x86_64-headless.tests.txt	tests	ours	none	0	1258	1258	0	0	0		
 tests/framework/graphics/AndroidManifest.xml	tests	ours	none	0	5	5	0	0	0		
 tests/framework/graphics/res/color/themed.xml	tests	upstream_test	none	0	4	2	2	1	1		
 tests/framework/graphics/res/drawable-nodpi/frame.9.png	tests	ours	none	1	0	0	0	0	0		
 tests/framework/graphics/res/drawable-nodpi/photo.png	tests	ours	none	1	0	0	0	0	0		
 tests/framework/graphics/res/drawable/adaptive.xml	tests	upstream_test	none	0	5	3	2	1	1		
+tests/framework/graphics/res/drawable/animated_half.xml	tests	upstream_test	none	0	3	2	1	1	1		
 tests/framework/graphics/res/drawable/animated_selector.xml	tests	upstream_test	none	0	6	5	1	1	1		
 tests/framework/graphics/res/drawable/clipped.xml	tests	ours	none	0	3	3	0	0	0		
 tests/framework/graphics/res/drawable/fade.xml	tests	upstream_test	none	0	5	4	1	1	1		
@@ -4323,7 +4355,7 @@ tests/framework/graphics/src/dev/dine/framework/graphics/BitmapTest.java	tests	u
 tests/framework/graphics/src/dev/dine/framework/graphics/BlendModeTest.java	tests	upstream_test	none	0	958	951	7	2	2		
 tests/framework/graphics/src/dev/dine/framework/graphics/CanvasTest.java	tests	upstream_test	none	0	326	323	3	0	0		
 tests/framework/graphics/src/dev/dine/framework/graphics/ColorFilterTest.java	tests	upstream_test	none	0	78	76	2	0	0		
-tests/framework/graphics/src/dev/dine/framework/graphics/ConstantStateTest.java	tests	upstream_test	none	0	43	42	1	0	0		
+tests/framework/graphics/src/dev/dine/framework/graphics/ConstantStateTest.java	tests	upstream_test	none	0	40	39	1	0	0		
 tests/framework/graphics/src/dev/dine/framework/graphics/DrawablePaddingTest.java	tests	upstream_test	none	0	91	89	2	0	0		
 tests/framework/graphics/src/dev/dine/framework/graphics/DrawableStateTest.java	tests	upstream_test	none	0	142	125	17	12	12		
 tests/framework/graphics/src/dev/dine/framework/graphics/GLES20Test.java	tests	ours	none	0	10	10	0	0	0		
@@ -4343,7 +4375,7 @@ tests/framework/graphics/src/dev/dine/framework/graphics/TypefaceTest.java	tests
 tests/framework/graphics/src/dev/dine/framework/graphics/VectorDrawableTest.java	tests	upstream_test	none	0	28	24	4	2	2		
 tests/framework/graphics/src/dev/dine/framework/graphics/ViewPropertyTest.java	tests	upstream_test	none	0	126	118	8	0	0		
 tests/framework/graphics/src/dev/dine/framework/graphics/ViewStateTest.java	tests	upstream_test	none	0	135	130	5	0	0		
-tests/framework/graphics/src/dev/dine/framework/graphics/XmlDrawableTest.java	tests	upstream_test	none	0	111	108	3	0	0		
+tests/framework/graphics/src/dev/dine/framework/graphics/XmlDrawableTest.java	tests	upstream_test	none	0	141	138	3	0	0		
 tests/framework/input/AndroidManifest.xml	tests	ours	none	0	7	7	0	0	0		
 tests/framework/input/src/dev/dine/framework/input/DispatchCostTest.java	tests	upstream_test	none	0	48	42	6	0	0		
 tests/framework/input/src/dev/dine/framework/input/FocusTest.java	tests	upstream_test	none	0	264	254	10	3	3		
@@ -4363,7 +4395,7 @@ tests/framework/intents/src/dev/dine/framework/intents/IntentFilterTest.java	tes
 tests/framework/intents/src/dev/dine/framework/intents/MockActivity.java	tests	ours	none	0	7	7	0	0	0		
 tests/framework/intents/src/dev/dine/framework/intents/PatternMatcherTest.java	tests	upstream_test	aosp	0	144	130	14	0	0		
 tests/framework/intents/src/dev/dine/framework/intents/ProviderCallTest.java	tests	upstream_test	none	0	159	155	4	0	0		
-tests/framework/intents/src/dev/dine/framework/intents/ResolutionTest.java	tests	upstream_test	none	0	128	118	10	0	0		
+tests/framework/intents/src/dev/dine/framework/intents/ResolutionTest.java	tests	upstream_test	none	0	133	123	10	0	0		
 tests/framework/intents/src/dev/dine/framework/intents/SyncService.java	tests	upstream_test	none	0	61	59	2	0	0		
 tests/framework/intents/src/dev/dine/framework/intents/SyncTest.java	tests	upstream_test	none	0	71	68	3	0	0		
 tests/framework/intents/src/dev/dine/framework/intents/Targets.java	tests	ours	none	0	11	11	0	0	0		

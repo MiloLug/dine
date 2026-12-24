@@ -1,8 +1,8 @@
 # The parallel clean-room run
 
-The plan for the rest of the GPL purge (:=general-todo::DINE-20=:): about 690 dine-atl files, wolfSSL,
-the docs, and a review of our own files. :=GPL-parallel::P2=: to :=GPL-parallel::P4=: are done; next is
-:=GPL-parallel::P5=:, in a new session. What is GPL and how much is
+The plan for the rest of the GPL purge (:=general-todo::DINE-20=:): about 600 dine-atl files, wolfSSL,
+the docs, and a review of our own files. :=GPL-parallel::P2=: to :=GPL-parallel::P5=: are done; next is
+:=GPL-parallel::P6=:, in a new session. What is GPL and how much is
 in `README.md`. The finished serial run is in `../done/ATL-clean-18-12-26.md` and `clean-room-run.md`.
 
 Its tasks are :=GPL-parallel::P2=: to :=GPL-parallel::P12=:, namespace `GPL-parallel`. Run them in that order, except where :=GPL-parallel::P8=: says
@@ -78,36 +78,36 @@ upstream's own edits state no license. They ship in the app.
 
 ## Facts
 
-"What is left" was counted on 2026-12-24 at dine-atl `06389e3f`. The rest was measured or read on 2026-12-23, before
+"What is left" was counted on 2026-12-24 at dine-atl `7cf3d677`, after :=GPL-parallel::P5=:. The rest was measured or read on 2026-12-23, before
 :=atl-port::M7d=: closed and :=atl-port::M7e=: ran: check a line number or path before using it.
 
 ### What is left
 
 `lanes.tsv` names the lane of each file; `lanes.py` cuts it from `dine-atl-files.tsv` and fails on a file no rule
-matches. 687 files, 17,870 upstream lines not found in AOSP, 3,655 of them docs. Left out: tests, generated and
+matches. 600 files, 17,306 upstream lines not found in AOSP, 3,655 of them docs. Left out: tests, generated and
 license files, and the 34 files with matches that the finished run wrote (`rewritten.txt`).
 
 | Lane | Contents | Files | Lines |
 |---|---|---|---|
 | L0 hubs | `src/api-impl-jni/{defines.h,util.[ch],gtk_util.[ch]}` | 5 | 167 |
-| L1 GL/EGL (pilot) | `gles_jni`, `khronos`, `android/opengl`, `android_opengl_GLES20.c`, `EGLImpl.c`, `libandroid/egl.c` | 18 | 1,246 |
+| L1 GL/EGL (pilot) | `gles_jni`, `khronos`, `android/opengl`, `android_opengl_GLES20.c`, `EGLImpl.c`, `libandroid/egl.c` | 15 | 1,231 |
 | L2 NDK, surface, IME service | `NativeActivity`, the rest of `libandroid`, `SurfaceView`, `InputMethodService`, `GLUtils`, `native_activity.h` | 20 | 1,241 |
-| L3 media | `android/media`, its C, `libandroid/media.c`, `hardware`, vibrator | 43 | 718 |
-| L4 database, provider (pilot) | `android/database`, its C, `android/provider` | 28 | 951 |
+| L3 media | `android/media`, its C, `libandroid/media.c`, `hardware`, vibrator | 42 | 717 |
+| L4 database, provider (pilot) | `android/database`, its C, `android/provider` | 23 | 835 |
 | L5 resources | `content/res`, `AssetInputStream`, `res/` | 14 | 652 |
-| L6 graphics | `android/graphics` without drawable, its C, `gsk`, `RenderNode`, `ATLCanvas` | 51 | 1,224 |
-| L7 drawable, text, animation | with their C | 78 | 1,319 |
-| L8 widgets | `android/widget`, its C, without `WebView` and `SurfaceView` | 65 | 1,493 |
-| L9 views, input, webkit | `android/view`, its C, `backends/ui/gtk`, `webkit`, `gesture`, `ATLKeyboardDialog` | 94 | 1,411 |
-| L10 app, os | `android/app`, its C, `android/os` with `MessageQueue`, without `Process`, `preference` | 77 | 1,307 |
-| L11 content, pm, services | `content`, `pm`, `location`, `net`, `telephony`, `vending` and the like | 81 | 1,113 |
-| L12 host, atl, util | `main-executable`, `backends/{host,system}`, `android/atl`, `android/util`, test-runner, `ghax`, `gstub`, `htc`, `Process` | 88 | 1,272 |
+| L6 graphics | `android/graphics` without drawable, its C, `gsk`, `RenderNode`, `ATLCanvas` | 46 | 1,079 |
+| L7 drawable, text, animation | with their C | 53 | 1,265 |
+| L8 widgets | `android/widget`, its C, without `WebView` and `SurfaceView` | 56 | 1,431 |
+| L9 views, input, webkit | `android/view`, its C, `backends/ui/gtk`, `webkit`, `gesture`, `ATLKeyboardDialog` | 82 | 1,377 |
+| L10 app, os | `android/app`, its C, `android/os` with `MessageQueue`, without `Process`, `preference` | 75 | 1,300 |
+| L11 content, pm, services | `content`, `pm`, `location`, `net`, `telephony`, `vending` and the like | 74 | 1,087 |
+| L12 host, atl, util | `main-executable`, `backends/{host,system}`, `android/atl`, `android/util`, test-runner, `ghax`, `gstub`, `htc`, `Process` | 70 | 1,168 |
 | D docs | `doc/`, `README.md`, `src/.clang-format`, `.gitignore`, upstream's two screenshots | 14 | 3,655 |
 | A dine-art's own files | `libandroidfw/androidfw_c_api.cpp` and its header, `LambdaProxy.java`, `Makefile`, `art-standalone.pc.in`, `.gitlab-ci.yml` | 6 | 1,438 |
 | T TLS | :=GPL-parallel::P9=:; takes the conscrypt stand-ins, `SSLSockets`, `X509TrustManagerExtensions` from L11 | 6 | 16 |
 | Z small parts | :=GPL-parallel::P10=:; the two `org.unifiedpush.*.xml` counted here | 2 | 40 |
 
-360 of the files outside lane D have 5 lines or fewer. 56 of them have none and are upstream's by category; they are
+296 of the files outside lane D have 5 lines or fewer. 50 of them have none and are upstream's by category; they are
 rewritten too. The build script, `remove_unused_resources.py` and `framework-res.apk` of `res/framework-res` belong to
 :=GPL-parallel::P11=: (`P11` in `lanes.tsv`).
 
@@ -236,6 +236,7 @@ Done 2026-12-24. The scripts are in `tools/cleanroom/`, each with its usage in i
 | `audit.py --lane` | looks for old lines and unguarded calls in the transcripts of a room |
 | `apidiff.py` | members an old jar offers and a new one doesn't |
 | `probe.py` | the isolation test of :=GPL-parallel::P4=: |
+| `aosp_swap.py` | replaces a lane's Java files by AOSP's own where they fit (:=GPL-parallel::P5=:) |
 
 - `create` takes the superproject from `--rev` (default HEAD) and both forks from their HEAD: commit a finished lane
   before the next room starts. `out/linux/build` must be built from those commits, since the skeletons come from it.
@@ -280,15 +281,37 @@ Done 2026-12-24 with Claude Code 2.1.358, on a room of lane L4.
 
 ### P5: Script pass over AOSP
 
-The main session writes `aosp_swap.py`; the `implementer` agent runs it package by package.
-- Per Java target with an AOSP file of the same path: take the newest release's file that has every member the old
-  one offers, and build. If it fails, try the next older release; if none builds, restore the old file.
-- Reject a file that declares a `native` method no gtk, headless or iOS build implements, unless the old class
-  declared it too: it would build, pass, and throw `UnsatisfiedLinkError` in an app.
-- Run the Linux suites per package, bisect a red package per file, add the rows to `dine-atl/doc/AOSP.md`.
-- Nobody edits a swapped file by hand. One that needs adapting stays in its lane.
-- Resources: `attrs.xml` has one line that isn't in AOSP; it takes AOSP's text.
-- One phone pass at the end. The user gets the list of classes that did nothing before and now do real work.
+Done 2026-12-24. `tools/cleanroom/aosp_swap.py` (`plan`, `apply`, `undo`, `rows`) swapped 87 of the 541 Java files of
+the lanes for AOSP's own and added 31 AOSP files they need, in eight packages, each committed after the Linux suites.
+The rows are in `dine-atl/doc/AOSP.md`. A swapped file is AOSP's text plus one line with its origin.
+- A release's file fits when the whole tree compiles with it, it has every public and protected member of the old class,
+  drops no native, and brings none that no C source defines. The newest release that fits wins.
+- A member that no AOSP release offers may go (the user, 2026-12-24). One did: `StateListAnimator.enabledAnimator`, which
+  nothing read. The rest are public no-argument constructors of old stubs.
+  AOSP's constants, `throws` clauses and final or abstract classes are taken as they are.
+- A missing AOSP file that a swap names comes along unmodified, one level deep, annotations deeper (the user,
+  2026-12-24). The annotations since Android 13 are in another project: `out/aosp/modules-utils-android-17.0.0_r2/java` is
+  `java/` of `platform/frameworks/libs/modules-utils` at that tag.
+- These fit but stay in their lanes, since AOSP's file would lose behaviour of ours: `AsyncTask` (executors per app),
+  `Looper` (main looper per app), `StatFs` (`/data`), `NativeActivity` (library folder, surface callbacks), `BitmapShader`
+  (recycled bitmap), `AnimationDrawable` (the release that fits has no themed inflate), `ShapeDrawable` (the same for tint
+  blend modes and xfermodes), `DisplayMetrics` (the device's sizes), `KeyEvent` (`unicodeValue`, confirm keys),
+  `RadioButton` and `ToggleButton` (`kind()` picks the native control), `ComponentInfo` (a null `applicationInfo` in a
+  parcel), `ConfigurationInfo` (GLES 3.0 by default), `SQLiteGlobal` (page size from `StatFs("/data")`), and the
+  test-runner's `ClassPathPackageInfoSource` and `InstrumentationTestRunner` (APK paths per app).
+- The review found four more that the suites had passed; they are back to the old text, with a test for the first three:
+  `AnimationSet` (a set started without a view never ends, since ATL's `Animation` drives itself), `ResolveInfo` (null
+  icons, since `ComponentInfo.loadDefaultIcon` answers null), `GradientDrawable` (a translucent tinted shape with a stroke
+  loses its tint: :=bug-tracker::ATL-27=:), `SQLiteDebug` (reads a system property, and so logs a line, at each SQL
+  operation).
+- Real classes now, but nothing in our `View` calls them yet: `StateListAnimator`, `TouchDelegate`, `ViewOutlineProvider`,
+  `BaseKeyListener`, `MetaKeyKeyListener`, and the view animations' transforms.
+- `res/framework-res/res/values/attrs.xml` keeps its line: see :=GPL-parallel::P11=:.
+- `git blame` gives a text that was replaced and put back to whoever put it back, so `inventory.py` and `fingerprints.py`
+  blame a file that equals dine-atl `06389e3f`'s at that commit.
+- The phone: interpreter, apps, runtime, toolchain and smoke pass on the committed state
+  (:=bug-tracker::TOOL-47=: cost one rerun).
+- `PackageCodec.PARSE_VERSION` is 5, since `FeatureInfo` has a `version` now: installed packages are parsed again once.
 
 ### P6: Interface specs
 
@@ -380,6 +403,11 @@ Room Z.
 - `R.java`, `Manifest.java` (both pairs) and `framework-res.apk`: one build step makes them together with `aapt` from
   `res/`, in place of upstream's `framework-res/meson.build` and `remove_unused_resources.py`. A script compares every id
   with the old ones; nothing may change.
+- `res/framework-res/res/values/attrs.xml` takes AOSP's text (commit `3d916f71`) in that step; the user left it out of
+  :=GPL-parallel::P5=: (2026-12-24). Three lines differ: `multi_select` for AOSP's `multi-select` in `restrictionType` (10123),
+  and two commented-out `<enum name="default" value="0" />` (2498, 2562). With AOSP's text `aapt` stops with
+  `invalid symbol: 'default'`; with only line 10123 changed it writes the invalid name `multi-select` into `R.java`. It
+  needs a tool that takes both names; whether `aapt2` does is not checked.
 - Lane D, in a room with a fresh author: write each doc new from the tree, or delete it where nothing is lost. The user
   sees the deletions first.
 

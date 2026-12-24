@@ -3,7 +3,7 @@ src/api-impl/android/graphics/drawable/VectorDrawable.java	aosp_with_upstream_li
 src/api-impl/com/google/android/gles_jni/GLImpl.java	aosp_with_upstream_lines	1981	332	opengl/java/com/google/android/gles_jni/GLImpl.java
 src/api-impl/android/content/Intent.java	aosp_with_upstream_lines	1149	300	core/java/android/content/Intent.java
 src/api-impl/android/content/res/Resources.java	aosp_with_upstream_lines	2580	232	core/java/android/content/res/Resources.java
-src/api-impl/android/content/pm/PackageManager.java	aosp_with_upstream_lines	3780	219	core/java/android/content/pm/PackageManager.java
+src/api-impl/android/content/pm/PackageManager.java	aosp_with_upstream_lines	3781	219	core/java/android/content/pm/PackageManager.java
 src/api-impl/android/content/res/Configuration.java	aosp_with_upstream_lines	1596	219	core/java/android/content/res/Configuration.java
 src/api-impl/android/content/pm/PackageParser.java	aosp_with_upstream_lines	4084	207	core/java/android/content/pm/PackageParser.java
 src/api-impl/android/view/RenderNode.java	upstream_file_aosp_original	333	169	core/java/android/view/RenderNode.java

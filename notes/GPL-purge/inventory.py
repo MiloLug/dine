@@ -19,6 +19,11 @@ TAGS = [
     "android-8.1.0_r81", "android-security-10.0.0_r75", "android-11.0.0_r48",
     "android-13.0.0_r84", "android-15.0.0_r36", "android-16.0.0_r4", "android-17.0.0_r2",
 ]
+# blame gives a text that was replaced and put back to whoever put it back: a file that equals this commit's is
+# blamed there (GradientDrawable, SQLiteDebug and two more, 2026-12-24)
+BEFORE_SWAPS = "06389e3f"
+# java/ of platform/frameworks/libs/modules-utils, which has the annotations since Android 13
+MODULES = "out/aosp/modules-utils-android-17.0.0_r2/java"
 # res/framework-res was updated to this untagged commit
 COMMITS = ["3d916f71dfbb5477c40a46c9b19c125f4c719045"]
 SPARSE = [
@@ -89,7 +94,7 @@ def aosp_tail(path):
     return None
 
 
-def scan_file(atl, path):
+def scan_file(atl, path, rev):
     with open(os.path.join(atl, path), "rb") as f:
         data = f.read()
     row = {"path": path, "binary": int(b"\0" in data[:8000]), "lines": 0, "upstream_lines": 0,
@@ -102,7 +107,7 @@ def scan_file(atl, path):
     row["header"] = header_class(path, head)
     row["permissive"] = "Permission is hereby granted" in head or "Permission to use, copy" in data.decode(errors="replace")[:4000]
     author = None
-    for line in git(atl, "blame", "-M", "-C", "-C", "--line-porcelain", "HEAD", "--", path).split("\n"):
+    for line in git(atl, "blame", "-M", "-C", "-C", "--line-porcelain", rev, "--", path).split("\n"):
         if line.startswith("author "):
             author = line[len("author "):]
         elif line.startswith("\t"):
@@ -116,7 +121,7 @@ def scan_file(atl, path):
     return row
 
 
-def compare_aosp(clone, rows):
+def compare_aosp(clone, modules, rows):
     if not os.path.isdir(clone):
         subprocess.run(["git", "clone", "-q", "--depth", "1", "--filter=blob:none", "--sparse",
                         "-b", TAGS[5], AOSP_URL, clone], check=True)
@@ -145,6 +150,13 @@ def compare_aosp(clone, rows):
                     with open(os.path.join(clone, cand), errors="replace") as f:
                         seen[r["path"]].update(map(norm, f))
         print("compared", tag, flush=True)
+    for r in rows:
+        tail = wanted[r["path"]]
+        file = os.path.join(modules, tail or "")
+        if r["path"] not in found and os.path.isfile(file):
+            found[r["path"]] = "java/" + tail
+            with open(file) as f:
+                seen[r["path"]].update(map(norm, f))
     return seen, found, blobs
 
 
@@ -218,9 +230,11 @@ def atl_inventory(repo, clone, out):
     atl = os.path.join(repo, "dine-atl")
     head = tree(atl, "HEAD")
     with ThreadPoolExecutor(os.cpu_count()) as pool:
-        rows = list(pool.map(lambda p: scan_file(atl, p), sorted(head)))
+        before = tree(atl, BEFORE_SWAPS)
+        rows = list(pool.map(lambda p: scan_file(atl, p, BEFORE_SWAPS if before.get(p) == head[p] else "HEAD"),
+                             sorted(head)))
     print("blamed", len(rows), flush=True)
-    seen, found, blobs = compare_aosp(clone, rows)
+    seen, found, blobs = compare_aosp(clone, os.path.join(repo, MODULES), rows)
     ancestry(atl, rows)
 
     builds = {}

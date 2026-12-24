@@ -2780,3 +2780,12 @@ count`. It failed once on headless while other suites ran beside it (2026-12-24,
   other suites (2026-12-24, :=M7e::T2=:) and passed alone. Suspected: the test gives the writer thread 30 ms to fill the track before it releases it, and a
   late writer has written nothing yet.
 - Where: `dine-atl/tests/media/service_test.c` (`release_and_end_race_a_writer`).
+
+### TOOL-47
+
+**A phone suite can lose a stretch of the app's log and fail a step on it.** `media:codec-ios` failed on
+`flac-file: no "seeks off 0" line` (2026-12-24, :=GPL-parallel::P5=:): three lines in a row were missing, and the ones
+before and after equalled a good run's, so the app had not skipped them.
+- State: open; once in 4 runs, while the PC was busy with `inventory.py`; 3 reruns passed. Suspected: the stream
+  from the phone's log drops lines when the PC reads it too slowly.
+- Where: `tools/py/dine` (the ios target's log reader).

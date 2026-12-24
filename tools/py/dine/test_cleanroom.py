@@ -105,13 +105,16 @@ class Fingerprints(unittest.TestCase):
 
             def digests(*lines):
                 return {cleanroom.digest(cleanroom.norm(x)) for x in lines}
-            with mock.patch.multiple(fingerprints, ATL=atl, AOSP=aosp, RANGE=f'{base}..{head}'), \
+            with mock.patch.multiple(fingerprints, ATL=atl, AOSP=aosp, RANGE=f'{base}..{head}', BEFORE_SWAPS=head), \
                     contextlib.redirect_stdout(io.StringIO()) as out:
                 fingerprints.lane_sets(['a.c'], [room], tmp / 'sets')
                 self.assertEqual(cleanroom.read_set(tmp / 'sets/hidden'), digests(OLD, 'our_own_line_here = 1;'))
                 self.assertEqual(cleanroom.read_set(tmp / 'sets/fingerprints'), digests(OLD, UPSTREAM))
                 self.assertEqual(cleanroom.read_set(tmp / 'sets/written'),
                                  digests(OLD, UPSTREAM, in_room, 'our_own_line_here = 1;'))
+                commit(atl, fingerprints.AUTHOR, 'swapped\n')
+                commit(atl, fingerprints.AUTHOR, f'{OLD}\n{shared}{in_room}')
+                self.assertIn(cleanroom.norm(OLD), fingerprints.blame_upstream(atl, 'a.c'), 'a text that was put back')
                 spec = tmp / 'spec.md'
                 spec.write_text(f'intro\n- `{OLD}`\n{shared}')
                 with mock.patch.object(fingerprints, 'lane_targets', lambda lane: ['a.c']):

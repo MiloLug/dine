@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cleanroom import FP_MIN, HIDDEN_MIN, digest, norm, variants  # noqa: E402
-from lanetable import AOSP, ATL, RANGE, lane_targets  # noqa: E402
+from lanetable import AOSP, ATL, BEFORE_SWAPS, RANGE, lane_targets  # noqa: E402
 
 AUTHOR = 'Lia Va'
 TEXT = ('.java', '.c', '.h', '.cpp', '.cc', '.m', '.mm', '.aidl', '.xml', '.py', '.sh', '.mk', '.bp',
@@ -67,7 +67,9 @@ def range_lines(atl, rng):
 
 def blame_upstream(atl, path):
     out, author = set(), None
-    for line in git(atl, 'blame', '-M', '-C', '-C', '--line-porcelain', 'HEAD', '--', path).splitlines():
+    same = git(atl, 'ls-tree', 'HEAD', '--', path) == git(atl, 'ls-tree', BEFORE_SWAPS, '--', path)
+    rev = BEFORE_SWAPS if same else 'HEAD'
+    for line in git(atl, 'blame', '-M', '-C', '-C', '--line-porcelain', rev, '--', path).splitlines():
         if line.startswith('author '):
             author = line[len('author '):]
         elif line.startswith('\t') and author != AUTHOR:

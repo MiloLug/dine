@@ -4,7 +4,7 @@ What has to change to move the GPL code Dine builds and ships to MIT: what is GP
 and what was decided. Tracked as :=general-todo::DINE-20=:. The App Store side and the table
 of shipped libraries are in `../licensing-future.md`.
 
-Counted 2026-12-24, after :=atl-port::M7e=:, before the parallel run: dine `f9cfc99`, dine-atl `06389e3f`
+Counted 2026-12-24, after :=GPL-parallel::P5=:: dine `0c7fdb2`, dine-atl `7cf3d677`
 (`upstream/master` `2db81583`, last merge `d658957d`), dine-art `b4f5700e`. Nobody with
 legal training has reviewed it.
 
@@ -17,6 +17,7 @@ resources, generated and license files not counted):
 | 2026-12-17, dine-atl `c0805798`, before the clean-room run | 19,454 | 690 |
 | 2026-12-23, dine-atl `09b1145c` | 15,026 | 650 |
 | 2026-12-24, dine-atl `06389e3f`, before the parallel run | 14,687 | 649 |
+| 2026-12-24, dine-atl `7cf3d677`, after AOSP's own files (:=GPL-parallel::P5=:) | 14,123 | 568 |
 
 - Before the run: `src/api-impl` files replaced by AOSP's own (`dine-atl/doc/AOSP.md`), the
   clean-room files of 2026-12-17 ("Clean room", below), and dead code deleted. dine-art lost
@@ -69,7 +70,7 @@ resources, generated and license files not counted):
 | Part | License | Work |
 |---|---|---|
 | superproject | MIT (`LICENSE`) | none |
-| dine-atl (ATL) | GPL-3.0, AOSP parts Apache-2.0 | 541 `src/api-impl` Java files to replace, ~10k upstream native lines |
+| dine-atl (ATL) | GPL-3.0, AOSP parts Apache-2.0 | 469 `src/api-impl` Java files to replace, ~10k upstream native lines |
 | wolfSSL, wolfssljni | GPL-3.0; GPL-2.0 or later | replace the component |
 | OpenJDK code in libcore and ART | GPL-2.0 with the Classpath exception | none, stays (decided 2026-12-17) |
 | art_standalone's own code | no license stated | its own files rewritten (lane A of `parallel-run.md`), its edits in others' files left alone |
@@ -88,45 +89,45 @@ The app binary stays under the GPL while one GPL file is linked into it.
 
 ### Categories
 
-All 4814 tracked files. Summed from `dine-atl-files.tsv`.
+All 4846 tracked files. Summed from `dine-atl-files.tsv`.
 
 | Category | Meaning | Files | Lines | Upstream lines | Not in AOSP |
 |---|---|---|---|---|---|
 | `aosp_identical` | same blob as a file in a compared AOSP release | 2578 | 68,412 | 68,407 | 0 |
-| `aosp_clean` | AOSP header; every counted upstream line is in AOSP | 488 | 164,608 | 41,888 | 0 |
-| `aosp_with_upstream_lines` | AOSP header; upstream lines of its own | 217 | 157,473 | 124,834 | 5,816 |
+| `aosp_clean` | AOSP header; every counted upstream line is in AOSP | 604 | 196,451 | 45,200 | 0 |
+| `aosp_with_upstream_lines` | AOSP header; upstream lines of its own | 169 | 144,355 | 112,235 | 5,393 |
 | `aosp_unmatched` | AOSP header; no file of that path found | 24 | 5,794 | 3,060 | 1,074 |
-| `upstream_file_aosp_original` | upstream file without AOSP header; AOSP has that path | 289 | 15,560 | 13,138 | 2,846 |
-| `upstream_only` | upstream file, no AOSP file of that path | 179 | 30,653 | 8,774 | 4,997 |
+| `upstream_file_aosp_original` | upstream file without AOSP header; AOSP has that path | 250 | 14,783 | 12,469 | 2,705 |
+| `upstream_only` | upstream file, no AOSP file of that path | 179 | 30,654 | 8,774 | 4,997 |
 | `generated` | `R.java`, `Manifest.java`, JNI headers | 105 | 172,821 | 164,082 | not used |
 | `upstream_doc` | `doc/` | 9 | 3,814 | 3,754 | 3,549 |
-| `upstream_test` | `tests/` with upstream lines | 336 | 45,287 | 2,072 | 1,007 |
+| `upstream_test` | `tests/` with upstream lines | 337 | 45,337 | 2,073 | 1,008 |
 | `upstream_binary` | two screenshots, `framework-res.apk` | 3 | 0 | 0 | 0 |
 | `third_party_permissive` | Wayland protocol XML | 2 | 603 | 603 | not used |
 | `license_text` | `LICENSE*`, `NOTICE*` | 5 | 971 | 876 | not used |
 | `ours_no_signal` | our source, no sign of upstream ancestry | 72 | 13,717 | 0 | 0 |
 | `ours_review_cut` | our source, added by a commit that cut upstream code | 171 | 23,257 | 0 | 0 |
 | `ours_review_jni` | our source, defines a JNI symbol upstream defines | 7 | 1,631 | 0 | 0 |
-| `ours_aosp` | TagSoup, added whole under Apache-2.0 | 9 | 5,139 | 0 | 0 |
-| `ours` | our other files, mostly tests | 320 | 17,649 | 0 | 0 |
+| `ours_aosp` | TagSoup, added whole under Apache-2.0 | 11 | 6,009 | 0 | 0 |
+| `ours` | our other files, mostly tests | 320 | 17,707 | 0 | 0 |
 
 `upstream_only` includes the upstream natives. AOSP's natives are C++ files under other names and
 were not compared.
 
 ### `android.*` Java (`src/api-impl`)
 
-1021 files. 465 stay (`aosp_clean`, `aosp_identical`, `ours_aosp`), 4 are generated (150,813
-lines), 11 are our own, 541 are to be replaced (719 on 2026-12-14):
+1052 files. 568 stay (`aosp_clean`, `aosp_identical`, `ours_aosp`), 4 are generated (150,813
+lines), 11 are our own, 469 are to be replaced (719 on 2026-12-14):
 
 | ATL lines not in AOSP, per file | Files | Lines |
 |---|---|---|
-| 0 to 10 | 328 | 1,072 |
-| 11 to 100 | 141 | 4,493 |
+| 0 to 10 | 269 | 915 |
+| 11 to 100 | 128 | 4,167 |
 | over 100 | 15 | 2,979 |
 | no AOSP counterpart | 57 | 424 |
-| **total** | **541** | **8,968** |
+| **total** | **469** | **8,485** |
 
-- The 541 include files already rewritten in the clean room that keep a line equal to an old one
+- The 469 include files already rewritten in the clean room that keep a line equal to an old one
   (`View`, `Context`, `ATLLoadedApp` among them).
 - A file with few or no such lines still has to be replaced when it is upstream's own file
   (`upstream_file_aosp_original`): take AOSP's file, or regenerate the declarations from AOSP.
