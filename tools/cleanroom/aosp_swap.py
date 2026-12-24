@@ -10,7 +10,8 @@ aosp_swap.py rows PLAN.tsv [--only REGEX]                         the rows for d
 A release's file fits when the whole tree compiles with it, it has every public and protected member the old class
 offers, it drops no native method, and each native method it adds is defined in some C source. A member that no
 release offers may go. AOSP files our tree lacks are added when a swapped file names them, one level deep
-(annotations: with the annotations on them): kind "helper" in the plan. The old classes are the Linux build's jars: build before planning.
+(annotations: with the annotations on them): kind "helper" in the plan. The old classes are the Linux build's jars:
+build before planning. The plan can't see behaviour of our own that a file holds: compare each pair, exclude with --not.
 out/aosp/modules-utils-android-17.0.0_r2/java is `java/` of platform/frameworks/libs/modules-utils at that tag, which
 holds the annotations since Android 13.
 """
@@ -25,6 +26,7 @@ import tempfile
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
+from multiprocessing import get_context
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -287,7 +289,8 @@ def plan(targets, say=print):
     texts = defaultdict(str, texts)
     world = old, native_names(), texts
     chosen, why, dropped = {}, defaultdict(dict), {}
-    with (tempfile.TemporaryDirectory(prefix='aosp-swap-') as work, ProcessPoolExecutor(len(RELEASES)) as pool):
+    with (tempfile.TemporaryDirectory(prefix='aosp-swap-') as work,
+          ProcessPoolExecutor(len(RELEASES), get_context('fork')) as pool):
         tree = Tree(Path(work, 'tree'))
         _, errors = tree.compile()
         if errors:
