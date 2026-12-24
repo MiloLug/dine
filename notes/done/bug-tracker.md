@@ -5,6 +5,11 @@ Entries of `notes/bug-tracker.md` that are fixed or discarded, in its namespace 
 
 ## Fixed
 
+### ATL-132
+
+**TransitionDrawable drew its second layer whatever the state; it is AOSP's file now.** 2026-12-24,
+:=GPL-parallel::P5=:, dine-atl 6ddc6e80.
+
 ### ATL-303
 
 **gtk's MediaCodec natives ended the process on a missing decoder or a frame that couldn't be mapped or built;

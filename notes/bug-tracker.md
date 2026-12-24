@@ -1111,15 +1111,6 @@ on headless.
   `run-draw.sh` compares no order.
 - Where: `dine-atl/src/backends/ui/gtk/view.c` (`ui_view_request_layout`).
 
-### ATL-132
-
-**TransitionDrawable draws its second layer whatever the state.** `draw` always draws the target
-layer, and `startTransition` and `setCrossFadeEnabled` do nothing; AOSP draws the first layer
-until `startTransition`, then cross-fades.
-- State: open; found 2026-11-15 (overhaul A4), from a pixel read of `<transition>`; `XmlDrawableTest`'s
-  `testAnimatedKinds` takes either layer's color.
-- Where: `dine-atl/src/api-impl/android/graphics/drawable/TransitionDrawable.java`.
-
 ### ATL-136
 
 **Canvas and NinePatch calls that draw nothing or don't exist.** `Canvas.drawTextOnPath` and

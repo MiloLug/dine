@@ -416,11 +416,10 @@ brand font is lost. The gfx slot loads no font file.
 
 ### ATL-134
 
-**`<animated-vector>` inflates an empty drawable, and ColorStateListDrawable draws nothing.**
-`Drawable.createFromXmlInner` returns an empty AnimatedVectorDrawable without reading the XML; it
-has no paintable, so its `draw` returns. ColorStateListDrawable's `draw` is empty, and a copy of
-either through `StubState` is another empty one.
-- Where: `dine-atl/src/api-impl/android/graphics/drawable/{Drawable,AnimatedVectorDrawable,ColorStateListDrawable}.java`.
+**ColorStateListDrawable draws nothing.** Its `draw` is empty, and a copy through `StubState` is
+another empty one. `<animated-vector>`, once part of this entry, is AOSP's file since 2026-12-24
+(:=GPL-parallel::P5=:).
+- Where: `dine-atl/src/api-impl/android/graphics/drawable/ColorStateListDrawable.java`.
 - Found 2026-11-15 (overhaul A4, stage row M6a-16).
 
 ### ATL-135
