@@ -17,6 +17,7 @@ from dine import paths
 
 TOOLS = paths.ROOT / 'tools/cleanroom'
 sys.path.insert(0, str(TOOLS))
+import aosp_swap  # noqa: E402
 import apidiff  # noqa: E402
 import audit  # noqa: E402
 import classfile as cf  # noqa: E402
@@ -589,6 +590,75 @@ class HarnessJobs(unittest.TestCase):
         r = subprocess.run([sys.executable, '-c', code], cwd=paths.ROOT / 'tests/harness', capture_output=True, text=True,
                            env={**os.environ, 'DINE_JOBS': '3'})
         self.assertEqual(r.stdout.strip(), '3', r.stderr)
+
+
+class AospSwap(unittest.TestCase):
+    LICENSE = ('/*\n * Copyright (C) 2010 The Android Open Source Project\n *\n'
+               ' * Licensed under the Apache License, Version 2.0\n */\n')
+    OLD = {'src/api-impl/a/Used.java': 'package a; public class Used { public int got() { return 1; } }',
+           'src/api-impl/a/Mine.java': 'package a; public class Mine { int n = new Used().got(); }'}
+
+    def plan(self, old, releases, targets, c=''):
+        """plan() over a small tree and AOSP folders {release: {path: text without the license}}"""
+        with tempfile.TemporaryDirectory() as tmp:
+            atl, aosp = Path(tmp, 'atl'), Path(tmp, 'aosp')
+            for root in aosp_swap.ROOTS:
+                (atl / root).mkdir(parents=True)
+            (atl / 'src/natives.c').write_text(c)
+            files = {atl / p: t for p, t in old.items()}
+            files |= {aosp / r / p: self.LICENSE + t for r, texts in releases.items() for p, t in texts.items()}
+            for path, text in files.items():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text)
+            jar = javac(atl, [atl / p for p in old])
+            with mock.patch.multiple(aosp_swap, ATL=atl, AOSP=aosp, RELEASES=['new', 'old'], JARS={'src/api-impl': jar}):
+                return aosp_swap.plan([f'src/api-impl/{t}' for t in targets], lambda *_: None)
+
+    def test_the_newest_release_that_compiles_wins(self):
+        good = 'package a; public class Used { public int got() { return 2; } }'
+        for new, tag in ((good, 'new'), ('package a; public class Used { Lacking x; public int got() { return 2; } }', 'old')):
+            with self.subTest(tag=tag):
+                chosen, _, _ = self.plan(self.OLD, {'new': {'core/java/a/Used.java': new},
+                                                    'old': {'core/java/a/Used.java': good}}, ['a/Used.java'])
+                self.assertEqual({p: t[0] for p, t in chosen.items()}, {'src/api-impl/a/Used.java': tag})
+
+    def test_what_a_swap_may_not_take_or_bring(self):
+        for old, new, c, why in (
+                ('public int got() { return 1; } public void other() {}', 'public int got() { return 2; }', '', None),
+                ('public int got() { return 1; } public void other() {}', 'public int got() { return 2; } void other() {}',
+                 '', 'members'),
+                ('public native int got();', 'public int got() { return 2; }', '', 'drops natives'),
+                ('public int got() { return 1; }', 'public native int got();', '', 'undefined natives'),
+                ('public int got() { return 1; }', 'public native int got();', 'Java_a_Used_got()', None),
+                ('public int got() { return 1; }', 'public int gone() { return 2; }', '', 'breaks src/api-impl/a/Mine.java')):
+            with self.subTest(old=old, new=new, c=c):
+                texts = self.OLD | {'src/api-impl/a/Used.java': f'package a; public class Used {{ {old} }}'}
+                chosen, reasons, dropped = self.plan(
+                    texts, {'new': {'core/java/a/Used.java': f'package a; public class Used {{ {new} }}'}}, ['a/Used.java'], c)
+                self.assertEqual(bool(chosen), why is None, reasons)
+                if why:
+                    self.assertIn(why, reasons['src/api-impl/a/Used.java']['new'])
+                elif 'other' in old:
+                    self.assertEqual(dropped, {'src/api-impl/a/Used.java': ['Used member other ()V']})
+
+    def test_helpers_come_one_level_deep_and_only_when_needed(self):
+        used = 'package a; public class Used { Helper h; public int got() { return 2; } }'
+        for helper, fits in (('package a; class Helper {}', True), ('package a; class Helper { Deeper d; }', False)):
+            with self.subTest(helper=helper):
+                chosen, _, _ = self.plan(self.OLD, {'new': {
+                    'core/java/a/Used.java': used, 'core/java/a/Helper.java': helper,
+                    'core/java/a/Deeper.java': 'package a; class Deeper {}',
+                    'core/java/a/Unused.java': 'package a; class Unused {}'}}, ['a/Used.java'])
+                self.assertEqual(sorted(chosen), ['src/api-impl/a/Helper.java', 'src/api-impl/a/Used.java'] if fits else [])
+
+    def test_origin_line_and_rows(self):
+        self.assertIn(' */\n', self.LICENSE)
+        self.assertIn('\n *\n * From core/java/a/A.java at new, unmodified.\n */\n',
+                      aosp_swap.marked(self.LICENSE + 'package a;', 'core/java/a/A.java', 'new'))
+        self.assertIsNone(aosp_swap.marked('/* no terms\n */\npackage a;', 'core/java/a/A.java', 'new'))
+        row = {'tag': 'new', 'aosp': 'core/java/com/a/A.java', 'path': 'src/api-impl/com/a/A.java'}
+        self.assertEqual(list(aosp_swap.rows([row])),
+                         ['| `../com/a/A.java` | `core/java/com/a/A.java` at `new` | the whole file |'])
 
 
 class Lanes(unittest.TestCase):
