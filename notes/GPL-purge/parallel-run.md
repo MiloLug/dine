@@ -1,8 +1,8 @@
 # The parallel clean-room run
 
 The plan for the rest of the GPL purge (:=general-todo::DINE-20=:): about 600 dine-atl files, wolfSSL,
-the docs, and a review of our own files. :=GPL-parallel::P2=: to :=GPL-parallel::P5=: are done; next is
-:=GPL-parallel::P6=:, in a new session. What is GPL and how much is
+the docs, and a review of our own files. :=GPL-parallel::P2=: to :=GPL-parallel::P6=: are done; next is
+:=GPL-parallel::P7=:, in a new session. What is GPL and how much is
 in `README.md`. The finished serial run is in `../done/ATL-clean-18-12-26.md` and `clean-room-run.md`.
 
 Its tasks are :=GPL-parallel::P2=: to :=GPL-parallel::P12=:, namespace `GPL-parallel`. Run them in that order, except where :=GPL-parallel::P8=: says
@@ -94,7 +94,7 @@ license files, and the 34 files with matches that the finished run wrote (`rewri
 | L2 NDK, surface, IME service | `NativeActivity`, the rest of `libandroid`, `SurfaceView`, `InputMethodService`, `GLUtils`, `native_activity.h` | 20 | 1,241 |
 | L3 media | `android/media`, its C, `libandroid/media.c`, `hardware`, vibrator | 42 | 717 |
 | L4 database, provider (pilot) | `android/database`, its C, `android/provider` | 23 | 835 |
-| L5 resources | `content/res`, `AssetInputStream`, `res/` | 14 | 652 |
+| L5 resources | `content/res`, `AssetInputStream`, `res/` without `attrs.xml` | 13 | 651 |
 | L6 graphics | `android/graphics` without drawable, its C, `gsk`, `RenderNode`, `ATLCanvas` | 46 | 1,079 |
 | L7 drawable, text, animation | with their C | 53 | 1,265 |
 | L8 widgets | `android/widget`, its C, without `WebView` and `SurfaceView` | 56 | 1,431 |
@@ -108,8 +108,8 @@ license files, and the 34 files with matches that the finished run wrote (`rewri
 | Z small parts | :=GPL-parallel::P10=:; the two `org.unifiedpush.*.xml` counted here | 2 | 40 |
 
 296 of the files outside lane D have 5 lines or fewer. 50 of them have none and are upstream's by category; they are
-rewritten too. The build script, `remove_unused_resources.py` and `framework-res.apk` of `res/framework-res` belong to
-:=GPL-parallel::P11=: (`P11` in `lanes.tsv`).
+rewritten too. The build script, `remove_unused_resources.py`, `framework-res.apk` and `res/values/attrs.xml` of
+`res/framework-res` belong to :=GPL-parallel::P11=: (`P11` in `lanes.tsv`).
 
 Seams used both ways across lanes: `app/Dialog.java` with `view/Window.java` (L10, L9);
 `InputMethodManager.java` with `widget/EditText.java` (L9, L8). Many lanes edit `src/jni_calls/jni_calls.list` and
@@ -315,18 +315,48 @@ The rows are in `dine-atl/doc/AOSP.md`. A swapped file is AOSP's text plus one l
 
 ### P6: Interface specs
 
-One dirty subagent per lane writes `rewrite/L<n>.md` after `spec-brief.md`: what the skeleton can't say, that is
-contracts, callers, threading and tests. Each names the open tracker entries that cite its files. First adapt the brief:
-the skeleton replaces its member lists, `javap` reads all four jars, the AOSP trees are those of :=GPL-parallel::P2=:.
-- Facts and AOSP names only. What describes the old build without being required goes under "Current state, not
-  required".
-- A second agent reviews each for leaks, and `fingerprints.py --lane <lane> <spec>` finds 0 hits (it checks its own
-  positive control).
-- The seams above are frozen in the specs of both lanes.
+Done 2026-12-24. `rewrite/L0.md` to `rewrite/L12.md` say what the skeletons can't: contracts, callers, threads, tests,
+open tracker entries. `spec-brief.md` has the rules they follow. A second agent reviewed each for leaks, wrong claims
+and gaps.
+- **Seams.** Each file of the table above, and `Dialog.java`, `Window.java`, `InputMethodManager.java`, `EditText.java`,
+  has one `## Seam:` section in its owner's spec. `out/cleanroom/p6/seams.py` copies it word for word into the users'
+  specs, `--check` compares them. Change the owner's text, then run it.
+- **For the integrator only.** `out/cleanroom/p6/dirty-notes.md` has what the reviews found about the old files that no
+  spec may say, by lane: what to look at when a lane's result differs. Rooms see all of `notes/` and not `out/cleanroom`,
+  so it stays there. `out/cleanroom/p6/reviews/` has some of the reviews.
+- **Check after an edit of a spec.** `out/cleanroom/p6/check.py <lane>` (names, old wording, files, tickets) and
+  `fingerprints.py --lane <lane> <spec>`.
+- **Skeletons.** `skeleton.py` now keeps names that C sources use, constants that C reads from the generated headers, and
+  the instance struct of a GObject type with the fields that others use.
+- **More AOSP sources** are in `out/aosp`, which the rooms share. In `android-security-10.0.0_r75`: files of
+  `services/core` (clipboard, accounts, uri, audio focus) and `telecomm`. Folders of their own:
+  `packages-apps-PackageInstaller-android-security-10.0.0_r75`, `frameworks-av-android-security-10.0.0_r75`,
+  `frameworks-av-android-17.0.0_r2` (the NDK media headers), `libcore-android-security-10.0.0_r75` (`dalvik.annotation`),
+  `tools-platform-compat-android-13.0.0_r84`, `frameworks-support-android-9.0.0_r1` (`NonNull`),
+  `external-tagsoup-android-17.0.0_r2`. `out/cleanroom/p6/fetch_aosp.py` fetches them again.
+- `attrs.xml` moved from L5 to :=GPL-parallel::P11=: in `lanes.tsv`.
+- **Hidden in every room** (`HIDDEN` in `lanes.py`): `main_executable/` and `.git` of `third_party/bionic_translation`,
+  which hold a near copy of L12's `bionic_compat.c`. `out/cleanroom/p6/copies.py` looks for such copies in the shared
+  directories; it finds no other.
+- **The user's decisions** (2026-12-24), in the specs:
+
+| Question | Answer |
+|---|---|
+| `android_id` | 16 hex digits, one for the whole installation, made once, new after a reinstall |
+| an app that targets API 24 or more and names no theme | the light theme, as Android (:=bug-tracker::ATL-45=:) |
+| `getDrawable` for a file that can't be loaded | throws `NotFoundException`, as Android |
+| workarounds for NewPipe, OctoDroid, WhatsApp and the Facebook SDK | dropped (:=general-todo::ATL-419=:) |
+| the late dismiss listener of `Dialog` | dropped; check NewPipe by hand |
+| Google Play's five library classes | rewritten as they are, `LicenseChecker` answers "licensed" |
+| components that the manifest disables | found as today; hiding comes with a stored state (:=bug-tracker::ATL-362=:) |
+| the screen size class | AOSP's limits |
 
 ### P7: Hubs, then the pilot
 
-L0 goes first and alone, since most C files include it. Then L1 and L4 in parallel.
+L0 goes first and alone, since most C files include it. Then L1 and L4 in parallel. An author gets the lane's spec
+`rewrite/L<n>.md` and its skeletons; the room holds both.
+Before it, run `probe.py` and its control once: the namespace changed in :=GPL-parallel::P6=:. `bionic` can't be built in
+a room; the prefix has it.
 
 An author fills its files, builds, runs the Linux suites through the slots, runs `tools/dine ios build-atl`, and ends
 with a result file: each file's source (AOSP path and tag, or new), dropped members with proof, wanted seam changes,
@@ -343,6 +373,9 @@ integrator's and spec writers' hours per lane. It settles the number of rooms.
 
 6 rooms, unless the pilot says otherwise. Order: L2, L3, L5, L6, L7, L12, then L8, L9, L10, L11. A, T (:=GPL-parallel::P9=:) and Z (:=GPL-parallel::P10=:)
 take rooms as they free up. A new room starts from the latest integrated commit.
+- Before L2's room: fix :=bug-tracker::ATL-413=: in `native_window.c`, and change the specs as the entry says.
+- For the seam lists: `ATLLoadedApp` offers no way to stop a service from inside, which `Service.stopSelf` needs
+  (:=general-todo::ATL-360=:); `MemoryFile.c` could move to `src/shared` (:=general-todo::ATL-105=:).
 - Finished lanes merge in batches: the Linux gate for the stack, one phone pass, bisect when red. The failing lane's
   author fixes it. Rerun a flaky test alone before blaming a lane.
 - Open questions go to the user in batches; the author goes on with other files.
@@ -441,6 +474,5 @@ An author session that dies is resumed by its id; the room's tree stays.
 
 ## Risks
 
-- The specs may be the slow part: 13 lanes, each with a writer and a leak check. The pilot gives the first number.
 - Six rooms feed one integrator.
 - Conscrypt's needs may grow into a libcore upgrade; :=GPL-parallel::P9=: item 1 has the stop condition.

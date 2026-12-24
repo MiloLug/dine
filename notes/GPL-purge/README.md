@@ -57,8 +57,9 @@ resources, generated and license files not counted):
 | `future-dirty-ATL-upstream-spec.md` | what to build for the upstream ATL updates, for a clean-room implementer; built by the run `../done/ATL-clean-18-12-26.md` |
 | `clean-room-run.md` | how that run (done 2026-12-23) was started and operated: drift check, room build, guard probe, hand-over, the dirty operator's steps |
 | `parallel-run.md` | the plan for the rest: parallel rooms, lanes, TLS, tasks :=GPL-parallel::P2=: to :=GPL-parallel::P12=: |
-| `spec-brief.md` | the brief for the agents that write a lane's or area's interface spec |
-| `rewrite/` | that run's rewrite targets: `areas.md` (the rule, the 73 files, their areas), `<area>.md` (each area's interface spec) |
+| `spec-brief.md` | the brief for the agents that write a lane's interface spec |
+| `rewrite/L<n>.md` | the parallel run's interface spec of each lane, for its clean-room authors |
+| `rewrite/`, the rest | the finished run's rewrite targets: `areas.md` (the rule, the 73 files, their areas), `<area>.md` (each area's interface spec) |
 | `jni-calls-spec.md` | the generator of typed C wrappers for calls into Java (:=general-todo::ATL-268=:), for its clean-room author; done 2026-12-17 |
 | `java-jar-spec.md` | the builder of the Java jars and the five `meson.build` files around it, as its clean-room author got it; done 2026-12-17 |
 | `session-17-12-26-findings-4-5-clean-room.md` | interfaces, spec sources and tests for rewriting six small natives and three NDK stubs (442 lines); not for the implementer as it stands; done 2026-12-17 |

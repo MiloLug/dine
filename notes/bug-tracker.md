@@ -328,7 +328,8 @@ nothing: `obtain` builds the layout at once.
 size: on the iPhone 13 (480 dpi) an hdpi PNG or nine-patch draws at half its dp size (Gravity
 Defied's buttons and their borders).
 - Where: `dine-atl/src/api-impl/android/graphics/BitmapFactory.java`, `Bitmap.java`.
-- Fix: AOSP's scaling to `inTargetDensity` (bitmaps, and a nine-patch's chunk with them).
+- Fix: AOSP's scaling to `inTargetDensity` (bitmaps, and a nine-patch's chunk with them). It needs the
+  density a file was found for first: `AssetManager` leaves `TypedValue.density` 0 (by reading).
 - Also: AOSP's `Canvas.drawBitmap` native scales by the canvas's and the bitmap's densities and
   samples bilinearly when the screen's density differs from the bitmap's, with no paint too
   (`android_graphics_Canvas.cpp` `drawBitmap`, saved in `out/handoff/aosp/skia/`); ATL's null paint
@@ -430,6 +431,7 @@ steps only.
   light one on Android (in dark mode too), so its translucent `saveLayerAlpha` square looks dark on
   the phone; its pixels match a 50% layer over `#1A1B20` exactly.
 - Where: `dine-atl/src/api-impl/android/content/res/Resources.java` `selectSystemTheme`.
+- Owner: :=GPL-parallel::P8=:, lane L5 (the user, 2026-12-24: as Android does).
 
 ### ATL-46
 
@@ -662,18 +664,15 @@ horizontal place is :=bug-tracker::ATL-79=:.
 
 ### ATL-81
 
-**Every gtk start logs an NPE from the system package's certificates, and a finalizer NPE after it.**
-`ATLLoadedApp.getSystemApplication` calls `collectCertificates` on framework-res's Package, which
-has no archive path: `new JarFile(null)` throws in `new File(null)`
-(`W/PackageParser: Exception reading null`). The half-built ZipFile's finalizer then throws
-`Uncaught exception thrown by finalizer … CloseGuard.close() on a null object reference`: its
-`guard` initializer never ran, and dine-art's `ZipFile.close` doesn't null-check `guard`.
-- State: open; found 2026-11-09 (flower_finder on gtk). :=atl-port::M6c=:'s headless runs of the six triage APKs
-  log neither line; uikit unchecked.
-- Where: `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java:137`,
-  `src/api-impl/android/content/pm/PackageParser.java` `collectCertificates`;
-  `dine-art/libcore/ojluni/src/main/java/java/util/zip/ZipFile.java` `close`.
-- Fix: skip the call for the system package, or give it framework-res's path.
+**A ZipFile whose constructor threw logs an NPE from its finalizer.** `new JarFile(null)` throws in
+`new File(null)`. The half-built ZipFile's finalizer then throws `Uncaught exception thrown by
+finalizer … CloseGuard.close() on a null object reference`: its `guard` initializer never ran, and
+dine-art's `ZipFile.close` doesn't null-check `guard`.
+- State: open; found 2026-11-09 (flower_finder on gtk), when each start asked for the certificates of
+  framework-res's Package, which has no archive path. `ATLLoadedApp` no longer does.
+- Where: `dine-art/libcore/ojluni/src/main/java/java/util/zip/ZipFile.java` `close`;
+  `dine-atl/src/api-impl/android/content/pm/PackageParser.java` `collectCertificates` opens the path.
+- Fix: a null check of `guard` in `close`, as `finalize` has.
 
 ### ATL-82
 
@@ -2181,9 +2180,13 @@ drawable 0; the `String` form does the same with the parsed icon id.
 ### ATL-362
 
 **`PackageManager.query` answers components with `android:enabled="false"`**, so a disabled service counts
-as an account authenticator.
+as an account authenticator. `setComponentEnabledSetting` keeps nothing, so what an app enables or
+disables at run time has no effect either.
 - State: open, read from the code; older than the clean run. Found 2026-12-22 (:=ATL-clean-18-12-26::C11=:).
-- Where: `dine-atl/src/api-impl/android/content/pm/PackageManager.java` (`query`).
+- Where: `dine-atl/src/api-impl/android/content/pm/PackageManager.java` (`query`, the setters),
+  `src/api-impl/android/atl/ATLRegistry.java` (the state belongs to the installed package).
+- Fix: both parts together (the user, 2026-12-24). A filter by the manifest alone would hide what an app
+  enables at run time.
 
 ### ATL-363
 
@@ -2434,6 +2437,42 @@ no event.
 - State: open, read from the code; not seen. Found 2026-12-24 (:=M7e::T16=:).
 - Where: `dine-atl/src/backends/media/ios/player.m` (`play_on`).
 - Fix: report an error or a completion then; which one is open.
+
+### ATL-413
+
+**`ANativeWindow_fromSurface` can lock an app up.** Off the main thread it waits for the main loop on every call,
+also when the widget has a size. A main thread that waits for the GL thread at that moment never turns the loop:
+AOSP's `GLSurfaceView` waits so in `surfaceChanged`, `surfaceDestroyed`, `onPause` and `onDetachedFromWindow`, and
+`replica-island` brings its own copy of the class, whose first `surfaceChanged` waits for a frame.
+- State: open, read from the code; nothing was run. Found 2026-12-24 (:=GPL-parallel::P6=:).
+- Where: `dine-atl/src/libandroid/native_window.c` (ours; gtk only).
+- Fix: return without the main loop when the widget has a size and `ATL_DIRECT_EGL` is not set. That branch creates
+  Wayland or X11 objects; there a widget that left its window but kept a size would also give GTK a NULL `GtkNative`.
+  Do it before lane L2's room starts (:=GPL-parallel::P8=:), and change what the specs say about that wait:
+  the `native_window.h` seam section in `rewrite/L2.md` (then `out/cleanroom/p6/seams.py`), L2's `GLSurfaceView`
+  section and L1's "Threads".
+
+### ATL-414
+
+**`LinearLayout` leaves room for its dividers and doesn't draw them.** AOSP draws them in `onDraw`, but the toolkit
+decides by class whether Java draws a view, so that override would give every `LinearLayout` a canvas.
+- State: open, read from the code. Found 2026-12-24 (:=GPL-parallel::P6=:).
+- Where: `dine-atl/src/api-impl/android/widget/LinearLayout.java`, `dine-atl/src/shared/android_view_View.c`
+  (`atl_view_traits_get`).
+
+### ATL-415
+
+**`codec_data_append` doesn't check its `realloc`.** A failed one writes through NULL and loses the old block.
+- State: open, read from the code. Found 2026-12-24 (:=GPL-parallel::P6=:).
+- Where: `dine-atl/src/api-impl-jni/media/codec_data.c`.
+
+### ATL-418
+
+**`View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR` has no effect.** Only the theme's `windowLightStatusBar` and
+`WindowInsetsController` set the status bar's lightness, so an app that asks by the flag keeps light icons on
+a light bar.
+- State: open, read from the code. Found 2026-12-24 (:=GPL-parallel::P6=:).
+- Where: `dine-atl/src/api-impl/android/view/Window.java` (`setViewSystemUi`).
 
 ## DINE
 

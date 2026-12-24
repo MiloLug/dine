@@ -104,7 +104,6 @@ L4	src/api-impl/android/provider/DocumentsContract.java	aosp_with_upstream_lines
 L4	src/api-impl/android/provider/MediaStore.java	upstream_file_aosp_original	34
 L4	src/api-impl/android/provider/Settings.java	upstream_file_aosp_original	109
 L4	src/api-impl/android/provider/Telephony.java	upstream_file_aosp_original	2
-L5	res/framework-res/res/values/attrs.xml	aosp_with_upstream_lines	1
 L5	res/framework-res/res/values/public-final.xml	upstream_file_aosp_original	0
 L5	src/api-impl-jni/AssetInputStream.c	upstream_only	18
 L5	src/api-impl-jni/AssetInputStream.h	upstream_only	6
@@ -599,3 +598,4 @@ Z	src/backends/system/desktop-linux/org.unifiedpush.Distributor1.xml	upstream_on
 P11	res/framework-res/framework-res.apk	upstream_binary	0
 P11	res/framework-res/meson.build	upstream_only	8
 P11	res/framework-res/remove_unused_resources.py	upstream_only	37
+P11	res/framework-res/res/values/attrs.xml	aosp_with_upstream_lines	1

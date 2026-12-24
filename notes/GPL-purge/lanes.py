@@ -17,7 +17,7 @@ TARGET = {"aosp_with_upstream_lines", "aosp_unmatched", "upstream_file_aosp_orig
 # the first match wins
 RULES = [(lane, re.compile(pattern)) for lane, pattern in [
     ("Z", r".*/org\.unifiedpush\.[^/]*\.xml$"),
-    ("P11", r"res/framework-res/(meson\.build|remove_unused_resources\.py|framework-res\.apk)$"),
+    ("P11", r"res/framework-res/(meson\.build|remove_unused_resources\.py|framework-res\.apk|res/values/attrs\.xml)$"),
     ("D", r"doc/|README\.md$|src/\.clang-format$|\.gitignore$|screenshot"),
     ("T", r".*(org/conscrypt/|harmony/xnet/provider/jsse/|SSLSockets|X509TrustManagerExtensions)"),
     ("L0", r"src/api-impl-jni/(defines\.h|util\.[ch]|gtk_util\.[ch])$"),

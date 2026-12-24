@@ -1,93 +1,84 @@
-# Brief: interface specs for the clean-room rewrite (dirty side)
+# Brief: a lane's interface spec (dirty side)
 
-You write `notes/GPL-purge/rewrite/<AREA>.md` in the superproject `/static/projects/mine/dine`, one
-section per target file of your area. A clean-room author will rewrite each target file whole
-without ever seeing any part of the old file: your spec is everything they learn about it besides
-AOSP's sources, the behaviour spec `notes/GPL-purge/future-dirty-ATL-upstream-spec.md` and the rest
-of our tree (which they can read). Paths of targets are under `dine-atl/`.
+You write `notes/GPL-purge/rewrite/<LANE>.md` in `/static/projects/mine/dine`: what the authors of one lane of
+`parallel-run.md` need to know about its files that nothing else in their room tells them. The lane's files are the rows
+of `lanes.tsv`; their paths are under `dine-atl/`. An author writes each file whole and never sees any part of the old one.
 
-You may read the old files and anything else. You edit nothing but your one spec file. No git
-writes, no builds.
+You may read the old files and anything else in the checkout. You edit nothing but your spec. No builds, no git writes, no
+`git log`, `git show` or `git blame` on dine-atl: upstream's history is out of bounds. Start no agents.
 
-## Per target, in this order
+## What the room holds
 
-1. **Path, kind.** Java: the class and its inner classes. C: what the file is for (one line).
-2. **AOSP counterpart.** The AOSP path of the same class or native, and which of the trees under
-   `/static/projects/mine/dine/out/aosp/` hold it (`android-4.4.4_r2` ... `android-15.0.0_r36`,
-   `android-security-10.0.0_r75`; Java under `core/java/`, `graphics/java/`, `media/java/`,
-   `location/java/`; natives under `core/jni/`, `native/android/`). "none" if no tree has it.
-3. **API other files use.**
-   - Java: run `javap -protected -constants -cp out/linux/build/dine-atl/src/api-impl/hax.jar <class>`
-     (and each inner class, `'<class>$<Inner>'`) from `/static/projects/mine/dine`. Do not paste the
-     whole output. Split the members into: (a) members AOSP's public or protected API of the class
-     also has, given as a compact list of names (signatures only where ours differs from AOSP's);
-     (b) every other member (ATL additions, hidden or package-private members used elsewhere): full
-     signature, and the files that use it with counts (grep of `dine-atl/src`, `dine-atl/tests`, the
-     superproject's `native/`, `apps/`, `tests/`, `tools/`). Package-private and private members
-     count only when a grep finds them used outside the file (reflection, JNI field or method
-     access, same-package callers).
-   - C: every function and global with external linkage, with its prototype; the JNI symbols the
-     file defines (match against `dine-atl/src/api-impl-jni/generated_headers/`); the header that
-     declares each, its callers (files and counts); macros or types other files use.
-   - Build file (`meson.build`): see "C2" below.
-4. **Calls into it from C.** Entries of `dine-atl/src/jni_calls/jni_calls.list` that name the class
-   (methods, fields, constructors), each with the C files that call its `jc_*` wrapper.
-5. **Natives.** Java `native` methods of the class: name, signature, the C file and JNI symbol that
-   implement each, and which builds (gtk, headless, iOS) compile that C file
-   (`out/{linux/build/dine-atl,linux/build/dine-atl-headless,ios/build/dine-atl}/compile_commands.json`).
-6. **Tests that exercise it.** Test files and suite rows (grep `dine-atl/tests`, `tests/`), with the
-   expectation files that name them.
-7. **Behaviour callers rely on that AOSP lacks**, as observable behaviour: what a call returns or
-   does, from the caller's side. Examples of the right level: "`getSystemService("vibrator")`
-   returns the app's own vibrator object, one per app", "`native_constructor` is called once per
-   view, before the first measure, and its result is stored where `jni_calls.list` names the field".
+- The rest of our tree, with its callers, tests and notes. AOSP: `out/aosp/<release>` for 4.4.4, 5.1.1, 6.0.1, 7.1.2,
+  8.1.0, 10 (`android-security-10.0.0_r75`), 11, 13, 15, 16 and 17 (`android-17.0.0_r2`), and `base-3d916f71`.
+- A skeleton of each of your files (`tools/cleanroom/skeleton.py`): for Java, every public and protected member and every
+  other member a file outside the lane uses, with its signature and constant value; for a C header, the prototypes, types
+  and macros a file outside the lane uses. A macro with parameters shows its name and parameters only. A C source starts
+  empty.
+
+So the spec repeats no member list and no signature the skeleton has. It says what they mean to their callers.
+
+## Per file
+
+A heading with the path in backticks, then only the parts that have something to say:
+
+- **What.** One line: what the file is for.
+- **AOSP.** The counterpart's path when it is not the obvious one, and the newest release that serves as the model when
+  17's can't (it needs a service, a native or a class we lack: name it). For a C file, the AOSP native file or the public
+  NDK header that defines the interface. "none" when it is ours alone.
+- **Contracts.** What callers rely on beyond AOSP's documented behaviour, or against it: results, side effects, order of
+  calls, null and error cases, ownership of handles and references, who frees what, when an exception is thrown or left
+  pending. Name the caller (file, function or method) or the test that relies on each.
+- **Natives.** For Java: which C file defines them when it isn't obvious, and which builds (gtk, headless, iOS) lack them.
+  For C: external names the skeleton doesn't show, since a C source starts empty: functions and globals that other files
+  declare themselves (`extern` in a `.c`), with type and meaning, symbols apps look up in `libandroid`, and the meaning
+  of every handle that crosses JNI. Name the lane on the other side.
+- **Threads.** Which thread calls it, which one it must not block, what is per app (one process holds several apps).
+- **Macros.** For a macro with parameters: what it evaluates to, whether it evaluates an argument once, its type.
+- **Tests.** The suites and test names that cover it, and expected failures that name it.
+- **Open entries.** The open tickets of `notes/bug-tracker.md` and `notes/general-todo.md` that cite the file, in the form
+  `:=ns::ID=:`, each with what it means for the author: AOSP's behaviour fixes it, the author must not repeat the defect,
+  or it stays open. Say where AOSP's behaviour is safe to take and where it isn't.
+- **Current state, not required.** What the old build does that nobody relies on, when an author would otherwise wonder.
+  Leave it out when AOSP answers the question.
+
+A file that follows AOSP with nothing to add gets a row in one table, `| File | Model | Notes |`, not a section. Every
+file of the lane is in the spec once, by its full path.
+
+## Seams
+
+The spec opens with 2 to 5 lines about the lane and a list of what other lanes use of it. What the skeleton declares and a
+file outside the lane uses is frozen: the author keeps names, types and meaning, and puts wanted changes on the seam list
+of the result file.
+
+For each seam file named in your task, write a section `## Seam: <path>`, last in the spec, that stands on its own: the
+meaning of each declared function, type and macro, ownership and lifetime of what it takes and returns, threads, NULL
+handling, and what the lanes that use it rely on. Read their callers first. A script copies the section word for word into
+the specs of those lanes, so it says "the owner" and "the users", names lanes by number, and refers to no other section.
 
 ## What must never be in the spec
 
-- Code of the old file: no statements, expressions, bodies, comments, string literals other than
-  public constant values, or line numbers.
-- Private names of the old file (fields, helper methods, locals, static C functions), except those
-  section 3 must list because another file uses them.
-- The old file's structure or algorithm: order of members, how a method is built, which helpers it
-  calls, data structures it keeps (say "keeps one per app", not the map type and its key).
-- Anything an upstream ATL commit added after our last merge, or upstream's history. You do not
-  need upstream; do not run `git log`, `git show` or `git blame` on dine-atl.
+- Code of the old file: statements, expressions, bodies, comments, log or error texts (a text a test or a caller matches
+  is a contract: name the test), line numbers.
+- Private names of the old file: fields, helpers, locals, static C functions, GObject types nobody outside uses. If
+  the skeleton lacks a name and no file outside the lane has it, it does not belong in the spec.
+- The old file's structure or algorithm: order of members, which helpers call which, the data structures it keeps. Say
+  "keeps one per app", not the map and its key.
+- An inventory of the old file: which functions it has, lacks, stubs or gets wrong, which host or AOSP call it makes. Say
+  what the new file must offer and who needs it. The skeleton and the callers show the rest.
+- An old comment in other words. A reason comes from a caller, a test, a platform's documentation or our notes.
+- Upstream: its name for a thing, what it does or lacks, how our tree differs from it.
 
-When behaviour can't be stated without naming internals, state less: the author follows AOSP and
-the behaviour spec, and the tests decide.
+When a behaviour can't be stated without internals, state less: the author follows AOSP, and the tests decide.
 
-## Shape
+## Truth
 
-```
-# <AREA>: <title>
+Every claim comes from the code you read, named by its caller or test. Mark what you infer without a caller or a run as
+"unchecked". The fact sheet your task names is made by a script: it lists callers from the class files, natives, builds,
+tests and tickets by name match. Trust its caller lists, check its ticket and test matches by reading them. "No other file
+uses it" holds for our tree only: apps call every public member.
 
-Targets: <n>. Shared notes for the area (2-5 lines, optional).
+State facts in short plain sentences, wrapped at 120 columns. No history, no praise, no long dashes.
 
-## `<path>`
-
-**Kind.** ...
-**AOSP.** ...
-**API used by other files.** ...
-**Called from C.** ...
-**Natives.** ...
-**Tests.** ...
-**Behaviour beyond AOSP.** ...
-```
-
-Keep each target's section as short as its facts allow. End your answer with the file path and one
-line per target: its section's size and anything you could not determine.
-
-## C2 (meson.build only)
-
-The interface is what the build produces and consumes, as facts of our tree, not the file's text:
-- options read (`meson_options.txt`) and what each switches;
-- every build product: name, kind (library, executable, jar, custom target, test), the build
-  variants (`ui` gtk, cli/headless, uikit/iOS; `test_hooks`) that produce it, its install location,
-  its source files (as lists of paths), its dependencies (pkg-config names, subprojects, other
-  products), compile flags and defines our code depends on;
-- `subdir()` calls, generated files and their consumers, configuration data, install data;
-- every `test()` name with its sources and environment (the native suite's expectations name them:
-  `dine-atl/tests/native/`);
-- which tools read the build (`tools/libexec/*.sh`, `tools/py/dine/*.py`, `tests/harness/`) and what
-  they expect from it (paths, target names, options).
-Do not reproduce the file's order, comments or way of writing it.
+End your answer with the path, the number of files covered against the lane's rows, what you could not determine, and
+questions that only the user can answer.

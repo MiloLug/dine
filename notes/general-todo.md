@@ -188,11 +188,10 @@ need an offset-at-point call per backend (Pango `xy_to_index`, TextKit's glyph l
 
 ### ATL-50
 
-**Styled resource strings.** A string resource with `<b>`, `<i>` or `<u>` reaches apps as plain
-text: `AssetManager.getResourceText` returns `TypedValue.coerceToString`. AOSP's `StringBlock`, which
-builds the spans (`applyStyles`), and its natives are in the tree, but only `XmlBlock` uses them: the
-resource tables' string pools need a `StringBlock` each, as AOSP's `AssetManager.getPooledStringForCookie`
-has (`ApkAssets`). The runs then reach TextView as :=atl-port::M6b1=:'s do.
+**Styled resource strings have no test.** By the code, a string resource with `<b>`, `<i>` or `<u>`
+reaches apps as a `Spanned`: `AssetManager.getPooledString` reads each table's string pool through AOSP's
+`StringBlock`, and `Resources.getText`, `getTextArray` and `TypedArray.getText` use it. No test loads such
+a string, and nobody has checked that `TextView` draws its spans.
 
 ### ATL-51
 
@@ -1220,7 +1219,8 @@ its Intent.
 
 **`Animation` draws no frames.** A started animation runs to its end at once on the app's main loop, so
 its transformation never reaches a view; an endless one only starts and ends on `cancel()`. A repeat
-count of 1000 or more stops there and never ends.
+count of 1000 or more stops there and never ends. `View.startAnimation` calls `setStartTime` too, so such
+an animation has this drive next to the view's own clock.
 - Found 2026-12-20 (:=ATL-clean-18-12-26::C4=:).
 - Where: `dine-atl/src/api-impl/android/view/animation/Animation.java`.
 
@@ -1615,10 +1615,7 @@ attributes.**
 
 ### ATL-358
 
-**`CookieManager` is upstream's stub, kept as it is.** For NewPipe (the package `org.schabi.newpipe`, or an
-app with the class `org.schabi.newpipe.util.potoken.PoTokenWebView`) `getInstance` throws
-`RuntimeException`; for others `getCookie` answers an empty string, `acceptThirdPartyCookies` false, and
-the rest does nothing.
+**`CookieManager` keeps no cookies.** `getCookie` answers an empty string, `acceptThirdPartyCookies` false.
 - Found 2026-12-23 (:=ATL-clean-18-12-26::C14=:).
 - Where: `dine-atl/src/api-impl/android/webkit/CookieManager.java`.
 
@@ -1905,6 +1902,27 @@ Two stop for another reason, cause unknown: Puzzles says it "is missing a requir
 throws "Cannot access database on the main thread".
 - State: open. Lane L9 rewrites `View` and may close its line (:=GPL-parallel::P8=:); nothing else owns the rest.
 - Also in: `notes/lacking-entities-stash.md` (`SimpleCursorAdapter`, `getMeasuredHeightAndState`).
+
+### ATL-416
+
+**Drawing behind AOSP's rarer graphics classes.** Path measuring (trimmed vector paths), 3D camera matrices, region
+decoding, mask filters, path effects, shadow layers, font loading and the frames of a `SurfaceTexture` need work in the
+gfx slot. Lane L6 gives the API only (`rewrite/L6.md`).
+- State: open. Found 2026-12-24 (:=GPL-parallel::P6=:).
+- Where: `dine-atl/src/api-impl/android/graphics/`, `dine-atl/src/slots/gfx.h`.
+
+### ATL-417
+
+**The MPRIS player should offer the whole MPRIS specification**, version 2.2, with every member it calls mandatory.
+`rewrite/L3.md` has the part that our C serves.
+- State: open. Found 2026-12-24 (:=GPL-parallel::P6=:).
+- Where: `dine-atl/src/api-impl-jni/media/`, `dine-atl/src/api-impl-jni/app/android_app_NotificationManager.c`.
+
+### ATL-419
+
+**Apps that had a rule of their own.** The rewrite of dine-atl has no rule for a single app (the user, 2026-12-24).
+After lanes L9 and L10 are in, try NewPipe, OctoDroid and WhatsApp by hand; what is broken gets a fix that serves
+every app. The integrator has the details in `out/cleanroom/p6/dirty-notes.md`.
 
 ## DINE
 
