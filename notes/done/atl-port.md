@@ -1848,10 +1848,11 @@ differs from the plan.
   - AVAssetReader gives compressed samples of mp3 and m4a, 1 to 129 packets in one sample buffer.
   - `gst-libav` adds AAC. `uridecodebin3` plays HLS and loops m4a, ogg and wav without a gap, but lost 13 of
     960 local opens on a loaded machine, so local files use `uridecodebin`.
-  - The loop on the phone has no gap at speed 1 with equal volumes; else :=bug-tracker::ATL-395=:.
+  - The loop on the phone has no gap at speed 1 with equal volumes, though an mp3 loses 13 ms a round; else
+    :=bug-tracker::ATL-395=:.
 - Open: defects :=bug-tracker::ATL-395=: to :=bug-tracker::ATL-402=:, :=bug-tracker::ATL-411=:,
   :=bug-tracker::ATL-367=:; left out or
   narrower than Android :=general-todo::ATL-301=:, :=general-todo::ATL-337=:, :=general-todo::ATL-385=: to
-  :=general-todo::ATL-394=:, :=general-todo::ATL-403=: to :=general-todo::ATL-408=:; checks for a person
-  :=general-todo::ATL-409=:, checks nobody ran :=general-todo::ATL-410=:; tooling's
+  :=general-todo::ATL-394=:, :=general-todo::ATL-403=: to :=general-todo::ATL-408=:; checks for a person,
+  done on 2026-12-24, :=general-todo::ATL-409=:; checks nobody ran :=general-todo::ATL-410=:; tooling's
   :=bug-tracker::TOOL-45=: and :=general-todo::TOOL-46=:.

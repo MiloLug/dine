@@ -925,8 +925,8 @@ built:
   :=bug-tracker::ATL-411=:, :=general-todo::ATL-337=:,
   :=general-todo::ATL-385=:, :=general-todo::ATL-386=: (VideoView), :=general-todo::ATL-387=: (MediaRecorder),
   :=general-todo::ATL-389=: to :=general-todo::ATL-394=:, :=general-todo::ATL-403=:, :=general-todo::ATL-405=:,
-  :=general-todo::ATL-407=: (copy protection, subtitles), :=general-todo::ATL-408=:; checks for a person
-  :=general-todo::ATL-409=:, checks nobody ran :=general-todo::ATL-410=:. Sound in the background is
+  :=general-todo::ATL-407=: (copy protection, subtitles), :=general-todo::ATL-408=:; checks for a person,
+  done on 2026-12-24, :=general-todo::ATL-409=:; checks nobody ran :=general-todo::ATL-410=:. Sound in the background is
   :=atl-port::M8d=:'s.
 - Done when: headless gets the exception and `onError`; on the phone a bundled clip is heard (by hand). Met on
   2026-12-24, the clip in a recording of the phone's output instead of by ear.

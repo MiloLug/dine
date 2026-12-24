@@ -1853,22 +1853,6 @@ spinner while a stream stalls shows none. The slot has no event for a stall.
 - Found 2026-12-24 (:=M7e::T2=:).
 - Where: `enum media_player_event` in `dine-atl/src/shared/upcall.h`, the `player` file of each media backend.
 
-### ATL-409
-
-**:=atl-port::M7e=: checks that need a person.** On the phone: Dine, "atl", "media by hand"; the play buttons are
-at the bottom.
-1. Ringer switch to silent. "Play m4a": silent. "Play with focus": heard. "Stop playing", "Abandon focus",
-   switch back.
-2. Start music in another app, come back. "Play m4a": both heard. "Pause or go on": the music goes on. "Play
-   with focus": the music stops. "Stop playing", "Abandon focus": it comes back.
-3. "Play m4a", then pull out or disconnect the headphones: it goes on from the speaker. The same with an
-   incoming call: it stops and goes on afterwards.
-4. "Play m4a", "Play mp3", "Play fast", "Play HLS" and "Play ringtone" sound without crackling.
-5. On the PC (`gtk`) the same buttons, for crackling only.
-- What a recording can answer was measured in :=M7e::T13=:.
-- Found 2026-12-24 (:=M7e::T13=:).
-- Where: `dine-atl/tests/interpreter/apks/media/src/dev/dine/media/ByHandActivity.java`.
-
 ### ATL-410
 
 **:=atl-port::M7e=: checks nobody ran.** What its suites and recordings left unchecked:

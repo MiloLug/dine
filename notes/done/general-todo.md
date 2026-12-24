@@ -5,6 +5,12 @@ Entries of `notes/general-todo.md` that are done, in its namespace `general-todo
 
 ## Done
 
+### ATL-409
+
+**:=atl-port::M7e=: checks that need a person.** 2026-12-24, by the user on the phone and the PC, no commit: all
+fine except a "ts" on the phone where sound stops or restarts (:=bug-tracker::ATL-395=:); the PC's crackles are
+taken for WSLg's (:=general-todo::ATL-384=:).
+
 ### ATL-302
 
 **No MediaCodec on headless and iOS.** 2026-12-24, :=M7e::T7=: and :=M7e::T9=:: iOS decodes audio through the media

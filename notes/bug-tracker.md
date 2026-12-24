@@ -2316,15 +2316,30 @@ it, or drops it and it's collected.
 
 ### ATL-395
 
-**On iOS a looping MediaPlayer can have a gap, and `setNextMediaPlayer` leaves one.** Measured in
-recordings of the phone's output (2026-12-24): a loop at speed 1.5 has about 225 ms of silence per round; one
-with unequal left and right volumes about 237 ms for a stereo file and 450 ms for a mono one; the next
-player starts about 145 ms after the first one's end. A loop at speed 1 with equal volumes has none, and
-gtk has none in the pair or at speed 1.5.
-- State: open. Found 2026-12-24 (:=M7e::T6=:, :=M7e::T13=:). The mono figure is from before :=M7e::T16=:, which
-  recorded only the stereo one again (220 to 280 ms).
-- Where: `dine-atl/src/backends/media/ios/player.m` (the AVQueuePlayer's queue, `create_tap`),
-  `dine-atl/src/shared/media_player_service.c` (the next player's start).
+**Sound clicks where it stops, restarts or joins, and joins can have a gap.** By the user's ears
+(2026-12-24) a short "ts" on the phone, for example at each round of a looping mp3; not noticed on the
+PC. Measured in recordings of the phone's and gtk's output:
+- iOS, a looping mp3 loses its first 576 samples (13 ms) each round, so the wave jumps at the join. 576
+  is the encoder delay in the test file's LAME tag, which AVPlayer perhaps skips twice (unverified, as is
+  whether the first round loses them too). m4a and ogg lose nothing; the test m4a has a faint step at its
+  own ends.
+- iOS, silence at a join: a loop at speed 1.5 about 225 ms a round; one with unequal volumes about 237 ms
+  for a stereo file, 450 ms for a mono one; `setNextMediaPlayer` about 145 ms. gtk has none in the pair or
+  at speed 1.5.
+- Both hosts, no fade: a `media_out` stream (AudioTrack, ogg on iOS, every player on gtk) is cut mid-wave
+  at pause, flush and close, and SoundPool's voices at stop and pause (the pauses and SoundPool by
+  reading). AVPlayer fades out by itself over about 20 ms when released. AudioFlinger ramps at pause and
+  resume.
+- Ideas: a 5 ms ramp in both `out` backends and in `media_voices.c` (the user wants it on both hosts; on
+  gtk the 50 ms already queued must play out first); trying to make AVPlayer keep an mp3's start; or local
+  files on iOS decoded into `media_out`, as ogg is, which would replace AVPlayer's joins. The last waits
+  for an app that needs it.
+- State: open, filed for later by the user (2026-12-24). Found by :=M7e::T6=:, :=M7e::T13=: and the user's
+  check of :=general-todo::ATL-409=:. The mono figure is from before :=M7e::T16=:, which recorded only the
+  stereo one again (220 to 280 ms).
+- Where: `dine-atl/src/backends/media/ios/{player.m,out.m,vorbis.c}`,
+  `dine-atl/src/backends/media/desktop-linux/out.c`,
+  `dine-atl/src/shared/{media_voices,media_player_service}.c`.
 
 ### ATL-396
 
