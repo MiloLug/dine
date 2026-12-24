@@ -235,6 +235,7 @@ Done 2026-12-24. The scripts are in `tools/cleanroom/`, each with its usage in i
 | `similarity.py` | sorts a new file's lines that upstream also has into AOSP, spec, declaration, generated, ours and other |
 | `audit.py --lane` | looks for old lines and unguarded calls in the transcripts of a room |
 | `apidiff.py` | members an old jar offers and a new one doesn't |
+| `place.py` | lists what a room changed; `--apply` takes it into this checkout, uncommitted |
 | `probe.py` | the isolation test of :=GPL-parallel::P4=: |
 | `aosp_swap.py` | replaces a lane's Java files by AOSP's own where they fit (:=GPL-parallel::P5=:) |
 
@@ -335,8 +336,8 @@ and gaps.
   `tools-platform-compat-android-13.0.0_r84`, `frameworks-support-android-9.0.0_r1` (`NonNull`),
   `external-tagsoup-android-17.0.0_r2`. `out/cleanroom/p6/fetch_aosp.py` fetches them again.
 - `attrs.xml` moved from L5 to :=GPL-parallel::P11=: in `lanes.tsv`.
-- **Hidden in every room** (`HIDDEN` in `lanes.py`): `main_executable/` and `.git` of `third_party/bionic_translation`,
-  which hold a near copy of L12's `bionic_compat.c`. `out/cleanroom/p6/copies.py` looks for such copies in the shared
+- **Hidden in every room** (`HIDDEN` in `lanes.py`): `main_executable/`, `wrapper/` and `.git` of
+  `third_party/bionic_translation`, which hold near copies of L12's `bionic_compat.c` and of `util.c`'s log functions. `out/cleanroom/p6/copies.py` looks for such copies in the shared
   directories; it finds no other.
 - **The user's decisions** (2026-12-24), in the specs:
 

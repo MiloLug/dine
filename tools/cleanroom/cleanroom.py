@@ -14,6 +14,8 @@ DENIAL = re.compile(r'PreToolUse:\w+ hook error: clean room: [^\n]*\.')
 WEB = ['android.googlesource.com', 'developer.android.com', 'source.android.com', 'developer.apple.com',
        'freebsoft.org', 'mesonbuild.com', 'registry.khronos.org', 'docs.vulkan.org', 'pypi.org',
        'files.pythonhosted.org']
+# Names of XML namespaces that a layout or a manifest holds, no addresses.
+XML_NAMES = ('http://schemas.android.com/', 'http://www.w3.org/')
 STRINGS = ['gitlab.com', 'milolug/dine-atl', 'milolug/dine-art', 'translation_layer.git', 'translation-layer.git']
 
 
@@ -53,7 +55,7 @@ class WebRules:
             hosts = [self.url_reason(f'https://{h}/') for h in inp.get('allowed_domains') or []]
             command = str(inp.get('command', ''))
             urls = [self.url_reason(u) for u in re.findall(r'https?://[^\s\'"<>|;)]+', command)
-                    if not re.match(r'https?://(?:localhost|127\.0\.0\.1)\b', u)]
+                    if not re.match(r'https?://(?:localhost|127\.0\.0\.1)\b', u) and not u.startswith(XML_NAMES)]
             return next((r for r in [*hosts, *urls, self.string_reason(command)] if r), None)
         return None
 

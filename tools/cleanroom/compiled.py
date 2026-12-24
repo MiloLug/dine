@@ -11,6 +11,8 @@ ARCHIVES = ('.jar', '.apk', '.zip')
 # Files that hold whole dex files after a header of their own.
 EMBEDDED = ('.vdex', '.odex', '.oat', '.art')
 ROOTS = ('src/api-impl/', 'src/test-runner/', 'src/ghax/', 'src/gstub/')
+# bionic_translation's linker, which every room needs, has its own function of this name.
+NOT_OURS = {'android_log_printf'}
 C_FUNCTION = re.compile(r'^(?!static\b|typedef\b|return\b|else\b)[A-Za-z_][\w \t*]*?\b(\w+)\s*\([^;{]*\)\s*\{', re.M)
 
 
@@ -24,7 +26,7 @@ def c_functions(targets, atl):
     out = set()
     for t in targets:
         if t.endswith(('.c', '.m')):
-            out |= {n for n in C_FUNCTION.findall((atl / t).read_text(errors='replace')) if len(n) >= 8}
+            out |= {n for n in C_FUNCTION.findall((atl / t).read_text(errors='replace')) if len(n) >= 8 and n not in NOT_OURS}
     return out
 
 

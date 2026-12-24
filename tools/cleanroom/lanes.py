@@ -50,8 +50,9 @@ HEADERS = 'src/api-impl-jni/generated_headers'
 # Read by every room, written by none.
 SHARED = ['.venv', 'third_party', *(f'out/{d}' for d in ('aosp', 'xcode27', 'xcode27-re', 'ios-symbols', 'accord-head',
                                                          'lldb', 'downloads', 'tools', 'ext'))]
-# Empty in every room: a near copy of dine-atl's bionic_compat.c, and the history that holds it.
-HIDDEN = [f'third_party/bionic_translation/{d}' for d in ('main_executable', '.git')]
+# Empty in every room: near copies of dine-atl's bionic_compat.c and of util.c's log functions, and the history that
+# holds them.
+HIDDEN = [f'third_party/bionic_translation/{d}' for d in ('main_executable', 'wrapper', '.git')]
 # What dine-atl's builds read of the other builds' output. Their own output stays out: PREFIX_OUT, and the rest of out/ios.
 IOS_IN = ['include', 'lib/pkgconfig', 'lib/graphene-1.0', 'lib/libgraphene-1.0.a']
 PREFIX_OUT = ['bin/android-translation-layer', 'include/atl', 'share/atl', 'lib/java/dex/android_translation_layer',

@@ -376,6 +376,7 @@ class WebRules(unittest.TestCase):
                           ('WebFetch', {'url': 'https://example.org'})):
             self.assertIsNotNone(rules.input_reason(tool, inp), (tool, inp))
         for tool, inp in (('Bash', {'command': 'curl http://localhost:8000/ && ls'}), ('Read', {'file_path': '/etc/hosts'}),
+                          ('Bash', {'command': 'echo "http://schemas.android.com/apk/res/android" > a'}),
                           ('WebFetch', {'url': 'https://pypi.org/simple'})):
             self.assertIsNone(rules.input_reason(tool, inp), (tool, inp))
 
@@ -736,7 +737,7 @@ class Lanes(unittest.TestCase):
                 ls -A """ + ' '.join(lanes.HIDDEN) + """ | grep -v ':$'
             """
             r = lanes.in_room('L4', ['bash', '-c', script], secret={'SECRET': 'handed over'}, capture_output=True, text=True)
-            self.assertEqual(r.stdout.split('\n'), ['0', 'false', '?? a', 'handed over', '', ''], r.stderr)
+            self.assertEqual(r.stdout.split('\n'), ['0', 'false', '?? a', 'handed over', *[''] * len(lanes.HIDDEN)], r.stderr)
 
     def test_names_that_are_no_lane(self):
         for lane in ('', '..', '../dine', '.state', 'a/b'):

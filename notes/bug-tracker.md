@@ -261,6 +261,16 @@ test checks still print the expected lines.
 - Fix: grade only the test's own lines.
 - Owner: :=GPL-parallel::P9=:.
 
+### ART-38
+
+**An uncaught exception can hang the process: the built-in handler runs the app's shutdown hooks.**
+- State: open. `Runtime.exit` starts and joins every hook without a limit, and a hook that waits for the dying thread
+  never ends (run on headless, 2026-12-24, with no handler set by the app). Android's handler kills the process first
+  (`RuntimeInit.KillApplicationHandler`).
+- Where: `dine-art/libcore/ojluni/src/main/java/java/lang/Thread.java`, the default handler's `System.exit(10)`.
+  `exit_on_exception` of dine-atl's `util.c` ends by `_exit`, but only when an app's own handler returned.
+- Fix: `Runtime.halt(10)` there; not tried. It needs an ART build and changes how every thread's crash ends.
+
 ## ATL
 
 ### ATL-2
