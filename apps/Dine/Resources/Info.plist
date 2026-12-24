@@ -5,6 +5,11 @@
 <dict>
 	<key>CFBundleAllowMixedLocalizations</key>
 	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoadsForMedia</key>
+		<true/>
+	</dict>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Android apps in Dine that you allow can record audio with the microphone.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
