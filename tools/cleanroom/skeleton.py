@@ -70,7 +70,7 @@ class World:
         self.exceptions = []
         self._outside_classes()
         self._jni_list()
-        self.natives = self._native_symbols()
+        self.natives, self.c_words = self._c_names()
 
     def get(self, name):
         return self.classes.get(name) or self.boot.get(name)
@@ -151,14 +151,14 @@ class World:
             name = f'{head}${tail}'
         return name
 
-    def _native_symbols(self):
-        """JNI functions that C outside the lane defines."""
+    def _c_names(self):
+        """(JNI functions that C outside the lane defines, every word of that C)"""
         out = set()
         for path in (self.atl / 'src').rglob('*'):
             rel = path.relative_to(self.atl).as_posix()
             if path.suffix in ('.c', '.m', '.cpp') and rel not in self.targets:
-                out |= set(re.findall(r'\bJava_\w+', path.read_text(errors='replace')))
-        return out
+                out |= set(re.findall(r'\w+', path.read_text(errors='replace')))
+        return {w for w in out if w.startswith('Java_')}, out
 
     def native_elsewhere(self, cls, m):
         def mangle(text):
@@ -172,6 +172,9 @@ class World:
         if m.flags & cf.SYNTHETIC or m.name == '<clinit>':
             return False
         if (name, m.name, m.desc) in self.used or m.flags & cf.NATIVE and self.native_elsewhere(name, m):
+            return True
+        # the generated JNI header has private constants too
+        if m.constant is not None and f"{re.sub(r'[/$]', '_', name)}_{m.name}" in self.c_words:
             return True
         if m.flags & cf.PRIVATE:
             return False
@@ -634,11 +637,34 @@ def _function(chunk):
     return bool(re.match(r'[^{;=]*\)\s*\{', chunk)) and not chunk.startswith('typedef')
 
 
+_FIELD = re.compile(r'\(\s*\*\s*(\w+)\s*\)|(\w+)\s*(?:\[[^\]]*\]\s*)?(?::\s*\d+\s*)?[;,]')
+
+
 def _members(chunk):
     if not re.match(r'(?:typedef\s+)?(?:struct|union)\b[^;{]*\{', chunk):
         return None
-    return set(re.findall(r'\(\s*\*\s*(\w+)\s*\)|(\w+)\s*(?:\[[^\]]*\]\s*)?(?::\s*\d+\s*)?[;,]',
-                          chunk[chunk.index('{') + 1:chunk.rindex('}')]))
+    return set(_FIELD.findall(chunk[chunk.index('{') + 1:chunk.rindex('}')]))
+
+
+def _single(field):
+    """'int a, *b;' as 'int a;' and 'int *b;'."""
+    m = re.fullmatch(r'([\w\s]*\w)\s*(\b\w+|\*[\s*]*\w+)((?:\s*,\s*\**\s*\w+)+);', field)
+    if not m:
+        return [field]
+    return [f'{m.group(1).strip()} {d.strip()};' for d in (m.group(2) + m.group(3)).split(',')]
+
+
+def _object_struct(chunk, uses):
+    """The instance struct of a G_DECLARE_*_TYPE with its parent and the fields uses reads; None when there is none."""
+    head, body = chunk[:chunk.index('{')].rstrip(), chunk[chunk.index('{') + 1:chunk.rindex('}')]
+    first, *rest = [' '.join(f.split()) + ';' for f in body.split(';') if f.strip()]
+    rest = [one for f in rest for one in _single(f)]
+    kind = re.search(r'struct\s+_?(\w+)', head).group(1)
+    variables = set(re.findall(rf'\b(?:struct\s+_)?{kind}\s*\*\s*(\w+)', uses))
+    cast = re.sub(r'(?<!^)(?=[A-Z])', '_', kind).upper() + r'\s*\((?:[^()]|\([^()]*\))*\)'
+    read = set(re.findall(rf'(?:\b(?:{"|".join(sorted(variables)) or "(?!)"})|{cast})\s*->\s*(\w+)', uses))
+    fields = [f for f in rest if any((a or b) in read for a, b in _FIELD.findall(f))]
+    return f'{head} {{ {" ".join([first, *fields])} }};' if fields else None
 
 
 def _shape(chunk, uses):
@@ -693,6 +719,13 @@ class CWorld:
         if guard and len(parts) > 1 and re.match(rf'#\s*define\s+{guard.group(1)}\s*$', parts[1]):
             keep[1] = True
         shaped = {}
+        objects = {m.group(1) for p in parts if (m := re.match(r'G_DECLARE_\w+\s*\(\s*(\w+)', p))}
+        for i, part in enumerate(parts):
+            m = re.match(r'struct\s+_(\w+)\s*\{', part)
+            if m and m.group(1) in objects:
+                shaped[i] = _object_struct(part, uses)
+                keep[i] = shaped[i] is not None
+                words |= set(re.findall(r'\w+', shaped[i] or '')) - C_WORDS
         while True:
             grown = False
             for i, part in enumerate(parts):

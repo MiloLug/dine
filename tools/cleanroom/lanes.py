@@ -50,6 +50,8 @@ HEADERS = 'src/api-impl-jni/generated_headers'
 # Read by every room, written by none.
 SHARED = ['.venv', 'third_party', *(f'out/{d}' for d in ('aosp', 'xcode27', 'xcode27-re', 'ios-symbols', 'accord-head',
                                                          'lldb', 'downloads', 'tools', 'ext'))]
+# Empty in every room: a near copy of dine-atl's bionic_compat.c, and the history that holds it.
+HIDDEN = [f'third_party/bionic_translation/{d}' for d in ('main_executable', '.git')]
 # What dine-atl's builds read of the other builds' output. Their own output stays out: PREFIX_OUT, and the rest of out/ios.
 IOS_IN = ['include', 'lib/pkgconfig', 'lib/graphene-1.0', 'lib/libgraphene-1.0.a']
 PREFIX_OUT = ['bin/android-translation-layer', 'include/atl', 'share/atl', 'lib/java/dex/android_translation_layer',
@@ -72,6 +74,9 @@ ROOM_EDITS = roomtool.ROOM_EDITS + [
      '  exec python3 "$root/tools/cleanroom/slots.py" run -- "$py" -m dine "$@"\n'
      'fi\n'
      'exec "$py" -m dine "$@"\n'),
+    # bionic's sources are HIDDEN; the prefix has it built.
+    ('tools/libexec/build-linux-stack.sh', 'stages=(bionic art opensles atl atl-headless)',
+     'stages=(art opensles atl atl-headless)'),
 ]
 
 
@@ -117,6 +122,8 @@ def namespace(lane, net=False, extra=()):
         out += ['--ro-bind', state / 'claude' / name, HOME / '.claude' / name]
     for name in SHARED:
         out += ['--ro-bind', REAL / name, REAL / name]
+    for name in HIDDEN:
+        out += ['--tmpfs', REAL / name]
     out += ['--ro-bind', REAL / 'tools/cleanroom', REAL / 'tools/cleanroom', '--ro-bind', slots.DIR, slots.DIR]
     # The CLI runs git and hooks outside its sandbox, so nothing in the room may choose their programs. A mount
     # point can't be renamed: hence one for each repo and its .git.

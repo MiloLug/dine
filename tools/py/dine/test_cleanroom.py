@@ -182,6 +182,7 @@ JAVA = {
             void usedHelper(long when) {}
             void unusedHelper() {}
             public void run() {}
+            private static final int READ_BY_C = 5, SECRET_CODE = 6;
             protected native int size();
             private native void elsewhere(int[] data);
             private native void ownC();
@@ -201,7 +202,10 @@ C_FILES = {
     'src/jni_calls/jni_calls.list': '# comment\na.Target\n  field listed\n',
     'src/shared/ours.c': 'JNIEXPORT void JNICALL Java_a_Target_elsewhere(JNIEnv *env, jobject this, jintArray data) {}\n'
                          '#include "../lane/target.h"\nint use(struct open_one *o, struct hidden_one *h) '
-                         '{ return o->width + USED_SIZE + exported(h) + TIMES(2) + CHOICE_B; }\n',
+                         '{ return o->width + USED_SIZE + exported(h) + TIMES(2) + CHOICE_B; }\n'
+                         '#include "../api-impl-jni/generated_headers/a_Target.h"\nint code = a_Target_READ_BY_C;\n'
+                         'void show(GadgetWidget *g) { g->on_draw(g, g->draw_data); }\nvoid keep(PlainWidget *p);\n'
+                         'int cast(void *p, struct other *o) { return GADGET_WIDGET(get(p))->shown_x + o->secret_count; }\n',
     'src/lane/target.c': 'void Java_a_Target_ownC(void) {}\nint exported_function(int a) {\n\treturn a;\n}\n',
     'src/lane/target.h': """#ifndef TARGET_H
 #define TARGET_H
@@ -216,6 +220,17 @@ enum choice { CHOICE_A, CHOICE_B };
 int exported(struct hidden_one *h);
 int only_the_lane_uses(void);
 static inline int helper(void) { return 99; }
+G_DECLARE_FINAL_TYPE(GadgetWidget, gadget_widget, GADGET, WIDGET, GtkWidget)
+struct _GadgetWidget {
+    GtkWidget parent_instance;
+    int secret_state, secret_count;
+    int shown_x, secret_y;
+    void (*on_draw)(GadgetWidget *widget, void *data);
+    void *draw_data;
+};
+struct _GadgetWidgetClass { GtkWidgetClass secret_class; };
+G_DECLARE_FINAL_TYPE(PlainWidget, plain_widget, PLAIN, WIDGET, GtkWidget)
+struct _PlainWidget { GtkWidget parent_instance; int secret_plain; };
 #endif
 """,
 }
@@ -262,7 +277,7 @@ class Skeleton(unittest.TestCase):
 
     def test_what_others_use_stays(self):
         for line in ('public static final int SHOWN = 7;', 'static final int INLINED = 41;', 'int usedField;',
-                     'private Object listed;', 'void usedHelper(long p0) {', 'private native void elsewhere(int[] p0);',
+                     'private Object listed;', 'private static final int READ_BY_C = 5;', 'void usedHelper(long p0) {', 'private native void elsewhere(int[] p0);',
                      'protected native int size();', 'public static final Object TOKEN = null;', 'void hook() {',
                      r'TEXT = "q\"\u00e9\n";', 'super((String) null, 0); throw', 'int level() default 5;',
                      'FAST, SLOW;', 'void done(int p0) throws IOException;',
@@ -296,6 +311,10 @@ class Skeleton(unittest.TestCase):
         for line in ('#define USED_SIZE 12', 'struct open_one { int width; };', 'struct hidden_one;',
                      'int exported(struct hidden_one *h);', 'enum choice { CHOICE_A, CHOICE_B };', '#define TIMES(x) _Pragma('):
             self.assertIn(line, self.header)
+        self.assertIn('struct _GadgetWidget { GtkWidget parent_instance; int shown_x; '
+                      'void (*on_draw)(GadgetWidget *widget, void *data); void *draw_data; };', self.header)
+        self.assertIn('G_DECLARE_FINAL_TYPE(PlainWidget,', self.header)
+        self.assertNotIn('struct _PlainWidget', self.header)
         for word in ('secret', 'UNUSED', 'only_the_lane', 'remark', '99'):
             self.assertNotIn(word, self.header)
 
@@ -714,9 +733,10 @@ class Lanes(unittest.TestCase):
                 done
                 git -C dine-atl config core.fsmonitor; echo x > dine-atl/a && git -C dine-atl status --short
                 echo $SECRET
+                ls -A """ + ' '.join(lanes.HIDDEN) + """ | grep -v ':$'
             """
             r = lanes.in_room('L4', ['bash', '-c', script], secret={'SECRET': 'handed over'}, capture_output=True, text=True)
-            self.assertEqual(r.stdout.split('\n'), ['0', 'false', '?? a', 'handed over', ''], r.stderr)
+            self.assertEqual(r.stdout.split('\n'), ['0', 'false', '?? a', 'handed over', '', ''], r.stderr)
 
     def test_names_that_are_no_lane(self):
         for lane in ('', '..', '../dine', '.state', 'a/b'):
