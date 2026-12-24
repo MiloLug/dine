@@ -1282,6 +1282,7 @@ none.
 
 **MediaCodec decodes video only into a SurfaceView's Surface.** `configure` throws
 `IllegalArgumentException` for any other Surface or none, and `setOutputSurface` keeps the first.
+- Owner: :=atl-port::M9=:.
 - Found 2026-12-20 (:=ATL-clean-18-12-26::C5=:).
 - Where: `dine-atl/src/api-impl/android/media/MediaCodec.java`,
   `dine-atl/src/api-impl-jni/media/android_media_MediaCodec.c`.
@@ -1712,6 +1713,71 @@ sound after a pause crackles, and a steady tone has a minor noise. At the sound 
 - `AudioTrack.getTimestamp` on gtk can't see the RDP leg, so it runs ahead of what is heard.
 - Nothing to fix in ATL is known. A Linux machine with its own sound card wasn't tried.
 - Where: `dine-atl/src/backends/media/desktop-linux/`.
+
+### ATL-385
+
+**More formats and codecs for `media`, on iOS and gtk.** The user asked for this ticket with
+:=atl-port::M7e=:'s scope (2026-12-24): "Also file a ticket for integrating more advanced endecoding
+later". What :=atl-port::M7e=: leaves out by its plan (`notes/M7e.md`, "Questions for you"):
+- MediaPlayer on iOS: Opus, webm, mkv, and Ogg streams from the network; they report an error to the app.
+- MediaExtractor on iOS: Ogg.
+- MediaCodec on iOS and gtk: decoders for Vorbis, AMR and G.711, and every encoder.
+- FFmpeg on iOS is one way; :=atl-port::M7e=: left it to this ticket.
+- Also here: SoundPool's Ogg Opus on iOS, :=general-todo::ATL-381=:.
+- Where: `dine-atl/src/backends/media/`.
+
+### ATL-386
+
+**No `VideoView`, and `widget/MediaController` is an empty class** with an empty `MediaPlayerControl`: no
+transport controls. A picture in a VideoView needs :=atl-port::M9=:'s SurfaceView.
+- Found 2026-12-24 (:=M7e::T1=:); out of :=atl-port::M7e=:'s scope by the user's answer.
+- Where: `dine-atl/src/api-impl/android/widget/MediaController.java`.
+
+### ATL-387
+
+**`MediaRecorder` has constants and empty methods**: its calls succeed and no file is written. It needs the encoders of
+:=general-todo::ATL-385=:; the microphone is there (AudioRecord).
+- Found 2026-12-24 (:=M7e::T1=:); out of :=atl-port::M7e=:'s scope by the user's answer.
+- Where: `dine-atl/src/api-impl/android/media/MediaRecorder.java`.
+
+### ATL-388
+
+**NDK media is a stub**: `AMediaCodec_*`, `AMediaFormat_*` and `AMediaExtractor_new` do nothing. No app's
+native code loads on headless or iOS, so today only gtk apps reach them.
+- Found 2026-12-24 (:=M7e::T1=:, read from the code).
+- Where: `dine-atl/src/libandroid/media.c`.
+
+### ATL-389
+
+**MediaExtractor and MediaMetadataRetriever take no http(s) address.** By :=atl-port::M7e=:'s plan they read
+local sources only, on every backend: the extractor throws `IOException`, the retriever
+`IllegalArgumentException`. MediaPlayer is to play http(s) and HLS.
+- Found 2026-12-24 (`notes/M7e.md`, default 8).
+- Where: `dine-atl/src/api-impl/android/media/`.
+
+### ATL-390
+
+**MediaPlayer sends only `User-Agent` and cookies of the http headers an app gives it.** iOS has public
+options for those two (`AVURLAssetHTTPUserAgentKey`, `AVURLAssetHTTPCookiesKey`) and none for others, so by
+:=atl-port::M7e=:'s plan any other header, `Authorization` among them, is logged once per name and not sent.
+- Found 2026-12-24 (`notes/M7e.md`, default 9).
+- Where: `dine-atl/src/backends/media/`.
+
+### ATL-391
+
+**A `MediaDataSource` is read whole before playback, not on demand.** By :=atl-port::M7e=:'s plan the player
+copies it into a file at prepare, on the preparing thread, so a long one starts late and an endless one
+never prepares; MediaExtractor and MediaMetadataRetriever copy it in `setDataSource`.
+- Found 2026-12-24 (`notes/M7e.md`, default 10).
+- Where: `dine-atl/src/api-impl/android/atl/ATLMediaSource.java` (:=M7e::T4=: adds it).
+
+### ATL-392
+
+**MediaPlayer refuses speeds and pitches its backends can't play.** By :=atl-port::M7e=:'s plan
+`setPlaybackParams` throws `IllegalArgumentException` for a speed outside 0.5 to 2, a pitch other than 1,
+and, for an Ogg file on iOS, any speed but 1.
+- Found 2026-12-24 (`notes/M7e.md`, default 17).
+- Where: `dine-atl/src/backends/media/`.
 
 ## DINE
 

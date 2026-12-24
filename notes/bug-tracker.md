@@ -2455,7 +2455,7 @@ no frame hook.
 - Waits read the server's one mark, which another client's action moves; a step with no action
   sets a new mark, so the line it waits for can land before it.
 - `launcher: Cancel` failed 1 of 3 runs at :=ATL-clean-18-12-26::C1=: (2026-12-19, "'Cancel' is still on screen"), cause
-  unknown.
+  unknown. Again 2026-12-24 (:=M7e::T1=:); the rerun passed.
 - gtk target: `log --text` cuts the first field off ATL's own lines
   (`tools/py/dine/dbg/logstore.py` `bare`).
 
@@ -2573,7 +2573,8 @@ up (2026-11-29, :=new-test-suite::TS4=:'s probe).
 unit` while other suites ran beside it (2026-11-30, :=M7a::T2=:'s baseline): the problem read `ATL exited
 before "dump"`, not `ATL ended by itself, exit status 0`. It passed on a rerun alone.
 - State: open; seen again 2026-12-23 (:=M7d::T9=:), beside other suites: once in the whole run and
-  in 2 of 5 reruns of the test alone. The whole suite passed on its rerun.
+  in 2 of 5 reruns of the test alone. The whole suite passed on its rerun. Again 2026-12-24
+  (:=M7e::T1=:), beside other suites; the rerun passed.
 - Where: `tests/harness/test_interpreter.py` (`RunnerTest`): its shell exits at once and its child
   prints the barrier line 0.3 s later. Cause unverified: a timing race in `run_row` is suspected.
 
@@ -2622,7 +2623,8 @@ without answering`, after every touch, launcher and gestures step passed; each r
 **`tools/dine ios run` fails at times at xtool's provisioning:** HTTP 409 `ENTITY_ERROR` "There are no
 current IOS devices on this team matching the provided device IDs." (exit 1); the rerun right after
 installed.
-- State: seen twice (2026-12-07, :=M7c::T1=:; 2026-12-17), cause unchecked; each rerun installed.
+- State: seen three times (2026-12-07, :=M7c::T1=:; 2026-12-17; 2026-12-24, :=M7e::T1=:), cause
+  unchecked; each rerun got past provisioning.
   On 2026-12-23 another failure of `ios run`, `HTTPClientError.deadlineExceeded` from Apple's API;
   its rerun installed too.
 - Workaround: rerun once.
@@ -2661,3 +2663,12 @@ every app start with no hint of the cause.
 - State: open; seen once (:=M7d::T8=:).
 - Workaround: run `tools/dine ios build-art` after every dine-art change.
 - Where: `tools/py/dine/ios.py`.
+
+### TOOL-45
+
+**The native test `media-service` can fail under load:** `a release returns a blocked writer with its
+count`. It failed once on headless while other suites ran beside it (2026-12-24, :=M7e::T1=:'s baseline).
+- State: open; it passed on gtk in the same run, on the suite's rerun, in 10 runs alone and in 48 runs at
+  once. Suspected: the test gives the writer thread 30 ms to fill the track before it releases it, and a
+  late writer has written nothing yet.
+- Where: `dine-atl/tests/media/service_test.c` (`release_and_end_race_a_writer`).

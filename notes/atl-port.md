@@ -426,6 +426,11 @@ setters, which Compose's text needs: :=bug-tracker::ATL-17=:. The cli host (head
 doesn't unpack an APK's `lib/<arch>/`; only the gtk host does, so a native-library app's headless
 stop is that gap.
 
+Video, left by :=atl-port::M7e=:, once SurfaceView draws: a picture in MediaPlayer (`setSurface`,
+`setDisplay`, the video size) and `MediaMetadataRetriever.getFrameAtTime` on every backend; on iOS
+VideoToolbox decoders in MediaCodec and its codec list, and video tracks in MediaExtractor.
+MediaCodec into any Surface: :=general-todo::ATL-301=:.
+
 ## Tests
 
 | Suite | Home | Builds | Oracle | From |

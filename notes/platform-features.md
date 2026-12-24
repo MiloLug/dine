@@ -101,19 +101,35 @@ Built: audio output, :=platform-features::6=:; the microphone, :=platform-featur
 
 ### 8. Media playback
 
-- Today: `media/android_media_MediaPlayer.c` plays through GtkMediaFile.
-- `none`: `prepare` fails and `onError` fires, as for an unsupported file.
-- `ios`: AVPlayer (files, http streams, HLS).
-- Done when: headless gets `onError`; on the phone a bundled clip is heard (by hand).
+Planned in `notes/M7e.md` (:=atl-port::M7e=:).
+
+- Today: `media/android_media_MediaPlayer.c` plays through GtkMediaFile; most of `MediaPlayer`'s other
+  methods are empty.
+- Scope: all of MediaPlayer except copy protection and subtitles; playback speed, MediaDataSource,
+  MediaMetadataRetriever and ringtones that sound. MediaRecorder (:=general-todo::ATL-387=:) and VideoView
+  (:=general-todo::ATL-386=:) stay missing.
+- `none`: a synchronous `prepare()` throws `IOException` and sends no `onError`; a failed
+  `prepareAsync()` ends in `onError`, as for an unsupported file.
+- `desktop-linux`: GStreamer, with `gst-libav` for AAC.
+- `ios`: AVPlayer (files, http streams, HLS); plain http for media only
+  (`NSAllowsArbitraryLoadsForMedia`). Local Ogg Vorbis files play through stb_vorbis; Opus, webm, mkv and
+  Ogg streams report an error (:=general-todo::ATL-385=:).
+- On every backend a video file plays its sound without a picture until :=atl-port::M9=:.
+- Done when: headless gets the exception and `onError`; on the phone a bundled clip is heard (by hand).
 
 ### 9. Media codecs
 
+Planned in `notes/M7e.md` (:=atl-port::M7e=:), with MediaExtractor.
+
 - Today: `media/android_media_MediaCodec.c` decodes with FFmpeg (aac, mp3, opus, h264, vp8, vp9;
-  VAAPI when present) and hands video frames over as GTK textures. `MediaCodec` calls
-  `System.exit(1)` for a codec it doesn't know; the item makes it throw, as Android does.
-- `none`: no codecs: `createDecoderByType` throws and the codec list is empty.
-- `ios`: AudioToolbox for audio, VideoToolbox for video. Video into a Surface waits for SurfaceView
-  (:=atl-port::M9=:).
+  VAAPI when present) and hands video frames over as GTK textures. A codec `MediaCodec` doesn't know
+  already throws; what still ends the process is :=bug-tracker::ATL-303=:.
+- Scope: audio decoding is written new, for AAC, MP3, Opus and FLAC; gtk's video decoding stays in
+  the old file with two crash fixes, until the GPL purge replaces it. Other decoders and every encoder:
+  :=general-todo::ATL-385=:.
+- `none`: no codecs: `createDecoderByType` throws `IOException` and the codec list is empty.
+- `ios`: AudioToolbox, audio decoders only; MediaExtractor (AVAssetReader) lists audio tracks only.
+  VideoToolbox and video tracks are :=atl-port::M9=:'s.
 - Done when: headless gets the exception; on the phone an AAC frame decodes to PCM.
 
 ### 10. Media session
