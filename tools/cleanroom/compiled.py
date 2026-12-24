@@ -90,7 +90,8 @@ def _holds(path, prefixes, functions):
         return _embedded_dex_has(data, prefixes)
     if data[:4] in (b'\x7fELF', b'\xcf\xfa\xed\xfe') or data[:8] == b'!<arch>\n':
         # whole symbol-table strings; Mach-O puts an underscore first
-        return any(re.search(rb'\0_?' + re.escape(f.encode()) + rb'\0', data) for f in functions if f.encode() in data)
+        names = {f.encode() for f in functions}
+        return not (names | {b'_' + n for n in names}).isdisjoint(data.split(b'\0'))
     return False
 
 

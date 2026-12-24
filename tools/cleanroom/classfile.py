@@ -202,16 +202,6 @@ def read_jar(path):
         return {c.name: c for c in (parse(z.read(n)) for n in z.namelist() if n.endswith('.class'))}
 
 
-def top_level(classes, name):
-    """The top-level class that holds name, over every nesting."""
-    while True:
-        c = classes.get(name)
-        inner = c.inners.get(name) if c else None
-        if c is None or not (inner or c.local):
-            return name
-        name = inner.outer if inner and inner.outer else name.rsplit('$', 1)[0]
-
-
 def source_path(c):
     """The class's source file under its source root."""
     return str(Path(c.name).parent / (c.source or ''))

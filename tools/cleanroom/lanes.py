@@ -63,7 +63,7 @@ DISALLOWED = ['WebSearch', 'mcp__*', 'ListMcpResourcesTool', 'ReadMcpResourceToo
 JOBS = 6
 OLD_LINE_MIN = 20
 
-ROOM_EDITS = [e for e in roomtool.ROOM_EDITS if e[0] != 'tools/dine'] + [
+ROOM_EDITS = roomtool.ROOM_EDITS + [
     ('tools/dine',
      'PYTHONPATH="$root/tools/py${PYTHONPATH:+:$PYTHONPATH}" exec "$py" -m dine "$@"\n',
      'export PYTHONPATH="$root/tools/py${PYTHONPATH:+:$PYTHONPATH}"\n'

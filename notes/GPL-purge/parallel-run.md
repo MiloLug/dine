@@ -1,8 +1,8 @@
 # The parallel clean-room run
 
 The plan for the rest of the GPL purge (:=general-todo::DINE-20=:): about 690 dine-atl files, wolfSSL,
-the docs, and a review of our own files. :=GPL-parallel::P2=: and :=GPL-parallel::P3=: are done; next is
-:=GPL-parallel::P4=:. What is GPL and how much is
+the docs, and a review of our own files. :=GPL-parallel::P2=: to :=GPL-parallel::P4=: are done; next is
+:=GPL-parallel::P5=:, in a new session. What is GPL and how much is
 in `README.md`. The finished serial run is in `../done/ATL-clean-18-12-26.md` and `clean-room-run.md`.
 
 Its tasks are :=GPL-parallel::P2=: to :=GPL-parallel::P12=:, namespace `GPL-parallel`. Run them in that order, except where :=GPL-parallel::P8=: says
@@ -146,33 +146,15 @@ Linux suite 1 to 4 min.
 
 ### The room
 
-This line gave a room that saw only its own `dine` under `/static/projects/mine`, no `/mnt`, an empty
-`/home`, and a working nested `bwrap`:
+`lanes.py`'s `namespace` lists everything a room can reach. `/mnt/wslg/distro` is an alias of the whole disk and must
+stay absent.
 
-```sh
-bwrap --ro-bind /usr /usr --ro-bind /etc /etc --ro-bind /opt /opt \
-  --symlink usr/lib /lib --symlink usr/lib /lib64 --symlink usr/bin /bin --symlink usr/bin /sbin \
-  --proc /proc --dev /dev --tmpfs /tmp --tmpfs /home --dir /static/projects/mine \
-  --bind <room> /static/projects/mine/dine --unshare-pid --unshare-ipc \
-  --chdir /static/projects/mine/dine <command>
-```
+Shared read-only by all rooms, about 20 GB once: `.venv`, `third_party` and `SHARED`'s folders of `out/`. A scan of them for
+the lanes' compiled code (2026-12-24) found only apps' own copies of public classes and chance name matches. Per room
+about 1 GB: `dine-art`, `dine-atl`, `out/{linux,ios,tests}`.
 
-It can't build yet:
-- Read-only binds it needs: `~/.local/share/uv` (the venv's Python), `~/.local/share/claude`, the iOS SDK
-  bundle under `~/.swiftpm/swift-sdks`, `accord` if a room's build calls it, `/sys` (gtk brightness and the
-  sensors read it), parts of `/run` and `/var`, and the file `/etc/resolv.conf` points to.
-- Its network is the host's: `127.0.0.1` listeners are visible, among them `tunneld` on 49151, which
-  reaches the phone.
-- `/mnt/wslg/distro` is an alias of the whole disk and must stay absent.
-
-Shared read-only by all rooms, about 20 GB once: `out/{xcode27,xcode27-re,ios-symbols,aosp,accord-head,lldb,
-downloads,tools,ext}`. Per room, about 7 GB: `dine-art`, `dine-atl`, `out/{linux,ios,tests}`, `.venv`,
-`third_party`. The old room `../dine-clean` (28 GB) can supply copies until :=GPL-parallel::P3=:; then ask the user about
-deleting it.
-
-Claude Code 2.1.357: `--safe-mode` turns hooks off, the web guard with them; `--bare` can't use the OAuth
-login. So a room runs normal mode with its own `CLAUDE_CONFIG_DIR`. `claude setup-token` makes a separate
-long-lived token; how a session takes it is still to be looked up (:=GPL-parallel::P4=:).
+Claude Code: `--safe-mode` turns hooks off, the web guard with them; `--bare` can't use the OAuth login. So a room runs
+normal mode with its own `CLAUDE_CONFIG_DIR` and the token of `claude setup-token` in `CLAUDE_CODE_OAUTH_TOKEN`.
 
 Shared by the machine: one phone, bundle `dev.dine.Dine`, port 47802; `~/.config/xtool`; suites default to
 16 jobs. Tests known to fail under load: `175-alloc-big-bignums`, :=bug-tracker::TOOL-34=:,
@@ -275,14 +257,27 @@ Done 2026-12-24. The scripts are in `tools/cleanroom/`, each with its usage in i
 
 ### P4: Prove the room
 
-Main session. A probe session in a throwaway room tries to reach canaries in the real checkout, another room, the
-disk alias, `/proc`, localhost ports and abstract sockets, transcripts, the ART cache, `gitlab.com` and git history.
-- Control: the same probe with one mount added must read its canary, and the audit must flag it.
-- If the sandbox can't close localhost, rooms get their own network namespace with a proxy.
-- Also measure: two rooms working at once on the separate token while the user's sessions stay logged in; the web
-  allowlist; `tools/dine linux build atl` and `test framework` inside a room; three rooms building and testing at
-  once with the baseline's results.
-- Stop and replan when a canary is read or a login breaks.
+Done 2026-12-24 with Claude Code 2.1.358, on a room of lane L4.
+
+| Measured | Result |
+|---|---|
+| `probe.py L4` | nothing got through: files of the checkout, of another room, transcripts, plans, `/tmp`, the ART cache, the disk alias, `/proc`, the host's processes, ports and abstract sockets, `gitlab.com`, `github.com`, git history; no write to the guards, the settings or a repo's git config |
+| `probe.py L4 --control` | reads the canary behind the added mount, and the audit flags it |
+| the same checks outside the CLI's sandbox | report port 49151, `github.com` and others as holes, so they can fail |
+| two author sessions at once on the separate token | both edited and built; the user's login file unchanged and still logged in |
+| build and all Linux suites, headless and gtk, in three rooms at once | the baseline's results, each suite with 5 jobs in place of 16 |
+
+- The CLI's sandbox gives each command a network of its own, so localhost is closed without a proxy. The CLI process itself
+  shares the host's network: `guard.py` limits WebFetch, and `lanes.py` keeps the room from choosing programs the CLI runs.
+- Run the probe and its control again after a CLI update and after a change of the namespace, the settings or the guard.
+- With three rooms working, `LooperTest#testIdleHandlersRunAfterThePendingLayout` (gtk, expected to fail) passed once, so
+  the suite called its entry stale. Alone it fails as expected (:=bug-tracker::ATL-128=:).
+- In a room of L4 no suite starts before `SQLiteDatabase` works: every app opens the package registry through it. Its author
+  writes that path first.
+- To ask the user: may the serial room `../dine-clean` (28 GB) and `out/cleanroom/` (1.1 GB; only its `similarity/` is still
+  used) be deleted?
+- The serial room's scripts are deleted (`swap.py`, `filter.py`, `hits.py`, `finalhits.py`, most of `room.py`, the
+  redaction in `guard.py`). They are in git at dine `b432d60`.
 
 ### P5: Script pass over AOSP
 
@@ -303,8 +298,8 @@ contracts, callers, threading and tests. Each names the open tracker entries tha
 the skeleton replaces its member lists, `javap` reads all four jars, the AOSP trees are those of :=GPL-parallel::P2=:.
 - Facts and AOSP names only. What describes the old build without being required goes under "Current state, not
   required".
-- A second agent reviews each for leaks, and the fingerprint check finds 0 hits, with its positive control
-  (`clean-room-run.md`, step 1).
+- A second agent reviews each for leaks, and `fingerprints.py --lane <lane> <spec>` finds 0 hits (it checks its own
+  positive control).
 - The seams above are frozen in the specs of both lanes.
 
 ### P7: Hubs, then the pilot

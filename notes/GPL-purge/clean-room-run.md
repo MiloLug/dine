@@ -1,6 +1,7 @@
 # Starting the ATL clean-room run
 
-The run is done (2026-12-23); its plan is in `../done/`.
+The run is done (2026-12-23); its plan is in `../done/`. The scripts named here were rewritten or deleted afterwards
+(`parallel-run.md`, :=GPL-parallel::P4=:): read them at dine `1543fe4`.
 
 The entry point of run `../done/ATL-clean-18-12-26.md`. That run builds `future-dirty-ATL-upstream-spec.md`
 and rewrites the dine-atl files the spec touches (`rewrite/areas.md`). It does so in a room at

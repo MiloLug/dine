@@ -316,7 +316,8 @@ files it touches (`rewrite/areas.md`), in a room at `/static/projects/mine/dine-
 - The dirty side (`atl-clean-dirty`, in this checkout) places each committed task here, rebuilds,
   tests, and compares each rewritten file with its old upstream lines; it sends the author only
   safe feedback.
-- How it was started and operated: `clean-room-run.md`.
+- How it was started and operated: `clean-room-run.md`. The scripts named here were rewritten or deleted afterwards: read
+  them at dine `1543fe4`.
 - The hand-port plan this replaced (`ATL-merge-14-12-26`, never run) is in the superproject's
   history: `git log -- notes/ATL-merge-14-12-26.md`.
 

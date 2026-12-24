@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Audit clean-room transcripts and result files; prints counts and locations, never text.
 
-audit.py --lane LANE [FILE...]                      a room of lanes.py; default: every transcript it has
-audit.py [--room ROOM] [--allow PREFIX]... FILE...
+audit.py --lane LANE [FILE...]    default: every transcript of the room
 A .jsonl FILE is a transcript; its <stem>/subagents/*.jsonl and <stem>/tool-results/* are read too.
 Any other FILE is checked as text. Exit 1 on a leak: a hidden or fingerprinted line in a tool output
 the model saw, in a message or in written content, a tool call the guard should have denied that ran,
@@ -18,14 +17,15 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cleanroom import DENIAL, LaneRoom, Room, find_room  # noqa: E402
+from cleanroom import DENIAL, LaneRoom  # noqa: E402
 from lanetable import ROOMS  # noqa: E402
 
 SENDER = re.compile(r'<cross-session-message\b([^>]*)>')
 NAME = re.compile(r'\bfrom-name="([^"]*)"')
 WRITTEN = {'Write': ('content',), 'Edit': ('new_string',), 'NotebookEdit': ('new_source',),
            'Bash': ('command',), 'Monitor': ('command',)}
-LEAKS = ('unguarded-input', 'output-hit', 'message-hit', 'written-hit', 'foreign-message')
+# unreadable-line: what it held is unchecked.
+LEAKS = ('unreadable-line', 'unguarded-input', 'output-hit', 'message-hit', 'written-hit', 'foreign-message')
 # Written lines equal to upstream ones: a few per file can come from AOSP releases outside the compared
 # trees or from short idioms; more than this many in one file is a leak.
 WRITTEN_MAX = 5
@@ -46,17 +46,10 @@ def texts(value):
 
 
 class Audit:
-    def __init__(self, room, allow, raw=None):
-        """room: the guard's view (the room's own lines not counted), for what the model saw; raw: every
-        old and upstream line, for what was written."""
-        self.room = room
-        self.raw = raw or Room(room.root, own=False)
-        self.allow = allow
-        self.redacted = set()
-        log = room.dir / 'log' / 'redactions.jsonl'
-        if log.exists():
-            for line in log.read_text().splitlines():
-                self.redacted.add(json.loads(line).get('tool_use_id'))
+    def __init__(self, room, raw):
+        """room: old lines without the ones the room's files hold now, for what the model saw; raw: every old and
+        upstream line, for what was written."""
+        self.room, self.raw = room, raw
         self.found = []
         self.written = collections.defaultdict(lambda: [set(), []])
 
@@ -84,9 +77,7 @@ class Audit:
                 continue
             seen.add(key)
             name = NAME.search(attrs)
-            who = name.group(1) if name else ''
-            if not any(who.startswith(p) for p in self.allow):
-                self.flag(where, 'foreign-message', f'from-name={who or "(none)"}')
+            self.flag(where, 'foreign-message', f'from-name={name.group(1) if name else "(none)"}')
 
     def transcript(self, path):
         calls, seen = {}, set()
@@ -120,17 +111,15 @@ class Audit:
                             inp = json.loads(inp)
                         except json.JSONDecodeError:
                             inp = {}
-                    why = self.room.input_reason(name, inp, rec.get('cwd') or str(self.room.root))
+                    why = self.room.rules.input_reason(name, inp)
                     calls[block.get('id')] = (where, name, why)
                     target = str(inp.get('file_path') or inp.get('notebook_path') or '(command)')
                     texts_in = [str(inp.get(k, '')) for k in WRITTEN.get(name, ())]
-                    texts_in += [str(e.get('new_string', '')) for e in inp.get('edits', [])] if name == 'MultiEdit' else []
                     for text in texts_in:
                         self.write(where, target, text)
                 elif block.get('type') == 'tool_result':
-                    tid = block.get('tool_use_id')
                     body = '\n'.join(texts(block.get('content')))
-                    call = calls.get(tid)
+                    call = calls.get(block.get('tool_use_id'))
                     if call and call[2]:
                         denied = (bool(DENIAL.fullmatch(body))
                                   or (rec.get('permissionDecision') or {}).get('decision') == 'reject')
@@ -138,9 +127,8 @@ class Audit:
                                   f'{call[1]}: {call[2]}')
                     hidden, fp = self.room.text_hits(body)
                     if hidden or fp:
-                        late = ' after a logged redaction' if tid in self.redacted else ''
                         self.flag(where, 'output-hit',
-                                  f'{call[1] if call else ""} hidden={hidden} fingerprint={fp}{late}'.strip())
+                                  f'{call[1] if call else ""} hidden={hidden} fingerprint={fp}'.strip())
                 elif block.get('type') == 'text' and kind == 'user':
                     self.messages(where, block.get('text', ''), seen)
         side = path.with_suffix('')
@@ -168,25 +156,15 @@ class Audit:
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--room')
-    ap.add_argument('--allow', action='append', default=None,
-                    help='session-name prefix allowed to send messages (default: the config\'s sessions)')
-    ap.add_argument('--lane')
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--lane', required=True)
     ap.add_argument('files', nargs='*')
     a = ap.parse_args()
-    if a.lane:
-        root, state = ROOMS / a.lane, ROOMS / '.state' / a.lane
-        files = a.files or sorted((state / 'claude/projects').glob('*/*.jsonl'))
-        if not files:
-            raise SystemExit(f'no transcript of {a.lane}')
-        rooms = [LaneRoom(a.lane, root, state, own) for own in (True, False)]
-        return Audit(rooms[0], a.allow or [], rooms[1]).run(files)
-    if not a.files:
-        ap.error('no file')
-    room = Room(a.room or find_room(__file__) or '.')
-    allow = a.allow if a.allow is not None else room.config['sessions']
-    return Audit(room, allow).run(a.files)
+    root, state = ROOMS / a.lane, ROOMS / '.state' / a.lane
+    files = a.files or sorted((state / 'claude/projects').glob('*/*.jsonl'))
+    if not files:
+        raise SystemExit(f'no transcript of {a.lane}')
+    return Audit(*(LaneRoom(a.lane, root, state, own) for own in (True, False))).run(files)
 
 
 if __name__ == '__main__':
