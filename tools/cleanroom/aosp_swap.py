@@ -12,6 +12,7 @@ offers, it drops no native method, and each native method it adds is defined in 
 release offers may go. AOSP files our tree lacks are added when a swapped file names them, one level deep
 (annotations: with the annotations on them): kind "helper" in the plan. The old classes are the Linux build's jars:
 build before planning. The plan can't see behaviour of our own that a file holds: compare each pair, exclude with --not.
+A plan made after its own swaps were built compares them with themselves: its "dropped" column is empty then.
 out/aosp/modules-utils-android-17.0.0_r2/java is `java/` of platform/frameworks/libs/modules-utils at that tag, which
 holds the annotations since Android 13.
 """

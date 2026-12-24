@@ -641,6 +641,31 @@ class AospSwap(unittest.TestCase):
                 elif 'other' in old:
                     self.assertEqual(dropped, {'src/api-impl/a/Used.java': ['Used member other ()V']})
 
+    def test_a_changed_constant_is_accepted_and_reported(self):
+        old = self.OLD | {'src/api-impl/a/Used.java':
+                          'package a; public class Used { public static final int K = 1; public int got() { return 1; } }'}
+        new = 'package a; public class Used { public static final int K = 2; public int got() { return 1; } }'
+        chosen, _, dropped = self.plan(old, {'new': {'core/java/a/Used.java': new}}, ['a/Used.java'])
+        self.assertEqual(list(chosen), ['src/api-impl/a/Used.java'])
+        self.assertEqual(dropped, {'src/api-impl/a/Used.java': ['Used constant K: 1, now 2']})
+
+    def test_apply_writes_and_undo_puts_back(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            atl, aosp, path = Path(tmp, 'atl'), Path(tmp, 'aosp'), 'src/api-impl/a/Used.java'
+            for file, text in ((atl / path, 'old'), (aosp / 'new/core/java/a/Used.java', self.LICENSE + 'package a;')):
+                file.parent.mkdir(parents=True)
+                file.write_text(text)
+            git = ['git', '-C', str(atl), '-c', 'user.name=t', '-c', 'user.email=t@t']
+            for command in (['init', '-q'], ['add', '.'], ['commit', '-qm', 'x']):
+                subprocess.run(git + command, check=True)
+            table = Path(tmp, 'plan.tsv')
+            table.write_text('\t'.join(aosp_swap.COLUMNS) + f'\n{path}\tswap\tnew\tcore/java/a/Used.java\t\t\n')
+            with mock.patch.multiple(aosp_swap, ATL=atl, AOSP=aosp), contextlib.redirect_stdout(io.StringIO()):
+                for argv, start in ((['apply', str(table)], '/*'), (['undo', str(table), '--only', 'Used'], 'old')):
+                    with mock.patch.object(sys, 'argv', ['aosp_swap.py', *argv]):
+                        aosp_swap.main()
+                    self.assertTrue((atl / path).read_text().startswith(start), argv)
+
     def test_helpers_come_one_level_deep_and_only_when_needed(self):
         used = 'package a; public class Used { Helper h; public int got() { return 2; } }'
         for helper, fits in (('package a; class Helper {}', True), ('package a; class Helper { Deeper d; }', False)):
@@ -652,7 +677,6 @@ class AospSwap(unittest.TestCase):
                 self.assertEqual(sorted(chosen), ['src/api-impl/a/Helper.java', 'src/api-impl/a/Used.java'] if fits else [])
 
     def test_origin_line_and_rows(self):
-        self.assertIn(' */\n', self.LICENSE)
         self.assertIn('\n *\n * From core/java/a/A.java at new, unmodified.\n */\n',
                       aosp_swap.marked(self.LICENSE + 'package a;', 'core/java/a/A.java', 'new'))
         self.assertIsNone(aosp_swap.marked('/* no terms\n */\npackage a;', 'core/java/a/A.java', 'new'))
