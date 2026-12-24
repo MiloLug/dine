@@ -274,8 +274,7 @@ Done 2026-12-24 with Claude Code 2.1.358, on a room of lane L4.
   the suite called its entry stale. Alone it fails as expected (:=bug-tracker::ATL-128=:).
 - In a room of L4 no suite starts before `SQLiteDatabase` works: every app opens the package registry through it. Its author
   writes that path first.
-- To ask the user: may the serial room `../dine-clean` (28 GB) and `out/cleanroom/` (1.1 GB; only its `similarity/` is still
-  used) be deleted?
+- The serial room `../dine-clean` and the old run's data in `out/cleanroom/` are deleted (2026-12-24).
 - The serial room's scripts are deleted (`swap.py`, `filter.py`, `hits.py`, `finalhits.py`, most of `room.py`, the
   redaction in `guard.py`). They are in git at dine `b432d60`.
 
