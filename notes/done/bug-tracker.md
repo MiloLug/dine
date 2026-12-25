@@ -293,6 +293,28 @@ as on Android.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl d4441af0.
 **A Configuration's layout direction was always left-to-right; it follows the locale.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 60258d97. What a
 right-to-left configuration does to ATL's layouts is unchecked (:=bug-tracker::ATL-17=:).
 
+### ATL-125
+
+**`Path.isConvex` always answered false.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 239b25b3.
+
+### ATL-423
+
+**`BitmapFactory` ignored `Options.inSampleSize`.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 239b25b3. The whole picture is still decoded first,
+so only the result is smaller.
+
+### ATL-123
+
+**On gsk a translucent FILL_AND_STROKE paint with a shader or a blend mode blended twice under the stroke.** 2026-12-25, :=GPL-parallel::P8=:,
+dine-atl 239b25b3 (`CanvasTest#testFillAndStrokeCoversOnce`).
+
+### ATL-183
+
+**`LeadingMarginSpan.LeadingMarginSpan2` was missing, so Gravity Defied's "Installed mods" ended the app.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 7888acf0.
+
+### ATL-269
+
+**Keyframes in XML animators were ignored.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 7888acf0: AOSP's `AnimatorInflater`.
+
 ## Discarded
 
 ### ATL-87

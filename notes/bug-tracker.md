@@ -330,10 +330,9 @@ monospace family, from `setTypeface` or the `fontFamily` attribute, since :=ATL-
 
 ### ATL-17
 
-**`android.text.Layout` ignores spans, line spacing, `includePad`, right-to-left text and
-`StaticLayout.Builder`'s setters.** Size and style spans measure in the paint's font,
-`setLineSpacing` moves no line, and Builder's `setMaxLines`, `setEllipsize` and `setAlignment` do
-nothing: `obtain` builds the layout at once.
+**`android.text.Layout` ignores right-to-left text and what a span changes about a measure**: size and style spans, and a
+`ReplacementSpan`'s width, measure in the paint's font. Line spacing, `includePad` and `StaticLayout.Builder`'s setters work since
+dine-atl 7888acf0.
 - Where: `dine-atl/src/shared/android_text_Layout.c`, `src/api-impl/android/text/StaticLayout.java`.
 - Owner: :=atl-port::M9=:: Compose lays out its text through `StaticLayout.Builder`.
 
@@ -361,8 +360,8 @@ no text (:=bug-tracker::ATL-46=:).
 
 ### ATL-26
 
-**Inverse fill types draw as their plain rule.** `drawPath` and `clipPath` take the even-odd bit
-only (`gfx_canvas_draw_path`); `Path.op` and Region handle inverse.
+**Inverse fill types draw as their plain rule when the paint strokes** (STROKE, FILL_AND_STROKE). `drawPath` with FILL and
+`clipPath` cover the outside since dine-atl 239b25b3 (`ATLCanvas` turns them into clips); the slot itself takes the even-odd bit only.
 - Where: `dine-atl/src/api-impl/android/atl/ATLCanvas.java`, `src/slots/gfx.h`.
 
 ### ATL-27
@@ -449,23 +448,23 @@ in coregraphics (`set_stroke`), so a canvas scale widens it; Android's is one de
 
 ### ATL-47
 
-**A Canvas(Bitmap) draws no view and no Layout's text through the toolkit.** `View.onDraw`,
-`dispatchDraw`, `draw`'s background, `ViewGroup.drawChild`, `Layout.draw` (its native path) and
+**A Canvas(Bitmap) draws no view through the toolkit.** `View.onDraw`,
+`dispatchDraw`, `draw`'s background, `ViewGroup.drawChild` and
 `SurfaceView`'s post act only on an `ATLCanvas`; `Drawable.draw` takes any canvas
 (`Canvas.atlHandle`). So `view.draw(new Canvas(bitmap))` (snapshots, drawing caches) gets the
 view's Java drawing only.
 - State: open; whether `ui_view_draw_*` can draw a view into a bitmap's canvas is unchecked per
   backend.
-- Where: `dine-atl/src/api-impl/android/view/View.java`, `ViewGroup.java`, `text/Layout.java`,
-  `view/SurfaceView.java`.
+- Where: `dine-atl/src/api-impl/android/view/View.java`, `ViewGroup.java`,
+  `SurfaceView.java`.
 
 ### ATL-48
 
-**BitmapShader is approximate on gsk and CoreGraphics.** CLAMP draws the bitmap once without
-extending its edges; MIRROR repeats; on cairo (headless) a bitmap shader tiles both axes as x.
+**BitmapShader is approximate on CoreGraphics and cairo.** On CoreGraphics CLAMP draws the bitmap once without
+extending its edges and MIRROR repeats; on cairo (headless) a bitmap shader tiles both axes as x. gsk is right since dine-atl 239b25b3.
 - State: open; `graphics/BitmapShaderTest` checks what is exact (CLAMP inside the bitmap, REPEAT,
   SRC_IN).
-- Where: `dine-atl/src/backends/gfx/{gsk/canvas.c,coregraphics/draw.c,record/painter.c}`.
+- Where: `dine-atl/src/backends/gfx/{coregraphics/draw.c,record/painter.c}`.
 
 ### ATL-52
 
@@ -522,8 +521,7 @@ invalidates the paintable when the pixels change; only the view's own redraw mak
 
 ### ATL-59
 
-**`Canvas.setMatrix` can't leave a singular matrix, and `setMatrix(null)` throws
-NullPointerException; Android 10 sets the matrix (null: identity).** ATL concats the inverse of the
+**`Canvas.setMatrix` can't leave a singular matrix; Android 10 sets the matrix.** ATL concats the inverse of the
 current matrix, then the new one; the gfx slot has no call that sets a matrix. After `scale(0, 0)`
 nothing draws until the `restore`.
 - State: open; found in the phase 4 review, 2026-11-05. A clip under a singular matrix follows
@@ -870,9 +868,6 @@ button.**
 **gtk behaviours the notes mark as open.**
 - Touches on popovers (:=atl-port::M4a=:).
 - A GtkText's Tab moves GTK's focus, not Java's (:=atl-port::M4a=:).
-- On gsk, ContainerPaintable keeps the selected child's paintable, so a child that swaps its
-  paintable later (`BitmapDrawable.setBitmap`) draws the old one until the container selects again
-  (:=atl-port::M5a=:).
 - The activity's decor attaches before `onStart` and detaches before `onDestroy`: gtk's points, not
   Android's; gtk has no `notify::root` path (:=atl-port::M3=:).
 - Not gtk's, the records backends' (headless, iOS): a missing native's stack trace prints on every
@@ -1009,8 +1004,10 @@ called from an unnamed frame, and no more.
     set shows the crash, so the 12 runs say nothing for or against the relayout.
   - 2026-12-09 (:=M7c::T10=:): once in a full `--gtk --update-expectations` run, the same test and
     signature (run dir `out/tests/framework/runs/20261209-143331-19277`); the rerun was green.
-- State: open, cause unchecked. No core dump: ART's handler ends the process.
-- Where: `dine-atl/src/backends/gfx/gsk/bitmap.c` (`gdk_pixbuf_loader`), `/usr/lib/libglycin-2.so.0`.
+- State: open, cause unchecked. No core dump: ART's handler ends the process. Since dine-atl 239b25b3 (2026-12-25) images decode
+  through `gdk_texture_new_from_bytes`, whose PNG and JPEG loaders are GTK's own, without glycin; if the crash is not seen by the end
+  of :=GPL-parallel::P12=:, close this.
+- Where: `dine-atl/src/backends/gfx/gsk/bitmap.c`, `/usr/lib/libglycin-2.so.0`.
 
 ### ATL-116
 
@@ -1052,15 +1049,6 @@ the tap asks.
   unknown.
 - Workaround: rerun the check.
 
-### ATL-123
-
-**On gsk a translucent FILL_AND_STROKE paint with a shader, or in a blend mode other than SRC_OVER,
-blends twice under the stroke.** Fill and stroke are two passes (`draw_path`,
-`draw_round_rect`); Skia covers the union once. A plain color in SRC_OVER fades as one group
-(`paint_draw`), and record and coregraphics draw the stroke over the fill in a group.
-- State: open; found 2026-11-14 (overhaul A1), from the code: no test draws such a paint.
-- Where: `dine-atl/src/backends/gfx/gsk/canvas.c`.
-
 ### ATL-124
 
 **REPEAT and MIRROR gradients stop repeating after 256 periods on gsk and coregraphics.**
@@ -1069,13 +1057,6 @@ fills the rest (a 6 px period over 2400 px: rows from 1536 on).
 - State: open; found 2026-11-14 (overhaul A1). record repeats through cairo and has no limit.
 - Where: `dine-atl/src/shared/shader.c` `shader_stops`.
 - Fix: GSK's repeating gradient nodes; on coregraphics successive bands of 256 periods, each clipped.
-
-### ATL-125
-
-**`Path.isConvex` always answers false.**
-- State: open; found 2026-11-14 (overhaul stage claims, :=atl-port::M5d=:). Nothing in api-impl calls it.
-- Where: `dine-atl/src/api-impl/android/graphics/Path.java`.
-- Fix: one closed contour whose flattened edges turn one way (`path_flatten`).
 
 ### ATL-128
 
@@ -1116,14 +1097,9 @@ on headless.
 
 ### ATL-136
 
-**Canvas and NinePatch calls that draw nothing or don't exist.** `Canvas.drawTextOnPath` and
-`drawBitmap(int[] colors, ...)` log a STUB and draw nothing; `Canvas.quickReject(float, ...)`
-answers false. Missing, so an app that calls them gets a `NoSuchMethodError` (each checked against
-`Canvas.java`): `drawTextRun`, `drawVertices`, `drawBitmapMesh`, `drawPosText`,
-`quickReject(RectF, ...)`, `quickReject(Path, ...)`, `setDensity` and `getDensity`; `NinePatch` has
-no `draw`, `setPaint` or `getPaint`. AOSP has all of them. `clipOutRect` and `clipOutPath` go
-through `clipRect` and `clipPath` with `Region.Op.DIFFERENCE`; rework them with the methods above so
-the set stays optimized and consistent. Also: a hairline
+**Canvas and NinePatch calls that don't exist**, so an app that calls them gets a `NoSuchMethodError`: `Canvas.drawVertices`,
+`drawBitmapMesh`, `drawDoubleRoundRect`, `drawColor(long)`, `setDrawFilter`, `getMaximumBitmapWidth` and `getMaximumBitmapHeight`;
+`NinePatch` has no `draw`, `setPaint` or `getPaint`. AOSP has all of them. Also: a hairline
 `drawPoint` recorded into a Picture is one device pixel under the matrix of the recording (a rect
 under that matrix's inverse), so it scales when the Picture is replayed under another matrix.
 - State: open; found 2026-11-15 (overhaul A4), from the code.
@@ -1465,21 +1441,6 @@ the field; whether it reaches the view's `pressesBegan:` is unmeasured. Keys tag
 `UITextEffectsWindow` type nothing either. With the keyboard shown, the same keys type.
 - State: open; found 2026-11-25 with uidrive's `key` on the widgets APK's text activity (iOS 27.2).
 - Where: `dine-atl/src/backends/ui/uikit/` (the first responder once the keyboard hides).
-
-### ATL-183
-
-**Gravity Defied's "Installed mods" screen ends the app: api-impl has no
-`LeadingMarginSpan.LeadingMarginSpan2`.** GD's `LevelNameLeadingMarginSpan2` implements it, so
-loading the class in `LevelsMenuScreen$AsyncAddElements.doInBackground` throws
-`NoClassDefFoundError: Failed resolution of: Landroid/text/style/LeadingMarginSpan$LeadingMarginSpan2;`
-on an AsyncTask thread, and the uncaught handler exits 10. "Open installed" after installing a
-levels pack takes the same path, and so does "Download mods" once its network check passes (:=M7a::T5=:,
-headless: `device: none connectivity get`, then this exit). API 29 declares the interface as extending `LeadingMarginSpan`
-and `WrapTogetherSpan`, and api-impl has no `WrapTogetherSpan` either (`current-10.txt`).
-- State: open; found 2026-11-26 (:=atl-port::M6c=:, headless and gtk).
-- Repro: headless, `-c`, `-l org/happysanta/gd/GDActivity`; `tap Mods>`, `tap Installed mods>`.
-- Where: `dine-atl/src/api-impl/android/text/style/LeadingMarginSpan.java`.
-- Fix: add both interfaces; whether Layout applies a LeadingMarginSpan2's line count is unchecked.
 
 ### ATL-191
 
@@ -1971,15 +1932,6 @@ sent 0 ("a motion sensor sent no events while the six ran together").
 - Where: `dine-atl/src/backends/device/ios/sensors.m` `update_motion`.
 - Workaround: turn the phone in a figure of eight, lay it face up, rerun the row.
 
-### ATL-269
-
-**Keyframes in XML animators are ignored.** `AnimatorInflater`'s `loadPvh` and its call are commented out.
-Keyframes set from code animate since :=ATL-clean-18-12-26::C9=: (2026-12-22): `PropertyValuesHolder` and the
-`KeyframeSet` classes are AOSP's.
-- State: open, read from the code. Found 2026-12-17.
-- Where: `dine-atl/src/api-impl/android/animation/AnimatorInflater.java` (`loadPvh` and its call).
-- Fix: `loadPvh` back in.
-
 ### ATL-271
 
 **Apps never see the device's language: every app runs as `en_US`.** No host passes `user.locale` or `user.language` to
@@ -2201,9 +2153,9 @@ TextView sends the paint's flags to its node with the text.
 
 ### ATL-367
 
-**On gtk a SurfaceView is never collected, and a SeekBar's or Spinner's listener and a Spinner's last adapter
-are never released.** Their natives take global references that nothing deletes: SurfaceView's holds the
-view itself, the others hold whatever the listener or adapter reaches, often the activity and so the view.
+**On gtk a SeekBar's or Spinner's listener and a Spinner's last adapter are never released.** Their natives take global
+references that nothing deletes, to whatever the listener or adapter reaches, often the activity and so the view. SurfaceView's
+reference to itself is weak since dine-atl d4441af0.
 The last shown InputConnection is held the same way until the next one replaces it.
 - State: open, read from the code, no leak measured. Found 2026-12-23 (review of the whole clean run).
 - Where: `dine-atl/src/api-impl-jni/widgets/`: `android_view_SurfaceView.c` (`native_constructor`,
@@ -2341,11 +2293,11 @@ encoder added. m4a, ogg and wav loop without a gap.
 ### ATL-400
 
 **An ended app's record (`ATLLoadedApp`) is never freed.** The C `atl_app` holds a global reference to it for the
-VM's life, and the static lists `ATLAudioFocus.ended` and `AudioTrack.ended_apps` name it too. All three
-have to go together: a weak list alone frees nothing.
+VM's life, and the static list `ATLAudioFocus.ended` names it too. Both
+have to go together: a weak list alone frees nothing. `AudioTrack` holds it weakly since dine-atl 6b52213a.
 - State: open, read from the code, no leak measured. Found 2026-12-24 (:=M7e::T16=:).
 - Where: `dine-atl/src/shared/app.c` (`atl_app_bind`),
-  `dine-atl/src/api-impl/android/atl/ATLAudioFocus.java`, `dine-atl/src/api-impl/android/media/AudioTrack.java`.
+  `dine-atl/src/api-impl/android/atl/ATLAudioFocus.java`.
 
 ### ATL-401
 
@@ -2416,7 +2368,7 @@ a light bar.
 
 **A window surface keeps the size it was created with.** On Android it follows the window at the next swap, unless
 `ANativeWindow_setBuffersGeometry` fixed the size. `GLSurfaceView` makes a new surface, so only a native app that keeps
-its surface is stretched after a resize.
+its surface is stretched after a resize. Done on Wayland (dine-atl d4441af0); on X11 the surface is a pbuffer of a fixed size.
 - State: open, read from the code 2026-12-25 (:=GPL-parallel::P7=:); it was so before too; gtk only.
 - Where: `dine-atl/src/libandroid/egl.c`, `native_window.c` (`on_resize`).
 
@@ -2426,13 +2378,6 @@ its surface is stretched after a resize.
 the parent surface commits, and nothing makes it commit: in a Wayland trace a forced redraw made the picture appear.
 - State: open; seen 2026-12-25 by lane L1's author (:=GPL-parallel::P7=:), the cause inferred. Nothing sets the variable.
 - Where: `dine-atl/src/libandroid/native_window.c` (`create_direct_surface`; ours).
-
-### ATL-423
-
-**`BitmapFactory` ignores `Options.inSampleSize`:** it always decodes the whole picture. An app that asks for a small copy
-of a photo gets the full bitmap and its memory use.
-- State: open, read from the code 2026-12-25 (:=GPL-parallel::P7=:).
-- Where: `dine-atl/src/api-impl/android/graphics/BitmapFactory.java`; `MediaStore`'s thumbnails scale by themselves.
 
 ### ATL-424
 
@@ -2474,6 +2419,31 @@ keeps its size deadlocks: the GL thread waits for the main loop, the main thread
 picture; on Android another process does.
 - State: open, read from the code 2026-12-25 (:=GPL-parallel::P8=:), not measured; gtk only.
 - Where: `dine-atl/src/api-impl-jni/widgets/android_view_SurfaceView.c`.
+
+### ATL-431
+
+**A nine-patch isn't mirrored in a right-to-left layout**, where Android mirrors one whose `autoMirrored` is set. A nine-patch
+whose bitmap was recycled after the drawable was made still draws; what Android does then is unchecked.
+- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
+- Where: `dine-atl/src/api-impl/android/graphics/drawable/NinePatchDrawable.java`, `src/shared/ninepatch.c`.
+
+### ATL-432
+
+**A drawable's tint in a blend mode other than SRC_IN ignores the drawable's alpha** where the toolkit draws it.
+- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
+- Where: `dine-atl/src/api-impl/android/graphics/drawable/PaintableFilter.java`.
+
+### ATL-434
+
+**A PNG cut short decodes to nothing; Android gives a bitmap with the rows that were there.** A cut JPEG gives a bitmap in both.
+- State: open; found 2026-12-25, :=GPL-parallel::P8=:. gtk's loader refuses it (tried), libpng's simplified API on headless too (read).
+- Where: `gfx_image_decode` in `dine-atl/src/backends/gfx/gsk/bitmap.c` and `record/bitmap.c`.
+
+### ATL-435
+
+**gtk: an MP4 with raw PCM over http can't seek**, even when the server announces ranges: GStreamer's `qtdemux` can't in push mode.
+- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
+- Where: `dine-atl/src/backends/media/desktop-linux/player.c`.
 
 ## DINE
 

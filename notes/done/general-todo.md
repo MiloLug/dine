@@ -78,3 +78,11 @@ dine-atl c0805798. What is left: :=general-todo::ATL-273=:.
 
 **Generate the C code's calls into Java.** 2026-12-17, our own clean-room generator
 (`notes/GPL-purge/jni-calls-spec.md`), dine-atl 566bb558.
+
+### ATL-134
+
+**`ColorStateListDrawable` drew nothing.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 7888acf0: AOSP's file.
+
+### ATL-359
+
+**`AnimationUtils.loadInterpolator(Context, int)` answered null.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 7888acf0.

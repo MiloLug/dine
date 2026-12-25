@@ -86,8 +86,7 @@ file either (:=bug-tracker::ART-23=:).
 
 ### ATL-6
 
-**Cut draw cost under `-Xint`, after :=atl-port::M5d=:'s frame-time measurement.** Candidates: the `Matrix`
-allocated per `ATLCanvas.save()` (the current matrix could live in C), Canvas ops batched into one
+**Cut draw cost under `-Xint`, after :=atl-port::M5d=:'s frame-time measurement.** Candidates: Canvas ops batched into one
 JNI call per draw, JIT through StikDebug where the phone has it (:=general-todo::DINE-6=:).
 
 ### ATL-7
@@ -182,16 +181,15 @@ stays out of scope (`notes/nav-gestures.md`).
 ### ATL-49
 
 **Clickable links in text.** :=atl-port::M6b1=: draws a `ClickableSpan` or `URLSpan` run as a link (underline,
-`linkColor`), but no build routes a tap on it: `LinkMovementMethod` and `setAutoLinkMask` /
-`Linkify` do nothing, and a toolkit label reports no character offset under a touch. A tap would
+`linkColor`), but no build is known to route a tap on it in a shown view. `LinkMovementMethod` and
+`Linkify` are AOSP's since dine-atl 7888acf0, and a tap at the link's place in the `Layout` clicks it (`TextViewTest`); whether the
+toolkit's lines agree with the `Layout`'s is unchecked, and a toolkit label reports no character offset under a touch. A tap would
 need an offset-at-point call per backend (Pango `xy_to_index`, TextKit's glyph lookup).
 
 ### ATL-50
 
-**Styled resource strings have no test.** By the code, a string resource with `<b>`, `<i>` or `<u>`
-reaches apps as a `Spanned`: `AssetManager.getPooledString` reads each table's string pool through AOSP's
-`StringBlock`, and `Resources.getText`, `getTextArray` and `TypedArray.getText` use it. No test loads such
-a string, and nobody has checked that `TextView` draws its spans.
+**Nobody has checked that `TextView` draws the spans of a styled resource string** (`<b>`, `<i>`, `<u>`). That it reaches the
+app as a `Spanned` has a test since dine-atl 60258d97 (`testAStyledString`).
 
 ### ATL-51
 
@@ -410,14 +408,6 @@ brand font is lost. The gfx slot loads no font file.
 - Related: :=bug-tracker::ATL-15=: (a Button's and a field's family), :=general-todo::ATL-19=: (iOS serif), :=general-todo::ATL-20=: (Roboto's widths).
 - Where: `dine-atl/src/api-impl/android/graphics/Typeface.java`, `src/slots/gfx.h`.
 - Found 2026-11-15 (overhaul A4, stage row M5c-8).
-
-### ATL-134
-
-**ColorStateListDrawable draws nothing.** Its `draw` is empty, and a copy through `StubState` is
-another empty one. `<animated-vector>`, once part of this entry, is AOSP's file since 2026-12-24
-(:=GPL-parallel::P5=:).
-- Where: `dine-atl/src/api-impl/android/graphics/drawable/ColorStateListDrawable.java`.
-- Found 2026-11-15 (overhaul A4, stage row M6a-16).
 
 ### ATL-135
 
@@ -1294,9 +1284,8 @@ to `onPlay`, `onPause` and the rest.
 
 ### ATL-305
 
-**`ANativeWindow` has no CPU buffers.** `getFormat`, `setBuffersGeometry`, `lock`, `unlockAndPost` and
-`setBuffersTransform` answer -1, `setFrameRate` 0 and `fromSurfaceTexture` NULL;
-`ANativeActivity_setWindowFormat` does nothing.
+**`ANativeWindow` has no CPU buffers.** `getFormat`, `lock`, `unlockAndPost` and `setBuffersTransform` answer -1,
+`setFrameRate` 0 and `fromSurfaceTexture` NULL. `setBuffersGeometry` fixes the size alone.
 - Found 2026-12-20 (:=ATL-clean-18-12-26::C5=:).
 - Where: `dine-atl/src/libandroid/native_window.c`.
 
@@ -1458,8 +1447,7 @@ measured size doesn't and nothing draws it, since the ui slot takes none.
 
 ### ATL-325
 
-**A plain TextView applies no `InputFilter` in `setText`, and doesn't set its transformation as a span**,
-so `PasswordTransformationMethod.afterTextChanged` throws.
+**A plain TextView applies no `InputFilter` in `setText`, and doesn't set its transformation as a span.**
 - Found 2026-12-22 (:=ATL-clean-18-12-26::C8=:).
 - Where: `dine-atl/src/api-impl/android/widget/TextView.java`.
 
@@ -1487,7 +1475,7 @@ ported.
 
 ### ATL-330
 
-**`TextUtils` parcels a text without its spans** (`ParcelableSpan` is an empty interface), **and its
+**`TextUtils` parcels a text without its spans** (`ParcelableSpan` has its methods since dine-atl 7888acf0), **and its
 `ellipsize` measures by the paint alone.**
 - Found 2026-12-22 (:=ATL-clean-18-12-26::C9=:).
 - Where: `dine-atl/src/api-impl/android/text/TextUtils.java`.
@@ -1616,13 +1604,6 @@ attributes.**
 **`CookieManager` keeps no cookies.** `getCookie` answers an empty string, `acceptThirdPartyCookies` false.
 - Found 2026-12-23 (:=ATL-clean-18-12-26::C14=:).
 - Where: `dine-atl/src/api-impl/android/webkit/CookieManager.java`.
-
-### ATL-359
-
-**`AnimationUtils.loadInterpolator(Context, int)` answers null**, so an `android:interpolator` attribute
-gives no interpolator.
-- Found 2026-12-20 (:=ATL-clean-18-12-26::C4=:).
-- Where: `dine-atl/src/api-impl/android/view/animation/AnimationUtils.java`.
 
 ### ATL-360
 
@@ -1927,6 +1908,19 @@ every app. The integrator has the details in `out/cleanroom/p6/dirty-notes.md`.
 ranges without that header; only a range request would tell. Android's extractor tries one.
 - Found 2026-12-25 (:=GPL-parallel::P8=:); decided to leave it. An answer 206 to a range request made anyway counts.
 - Where: `dine-atl/src/backends/media/desktop-linux/player.c`.
+
+### ATL-430
+
+**gtk: text whose directions mix measures each cluster by itself**, so an Arabic letter gets its isolated width there.
+- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
+- Where: `dine-atl/src/shared/android_graphics_Paint.c`.
+
+### ATL-433
+
+**Nothing fills `Settings.System.TIME_12_24`**, so `DateFormat.is24HourFormat` follows the locale and not the host's own 12 or 24
+hour setting (the phone's switch, a desktop's clock format).
+- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
+- Fix: a call of the `device` or `system` slot that says it.
 
 ## DINE
 
