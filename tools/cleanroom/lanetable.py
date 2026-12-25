@@ -19,6 +19,25 @@ OJLUNI = 'libcore/ojluni/src/main/java'
 ART_FILES = ['libandroidfw/androidfw_c_api.cpp', 'libandroidfw/include/androidfw/androidfw_c_api.h',
              f'{OJLUNI}/java/lang/invoke/LambdaProxy.java', 'Makefile', 'art-standalone.pc.in', '.gitlab-ci.yml']
 
+# Lane W, in dine-atl: files of ours that hold upstream's code in part (rewrite/W.md); lanes.tsv lists only upstream's.
+OWN_LANE = 'W'
+OWN_FILES = [
+    'src/api-impl-jni/graphics/android_atl_ATLCanvas.c',
+    'src/backends/device/desktop-linux/sensors.c',
+    'src/backends/gfx/cairo/painter.c',
+    'src/backends/gfx/coregraphics/draw.c',
+    'src/backends/shell/desktop-linux/open.c',
+    'src/backends/shell/desktop-linux/pick.c',
+    'src/backends/shell/desktop-linux/share.c',
+    'src/backends/system/desktop-linux/keystore.c',
+    'src/backends/ui/uikit/view.m',
+    'src/shared/input.c',
+    'src/shared/keys.h',
+    'src/shared/ninepatch.c',
+    'src/shared/region.c',
+    'src/shared/region.h',
+]
+
 
 def lane_repo(lane):
     """The repo that a lane's paths are relative to."""
@@ -37,6 +56,8 @@ def lanes():
 def lane_targets(lane):
     if lane == ART_LANE:
         return ART_FILES
+    if lane == OWN_LANE:
+        return OWN_FILES
     table = lanes()
     if lane not in table:
         raise SystemExit(f'no lane {lane} in lanes.tsv; lanes: {" ".join(table)}')

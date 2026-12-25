@@ -6,12 +6,14 @@ A room is a mount namespace: its tree is mounted at this checkout's path, and no
 could show old code exists inside. Its tree is dine-rooms/<lane>; its transcripts, settings and line sets are
 in dine-rooms/.state/<lane>, of which the room sees only the CLI's config dir.
 
-lanes.py create LANE [--rev REV] [--accept NAME]... [--tree REPO=DIR]... [--prefix DIR]
+lanes.py create LANE [--rev REV] [--accept NAME]... [--tree REPO=DIR]... [--prefix DIR] [--overlay DIR]
                                      the tree of REV (default HEAD) with skeletons for the lane's files. It stops when
                                      the tree shows a private name or an old line of the lane outside them; --accept
                                      is for a name that somebody looked at and that means something else there. --tree
                                      takes a repo's files ("dine" is the superproject) from DIR instead of a commit,
-                                     --prefix the Linux prefix from DIR: room T needs both without wolfSSL
+                                     --prefix the Linux prefix from DIR: room T needs both without wolfSSL. --overlay
+                                     copies DIR's files over the room's tree: a lane's file that it has is given to
+                                     the author as it is there, in place of a skeleton
 lanes.py run [--net] LANE -- CMD     runs CMD in the room; without --net only a loopback of its own
 lanes.py author LANE MESSAGE_FILE    starts the lane's author session on the message
 lanes.py resume LANE MESSAGE_FILE    sends the author session another message
@@ -41,7 +43,7 @@ import private_names  # noqa: E402
 import room as roomtool  # noqa: E402
 import skeleton  # noqa: E402
 import slots  # noqa: E402
-from cleanroom import FP_MIN, variants, web_domains  # noqa: E402
+from cleanroom import FP_MIN, norm, variants, web_domains  # noqa: E402
 from fingerprints import is_decl, lane_lines, lane_sets  # noqa: E402
 from lanetable import ATL, REAL, ROOMS, lane_repo, lane_targets  # noqa: E402
 
@@ -79,7 +81,10 @@ FORBIDDEN_DIRS = {'T': ['third_party/wolfssl', '/usr/include/wolfssl', '/usr/lib
                   'Z': ['third_party/bionic_translation/linker']}
 FORBIDDEN_FILES = {'T': ['/usr/bin/wolfssl-config', '/usr/lib/libwolfssl.so.46.0.0', '/usr/lib/pkgconfig/wolfssl.pc']}
 # Files that a room lacks beside its lane's: lanes.tsv has only dine-atl's, and the note describes code its author must not know.
-ABSENT = {'Z': ['dine-art/bionic_translation/linker/dlfcn.h', 'notes/ART-merge-14-12-26.md']}
+ABSENT = {'D': ['dine-art/README.md'],
+          # they tell in words how the old sensor and share code worked
+          'W': ['notes/done/M7a.md', 'notes/done/M7b.md', 'notes/done/platform-features.md'],
+          'Z': ['dine-art/bionic_translation/linker/dlfcn.h', 'notes/ART-merge-14-12-26.md']}
 # Conscrypt's boot jar has classes of the names that lane T deletes.
 NOT_OLD = {'T': ('/conscrypt-hostdex.jar', '/conscrypt_classes.jar', '/conscrypt-hostdex_intermediates/')}
 DISALLOWED = ['WebSearch', 'mcp__*', 'ListMcpResourcesTool', 'ReadMcpResourceTool', 'ReadMcpResourceDirTool']
@@ -311,7 +316,7 @@ def shown(root, git_dirs, targets, home, names, old, accept=()):
     return [f'{what}: {len(at)} places, {" ".join(at[:3])}' for what, at in sorted(places.items())]
 
 
-def create(lane, rev, accept=(), trees=None, linux_prefix=REAL / 'out/linux/prefix'):
+def create(lane, rev, accept=(), trees=None, linux_prefix=REAL / 'out/linux/prefix', overlay=None):
     room, state = paths(lane)
     for path in (room, state):
         if path.exists():
@@ -341,10 +346,16 @@ def create(lane, rev, accept=(), trees=None, linux_prefix=REAL / 'out/linux/pref
         (room / home.name / t).unlink()
         if texts[t] is not None:
             (room / home.name / t).write_text(texts[t])
+    if overlay:
+        sh('cp', '-rT', '--remove-destination', overlay, room)
     for name in headers:
         (room / 'dine-atl' / HEADERS / name).unlink(missing_ok=True)
+    given = '\n'.join(p.read_text(errors='replace') for p in sorted(overlay.rglob('*')) if p.is_file()) if overlay else ''
+    names = set(private_names.names(targets, home)) - set(WORD.findall(given)) if targets else set()
+    old = set().union(*lane_lines(targets, home != ATL)) - set(map(norm, given.split('\n'))) if targets else set()
     if targets:
-        redacted = roomtool.redact_notes(room, targets, private_names.names(targets, home), old_lines(targets, home))
+        lines = old_lines(targets, home) - {' '.join(line.split()) for line in given.split('\n')}
+        redacted = roomtool.redact_notes(room, targets, names, lines)
         print(f'notes redacted: {redacted} files', flush=True)
 
     (room / 'dine-atl/subprojects').mkdir(exist_ok=True)
@@ -381,12 +392,11 @@ def create(lane, rev, accept=(), trees=None, linux_prefix=REAL / 'out/linux/pref
         (room / repo / '.git/commondir').write_text('.\n')
         shutil.copytree(room / repo / '.git', state / 'git' / (repo or 'dine'))
     leaks = shown(room, {r: state / 'git' / (r or 'dine') for r in REPOS}, targets, home.name,
-                  private_names.names(targets, home), set().union(*lane_lines(targets, home != ATL)),
-                  accept) if targets else []
+                  names, old, accept) if targets else []
     if leaks:
         raise SystemExit('the room shows the old files:\n  ' + '\n  '.join(leaks))
     if targets:
-        lane_sets(targets, [room / r for r in REPOS], state / 'sets', home != ATL)
+        lane_sets(targets, [room / r for r in REPOS], state / 'sets', home != ATL, given)
     info = {'lane': lane, 'base': base, 'targets': targets, 'sessions': []}
     (state / 'state.json').write_text(json.dumps(info, indent=1) + '\n')
     print(*(f'kept by exception: {k}' for k in kept), f'room {room}: {len(targets)} files to write', sep='\n')
@@ -470,6 +480,7 @@ def main():
     p.add_argument('--accept', action='append', default=[])
     p.add_argument('--tree', action='append', default=[])
     p.add_argument('--prefix', type=Path, default=REAL / 'out/linux/prefix')
+    p.add_argument('--overlay', type=Path)
     p = sub.add_parser('run')
     p.add_argument('--net', action='store_true')
     p.add_argument('lane')
@@ -485,7 +496,7 @@ def main():
     a = ap.parse_args()
     if a.verb == 'create':
         trees = {('' if repo == 'dine' else repo): path for repo, _, path in (t.partition('=') for t in a.tree)}
-        return create(a.lane, a.rev, a.accept, trees, a.prefix)
+        return create(a.lane, a.rev, a.accept, trees, a.prefix, a.overlay)
     if a.verb == 'destroy':
         return destroy(a.lane, a.yes)
     read_state(a.lane)

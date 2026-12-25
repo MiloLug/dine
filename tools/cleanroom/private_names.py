@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import classfile as cf  # noqa: E402
 import skeleton  # noqa: E402
-from lanetable import AOSP, ART, ART_FILES, ART_LANE, ATL, NOTES, OJLUNI, lane_repo, lane_targets, lanes  # noqa: E402
+from lanetable import AOSP, ART, ART_FILES, ART_LANE, ATL, NOTES, OJLUNI, OWN_FILES, OWN_LANE, lane_repo, lane_targets, lanes  # noqa: E402
 
 BASES = ('core/java', 'graphics/java', 'media/java', 'location/java', 'opengl/java', 'telephony/java', 'wifi/java',
          'keystore/java', 'test-runner/src', 'test-base/src', 'test-mock/src')
@@ -58,7 +58,7 @@ def names(targets, repo=ATL):
                                                     (repo / t).read_text(errors='replace'), re.M)}
         elif t.endswith('meson.build'):
             out |= set(re.findall(r'^\s*(\w+)\s*\+?=', (repo / t).read_text(errors='replace'), re.M))
-    lane = next((name for name, files in (lanes() | {ART_LANE: ART_FILES}).items() if set(targets) <= set(files)), None)
+    lane = next((name for name, files in (lanes() | {ART_LANE: ART_FILES, OWN_LANE: OWN_FILES}).items() if set(targets) <= set(files)), None)
     spec = NOTES / f'rewrite/{lane}.md'
     given = set(re.findall(r'\w+', spec.read_text())) if spec.is_file() else set()
     for p in (ATL / 'src').rglob('*'):

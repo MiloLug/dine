@@ -133,12 +133,12 @@ def lane_lines(targets, art=False):
     return hidden - known, fps - known
 
 
-def lane_sets(targets, repos, out, art=False):
+def lane_sets(targets, repos, out, art=False, given=''):
     """What the audit of a lane's room looks for: OUT/hidden and OUT/fingerprints, the two sets of lane_lines
-    without the room's own lines, and OUT/written, both with them."""
+    without the room's own lines, and OUT/written, both with them; given: text of the lane's files that its author has."""
     hidden, fps = lane_lines(targets, art)
     every = hidden | fps
-    raw = set(every)
+    raw = every - set(map(norm, given.split('\n')))
     for repo in repos:
         for path in tracked(repo):
             if path.endswith('.md'):  # other files' code may share lines with the lane's; a note may not

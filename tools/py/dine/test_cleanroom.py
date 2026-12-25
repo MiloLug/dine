@@ -113,6 +113,8 @@ class Fingerprints(unittest.TestCase):
                 self.assertEqual(cleanroom.read_set(tmp / 'sets/fingerprints'), digests(OLD, UPSTREAM))
                 self.assertEqual(cleanroom.read_set(tmp / 'sets/written'),
                                  digests(OLD, UPSTREAM, in_room, 'our_own_line_here = 1;'))
+                fingerprints.lane_sets(['a.c'], [room], tmp / 'sets', given=f'x\n  {OLD}\n')
+                self.assertEqual(cleanroom.read_set(tmp / 'sets/written'), digests(UPSTREAM, in_room, 'our_own_line_here = 1;'))
                 commit(atl, fingerprints.AUTHOR, 'swapped\n')
                 commit(atl, fingerprints.AUTHOR, f'{OLD}\n{shared}{in_room}')
                 self.assertIn(cleanroom.norm(OLD), fingerprints.blame_upstream(atl, 'a.c'), 'a text that was put back')
@@ -828,6 +830,13 @@ class Lanes(unittest.TestCase):
             self.assertTrue((lanes.REAL / rel).is_file(), rel)
         words = lanes.namespace('Z')
         self.assertEqual(words[words.index(str(lanes.REAL / 'third_party/bionic_translation/linker')) - 1], '--tmpfs')
+
+    def test_lane_w_is_in_no_other_lane(self):
+        targets = lanetable.lane_targets('W')
+        self.assertTrue(all((lanetable.ATL / t).is_file() for t in targets))
+        self.assertFalse(set(targets) & {f for files in lanetable.lanes().values() for f in files})
+        for rel in (*lanes.ABSENT['D'], *lanes.ABSENT['W']):
+            self.assertTrue((lanes.REAL / rel).is_file(), rel)
 
     def test_names_that_are_no_lane(self):
         for lane in ('', '..', '../dine', '.state', 'a/b'):
