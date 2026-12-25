@@ -289,6 +289,7 @@ are never committed. The tools look for exactly these files:
 | `com.replica.replicaisland_14.apk` | `test apps`, the iOS dev payload | F-Droid archive, Apache-2.0 |
 | `org.moire.opensudoku_20260625.apk` | `test apps`, the iOS dev payload | F-Droid archive, GPL-3.0+ |
 | `ch.blinkenlights.android.vanilla_11000.apk` | `test apps`, the iOS dev payload | F-Droid archive, GPL-3.0 |
+| `org.schabi.newpipe_1017.apk` | by hand on gtk, no test | F-Droid repo, GPL-3.0+ |
 | `OpenStreetMapViewer-release.apk` | Dine dev payload only (by hand, no test) | osmdroid 6.1.20's demo app, Apache-2.0: [osmdroid-dist-6.1.20.zip](https://github.com/osmdroid/osmdroid/releases/download/osmdroid-parent-6.1.20/osmdroid-dist-6.1.20.zip) `apk/` |
 
 ```sh

@@ -2235,6 +2235,32 @@ and source bounds are dropped. Read from the code.
 - Fix: `Intent.fillIn(intent, 0)`, which `Intent` has since dine-atl cd90e535.
 - Where: `dine-atl/src/api-impl/android/app/PendingIntent.java`.
 
+### ATL-449
+
+**`MediaSessionManager.RemoteUserInfo` is missing, so an app with a `MediaBrowserServiceCompat` ends when that service starts.**
+NewPipe 0.29.3 dies on it at its main screen and on playing a video: `NoClassDefFoundError:
+android.media.session.MediaSessionManager$RemoteUserInfo`, from androidx's `MediaBrowserServiceCompat`. The class is of API 28.
+- State: open, seen on gtk 2026-12-25.
+- Where: `dine-atl/src/api-impl/android/media/session/MediaSessionManager.java`; `isTrustedForMediaControl` and
+  `MediaSession.getCurrentControllerInfo` go with it.
+
+### ATL-450
+
+**NewPipe ends with status 0 and no exception when its link chooser closes on "Show info", "Popup player" or "Background player".**
+`RouterActivity` is the only activity then and goes on in a service or in a new activity. Perhaps the app's end on its last
+finished activity comes before that start; not checked. Android keeps the process while a service runs or a start is pending.
+- State: open, seen on gtk 2026-12-25.
+- Repeat: `third_party/apks/org.schabi.newpipe_1017.apk`, a VIEW intent with a youtube.com watch URL for
+  `org/schabi/newpipe/RouterActivity`.
+
+### ATL-451
+
+**Fields that Android's package manager fills after parsing stay unset:** `InstrumentationInfo.sourceDir`, `publicSourceDir`,
+`dataDir` and `nativeLibraryDir` (the application's), `ApplicationInfo.sharedLibraryFiles`, `secondaryCpuAbi`. `FLAG_PERSISTENT`
+isn't cleared for an app that isn't the system's.
+- State: open, read from the code 2026-12-25; no app is known to need one.
+- Where: `dine-atl/src/api-impl/android/atl/ATLInstaller.java` `parse`, `ATLRegistry.java`.
+
 ## DINE
 
 ### DINE-1

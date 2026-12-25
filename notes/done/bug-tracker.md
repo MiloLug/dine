@@ -5,6 +5,10 @@ Entries of `notes/bug-tracker.md` that are fixed or discarded, in its namespace 
 
 ## Fixed
 
+### ATL-448
+
+**`processName` was null for an app that declares none, so apps that look for their own process (NewPipe) died in `onCreate`; since dine-atl 1525b197.** 2026-12-25, dine-atl a178546c (`PackageManagerTest`).
+
 ### ART-45
 
 **On the phone a write to a socket that the server had closed ended Dine: Darwin may deliver SIGPIPE to a thread that isn't ART's. ART ignores it there now.** 2026-12-25, :=GPL-parallel::P9=:, dine-art 1d92f2b7 (`dine-0013-tls`).
