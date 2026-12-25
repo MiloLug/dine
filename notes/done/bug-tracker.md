@@ -5,6 +5,12 @@ Entries of `notes/bug-tracker.md` that are fixed or discarded, in its namespace 
 
 ## Fixed
 
+### ATL-413
+
+**`ANativeWindow_fromSurface` waited for the main loop on every call from another thread, which could lock up with
+`GLSurfaceView`'s waits; it returns at once for a widget that has a size (not with `ATL_DIRECT_EGL`).** 2026-12-25, :=GPL-parallel::P8=:,
+dine-atl 6a26e77e.
+
 ### ATL-132
 
 **TransitionDrawable drew its second layer whatever the state; it is AOSP's file now.** 2026-12-24,

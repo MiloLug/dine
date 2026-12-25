@@ -402,7 +402,6 @@ The integrator then, per lane:
 
 6 rooms, unless the pilot says otherwise. Order: L2, L3, L5, L6, L7, L12, then L8, L9, L10, L11. A, T (:=GPL-parallel::P9=:) and Z (:=GPL-parallel::P10=:)
 take rooms as they free up. A new room starts from the latest integrated commit.
-- Before L2's room: fix :=bug-tracker::ATL-413=: in `native_window.c`, and change the specs as the entry says.
 - For the seam lists: `ATLLoadedApp` offers no way to stop a service from inside, which `Service.stopSelf` needs
   (:=general-todo::ATL-360=:); `MemoryFile.c` could move to `src/shared` (:=general-todo::ATL-105=:).
 - Finished lanes merge in batches: the Linux gate for the stack, one phone pass, bisect when red. The failing lane's

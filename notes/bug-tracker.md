@@ -2448,20 +2448,6 @@ no event.
 - Where: `dine-atl/src/backends/media/ios/player.m` (`play_on`).
 - Fix: report an error or a completion then; which one is open.
 
-### ATL-413
-
-**`ANativeWindow_fromSurface` can lock an app up.** Off the main thread it waits for the main loop on every call,
-also when the widget has a size. A main thread that waits for the GL thread at that moment never turns the loop:
-AOSP's `GLSurfaceView` waits so in `surfaceChanged`, `surfaceDestroyed`, `onPause` and `onDetachedFromWindow`, and
-`replica-island` brings its own copy of the class, whose first `surfaceChanged` waits for a frame.
-- State: open, read from the code; nothing was run. Found 2026-12-24 (:=GPL-parallel::P6=:).
-- Where: `dine-atl/src/libandroid/native_window.c` (ours; gtk only).
-- Fix: return without the main loop when the widget has a size and `ATL_DIRECT_EGL` is not set. That branch creates
-  Wayland or X11 objects; there a widget that left its window but kept a size would also give GTK a NULL `GtkNative`.
-  Do it before lane L2's room starts (:=GPL-parallel::P8=:), and change what the specs say about that wait:
-  the `native_window.h` seam section in `rewrite/L2.md` (then `out/cleanroom/p6/seams.py`), L2's `GLSurfaceView`
-  section and L1's "Threads".
-
 ### ATL-414
 
 **`LinearLayout` leaves room for its dividers and doesn't draw them.** AOSP draws them in `onDraw`, but the toolkit
