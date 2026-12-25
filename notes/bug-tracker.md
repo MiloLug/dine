@@ -1470,16 +1470,6 @@ app ends by finishing its last activity (:=bug-tracker::ATL-229=:).
   null on the main thread instead of waiting.
 - Found 2026-12-06 (:=M7b::T8=:).
 
-### ATL-214
-
-**On gtk a Button of an app with a dark theme has near-white text on a near-white background** (`osmdroid`'s demo,
-Vector Pinball): the labels can't be read. The window's plain TextViews and GTK's own dialogs read fine. Apps without a
-theme had it too until the default theme became the light one (:=bug-tracker::ATL-45=:, 2026-12-25).
-- State: open, seen 2026-12-06 on WSLg and in a hidden-sway screenshot (:=M7b::T6=:, :=M7b::T9=:); cause
-  unchecked: the button background looks like GTK's light Adwaita.
-- Where: `dine-atl/src/backends/ui/gtk/` (Button), `src/api-impl/android/content/res/Resources.java`.
-- Workaround: tap the buttons by their order.
-
 ### ATL-217
 
 **An explicit start of another installed package's activity passes resolution and fails to load.**
@@ -2199,13 +2189,6 @@ Seen by hand.
 - State: open; found 2026-12-25, :=GPL-parallel::P8=:.
 - Where: `dine-atl/src/backends/ui/gtk/text.c`.
 
-### ATL-439
-
-**gtk: a Button with no background of its own shows the Android theme's text colour on GTK's button**, so an app's dark theme on a light
-desktop theme is close to unreadable. Seen on the controls and media test APKs.
-- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
-- Where: `dine-atl/src/backends/ui/gtk/`.
-
 ### ATL-440
 
 **View overlays keep their drawables and draw nothing.** `View.getOverlay()` and `ViewGroup.getOverlay()` take drawables and views, which no build
@@ -2287,6 +2270,15 @@ The game logs `DISABLING SOUND!` and crashes in `SfxMan::PlayTone` on the player
 - Workaround, not tried: `SLES_SDL_FREQ=8`.
 - Where: `third_party/libopensles-standalone/libopensles/IOutputMixExt.c` (`IOutputMixExt_checkAudioPlayerSourceSink`), `SDL.c`.
 - Fix: a converter in the mixer, or SDL's.
+
+### ATL-455
+
+**On WSLg a Spinner's list opens behind the window or at the wrong place, and hardly takes clicks.** WSLg's defect, not ours: a plain GTK 4
+program with a `GtkDropDown` does the same (seen by the user 2026-12-25; microsoft/wslg issue 1299). Other desktops (sway) are fine.
+- State: open upstream. A new `wl_surface` for each opening was tried on 2026-12-25 and is no cure. What is left on our side is a list drawn
+  inside the window, which isn't planned.
+- Not bugs, though both looked so by hand in `widgets.apk`'s `PickersActivity`: the test switches off "Venus" (no hover, no pick), and the slider
+  once it is past 8.
 
 ## DINE
 

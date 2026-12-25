@@ -29,6 +29,8 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - `Settings` answers a set-up phone's defaults; an app can't write (`put*` throws, or returns false for a target below 23
   that declares `WRITE_SETTINGS`). `MediaStore` never asks a provider by itself: only an app's own query opens the picker.
 - GL on gtk: an app's window surface is a real host surface nobody sees; a swap copies it into a texture GTK imports.
+- gtk's light or dark look follows the shown activity's theme (dark for a bright `textColorPrimary`), the app's night mode
+  the desktop. GTK has one scheme for all windows, so a dialog with another theme gets its activity's.
 - Activities and fragments: `android.app`'s fragment stack and loaders are AOSP 10's, `Activity` is
   AOSP's method bodies around `src/shared/activity.c`. State is saved at every stop, before `onStop` for
   a target below 28, and only `recreate()` gives it back; `recreate()` keeps fragments, loaders and

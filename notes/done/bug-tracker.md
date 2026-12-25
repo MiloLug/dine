@@ -5,6 +5,18 @@ Entries of `notes/bug-tracker.md` that are fixed or discarded, in its namespace 
 
 ## Fixed
 
+### ATL-454
+
+**gtk: a widget of GTK's inside a view that draws through Java could miss its redraw: a slider in a list stood still until a click elsewhere.** 2026-12-25, dine-atl e1ce0027 (`ui-redraw`).
+
+### ATL-214
+
+**gtk: a Button of an app with a dark theme had near-white text on a near-white background. GTK's light or dark look follows the app's theme now, not the desktop.** 2026-12-25, dine-atl e1ce0027 (`ui-color-scheme`, `ThemeTextTest`).
+
+### ATL-439
+
+**gtk: a Button with no background of its own showed the Android theme's text colour on GTK's button.** 2026-12-25, with :=bug-tracker::ATL-214=:, dine-atl e1ce0027.
+
 ### ATL-448
 
 **`processName` was null for an app that declares none, so apps that look for their own process (NewPipe) died in `onCreate`; since dine-atl 1525b197.** 2026-12-25, dine-atl a178546c (`PackageManagerTest`).
