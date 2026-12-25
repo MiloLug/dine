@@ -16,28 +16,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import classfile as cf  # noqa: E402
-from lanetable import ART, ATL, OJLUNI, REAL, lane_repo, lane_targets  # noqa: E402
+from lanetable import ART, ATL, OJLUNI, REAL, lane_rel, lane_targets  # noqa: E402
 
 BUILD = REAL / 'out/linux/build/dine-atl/src'
 # source root -> the jar built from it
 JARS = {'src/api-impl': BUILD / 'api-impl/hax.jar', 'src/test-runner': BUILD / 'test-runner/test_runner.jar',
         'src/ghax': BUILD / 'ghax/ghax.jar', 'src/gstub': BUILD / 'gstub/gstub.jar'}
 BOOT = [REAL / 'out/linux/prefix/lib/java' / f'{n}_classes.jar' for n in ('core-all', 'core-junit', 'junit-runner')]
-# The same for lane A. core-all has libcore's other source roots too: their files get a wrong path here, which nobody reads.
+# The same for a lane of dine-art. core-all has libcore's other source roots too: their files get a wrong path here, which nobody reads.
 ART_BUILD = {'atl': ART, 'jars': {OJLUNI: BOOT[0]}, 'boot': [], 'others': (ATL / 'src', ATL / 'tests', REAL / 'native')}
 JNI_LIST = 'src/jni_calls/jni_calls.list'
 THROW = 'throw new RuntimeException("not written yet");'
-LAMBDA_PROXY = f'{OJLUNI}/java/lang/invoke/LambdaProxy.java'
-LAMBDA_PROXY_TEXT = f"""package java.lang.invoke;
-
-final class LambdaProxy {{
-    static CallSite makeCallSite(MethodHandles.Lookup caller, String samName,
-            MethodType invokedType, MethodHandle implMethod, Class<?>[] markers)
-            throws LambdaConversionException {{
-        {THROW}
-    }}
-}}
-"""
 
 PRIMITIVES = {'Z': 'boolean', 'B': 'byte', 'C': 'char', 'S': 'short', 'I': 'int', 'J': 'long', 'F': 'float',
               'D': 'double', 'V': 'void'}
@@ -752,7 +741,8 @@ class CWorld:
         return '\n'.join(out) + '\n' if out else ''
 
 
-def generate(targets, atl=ATL, jars=JARS, boot=BOOT, others=(REAL / 'native', REAL / 'apps')):
+def generate(targets, atl=ATL, jars=JARS, boot=BOOT, others=(REAL / 'native', REAL / 'apps'),
+             supplied=()):
     """({path: skeleton text, or None for a binary file}, exceptions kept, JNI header names of the lane's classes)"""
     out = {}
     java = [t for t in targets if t.endswith('.java')]
@@ -760,6 +750,8 @@ def generate(targets, atl=ATL, jars=JARS, boot=BOOT, others=(REAL / 'native', RE
     c_world = CWorld(targets, atl, others) if any(t.endswith('.h') for t in targets) else None
     built = set(world.files.values()) if world else ()
     for t in targets:
+        if t in supplied:
+            continue
         if t in built:
             out[t] = JavaFile(world, t).text()
         elif t.endswith('.java'):
@@ -772,13 +764,15 @@ def generate(targets, atl=ATL, jars=JARS, boot=BOOT, others=(REAL / 'native', RE
     return out, exceptions, world.headers() if world else set()
 
 
-def of_lane(lane):
-    if lane_repo(lane) != ART:
-        return generate(lane_targets(lane))
-    files, kept, headers = generate(lane_targets(lane), **ART_BUILD)
-    # by hand: only what LambdaMetafactory calls
-    files[LAMBDA_PROXY] = LAMBDA_PROXY_TEXT
-    return files, kept, headers
+def of_lane(lane, supplied=()):
+    """generate() for the lane; supplied: files of it that get no skeleton, as the author is given them."""
+    rel = lane_rel(lane)
+    where = {}
+    if rel == 'dine-art':
+        where = ART_BUILD
+    elif not rel:
+        where = {'atl': REAL, 'others': (REAL / 'native', REAL / 'apps', REAL / 'dine-atl/src')}
+    return generate(lane_targets(lane), supplied=supplied, **where)
 
 
 def main():

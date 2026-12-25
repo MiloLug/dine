@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MIT
 """Inventory of upstream-authored code in dine-atl and GPL-headed files in dine-art.
 
-python3 -I notes/GPL-purge/inventory.py --repo . --aosp <scratch dir for a frameworks/base clone>
-Writes the TSVs beside itself. Needs the three ATL builds' compile_commands.json and the network.
+inventory.py --out DIR [--repo .] [--aosp <dir of the frameworks/base clone, made if missing; DIR/aosp-base>]
+Writes the TSVs into DIR, and left.json: each file's upstream lines that AOSP's file of its path lacks. Needs the three ATL builds' compile_commands.json and the network.
 """
 import argparse
 import collections
@@ -11,18 +11,18 @@ import json
 import os
 import re
 import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 
-AUTHOR = "Lia Va"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I leaves the script's folder out
+from lanetable import AUTHOR, BEFORE_SWAPS, REAL  # noqa: E402
+
 AOSP_URL = "https://android.googlesource.com/platform/frameworks/base"
 TAGS = [
     "android-4.4.4_r2", "android-5.1.1_r38", "android-6.0.1_r81", "android-7.1.2_r39",
     "android-8.1.0_r81", "android-security-10.0.0_r75", "android-11.0.0_r48",
     "android-13.0.0_r84", "android-15.0.0_r36", "android-16.0.0_r4", "android-17.0.0_r2",
 ]
-# blame gives a text that was replaced and put back to whoever put it back: a file that equals this commit's is
-# blamed there (GradientDrawable, SQLiteDebug and two more, 2026-12-24)
-BEFORE_SWAPS = "06389e3f"
 # java/ of platform/frameworks/libs/modules-utils, which has the annotations since Android 13
 MODULES = "out/aosp/modules-utils-android-17.0.0_r2/java"
 # res/framework-res was updated to this untagged commit
@@ -252,12 +252,16 @@ def atl_inventory(repo, clone, out):
         r["identical"] = int(head[path] in blobs)
         r["upstream_code_lines"] = len(r["code"])
         r["upstream_not_in_aosp"] = 0 if r["identical"] else sum(s not in seen.get(path, ()) for s in r["code"])
+        r["left"] = [] if r["identical"] else [t for t in r["code"] if t not in seen.get(path, ())]
         r["builds"] = ",".join(n for n, files in builds.items() if full in files)
         r["category"] = category(r)
 
     write(out, "dine-atl-files.tsv",
           ["path", "area", "category", "header", "binary", "lines", "our_lines", "upstream_lines",
            "upstream_code_lines", "upstream_not_in_aosp", "builds", "aosp_file"], rows)
+
+    with open(os.path.join(out, "left.json"), "w") as f:
+        json.dump({r["path"]: r["left"] for r in rows if r["left"]}, f, indent=0)
 
     totals = collections.defaultdict(collections.Counter)
     for r in rows:
@@ -310,14 +314,16 @@ def art_inventory(repo, out):
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--repo", required=True)
-    parser.add_argument("--aosp", required=True)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--repo", default=str(REAL))
+    parser.add_argument("--aosp")
+    parser.add_argument("--out", required=True)
     args = parser.parse_args()
-    out = os.path.dirname(os.path.abspath(__file__))
+    out = os.path.abspath(args.out)
+    os.makedirs(out, exist_ok=True)
     repo = os.path.abspath(args.repo)
     art_inventory(repo, out)
-    atl_inventory(repo, os.path.abspath(args.aosp), out)
+    atl_inventory(repo, os.path.abspath(args.aosp or os.path.join(out, "aosp-base")), out)
 
 
 if __name__ == "__main__":

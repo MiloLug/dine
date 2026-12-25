@@ -5,6 +5,7 @@
 fingerprints.py --lane LANE FILE...
 Prints the numbers of the lines of each FILE (a spec, a message to an author) that the lane's old files or upstream
 have and AOSP doesn't; exit 1 when there are any. lanes.py create writes the same lines as the audit's sets.
+A lane with no old lines at all passes.
 """
 import argparse
 import multiprocessing
@@ -17,9 +18,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cleanroom import FP_MIN, HIDDEN_MIN, digest, norm, variants  # noqa: E402
-from lanetable import AOSP, ART, ATL, BEFORE_SWAPS, RANGE, lane_repo, lane_targets  # noqa: E402
+from lanetable import AOSP, ART, ATL, AUTHOR, BEFORE_SWAPS, lane_repo, lane_targets, upstream_range  # noqa: E402
 
-AUTHOR = 'Lia Va'
 TEXT = ('.java', '.c', '.h', '.cpp', '.cc', '.m', '.mm', '.aidl', '.xml', '.py', '.sh', '.mk', '.bp',
         '.md', '.txt', '.build', '.list', '.json', '.kt', '.swift', '.in', '.S', '.s', '.gradle', '.cfg')
 KEYWORDS = r'(?:return|if|else|while|for|switch|case|do|goto|sizeof|throw|new|delete|assert|yield)\b'
@@ -122,30 +122,35 @@ def in_aosp(wanted, root):
         return set().union(*pool.imap_unordered(_present, [(wanted, files[i::jobs * 4]) for i in range(jobs * 4)]))
 
 
-def lane_lines(targets, art=False):
-    """(the lines of the lane's old files, its upstream lines and those of the range), both without AOSP's lines."""
-    repo = ART if art else ATL
-    fps = set() if art else range_lines(ATL, RANGE)
+def lane_lines(targets, repo=None):
+    """(the lines of the lane's old files, its upstream lines and those of the range), both without AOSP's lines.
+    repo: the one the targets are of; None -> dine-atl."""
+    repo = repo or ATL
+    # a lane of dine-art has upstream lines of its own files; without files only the range is left
+    rng = upstream_range() if repo != ART or not targets else None
+    fps = range_lines(ATL, rng) if rng else set()
     with ThreadPoolExecutor(os.cpu_count()) as pool:
         fps |= set().union(*pool.map(lambda t: blame_upstream(repo, t), targets))
     hidden = set().union(*(file_lines(repo / t, HIDDEN_MIN) for t in targets))
     known = in_aosp(fps | hidden, AOSP)
+    # a file marked with its license shares that line with half of the tree
+    known |= {s for s in fps | hidden if 'SPDX-License-Identifier' in s}
     return hidden - known, fps - known
 
 
-def lane_sets(targets, repos, out, art=False, given=''):
+def lane_sets(targets, repos, out, repo=None, given=''):
     """What the audit of a lane's room looks for: OUT/hidden and OUT/fingerprints, the two sets of lane_lines
     without the room's own lines, and OUT/written, both with them; given: text of the lane's files that its author has."""
-    hidden, fps = lane_lines(targets, art)
+    hidden, fps = lane_lines(targets, repo)
     every = hidden | fps
     raw = every - set(map(norm, given.split('\n')))
-    for repo in repos:
-        for path in tracked(repo):
+    for folder in repos:
+        for path in tracked(folder):
             if path.endswith('.md'):  # other files' code may share lines with the lane's; a note may not
                 n = sum(not is_decl(s) for s in file_lines(path, FP_MIN) & hidden & every)
                 if n:
                     print(f'{path}: {n} line(s) of the old files')
-    subtract(every, [p for repo in repos for p in tracked(repo)])
+    subtract(every, [p for folder in repos for p in tracked(folder)])
     write_set(out / 'hidden', hidden & every)
     write_set(out / 'fingerprints', fps & every)
     write_set(out / 'written', raw)
@@ -176,9 +181,11 @@ def main():
     ap.add_argument('--lane', required=True)
     ap.add_argument('files', nargs='+')
     a = ap.parse_args()
-    targets = lane_targets(a.lane)
-    hidden, fps = lane_lines(targets, lane_repo(a.lane) == ART)
+    hidden, fps = lane_lines(lane_targets(a.lane), lane_repo(a.lane))
     old = hidden | fps
+    if not old:
+        print(f'{a.lane}: no old lines')
+        return 0
 
     def numbers(text):
         return [i for i, raw in enumerate(text.splitlines(), 1) if variants(raw) & old]

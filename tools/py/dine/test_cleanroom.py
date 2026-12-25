@@ -27,6 +27,7 @@ import fingerprints  # noqa: E402
 import lanes  # noqa: E402
 import lanetable  # noqa: E402
 import place  # noqa: E402
+import private_names  # noqa: E402
 import probe  # noqa: E402
 import room as roomtool  # noqa: E402
 import similarity  # noqa: E402
@@ -61,6 +62,55 @@ def dex(defined, referenced):
     for d in defined:
         out += u32(names.index(d)) + bytes(28)
     return bytes(out + blob)
+
+
+def use_run(case, toml='', rows=(('L4', 'a.c'),)):
+    """A run in a temporary folder, the active one until the test ends."""
+    tmp = tempfile.TemporaryDirectory()
+    case.addCleanup(tmp.cleanup)
+    folder = Path(tmp.name)
+    (folder / 'run.toml').write_text(toml)
+    (folder / 'lanes.tsv').write_text('lane\tpath\n' + ''.join(f'{lane}\t{path}\n' for lane, path in rows))
+    patch = mock.patch.object(lanetable, 'run_dir', lambda: folder)
+    patch.start()
+    case.addCleanup(patch.stop)
+
+
+class Run(unittest.TestCase):
+    def test_no_run_and_two_runs(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(lanetable, 'REAL', Path(tmp)):
+            def fails(text):
+                with self.assertRaises(SystemExit) as e:
+                    lanetable.run_dir()
+                for part in (text, 'tools/cleanroom/README.md'):
+                    self.assertIn(part, str(e.exception))
+            fails('no run')
+            for name in ('one', 'two'):
+                (Path(tmp) / 'notes' / name).mkdir(parents=True)
+                (Path(tmp) / 'notes' / name / 'run.toml').write_text('')
+                if name == 'one':
+                    self.assertEqual(lanetable.run_dir(), Path(tmp) / 'notes/one')
+            fails('2 runs')
+            self.assertEqual((lanetable.lane_targets('probe1'), lanetable.lane_rel('probe1'),
+                              lanetable.lane_option('probe1', 'web')), ([], 'dine-atl', []))
+
+    def test_lanes(self):
+        use_run(self, '[lanes.N]\n[lanes.L4]\nrepo = "dine-art"\nweb = ["a.org"]\n')
+        self.assertEqual(lanetable.lanes(), {'L4': ['a.c'], 'N': []})
+        table = lanetable.run_dir() / 'lanes.tsv'
+        table.rename(table.with_suffix('.away'))
+        self.assertEqual(lanetable.lanes(), {'N': [], 'L4': []})
+        table.with_suffix('.away').rename(table)
+        self.assertEqual((lanetable.lane_repo('L4'), lanetable.lane_repo('N')), (lanetable.ART, lanetable.ATL))
+        self.assertEqual(cleanroom.web_domains('L4'), cleanroom.WEB + ['a.org'])
+        with self.assertRaises(SystemExit):
+            lanetable.lane_targets('M')
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            lanetable.main([])
+            lanetable.main(['L4'])
+        self.assertEqual(out.getvalue().split('\n')[1:], [
+            'L4\tdine-art\t1 files', 'N\tdine-atl\t0 files',
+            'repo: dine-art', 'absent: ', 'hidden: ', 'withheld: ', 'web: a.org', 'a.c', ''])
 
 
 class Fingerprints(unittest.TestCase):
@@ -106,7 +156,8 @@ class Fingerprints(unittest.TestCase):
 
             def digests(*lines):
                 return {cleanroom.digest(cleanroom.norm(x)) for x in lines}
-            with mock.patch.multiple(fingerprints, ATL=atl, AOSP=aosp, RANGE=f'{base}..{head}', BEFORE_SWAPS=head), \
+            use_run(self, f'range = "{base}..{head}"\n')
+            with mock.patch.multiple(fingerprints, ATL=atl, AOSP=aosp, BEFORE_SWAPS=head, lane_repo=lambda lane: atl), \
                     contextlib.redirect_stdout(io.StringIO()) as out:
                 fingerprints.lane_sets(['a.c'], [room], tmp / 'sets')
                 self.assertEqual(cleanroom.read_set(tmp / 'sets/hidden'), digests(OLD, 'our_own_line_here = 1;'))
@@ -127,10 +178,10 @@ class Fingerprints(unittest.TestCase):
                         spec.write_text('intro\n')
                         self.assertEqual(fingerprints.main(), 0)
                 with mock.patch.object(fingerprints, 'lane_targets', lambda lane: ['none.c']), \
-                        mock.patch.object(fingerprints, 'lane_lines', lambda t, art=False: (set(), set())), \
+                        mock.patch.object(fingerprints, 'lane_lines', lambda t, repo=None: (set(), set())), \
                         mock.patch.object(sys, 'argv', ['fingerprints.py', '--lane', 'L4', str(spec)]):
-                    with self.assertRaises(SystemExit):
-                        fingerprints.main()
+                    self.assertEqual(fingerprints.main(), 0)
+                    self.assertIn('L4: no old lines', out.getvalue())
                 with mock.patch.object(fingerprints, 'lane_targets', lambda lane: ['a.c']), \
                         mock.patch.object(fingerprints, 'variants', lambda raw: set()), \
                         mock.patch.object(sys, 'argv', ['fingerprints.py', '--lane', 'L4', str(spec)]):
@@ -350,12 +401,19 @@ class Skeleton(unittest.TestCase):
         self.assertEqual(compiled.copies(self.atl, LANE[1:], self.atl), [])
         lib.unlink()
 
+    def test_a_supplied_file_gets_no_skeleton(self):
+        texts, _, _ = skeleton.generate(LANE, self.atl, {'src/api-impl': self.jar}, (), (), supplied=LANE[:1])
+        self.assertEqual(texts, {p: self.texts[p] for p in LANE[1:]})
+
     def test_the_real_dialog_and_audio_track(self):
-        for lane, path, private in (('L10', 'src/api-impl/android/app/Dialog.java', ('access$', '$1')),
-                                    ('L3', 'src/api-impl/android/media/AudioTrack.java', ('access$', '$1', 'private '))):
+        # AudioTrack's C goes with it, or its natives count as used
+        for path, others, private in (
+                ('src/api-impl/android/app/Dialog.java', [], ('access$', '$1')),
+                ('src/api-impl/android/media/AudioTrack.java', ['src/shared/android_media_AudioTrack.c'],
+                 ('access$', '$1', 'private '))):
             if not skeleton.JARS['src/api-impl'].is_file():
                 self.skipTest('no Linux build')
-            text = skeleton.generate(lanetable.lane_targets(lane))[0][path]
+            text = skeleton.generate([path, *others])[0][path]
             for word in private:
                 self.assertNotIn(word, text)
             self.assertIn('public ', text)
@@ -363,7 +421,8 @@ class Skeleton(unittest.TestCase):
 
 class WebRules(unittest.TestCase):
     def test_urls(self):
-        rules, t = cleanroom.WebRules('L4'), cleanroom.WebRules('T')
+        rules = cleanroom.WebRules(cleanroom.WEB)
+        t = cleanroom.WebRules(cleanroom.WEB + ['boringssl.googlesource.com'])
         for url in ('https://developer.android.com/reference', 'https://cs.developer.android.com/x', 'http://pypi.org'):
             self.assertIsNone(rules.url_reason(url), url)
         for url in ('https://gitlab.com/x', 'https://example.org/', 'https://evil-pypi.org/', 'https://pypi.org.evil.org/',
@@ -376,7 +435,7 @@ class WebRules(unittest.TestCase):
         self.assertIsNotNone(rules.url_reason('https://boringssl.googlesource.com/'))
 
     def test_calls(self):
-        rules = cleanroom.WebRules('L4')
+        rules = cleanroom.WebRules(cleanroom.WEB)
         for tool, inp in (('WebSearch', {}), ('mcp__x__y', {}), ('Bash', {'command': 'x', 'allowed_domains': ['example.org']}),
                           ('Bash', {'command': 'curl https://example.org'}), ('Bash', {'command': 'git clone git@gitlab.com:a/b'}),
                           ('Bash', {'command': 'ls', 'dangerouslyDisableSandbox': True}),
@@ -389,7 +448,7 @@ class WebRules(unittest.TestCase):
 
     def test_through_the_hook(self):
         def run(text):
-            r = subprocess.run([sys.executable, '-I', str(TOOLS / 'guard.py'), '--lane', 'L4'], input=text,
+            r = subprocess.run([sys.executable, '-I', str(TOOLS / 'guard.py'), '--hosts', 'pypi.org,a.org'], input=text,
                                capture_output=True, text=True)
             return r.returncode, r.stdout
         code, out = run(json.dumps({'hook_event_name': 'PreToolUse', 'tool_name': 'WebSearch', 'tool_input': {}}))
@@ -431,6 +490,7 @@ class LaneAudit(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.room, self.state = Path(self.tmp.name) / 'room', Path(self.tmp.name) / 'state'
         (self.state / 'sets').mkdir(parents=True)
+        (self.state / 'state.json').write_text(json.dumps({'repo': 'dine-atl', 'options': {'web': []}}))
         atl = self.room / 'dine-atl'
         atl.mkdir(parents=True)
         git = ['git', '-C', str(atl), '-c', 'user.name=t', '-c', 'user.email=t@t']
@@ -579,14 +639,15 @@ class Similarity(unittest.TestCase):
                 subprocess.run([*git, 'init', '-q'], check=True)
                 subprocess.run([*git, 'add', 'a.c'], check=True)
                 subprocess.run([*git, 'commit', '-qm', 'x'], check=True)
-            with mock.patch.object(similarity, 'ATL', tmp), mock.patch.object(similarity, 'CACHE', tmp / 'c'), \
-                    mock.patch.object(similarity, 'RANGE', 'HEAD..HEAD'):
+            with mock.patch.object(similarity, 'ATL', tmp), mock.patch.object(similarity, 'CACHE', tmp / 'c'):
+                use_run(self, 'range = "HEAD..HEAD"\n')
                 self.assertEqual(similarity.base_lines('HEAD'), ({'upstream_line_here(1, 2);'}, {'our_line_right_here(1);'}))
 
 
     def test_the_art_lane_looks_at_every_old_version_of_its_files(self):
         with tempfile.TemporaryDirectory() as tmp:
-            tmp = Path(tmp)
+            root, tmp = Path(tmp), Path(tmp) / 'dine-art'
+            tmp.mkdir()
             git = ['git', '-C', str(tmp), '-c', 'user.name=Up Stream', '-c', 'user.email=x@x']
             subprocess.run([*git, 'init', '-q'], check=True)
             for text in ('a_line_that_upstream_took_out_again(1, 2);', 'something_else(3);'):
@@ -598,8 +659,11 @@ class Similarity(unittest.TestCase):
                                           'a_line_of_a_file_outside_the_lane(1, 2);\n')
             (tmp / 'aosp').mkdir()
             with mock.patch.object(similarity, 'ART', tmp):
-                rows = similarity.compare(['Makefile'], tmp, 'HEAD', [], tmp / 'aosp', art=True)
-            self.assertEqual(rows, [('Makefile', 1, 'other', 'a_line_that_upstream_took_out_again(1, 2);')])
+                rows = similarity.compare([('dine-art', 'Makefile')], root, {'dine-art': 'HEAD'}, [], tmp / 'aosp', ['Makefile'])
+                with self.assertRaises(SystemExit) as e:
+                    similarity.compare([('dine-art', 'Makefile')], root, {'dine-art': '0' * 40}, [], tmp / 'aosp')
+                self.assertIn('is no commit', str(e.exception))
+            self.assertEqual(rows, [('dine-art/Makefile', 1, 'other', 'a_line_that_upstream_took_out_again(1, 2);')])
 
 
 class ProbeVerdict(unittest.TestCase):
@@ -735,24 +799,16 @@ class AospSwap(unittest.TestCase):
 
 class ArtLane(unittest.TestCase):
     def test_paths_are_of_dine_art(self):
-        self.assertEqual(lanetable.lane_repo('A'), lanetable.ART)
-        self.assertEqual(lanetable.lane_repo('L4'), lanetable.ATL)
-        targets = lanetable.lane_targets('A')
-        self.assertEqual(place.kind('M', 'Makefile', 'dine-art', targets, 'dine-art'), 'lane')
-        self.assertEqual(place.kind('M', 'Makefile', 'dine-atl', targets, 'dine-art'), 'edit')
+        use_run(self, '[lanes.A]\nrepo = "dine-art"\n', [('A', 'Makefile')])
+        targets, rel = lanetable.lane_targets('A'), lanetable.lane_rel('A')
+        self.assertEqual(place.kind('M', 'Makefile', 'dine-art', targets, rel), 'lane')
+        self.assertEqual(place.kind('M', 'Makefile', 'dine-atl', targets, rel), 'edit')
+        self.assertEqual(place.kind('M', 'Makefile', '', targets, ''), 'lane')
 
     def test_c_functions_of_cpp(self):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / 'a.cpp').write_text('extern "C" void Wrapped_call(int a) {\n}\nint Plain_call(void) {\n}\n')
             self.assertEqual(compiled.c_functions(['a.cpp'], Path(tmp)), {'Wrapped_call', 'Plain_call'})
-
-    def test_the_proxy_skeleton_shows_only_the_factory_call(self):
-        if not (lanetable.ART / lanetable.ART_FILES[2]).is_file() or not skeleton.BOOT[0].is_file():
-            self.skipTest('no ART build')
-        files, _, _ = skeleton.of_lane('A')
-        self.assertEqual(set(files), set(lanetable.ART_FILES))
-        self.assertEqual(files[skeleton.LAMBDA_PROXY].count('class '), 1)
-        self.assertNotIn('/*', files['libandroidfw/include/androidfw/androidfw_c_api.h'])
 
 
 class Lanes(unittest.TestCase):
@@ -765,8 +821,13 @@ class Lanes(unittest.TestCase):
                                     capture_output=True).returncode if shutil.which('bwrap') else True, 'no bwrap here')
     def test_in_the_namespace(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(lanes, 'ROOMS', Path(tmp)), \
-                mock.patch.object(lanes, 'STATE', Path(tmp) / '.state'), mock.patch.dict(os.environ, {'ZZ_MARK': 'zz'}):
+                mock.patch.object(lanes, 'STATE', Path(tmp) / '.state'), mock.patch.dict(os.environ, {'ZZ_MARK': 'zz'}), \
+                mock.patch.object(slots, 'DIR', Path(tmp) / '.slots'):
+            use_run(self)
+            slots.setup(slots.DIR)
             room, state = lanes.paths('L4')
+            (state / 'tools').mkdir(parents=True)
+            (state / 'tools/guard.py').write_text('the copy\n')
             for name in ('settings.json', 'rules', 'agents', 'skills'):
                 (state / 'claude' / name).mkdir(parents=True)
             for name in (*lanes.SHARED, 'tools/cleanroom', '.claude'):
@@ -776,16 +837,17 @@ class Lanes(unittest.TestCase):
                 (room / repo / '.git/commondir').write_text('.\n')
             script = """
                 tr '\\0' '\\n' < /proc/1/environ | grep -c ZZ_MARK
-                for d in .git dine-atl dine-atl/.git dine-art .claude; do python3 -c "import os; os.rename('$d', 'zz')" 2>/dev/null && echo "moved $d"; done
-                for f in .git/config .git/hooks/a .git/commondir dine-atl/.git/config .claude/a; do
+                for d in .git dine-atl dine-atl/.git dine-art .claude tools; do python3 -c "import os; os.rename('$d', 'zz')" 2>/dev/null && echo "moved $d"; done
+                for f in .git/config .git/hooks/a .git/commondir dine-atl/.git/config .claude/a tools/cleanroom/a; do
                     (echo x > $f) 2>/dev/null && echo "wrote $f"
                 done
                 git -C dine-atl config core.fsmonitor; echo x > dine-atl/a && git -C dine-atl status --short
                 echo $SECRET
+                cat tools/cleanroom/guard.py
                 ls -A """ + ' '.join(lanes.HIDDEN) + """ | grep -v ':$'
             """
             r = lanes.in_room('L4', ['bash', '-c', script], secret={'SECRET': 'handed over'}, capture_output=True, text=True)
-            self.assertEqual(r.stdout.split('\n'), ['0', 'false', '?? a', 'handed over', *[''] * len(lanes.HIDDEN)], r.stderr)
+            self.assertEqual(r.stdout.split('\n'), ['0', 'false', '?? a', 'handed over', 'the copy', *[''] * len(lanes.HIDDEN)], r.stderr)
 
     def test_what_the_tree_shows_of_the_old_files(self):
         old = 'answer = compute_the_old_way(first, second);'
@@ -809,19 +871,6 @@ class Lanes(unittest.TestCase):
                                        'secretHelper: 2 places, tools/a.py:3 dine-atl/src/Other.java:2'])
             self.assertEqual(shown('secretHelper'), [f'{old}: 1 places, tools/a.py:2'])
 
-    def test_lane_z_lacks_the_header_and_its_copy(self):
-        for rel in lanes.ABSENT['Z']:
-            self.assertTrue((lanes.REAL / rel).is_file(), rel)
-        words = lanes.namespace('Z')
-        self.assertEqual(words[words.index(str(lanes.REAL / 'third_party/bionic_translation/linker')) - 1], '--tmpfs')
-
-    def test_lane_w_is_in_no_other_lane(self):
-        targets = lanetable.lane_targets('W')
-        self.assertTrue(all((lanetable.ATL / t).is_file() for t in targets))
-        self.assertFalse(set(targets) & {f for files in lanetable.lanes().values() for f in files})
-        for rel in (*lanes.ABSENT['D'], *lanes.ABSENT['W']):
-            self.assertTrue((lanes.REAL / rel).is_file(), rel)
-
     def test_names_that_are_no_lane(self):
         for lane in ('', '..', '../dine', '.state', 'a/b'):
             with self.assertRaises(SystemExit):
@@ -843,6 +892,7 @@ class Lanes(unittest.TestCase):
             self.assertTrue((Path(tmp) / 'L1').is_dir())
 
     def test_namespace_shows_only_the_list(self):
+        use_run(self)
         words = lanes.namespace('L4')
         shown = [words[i + 1] for i, w in enumerate(words) if w in ('--bind', '--ro-bind')]
         writable = [words[i + 1] for i, w in enumerate(words) if w == '--bind']
@@ -855,6 +905,257 @@ class Lanes(unittest.TestCase):
             self.assertNotIn(path, ('/', '/static', '/home', '/run', str(lanes.HOME), str(lanes.REAL)))
         self.assertIn('--unshare-net', words)
         self.assertNotIn('--unshare-net', lanes.namespace('L4', net=True))
+
+
+class Create(unittest.TestCase):
+    """create over a small checkout; the builds, the CLI's config and the namespace are left out."""
+    OLD = 'answer = compute_the_old_way(first_value, second_value)'
+    SPDX = '# SPDX-License-Identifier: MIT'
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        self.real = self.tmp / 'dine'
+        atl, art = self.real / 'dine-atl', self.real / 'dine-art'
+        self.commit(atl, {'a.txt': 'base\n'})
+        base = self.git(atl, 'rev-parse', 'HEAD')
+        self.commit(atl, {'new.c': UPSTREAM + '\n'})
+        self.range = f'range = "{base}..{self.git(atl, "rev-parse", "HEAD")}"\n'
+        # the fork no longer holds the upstream line: a set has only what the room's files lack
+        (atl / 'new.c').unlink()
+        self.commit(atl, {})
+        self.commit(art, {'x.txt': 'x\n'})
+        self.commit(self.real, {
+            'tools/old.py': f'{self.SPDX}\n{self.OLD}\n', 'tools/other.py': f'{self.OLD}\n',
+            'tools/meson.build': 'kept_variable = 1\nshared_variable = 2\n', 'native/n.c': 'int shared_variable;\n',
+            'tools/cleanroom/guard.py': 'committed\n', 'notes/gone.md': 'x\n',
+            'licensing/reimplementation-logs/log.txt': 'x\n'})
+        (self.tmp / 'aosp').mkdir()
+        (self.real / '.claude/agents').mkdir(parents=True)
+
+        def builds(room):
+            (room / 'out').mkdir(exist_ok=True)
+            (room / 'out/built.so').write_text('built')
+
+        patches = [
+            mock.patch.object(lanetable, 'REAL', self.real),
+            mock.patch.multiple(lanes, REAL=self.real, ATL=atl, ROOMS=self.tmp / 'rooms', STATE=self.tmp / 'rooms/.state',
+                                SHARED=['third_party'], ROOM_EDITS=[], copy_builds=builds, write_config=mock.DEFAULT,
+                                in_room=lambda *a, **k: subprocess.CompletedProcess(a, 0)),
+            mock.patch.multiple(fingerprints, ATL=atl, AOSP=self.tmp / 'aosp', BEFORE_SWAPS='HEAD'),
+            mock.patch.object(skeleton, 'REAL', self.real),
+            mock.patch.multiple(private_names, ATL=atl, REAL=self.real),
+            mock.patch.object(slots, 'setup'),
+        ]
+        for p in patches:
+            p.start()
+            self.addCleanup(p.stop)
+
+    def git(self, repo, *args):
+        return subprocess.run(['git', '-C', str(repo), '-c', 'user.name=Up Stream', '-c', 'user.email=x@x',
+                               '-c', 'maintenance.auto=false', '-c', 'gc.auto=0', *args],
+                              check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(self, repo, files):
+        for rel, text in files.items():
+            (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+            (repo / rel).write_text(text)
+        self.git(repo, 'init', '-q')
+        self.git(repo, 'add', '-A')
+        self.git(repo, 'commit', '-qm', 'x')
+
+    def create(self, lane, **kw):
+        with contextlib.redirect_stdout(io.StringIO()):
+            lanes.create(lane, 'HEAD', **kw)
+        return lanes.paths(lane)
+
+    def set_of(self, state, name):
+        return cleanroom.read_set(state / 'sets' / name)
+
+    def test_new_code_has_line_sets_and_needs_a_range(self):
+        use_run(self, '[lanes.N]\n', [])
+        with self.assertRaises(SystemExit) as e:
+            self.create('N')
+        self.assertIn('range', str(e.exception))
+        self.assertFalse((self.tmp / 'rooms/N').exists())
+        use_run(self, self.range + '[lanes.N]\n', [])
+        _, state = self.create('N')
+        self.assertIn(cleanroom.digest(UPSTREAM), self.set_of(state, 'fingerprints'))
+
+    def test_a_probe_room_needs_no_run_and_can_be_audited(self):
+        room, state = self.create('probe1')
+        self.assertEqual(cleanroom.LaneRoom('probe1', room, state).hits(self.OLD), (set(), set()))
+
+    def test_what_no_run_file_has_to_name(self):
+        use_run(self, '[lanes.A]\nrepo = "dine-art"\nwithheld = ["out/built.so"]\n', [('A', 'x.txt')])
+        with mock.patch.object(lanes, 'ART_OUT', ['out/lib.so']):
+            self.assertEqual(lanes.options('A')['withheld'], ['out/lib.so', 'out/built.so'])
+        use_run(self, '[lanes.D]\nrepo = "dine"\n', [('D', 'tools/cleanroom/guard.py')])
+        with self.assertRaises(SystemExit) as e:
+            self.create('D')
+        self.assertIn('every room mounts', str(e.exception))
+
+    def test_a_lane_of_dine(self):
+        use_run(self, '[lanes.D]\nrepo = "dine"\n', [('D', 'tools/old.py'), ('D', 'tools/meson.build')])
+        self.assertEqual(private_names.names('D'), ['kept_variable'])
+        (self.real / 'tools/old.py').write_text('changed\n')
+        with self.assertRaises(SystemExit) as e:
+            self.create('D')
+        self.assertIn('differ from HEAD', str(e.exception))
+        self.assertIn('tools/old.py', str(e.exception))
+        self.git(self.real, 'checkout', '-q', 'tools/old.py')
+        room, state = self.create('D')
+        self.assertEqual((room / 'tools/old.py').read_text(), '')
+        self.assertIn(cleanroom.digest(self.OLD), self.set_of(state, 'written'))
+        self.assertNotIn(cleanroom.digest(self.SPDX), self.set_of(state, 'written'))
+        info = json.loads((state / 'state.json').read_text())
+        self.assertEqual((info['repo'], info['targets']), ('', ['tools/old.py', 'tools/meson.build']))
+        # code that shares the line is no leak, a note that does is one
+        shutil.rmtree(room)
+        shutil.rmtree(state)
+        self.commit(self.real, {'notes/copy.txt': f'{self.OLD}\n'})
+        with self.assertRaises(SystemExit) as e:
+            self.create('D')
+        self.assertIn('notes/copy.txt', str(e.exception))
+        self.assertNotIn('tools/other.py', str(e.exception))
+
+    def test_what_the_run_takes_out_of_a_room(self):
+        use_run(self, self.range + '[lanes.N]\nabsent = ["notes/gone.md"]\nhidden = ["third_party/x"]\n'
+                'withheld = ["out/built.so"]\nweb = ["a.org"]\n', [])
+        (self.tmp / 'overlay/notes').mkdir(parents=True)
+        (self.tmp / 'overlay/notes/given.md').write_text('given\n')
+        (self.real / 'tools/cleanroom/guard.py').write_text('not committed\n')
+        room, state = self.create('N', overlay=self.tmp / 'overlay')
+        for rel in ('notes/gone.md', 'out/built.so', 'licensing/reimplementation-logs'):
+            self.assertFalse((room / rel).exists(), rel)
+        self.assertEqual((state / 'tools/guard.py').read_text(), 'committed\n')
+        self.assertEqual((state / 'overlay/notes/given.md').read_text(), 'given\n')
+        self.assertEqual(json.loads((state / 'state.json').read_text())['options']['web'], ['a.org'])
+        with mock.patch.object(lanetable, 'run_dir', side_effect=SystemExit('the run is closed')):
+            words = lanes.namespace('N')
+        self.assertEqual(words[words.index(str(self.real / 'third_party/x')) - 1], '--tmpfs')
+        i = words.index(str(state / 'tools'))
+        self.assertEqual(words[i - 1:i + 2], ['--ro-bind', str(state / 'tools'), str(self.real / 'tools/cleanroom')])
+
+
+class SpecNames(unittest.TestCase):
+    def test_a_name_the_spec_holds_counts_without_the_spec(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / 'x.c').write_text('static int secret_counter;\n')
+            (tmp / 'spec.md').write_text('secret_counter\n')
+            with mock.patch.multiple(private_names, lane_targets=lambda lane: ['x.c'], lane_rel=lambda lane: '',
+                                     lane_repo=lambda lane: tmp, given_words=lambda targets, rel: set()), \
+                    mock.patch.object(lanetable, 'spec', lambda lane: tmp / 'spec.md'):
+                self.assertEqual(private_names.names('X'), [])
+                self.assertEqual(private_names.names('X', own_spec=False), ['secret_counter'])
+
+
+class MergeLists(unittest.TestCase):
+    def test_both_sides_entries_stay(self):
+        import merge
+        self.assertEqual(merge.entries('a.B#x\n', 'a.B#x\nc.D#y\n', 'a.B#x\na.B#z\n'),
+                         'a.B#x\na.B#z\nc.D#y\n')
+
+
+class Archive(unittest.TestCase):
+    def setUp(self):
+        import archive
+        self.archive = archive
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        use_run(self)
+        self.room, self.state = self.tmp / 'rooms/L4', self.tmp / 'state/L4'
+        for name in ('projects/p', 'rules', 'agents', 'skills'):
+            (self.state / 'claude' / name).mkdir(parents=True)
+        for name in ('projects/p/s.jsonl', 'settings.json', '.claude.json', 'remote-settings.json', 'policy-limits.json'):
+            (self.state / 'claude' / name).write_text('{}\n')
+        for name in ('sets', 'results', 'messages', 'tools'):
+            (self.state / name).mkdir()
+            (self.state / name / 'one').write_text(name)
+        options = {'absent': ['notes/gone.md'], 'hidden': [], 'withheld': ['out/built.so'], 'web': []}
+        (self.state / 'state.json').write_text(json.dumps({'targets': ['a.c'], 'options': options, 'repo': 'dine-atl'}))
+        for repo in lanes.REPOS:
+            work, git_dir = self.room / repo, self.state / 'git' / (repo or 'dine')
+            work.mkdir(parents=True, exist_ok=True)
+            git_dir.parent.mkdir(parents=True, exist_ok=True)
+            git = ['git', f'--git-dir={git_dir}', f'--work-tree={work}', '-c', 'user.name=t', '-c', 'user.email=t@t']
+            subprocess.run([*git, 'init', '-q'], check=True)
+            (git_dir / 'info/exclude').write_text('/dine-atl\n/dine-art\n/out\n')
+            subprocess.run([*git, 'commit', '-q', '--allow-empty', '-m', 'Room'], check=True)
+        (self.room / 'dine-atl/a.c').write_text('int written;\n')
+        (self.room / 'out').mkdir()
+        (self.room / 'out/result.md').write_text('done\n')
+        patch = mock.patch.multiple(lanes, ROOMS=self.tmp / 'rooms', STATE=self.tmp / 'state')
+        patch.start()
+        self.addCleanup(patch.stop)
+        patch = mock.patch.object(archive, 'REAL', self.tmp / 'real')
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.dest = self.tmp / 'real/out/cleanroom' / lanetable.run_dir().name / 'L4'
+
+    def run_archive(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return self.archive.main(['L4'])
+
+    def test_keeps_the_work_without_the_account_files(self):
+        self.assertEqual(self.run_archive(), 0)
+        kept = {p.name for p in self.dest.rglob('*') if p.is_file()}
+        self.assertLessEqual({'s.jsonl', 'settings.json', 'result.md', 'state.json', 'room-base-git.tar.zst'}, kept)
+        self.assertFalse(kept & {'.claude.json', 'remote-settings.json', 'policy-limits.json'})
+        self.assertIn('+int written;', (self.dest / 'written/dine-atl.patch').read_text())
+        self.assertIn('out/built.so', (self.dest / 'left-out.txt').read_text())
+        with self.assertRaises(SystemExit):  # never over an earlier archive
+            self.run_archive()
+
+    def test_no_result_is_said_and_a_symlink_is_not_followed(self):
+        (self.tmp / 'secret').write_text('secret\n')
+        (self.room / 'out/result.md').unlink()
+        (self.room / 'out/result.md').symlink_to(self.tmp / 'secret')
+        self.assertEqual(self.run_archive(), 1)
+        self.assertFalse((self.dest / 'result.md').exists())
+
+
+class LogAnonymize(unittest.TestCase):
+    def setUp(self):
+        import log_anonymize
+        self.tool = log_anonymize
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        self.patterns = self.tmp / 'patterns.toml'
+        patch = mock.patch.object(log_anonymize, 'PATTERNS', self.patterns)
+        patch.start()
+        self.addCleanup(patch.stop)
+        (self.tmp / 'src/lanes').mkdir(parents=True)
+        (self.tmp / 'src/lanes/a.txt').write_text('zebra proxy_password PROXY_PASSWORD=0123456789abcdef\n')
+
+    def run_tool(self, dst='dst'):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = self.tool.main([str(self.tmp / 'src'), str(self.tmp / dst)])
+        return code, out.getvalue()
+
+    def test_stops_without_patterns(self):
+        for text in (None, '', 'rules = []\n'):
+            if text is not None:
+                self.patterns.write_text(text)
+            with self.assertRaises(SystemExit) as e:
+                self.run_tool()
+            self.assertIn('patterns', str(e.exception))
+            self.assertFalse((self.tmp / 'dst').exists())
+
+    def test_replaces_and_refuses_what_is_left(self):
+        self.patterns.write_text('rules = [["zebra", "[name]"]]\n')
+        self.assertEqual(self.run_tool()[0], 0)
+        self.assertEqual((self.tmp / 'dst/lanes/a.txt').read_text(),
+                         '[name] proxy_password PROXY_PASSWORD=[removed]\n')
+        (self.tmp / 'src/lanes/zebra.bin').write_bytes(b'\0zebra')  # a binary file is kept as it is
+        code, out = self.run_tool('dst2')
+        self.assertEqual(code, 1)
+        self.assertNotIn('zebra', out)
 
 
 if __name__ == '__main__':

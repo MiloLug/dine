@@ -5,7 +5,7 @@
   },
   "gltron": {
     "expect": "fail",
-    "reason": "GLUtils has no getInternalFormat: lane L2 of notes/GPL-purge/parallel-run.md"
+    "reason": "GLUtils has no getInternalFormat: lane L2 of notes/done/parallel-run.md"
   },
   "vanilla-music": {
     "expect": "fail",

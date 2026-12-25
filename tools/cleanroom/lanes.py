@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Rooms of the parallel clean-room run (notes/GPL-purge/parallel-run.md). Runs on the dirty side.
+"""Rooms of a clean-room run (tools/cleanroom/README.md). Runs on the dirty side.
 
 A room is a mount namespace: its tree is mounted at this checkout's path, and nothing else of the disk that
 could show old code exists inside. Its tree is dine-rooms/<lane>; its transcripts, settings and line sets are
 in dine-rooms/.state/<lane>, of which the room sees only the CLI's config dir.
 
 lanes.py create LANE [--rev REV] [--accept NAME]... [--overlay DIR]
-                                     the tree of REV (default HEAD) with skeletons for the lane's files. It stops when
-                                     the tree shows a private name or an old line of the lane outside them; --accept
+                                     the tree of REV (default HEAD; the forks' HEAD) with skeletons for the lane's
+                                     files, which must equal their repo's HEAD. It stops when the tree shows a
+                                     private name or an old line of the lane outside them; --accept
                                      is for a name that somebody looked at and that means something else there. --overlay
                                      copies DIR's files over the room's tree: a lane's file that it has is given to
                                      the author as it is there, in place of a skeleton
@@ -18,7 +19,8 @@ lanes.py resume LANE MESSAGE_FILE    sends the author session another message
 lanes.py scan LANE                   looks for compiled copies of the lane's old code in the room
 lanes.py destroy LANE [--yes]        prints what it would delete; deletes it with --yes
 
-A LANE that starts with "probe" has no files of its own: the whole tree, for measuring, never for an author.
+A LANE that starts with "probe" has no files of its own and needs no run: the whole tree, for measuring, never
+for an author. The state dir keeps each message, the overlay and the copy of tools/cleanroom the room mounts.
 Commands print a session's result, not its transcript.
 
 Never run git from here on a room's own .git, which its author can write: its config names programs. The copy in
@@ -42,8 +44,9 @@ import room as roomtool  # noqa: E402
 import skeleton  # noqa: E402
 import slots  # noqa: E402
 from cleanroom import FP_MIN, norm, variants, web_domains  # noqa: E402
-from fingerprints import is_decl, lane_lines, lane_sets  # noqa: E402
-from lanetable import ATL, REAL, ROOMS, lane_repo, lane_targets  # noqa: E402
+from fingerprints import is_decl, lane_lines, lane_sets, write_set  # noqa: E402
+from lanetable import ATL, OPTIONS, REAL, ROOMS, lane_option, lane_rel, lane_repo, lane_targets  # noqa: E402
+from lanetable import upstream_range  # noqa: E402
 
 STATE = ROOMS / '.state'
 HOME = Path.home()
@@ -63,7 +66,8 @@ HIDDEN = [f'third_party/bionic_translation/{d}' for d in ('main_executable', 'wr
 IOS_IN = ['include', 'lib/pkgconfig', 'lib/graphene-1.0', 'lib/libgraphene-1.0.a']
 PREFIX_OUT = ['bin/android-translation-layer', 'include/atl', 'share/atl', 'lib/java/dex/android_translation_layer',
               'lib/libandroid.so', 'lib/libandroid.so.0']
-# What room A must build anew: compiled copies of its lane's files, and their installed texts.
+# Withheld from every room of a dine-art lane, whose author builds them: compiled copies of its files and their
+# installed texts, which neither `shown` nor `scan` finds.
 ART_OUT = ['out/linux/prefix/lib/art/libandroidfw.so', 'out/linux/prefix/lib/java/core-all_classes.jar',
            'out/linux/prefix/lib/java/dex/art/core-oj-hostdex.jar', 'out/linux/prefix/lib/pkgconfig/art-standalone.pc',
            'out/linux/prefix/include/androidfw/androidfw_c_api.h', 'out/ios/include/androidfw/androidfw_c_api.h']
@@ -73,16 +77,6 @@ NO_PHONE = '\n\nThis checkout is a room without the phone: only the targets gtk 
 # AOSP's test data that no zip reader opens; compiled.copies reports what it can't read.
 BROKEN = ('/tests/resources/Broken_entry_data.jar', '/libziparchive/testdata/bad_filename.zip',
           '/libziparchive/testdata/crash.apk')
-# Folders of SHARED that a lane doesn't see.
-HIDDEN_FROM = {'Z': ['third_party/bionic_translation/linker']}
-# Files that a room lacks beside its lane's: lanes.tsv has only dine-atl's, and the note describes code its author must not know.
-ABSENT = {'D': ['dine-art/README.md'],
-          # they list some of the lane's members in the old order, or tell how the old code worked
-          'S': [f'notes/GPL-purge/rewrite/{p.name}' for p in (REAL / 'notes/GPL-purge/rewrite').glob('*.md') if p.stem != 'S']
-               + ['notes/decisions.md', 'notes/done/atl-port.md'],
-          # they tell in words how the old code of the lane's gaps worked
-          'W': [f'notes/done/{n}.md' for n in ('M7a', 'M7b', 'M7c', 'atl-port', 'platform-features')],
-          'Z': ['dine-art/bionic_translation/linker/dlfcn.h', 'notes/ART-merge-14-12-26.md']}
 DISALLOWED = ['WebSearch', 'mcp__*', 'ListMcpResourcesTool', 'ReadMcpResourceTool', 'ReadMcpResourceDirTool']
 JOBS = 6
 OLD_LINE_MIN = 20
@@ -110,10 +104,6 @@ def paths(lane):
     return ROOMS / lane, STATE / lane
 
 
-def targets_of(lane):
-    return [] if lane.startswith('probe') else lane_targets(lane)
-
-
 def sh(*args, **kw):
     return subprocess.run([str(a) for a in args], check=True, **kw)
 
@@ -123,6 +113,17 @@ def git(repo, *args):
 
 
 # the namespace
+
+def options(lane):
+    """The lane's lists as its room was made with them; from the run while create still makes it."""
+    saved = paths(lane)[1] / 'state.json'
+    if saved.is_file():
+        return json.loads(saved.read_text())['options']
+    made = {key: lane_option(lane, key) for key in OPTIONS}
+    if lane_rel(lane) == 'dine-art':
+        made['withheld'] = list(dict.fromkeys([*ART_OUT, *made['withheld']]))
+    return made
+
 
 def namespace(lane, net=False, extra=()):
     """bwrap's options. Everything the room can reach is listed here."""
@@ -144,11 +145,11 @@ def namespace(lane, net=False, extra=()):
         out += ['--ro-bind', state / 'claude' / name, HOME / '.claude' / name]
     for name in SHARED:
         out += ['--ro-bind', REAL / name, REAL / name]
-    for name in HIDDEN:
+    for name in (*HIDDEN, *options(lane)['hidden']):
         out += ['--tmpfs', REAL / name]
-    for name in HIDDEN_FROM.get(lane, ()):
-        out += ['--tmpfs', REAL / name]
-    out += ['--ro-bind', REAL / 'tools/cleanroom', REAL / 'tools/cleanroom', '--ro-bind', slots.DIR, slots.DIR]
+    # the guard and the slots run from the copy; tools is a mount point, or an author renames it and plants a guard
+    out += ['--bind', room / 'tools', REAL / 'tools', '--ro-bind', state / 'tools', REAL / 'tools/cleanroom',
+            '--ro-bind', slots.DIR, slots.DIR]
     # The CLI runs git and hooks outside its sandbox, so nothing in the room may choose their programs. A mount
     # point can't be renamed: hence one for each repo and its .git.
     for repo in REPOS:
@@ -189,8 +190,8 @@ def in_room(lane, command, net=False, extra=(), secret=None, **kw):
 # create
 
 def settings(lane):
-    guard = f'/usr/bin/python3 -I {REAL}/tools/cleanroom/guard.py --lane {lane}'
     domains = web_domains(lane)
+    guard = f'/usr/bin/python3 -I {REAL}/tools/cleanroom/guard.py --hosts {",".join(domains)}'
     return {
         'permissions': {'deny': [*DISALLOWED, f'Edit(/{HOME}/.claude/**)'], 'allow': [f'WebFetch(domain:{d})' for d in domains]},
         # The room is the boundary for files. The sandbox closes the network: localhost, and hosts off the list.
@@ -221,7 +222,7 @@ def old_lines(targets, repo):
     for t in targets:
         for line in (repo / t).read_text(errors='replace').split('\n'):
             line = ' '.join(line.split())
-            if len(line) >= OLD_LINE_MIN and not is_decl(line):
+            if len(line) >= OLD_LINE_MIN and not is_decl(line) and 'SPDX-License-Identifier' not in line:
                 lines.add(line)
     return lines
 
@@ -248,7 +249,8 @@ def copy_builds(room):
 
 def shown(root, git_dirs, targets, home, names, old, accept=()):
     """Where the tree at root still shows the lane's old files: private names in the text of every repo, old lines in
-    the superproject's. The forks' own code shares calls with the lane, so lines are not looked for there."""
+    the superproject's. The forks' own code shares calls with the lane, so lines are not looked for there; home: the
+    folder of the lane's repo, and for dine lines are looked for only in its text folders."""
     names = {n for n in names if len(n) >= 9 and roomtool._identifier(n)} - set(accept)
     old = {s for s in old if len(s) >= FP_MIN and not is_decl(s)}
     places = {}
@@ -264,7 +266,7 @@ def shown(root, git_dirs, targets, home, names, old, accept=()):
                 continue
             for no, line in enumerate(data.decode(errors='replace').split('\n'), 1):
                 found = names & set(WORD.findall(line))
-                if not repo and len(line) >= FP_MIN:
+                if not repo and len(line) >= FP_MIN and (home or rel.startswith(('notes/', 'docs/', 'licensing/'))):
                     found |= variants(line) & old
                 for what in found:
                     places.setdefault(what, []).append(f'{os.path.join(repo, rel)}:{no}')
@@ -276,33 +278,46 @@ def create(lane, rev, accept=(), overlay=None):
     for path in (room, state):
         if path.exists():
             raise SystemExit(f'{path} exists: lanes.py destroy {lane} first')
-    targets, home = targets_of(lane), lane_repo(lane)
-    texts, kept, headers = skeleton.of_lane(lane) if targets else ({}, [], set())
+    targets, rel, home = lane_targets(lane), lane_rel(lane), lane_repo(lane)
+    probe = lane.startswith('probe')
+    if not probe and not targets and not upstream_range():
+        raise SystemExit(f'{lane} has no old files and run.toml has no range: its audit would check nothing')
+    if not rel and any(t.startswith('tools/cleanroom/') for t in targets):
+        raise SystemExit(f'{lane} rewrites tools/cleanroom, which every room mounts: its author would see the old files')
+    changed = targets and git(home, '--literal-pathspecs', 'status', '--porcelain', '--', *targets)
+    if changed:
+        raise SystemExit(f'files of {lane} differ from HEAD:\n{changed}')
+    supplied = [t for t in targets if overlay and (overlay / rel / t).is_file()]
+    texts, kept, headers = skeleton.of_lane(lane, supplied) if targets else ({}, [], set())
     slots.setup()
     base = {'': git(REAL, 'rev-parse', rev).strip(), 'dine-atl': git(ATL, 'rev-parse', 'HEAD').strip(),
             'dine-art': git(REAL / 'dine-art', 'rev-parse', 'HEAD').strip()}
     for repo, sha in base.items():
         roomtool.extract(REAL / repo, sha, room / repo)
+    # as committed, before the overlay and the author
+    state.mkdir(parents=True)
+    shutil.copytree(room / 'tools/cleanroom', state / 'tools')
     (room / '.gitmodules').unlink(missing_ok=True)
     # the log quotes upstream's old code
     shutil.rmtree(room / 'licensing/reimplementation-logs', ignore_errors=True)
     for rel, old, new in ROOM_EDITS:
         roomtool.replace(room / rel, old, new)
-    for rel in ABSENT.get(lane, ()):
-        (room / rel).unlink()
+    for name in lane_option(lane, 'absent'):
+        (room / name).unlink()
 
     for t in targets:
-        (room / home.name / t).unlink()
-        if texts[t] is not None:
-            (room / home.name / t).write_text(texts[t])
+        (room / rel / t).unlink()
+        if texts.get(t) is not None:
+            (room / rel / t).write_text(texts[t])
     if overlay:
         sh('cp', '-rT', '--remove-destination', overlay, room)
+        shutil.copytree(overlay, state / 'overlay', symlinks=True)
     for name in headers:
         (room / 'dine-atl' / HEADERS / name).unlink(missing_ok=True)
     given = '\n'.join(p.read_text(errors='replace') for p in sorted(overlay.rglob('*')) if p.is_file()) if overlay else ''
-    parts = [p.read_text(errors='replace') for t in targets if overlay and (p := overlay / home.name / t).is_file()]
-    names = set(private_names.names(targets, home)) - set(WORD.findall('\n'.join(parts))) if targets else set()
-    old = set().union(*lane_lines(targets, home != ATL)) - set(map(norm, given.split('\n'))) if targets else set()
+    parts = [(overlay / rel / t).read_text(errors='replace') for t in supplied]
+    names = set(private_names.names(lane)) - set(WORD.findall('\n'.join(parts))) if targets else set()
+    old = set() if probe else set().union(*lane_lines(targets, home)) - set(map(norm, given.split('\n')))
     if targets:
         lines = old_lines(targets, home) - {' '.join(line.split()) for line in given.split('\n')}
         redacted = roomtool.redact_notes(room, targets, names, lines)
@@ -310,22 +325,20 @@ def create(lane, rev, accept=(), overlay=None):
 
     (room / 'dine-atl/subprojects').mkdir(exist_ok=True)
     copy_builds(room)
-    if home != ATL:
-        for rel in ART_OUT:
-            (room / rel).unlink()
+    for name in options(lane)['withheld']:
+        (room / name).unlink()
     for name in SHARED:
         (room / name).mkdir(parents=True)
     shutil.copytree(REAL / '.claude/agents', room / '.claude/agents')
     for agent in (room / '.claude/agents').glob('*.md'):
         agent.write_text(agent.read_text() + NO_PHONE)
-    state.mkdir(parents=True)
     write_config(lane, state)
     found = scan(lane)
     if found:
         raise SystemExit('compiled copies of the old code in the room:\n  ' + '\n  '.join(found))
 
-    # Room A builds dine-art first, with the makefile that its author writes
-    if home == ATL and in_room(lane, ['tools/dine', 'linux', 'build', 'atl-java'], stdout=subprocess.DEVNULL).returncode:
+    # a lane of dine-art builds it first, with the files that its author writes
+    if rel != 'dine-art' and in_room(lane, ['tools/dine', 'linux', 'build', 'atl-java'], stdout=subprocess.DEVNULL).returncode:
         raise SystemExit(f'the first Java build failed: lanes.py run {lane} -- tools/dine linux build atl-java')
     for repo in REPOS:
         sh('git', 'init', '-q', '-b', 'main', room / repo)
@@ -337,13 +350,16 @@ def create(lane, rev, accept=(), overlay=None):
         git(room / repo, '-c', 'maintenance.auto=false', '-c', 'gc.auto=0', 'commit', '-q', '-m', 'Room')
         (room / repo / '.git/commondir').write_text('.\n')
         shutil.copytree(room / repo / '.git', state / 'git' / (repo or 'dine'))
-    leaks = shown(room, {r: state / 'git' / (r or 'dine') for r in REPOS}, targets, home.name,
-                  names, old, accept) if targets else []
+    leaks = [] if probe else shown(room, {r: state / 'git' / (r or 'dine') for r in REPOS}, targets, rel,
+                                   names, old, accept)
     if leaks:
         raise SystemExit('the room shows the old files:\n  ' + '\n  '.join(leaks))
-    if targets:
-        lane_sets(targets, [room / r for r in REPOS], state / 'sets', home != ATL, given)
-    info = {'lane': lane, 'base': base, 'targets': targets, 'sessions': []}
+    if probe:  # probe.py adds its canaries to them for the audit
+        for name in ('hidden', 'fingerprints', 'written'):
+            write_set(state / 'sets' / name, ())
+    else:
+        lane_sets(targets, [room / r for r in REPOS], state / 'sets', home, given)
+    info = {'lane': lane, 'base': base, 'repo': rel, 'options': options(lane), 'targets': targets, 'sessions': []}
     (state / 'state.json').write_text(json.dumps(info, indent=1) + '\n')
     print(*(f'kept by exception: {k}' for k in kept), f'room {room}: {len(targets)} files to write', sep='\n')
 
@@ -351,7 +367,7 @@ def create(lane, rev, accept=(), overlay=None):
 def scan(lane):
     """Files of the room's own tree that hold compiled code of the lane's old files."""
     room, _ = paths(lane)
-    targets = targets_of(lane)
+    targets = lane_targets(lane)
     found = compiled.copies(room, targets, lane_repo(lane), skip=SHARED) if targets else []
     return [f for f in found if not f.endswith(BROKEN)]
 
@@ -390,6 +406,9 @@ def session(lane, message, resume):
         info['sessions'].append(str(uuid.uuid4()))
         (state / 'state.json').write_text(json.dumps(info, indent=1) + '\n')
     sid = info['sessions'][-1]
+    sent = state / 'messages'
+    sent.mkdir(exist_ok=True)
+    (sent / f'{len(list(sent.iterdir()))}.md').write_text(message)
     r = claude(lane, ['--resume' if resume else '--session-id', sid], message)
     results = state / 'results'
     results.mkdir(exist_ok=True)

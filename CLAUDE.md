@@ -24,6 +24,7 @@ Where the rest is (read the one a task touches):
   internals, iOS build traps); its Contents list says when to read each section.
 - `notes/atl-port.md` (ATL slots, builds, milestones), `notes/decisions.md` (fork decisions),
   `notes/art-findings.md` (ART config), `notes/nav-gestures.md`, `notes/icons.md`.
+- `tools/cleanroom/README.md`: clean-room rewrites (the method, briefs for each role, scripts).
 
 ## Commands
 

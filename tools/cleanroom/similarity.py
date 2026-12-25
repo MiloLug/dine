@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Compares new files with every upstream line of dine-atl and sorts the lines they share. Dirty side.
+"""Compares a lane's new files with every upstream line and sorts the lines they share. Dirty side.
 
-similarity.py [--art] --base REV [--spec FILE]... [--root DIR] FILE...    FILEs are paths of dine-atl, read under DIR
-The upstream lines are those of the tree at REV, the commit the rooms started from, that a commit by somebody
-else added (every line `git blame` gives to others is one), and those the upstream range adds. A shared line counts from 30 characters on, or from 12 when it is in the old version
-of the same file. With --art (lane A) the FILEs are paths of dine-art, and the upstream lines are those that a commit
-by somebody else ever added to the lane's files; libandroidfw's other files count as AOSP. Classes, the first that fits:
+similarity.py --lane LANE [FILE...]    FILEs are paths of the lane's repo, read in its room; by default every
+                                       file the room changed or added, in any repo
+The upstream lines of a dine-atl or dine file are those of dine-atl's tree at the commit the room started from
+that a commit by somebody else added (every line `git blame` gives to others is one), and those the run's range
+adds. Those of a dine-art file are what a commit by somebody else ever added to the lane's files (for a lane of
+another repo, to the files compared), and libandroidfw's other files count as AOSP. A shared line counts from 30
+characters on, or from 12 when it is in the old version of the same file. Classes, the first that fits:
   generated    the file is made by a tool
   aosp         an AOSP file has the line, annotations and `final` aside
   declaration  a declaration, an import or an include
-  spec         a spec names what the line declares or calls
+  spec         the lane's spec names what the line declares or calls
   ours         a commit of ours added the line too
   other
 aosp, spec and declaration are accepted; the user decides on ours and other. Exit 1 when there are any.
 """
 import argparse
 import collections
+import os
 import re
 import subprocess
 import sys
@@ -24,9 +27,12 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lanes  # noqa: E402
+import lanetable  # noqa: E402
+import place  # noqa: E402
 from cleanroom import FP_MIN, HIDDEN_MIN, norm  # noqa: E402
-from fingerprints import AUTHOR, TEXT, file_lines, git, in_aosp, is_decl  # noqa: E402
-from lanetable import AOSP, ART, ART_FILES, ATL, RANGE, REAL  # noqa: E402
+from fingerprints import TEXT, file_lines, git, in_aosp, is_decl  # noqa: E402
+from lanetable import AOSP, ART, ATL, AUTHOR, REAL, upstream_range  # noqa: E402
 from room import extract  # noqa: E402
 
 CACHE = REAL / 'out/cleanroom/similarity'
@@ -71,7 +77,8 @@ def base_lines(rev):
         for f, lines in zip(files, _added(sha, ATL)):
             f.write_text('\n'.join(sorted(lines & now)))
     up, own = (set(f.read_text().split('\n')) for f in files)
-    for line in git(ATL, 'diff', '-U0', '--no-color', '--no-ext-diff', *RANGE.split('..')).splitlines():
+    rng = upstream_range()
+    for line in git(ATL, 'diff', '-U0', '--no-color', '--no-ext-diff', *rng.split('..')).splitlines() if rng else ():
         if line.startswith('+') and not line.startswith('+++ ') and len(norm(line[1:])) >= HIDDEN_MIN:
             up.add(norm(line[1:]))
     return up, own
@@ -104,41 +111,64 @@ def classify(path, line, aosp, spec, ours):
     return 'ours' if line in ours else 'other'
 
 
-def compare(files, root, rev, specs, aosp=AOSP, art=False):
-    """[(file, line number, class, line)]"""
-    repo = ART if art else ATL
-    up, ours = _added(rev, repo, ART_FILES) if art else base_lines(rev)
-    hits = []
-    for path in files:
-        old = subprocess.run(['git', '-C', str(repo), 'show', f'{rev}:{path}'], capture_output=True, text=True,
+def commit(repo, rev):
+    """rev, when repo has such a commit."""
+    if subprocess.run(['git', '-C', str(repo), 'rev-parse', '-q', '--verify', f'{rev}^{{commit}}'],
+                      capture_output=True).returncode:
+        raise SystemExit(f'{rev} is no commit of {repo}')
+    return rev
+
+
+def compare(files, root, base, specs, aosp=AOSP, lane_files=()):
+    """[(file, line number, class, line)]. files: [(repo folder, path)], read under root/folder; base: folder ->
+    the commit the old version is of; lane_files: the lane's, when it is of dine-art."""
+    repos = {'': REAL, 'dine-atl': ATL, 'dine-art': ART}
+    art_files = list(lane_files) or [path for rel, path in files if rel == 'dine-art']
+    upstream, hits, shown = {}, [], {}
+    for rel, path in files:
+        sha = commit(repos[rel], base[rel])
+        kind = 'art' if rel == 'dine-art' else 'atl'
+        if kind not in upstream:
+            upstream[kind] = _added(sha, ART, art_files) if kind == 'art' else base_lines(commit(ATL, base['dine-atl']))
+        up, ours = upstream[kind]
+        old = subprocess.run(['git', '-C', str(repos[rel]), 'show', f'{sha}:{path}'], capture_output=True, text=True,
                              errors='replace').stdout
         old = {norm(s) for s in old.splitlines()}
-        for no, raw in enumerate((root / path).read_text(errors='replace').splitlines(), 1):
+        name = os.path.join(rel, path)
+        shown[name] = kind
+        for no, raw in enumerate((root / rel / path).read_text(errors='replace').splitlines(), 1):
             line = norm(raw)
             if len(line) >= HIDDEN_MIN and line in up and (len(line) >= FP_MIN or line in old):
-                hits.append((path, no, line))
+                hits.append((name, no, line))
     wanted = {h[2] for h in hits} | {loose(h[2]) for h in hits}
     known = in_aosp(wanted, aosp) if wanted else set()
-    if art:
+    art_known = set(known)
+    if 'art' in upstream:
         for p in (ART / 'libandroidfw').rglob('*'):
-            if p.suffix in ('.h', '.cpp') and str(p.relative_to(ART)) not in ART_FILES:
-                known |= wanted & file_lines(p, HIDDEN_MIN)
+            if p.suffix in ('.h', '.cpp') and str(p.relative_to(ART)) not in art_files:
+                art_known |= wanted & file_lines(p, HIDDEN_MIN)
     spec = '\n'.join(Path(s).read_text() for s in specs)
-    return [(path, no, classify(path, line, known, spec, ours), line) for path, no, line in hits]
+    return [(name, no, classify(name, line, art_known if shown[name] == 'art' else known, spec,
+                                upstream[shown[name]][1]), line) for name, no, line in hits]
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--base', required=True)
-    ap.add_argument('--spec', action='append', default=[])
-    ap.add_argument('--root', type=Path)
-    ap.add_argument('--art', action='store_true')
-    ap.add_argument('files', nargs='+')
+    ap.add_argument('--lane', required=True)
+    ap.add_argument('files', nargs='*')
     a = ap.parse_args()
-    rows = compare(a.files, a.root or (ART if a.art else ATL), a.base, a.spec, art=a.art)
-    for path in a.files:
-        counts = collections.Counter(kind for p, _, kind, _ in rows if p == path)
-        print(f'{path}: {sum(counts.values())} shared' + ''.join(f', {k} {n}' for k, n in sorted(counts.items())))
+    info = lanes.read_state(a.lane)
+    rel = info['repo']
+    files = [(rel, f) for f in a.files] or [
+        (repo, path) for repo in lanes.REPOS for status, path in place.changes(a.lane, repo)
+        if status != 'D' and place.kind(status, path, repo, info['targets'], rel) in ('lane', 'new', 'edit')]
+    spec = lanetable.spec(a.lane)
+    rows = compare(files, lanes.paths(a.lane)[0], info['base'], [spec] if spec.is_file() else [],
+                   lane_files=info['targets'] if rel == 'dine-art' else ())
+    for repo, path in files:
+        name = os.path.join(repo, path)
+        counts = collections.Counter(kind for p, _, kind, _ in rows if p == name)
+        print(f'{name}: {sum(counts.values())} shared' + ''.join(f', {k} {n}' for k, n in sorted(counts.items())))
     asked = [r for r in rows if r[2] in ASK]
     for path, no, kind, line in asked + [r for r in rows if r[2] in ('spec', 'declaration')]:
         print(f'  {kind}\t{path}:{no}\t{line[:160]}')

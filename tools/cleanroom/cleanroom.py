@@ -2,11 +2,12 @@
 """What the guard, the audit and the similarity check of the clean rooms share: the web rules, and the forms in
 which a source line can stand in a tool's output."""
 import hashlib
+import json
 import re
 import subprocess
 from pathlib import Path
 
-from lanetable import lane_repo
+from lanetable import lane_option
 
 FP_MIN = 30
 HIDDEN_MIN = 12
@@ -23,15 +24,15 @@ STRINGS = ['gitlab.com', 'milolug/dine-atl', 'milolug/dine-art', 'translation_la
 
 def web_domains(lane):
     """Hosts the lane's room reaches, by its sandbox and its guard. Whole hosts only: a sandbox can't hold a tool
-    to a path, so github.com with its mirrors is none of them, and T reads Conscrypt from third_party/."""
-    return WEB + (['boringssl.googlesource.com'] if lane == 'T' else [])
+    to a path, so a host with mirrors of the old code is none to add."""
+    return WEB + lane_option(lane, 'web')
 
 
 class WebRules:
     """What a lane room's guard denies. The mount namespace covers files; this covers the network."""
 
-    def __init__(self, lane):
-        self.hosts = web_domains(lane)
+    def __init__(self, hosts):
+        self.hosts = hosts
 
     def url_reason(self, url):
         m = re.match(r'^https?://([^/:?#@\\]+)(?::\d+)?(?:[/?#]|$)', url.strip(), re.I)
@@ -189,13 +190,16 @@ class LaneRoom:
     def __init__(self, lane, root, state, own=True):
         """own: lines the room's dine-atl sources hold now are not counted (what a session saw); False for
         text it wrote."""
-        self.rules = WebRules(lane)
-        repo = lane_repo(lane).name
-        atl, git_dir = Path(root) / repo, Path(state) / 'git' / repo
         files = [Path(state) / 'sets' / n for n in (('hidden', 'fingerprints') if own else ('written', 'written'))]
-        for path in (git_dir, *files):
+        saved = Path(state) / 'state.json'
+        for path in (saved, *files):
             if not path.exists():
                 raise SystemExit(f'{path} is missing: the room of {lane} can\'t be audited')
+        info = json.loads(saved.read_text())
+        self.rules = WebRules(WEB + info['options']['web'])
+        atl, git_dir = Path(root) / info['repo'], Path(state) / 'git' / (info['repo'] or 'dine')
+        if not git_dir.exists():
+            raise SystemExit(f'{git_dir} is missing: the room of {lane} can\'t be audited')
         written = set()
         if own:
             for rel in _changed_files(atl, git_dir):

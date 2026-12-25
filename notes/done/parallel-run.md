@@ -1,9 +1,11 @@
 <!-- SPDX-License-Identifier: MIT -->
 # The parallel clean-room run
 
+Done 2026-12-25. The method and the tools for a new run are in `tools/cleanroom/README.md`; the scripts as this run used them are at dine `ac4a592`.
+
 The plan for the rest of the GPL purge (:=general-todo::DINE-20=:): about 600 dine-atl files, wolfSSL,
 the docs, and a review of our own files. All its tasks, :=GPL-parallel::P2=: to :=GPL-parallel::P12=:, are done. What is GPL and how much is
-in `README.md`. The finished serial run is in `../done/ATL-clean-18-12-26.md` and `clean-room-run.md`.
+in `../GPL-purge/README.md`. The finished serial run is in `ATL-clean-18-12-26.md` and `../../licensing/reimplementation-logs/gpl-purge-1/method/clean-room-run.md`.
 
 Its tasks are :=GPL-parallel::P2=: to :=GPL-parallel::P12=:, namespace `GPL-parallel`. Run them in that order. Each session that commits asks the user first: the git hook reads only that session's words.
 Nothing is pushed.
@@ -31,7 +33,7 @@ Nothing is pushed.
   Questions and test feedback go through the integrator.
 - **The integrator is the common testing agent.** It works in the real checkout, merges lanes in batches,
   runs the full Linux gate and one phone run per batch, bisects a red batch, and sends authors only safe
-  feedback (`clean-room-run.md`, "Rules for this session").
+  feedback (`../../licensing/reimplementation-logs/gpl-purge-1/method/clean-room-run.md`, "Rules for this session").
 
 Rejected: a worktree per author in one room (keeps the redaction that leaked several times); giving rooms
 only a body-stripped jar of the other lanes (tests can't run); an overlay source tree with a flip list
@@ -82,9 +84,9 @@ upstream's own edits state no license. They ship in the app.
 
 ### What is left
 
-`lanes.tsv` names the lane of each file; `lanes.py` cuts it from `dine-atl-files.tsv` and fails on a file no rule
-matches. How much is left after :=GPL-parallel::P8=: is in `README.md`. Then: 600 files, 17,306 upstream lines not found in AOSP, 3,655 of them docs. Left out: tests, generated and
-license files, and the 34 files with matches that the finished run wrote (`rewritten.txt`).
+`../GPL-purge/lanes.tsv` names the lane of each file; `lanes.py` (`tools/cleanroom/cut_lanes.py` today) cuts it from `../GPL-purge/dine-atl-files.tsv` and fails on a file no rule
+matches. How much is left after :=GPL-parallel::P8=: is in `../GPL-purge/README.md`. Then: 600 files, 17,306 upstream lines not found in AOSP, 3,655 of them docs. Left out: tests, generated and
+license files, and the 34 files with matches that the finished run wrote (`../GPL-purge/rewritten.txt`).
 
 | Lane | Contents | Files | Lines |
 |---|---|---|---|
@@ -101,14 +103,14 @@ license files, and the 34 files with matches that the finished run wrote (`rewri
 | L10 app, os | `android/app`, its C, `android/os` with `MessageQueue`, without `Process`, `preference` | 75 | 1,300 |
 | L11 content, pm, services | `content`, `pm`, `location`, `net`, `telephony`, `vending` and the like | 74 | 1,087 |
 | L12 host, atl, util | `main-executable`, `backends/{host,system}`, `android/atl`, `android/util`, test-runner, `ghax`, `gstub`, `htc`, `Process` | 70 | 1,168 |
-| D docs | `doc/`, `README.md`, `src/.clang-format`, `.gitignore`, upstream's two screenshots | 14 | 3,655 |
+| D docs | `doc/`, `../GPL-purge/README.md`, `src/.clang-format`, `.gitignore`, upstream's two screenshots | 14 | 3,655 |
 | A dine-art's own files | `libandroidfw/androidfw_c_api.cpp` and its header, `LambdaProxy.java`, `Makefile`, `art-standalone.pc.in`, `.gitlab-ci.yml` | 6 | 1,438 |
 | T TLS | :=GPL-parallel::P9=:; takes the conscrypt stand-ins, `SSLSockets`, `X509TrustManagerExtensions` from L11 | 6 | 16 |
 | Z small parts | :=GPL-parallel::P10=:; the two `org.unifiedpush.*.xml` counted here | 2 | 40 |
 
 296 of the files outside lane D have 5 lines or fewer. 50 of them have none and are upstream's by category; they are
 rewritten too. The build script, `remove_unused_resources.py`, `framework-res.apk` and `res/values/attrs.xml` of
-`res/framework-res` belong to :=GPL-parallel::P11=: (`P11` in `lanes.tsv`).
+`res/framework-res` belong to :=GPL-parallel::P11=: (`P11` in `../GPL-purge/lanes.tsv`).
 
 Seams used both ways across lanes: `app/Dialog.java` with `view/Window.java` (L10, L9);
 `InputMethodManager.java` with `widget/EditText.java` (L9, L8). Many lanes edit `src/jni_calls/jni_calls.list` and
@@ -136,7 +138,7 @@ Linux suite 1 to 4 min.
 - Of the files :=atl-port::M7e=: worked on, one is still upstream's: `api-impl-jni/media/android_media_MediaCodec.c`,
   video only now, its audio part deleted. The session that had read it (dine-atl 6c1837be) wrote its two crash
   fixes, `api-impl-jni/media/codec_data.{c,h}` (new), and edits of `VideoDecoder` in
-  `api-impl/android/media/MediaCodec.java`. The rest of L3 is as it was. `rewrite/C5.md` lists the natives as they were before.
+  `api-impl/android/media/MediaCodec.java`. The rest of L3 is as it was. `../GPL-purge/rewrite/C5.md` lists the natives as they were before.
 - Its replacement also checks what the old file doesn't: the scaler context and the picture's allocation for
   NULL, and `avcodec_open2`'s failure in `native_start`, which only prints (by reading, the next buffer call then
   throws `CodecException`). It should show a frame VAAPI can't export (:=bug-tracker::ATL-398=:) and must not read a freed widget
@@ -249,7 +251,7 @@ Done 2026-12-24. The scripts are in `tools/cleanroom/`, each with its usage in i
 - `run` has no network unless `run --net` is given.
 - A lane name that starts with `probe` makes a room with nothing taken out, for measuring.
 - In a room `tools/dine test` waits for a slot by itself. In the real checkout it doesn't.
-- `create` knows the lanes of `lanes.tsv`. Lane A isn't in it, and room T must also lose the wolfSSL sources
+- `create` knows the lanes of `../GPL-purge/lanes.tsv`. Lane A isn't in it, and room T must also lose the wolfSSL sources
   (:=GPL-parallel::P9=:): `create` refuses both until that is added.
 - Room T doesn't get `github.com`: the CLI's sandbox opens whole hosts only, so it would open the mirrors of the old code
   too. Its author reads Conscrypt from the pinned `third_party/` clone that :=GPL-parallel::P9=: item 1 makes first.
@@ -315,8 +317,8 @@ The rows are in `dine-atl/doc/AOSP.md`. A swapped file is AOSP's text plus one l
 
 ### P6: Interface specs
 
-Done 2026-12-24. `rewrite/L0.md` to `rewrite/L12.md` say what the skeletons can't: contracts, callers, threads, tests,
-open tracker entries. `spec-brief.md` has the rules they follow. A second agent reviewed each for leaks, wrong claims
+Done 2026-12-24. `../GPL-purge/rewrite/L0.md` to `../GPL-purge/rewrite/L12.md` say what the skeletons can't: contracts, callers, threads, tests,
+open tracker entries. `../../licensing/reimplementation-logs/gpl-purge-1/method/spec-brief.md` has the rules they follow. A second agent reviewed each for leaks, wrong claims
 and gaps.
 - **Seams.** Each file of the table above, and `Dialog.java`, `Window.java`, `InputMethodManager.java`, `EditText.java`,
   has one `## Seam:` section in its owner's spec. `out/cleanroom/p6/seams.py` copies it word for word into the users'
@@ -334,7 +336,7 @@ and gaps.
   `frameworks-av-android-17.0.0_r2` (the NDK media headers), `libcore-android-security-10.0.0_r75` (`dalvik.annotation`),
   `tools-platform-compat-android-13.0.0_r84`, `frameworks-support-android-9.0.0_r1` (`NonNull`),
   `external-tagsoup-android-17.0.0_r2`. `out/cleanroom/p6/fetch_aosp.py` fetches them again.
-- `attrs.xml` moved from L5 to :=GPL-parallel::P11=: in `lanes.tsv`.
+- `attrs.xml` moved from L5 to :=GPL-parallel::P11=: in `../GPL-purge/lanes.tsv`.
 - **Hidden in every room** (`HIDDEN` in `lanes.py`): `main_executable/`, `wrapper/` and `.git` of
   `third_party/bionic_translation`, which hold near copies of L12's `bionic_compat.c` and of `util.c`'s log functions. `out/cleanroom/p6/copies.py` looks for such copies in the shared
   directories; it finds no other.
@@ -355,7 +357,7 @@ and gaps.
 
 Done 2026-12-25: L0 (dine-atl `6a3768c2`), L4 (`b6e5839f`), L1 (`5d1cf350`).
 
-**How a lane goes.** The author gets `author-brief.md` with its lane's notes, the spec `rewrite/L<n>.md` and the skeletons,
+**How a lane goes.** The author gets `../../licensing/reimplementation-logs/gpl-purge-1/method/author-brief.md` with its lane's notes, the spec `../GPL-purge/rewrite/L<n>.md` and the skeletons,
 fills its files, runs the Linux suites through the slots and `tools/dine ios build-atl`, and ends with a result file.
 The integrator then, per lane:
 1. `audit.py --lane` and `similarity.py --base <commit before the lane>`. An output hit counts as a leak only when
@@ -363,7 +365,7 @@ The integrator then, per lane:
 2. `place.py <lane> --apply`, both Linux builds, `apidiff.py` against the old `hax.jar`.
 3. At the same time: the Linux gate, `ios build-atl`, and an old/new comparison by the `reviewer` agent, which writes a
    "Safe feedback" part without a word of the old text. `lanes.py resume <lane> <message>` sends it to the author.
-4. The phone pass, `doc/AOSP.md` rows, tickets, the row in `README.md`, the commit. Then the transcripts and the result
+4. The phone pass, `doc/AOSP.md` rows, tickets, the row in `../GPL-purge/README.md`, the commit. Then the transcripts and the result
    file go to `out/cleanroom/transcripts/<lane>/` and the room is destroyed.
 
 **The pilot's numbers**
@@ -399,7 +401,7 @@ The integrator then, per lane:
 
 ### P8: The other lanes
 
-Done 2026-12-25: every lane is rewritten; none had to keep its old files. Commits: the lanes' rows in `README.md`, "Done in the clean room".
+Done 2026-12-25: every lane is rewritten; none had to keep its old files. Commits: the lanes' rows in `../GPL-purge/README.md`, "Done in the clean room".
 
 | | L2 | L3 | L5 | L6 | L7 | L8 | L9 | L10 | L11 | L12 | A |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -514,7 +516,7 @@ Room Z.
   and two commented-out `<enum name="default" value="0" />` (2498, 2562). With AOSP's text `aapt` stops with
   `invalid symbol: 'default'`; with only line 10123 changed it writes the invalid name `multi-select` into `R.java`. It
   needs a tool that takes both names; whether `aapt2` does is not checked.
-- Lane D, in a room with a fresh author: write each doc new from the tree, dine-art's `README.md` (35 upstream lines) too, or delete
+- Lane D, in a room with a fresh author: write each doc new from the tree, dine-art's `../GPL-purge/README.md` (35 upstream lines) too, or delete
   it where nothing is lost: the logo, the diagram, screenshots, a doc whose content is elsewhere. Each deletion is listed for the
   user with its reason (decided 2026-12-25).
 
@@ -523,7 +525,7 @@ Room Z.
 - **The review read 270 files** (195 of the 210 and 75 `ours_no_signal`): 224 clean, 27 with parts of AOSP or Skia, 9 with
   derived functions, 10 unsure. Four of the unsure went to lane W too, six stayed after a third reader. The `ours_no_signal`
   files came in because one of them, `sensors.c`, was derived.
-- **Lane W** (`rewrite/W.md`): three author turns. `shell_portal` (`open.c`) came out the same as before, so the commit doesn't
+- **Lane W** (`../GPL-purge/rewrite/W.md`): three author turns. `shell_portal` (`open.c`) came out the same as before, so the commit doesn't
   show it. The lane also ended two defects: a bitmap drawn with its source partly outside it
   erased the rest of its target in modes such as SRC, and the accelerometer's numbers were read in the user's locale.
 - **Resources:** `dine-atl/build-aux/framework_res.py` makes the package and the classes with `aapt2`; no id differs. `attrs.xml` is AOSP's:
@@ -538,15 +540,15 @@ Room Z.
   upstream lines and awkward interfaces. The rest of this task is the main session's.
 - Put `SPDX-License-Identifier: MIT` on the first line the format allows in every file wholly ours: after a shebang, an
   XML declaration or `swift-tools-version`.
-- Regenerate the inventory. Update the license texts, the notices, both forks' READMEs, `../licensing-future.md` and
-  `components.tsv`. dine-atl's `LICENSE.txt` changes only after the user approves the final list.
+- Regenerate the inventory. Update the license texts, the notices, both forks' READMEs, `../../licensing/app-store.md` and
+  `../GPL-purge/components.tsv`. dine-atl's `LICENSE.txt` changes only after the user approves the final list.
 - Full Linux and phone gate, a release build (`tools/dine --release`) with its bundle check.
 - Close :=general-todo::DINE-20=:. Ask the user about deleting the rooms.
 
 **Done 2026-12-25.** dine-atl `48238e94` (marks), `6127cd3a` (lane S), dine-art `89c27f9f`, `e9c730ba`, dine `3746b19` to `c2dfd4a`.
 
-- **Inventory:** 1,579 lines in 216 code and build files of dine-atl still equal upstream's. `README.md` says what they are.
-- **One room was enough.** Lane S (`rewrite/S.md`) took one author turn: 53 minutes, $9.61. It wrote the last six files that nobody could
+- **Inventory:** 1,579 lines in 216 code and build files of dine-atl still equal upstream's. `../GPL-purge/README.md` says what they are.
+- **One room was enough.** Lane S (`../GPL-purge/rewrite/S.md`) took one author turn: 53 minutes, $9.61. It wrote the last six files that nobody could
   call ours or upstream's, the places where a new file kept upstream's order for no reason, and deleted what nothing used.
   A script that looks for equal lines in a row (91 runs, read one by one) found those orders; a line count doesn't.
 - **Marks:** 1,477 files say MIT. In dine and dine-atl, a file that has no mark and no notice is generated, a license text, AOSP's resource

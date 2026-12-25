@@ -1,6 +1,15 @@
+#!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Paths of the lane tools and the lanes of notes/GPL-purge/lanes.tsv."""
+"""Paths of the lane tools, and the lanes of the active run: the folder notes/<run>/ that holds run.toml.
+
+lanetable.py [LANE]    without LANE the run folder and each lane with its repo and file count; with LANE its
+                       repo, options and files
+A lane whose name starts with "probe" needs no run and has no files.
+"""
+import argparse
 import csv
+import sys
+import tomllib
 from pathlib import Path
 
 REAL = Path(__file__).resolve().parents[2]
@@ -8,77 +17,95 @@ ATL = REAL / 'dine-atl'
 ART = REAL / 'dine-art'
 AOSP = REAL / 'out/aosp'
 ROOMS = REAL.parent / 'dine-rooms'
-NOTES = REAL / 'notes/GPL-purge'
-RANGE = 'd658957d..2db81583'  # upstream commits after our last merge
-# blame gives a text that was replaced and put back to whoever put it back: a file that equals this commit's is
-# blamed there. inventory.py has the same constant.
-BEFORE_SWAPS = '06389e3f'
-# Lane A, in dine-art: the files of art_standalone's own (rewrite/A.md). lanes.tsv covers dine-atl only.
-ART_LANE = 'A'
 OJLUNI = 'libcore/ojluni/src/main/java'
-ART_FILES = ['libandroidfw/androidfw_c_api.cpp', 'libandroidfw/include/androidfw/androidfw_c_api.h',
-             f'{OJLUNI}/java/lang/invoke/LambdaProxy.java', 'Makefile', 'art-standalone.pc.in']
-
-# Lanes W and S, in dine-atl: finished files with a part that is written new (rewrite/W.md, rewrite/S.md); lanes.tsv
-# lists only upstream's files.
-PART_LANES = {'W': [
-    'src/api-impl-jni/graphics/android_atl_ATLCanvas.c',
-    'src/backends/device/desktop-linux/sensors.c',
-    'src/backends/gfx/cairo/painter.c',
-    'src/backends/gfx/coregraphics/draw.c',
-    'src/backends/shell/desktop-linux/open.c',
-    'src/backends/shell/desktop-linux/pick.c',
-    'src/backends/shell/desktop-linux/share.c',
-    'src/backends/system/desktop-linux/keystore.c',
-    'src/backends/ui/uikit/view.m',
-    'src/shared/input.c',
-    'src/shared/keys.h',
-    'src/shared/ninepatch.c',
-    'src/shared/region.c',
-    'src/shared/region.h',
-], 'S': [
-    'src/api-impl-jni/graphics/AndroidPaint.h',
-    'src/api-impl-jni/media/org.mpris.MediaPlayer2.xml',
-    'src/api-impl-jni/views/AndroidLayout.c',
-    'src/api-impl-jni/widgets/WrapperWidget.c',
-    'src/api-impl-jni/widgets/android_view_SurfaceView.h',
-    'src/api-impl-jni/widgets/android_widget_DatePicker.c',
-    'src/api-impl/android/app/ContextImpl.java',
-    'src/api-impl/android/media/AudioManager.java',
-    'src/api-impl/android/media/session/MediaSession.java',
-    'src/backends/gfx/coregraphics/draw.c',
-    'src/backends/gfx/coregraphics/text.c',
-    'src/backends/gfx/record/canvas.c',
-    'src/backends/gfx/record/record.h',
-    'src/backends/ui/records/ui.c',
-    'src/gstub/com/google/android/gms/maps/internal/CreatorImpl.java',
-    'src/libandroid/native_window.h',
-    'src/shared/app.h',
-    'src/shared/startup.h',
-    'src/shared/windows.c',
-]}
+AUTHOR = 'Lia Va'
+# blame gives a text that was replaced and put back to whoever put it back: a file that equals this commit's is
+# blamed there.
+BEFORE_SWAPS = '06389e3f'
+# `repo` of a [lanes.X] table -> the repo's folder
+FOLDERS = {'dine': '', 'dine-atl': 'dine-atl', 'dine-art': 'dine-art'}
+# Lists of a [lanes.X] table, paths relative to the checkout but for web's hosts.
+OPTIONS = ('absent', 'hidden', 'withheld', 'web')
 
 
-def lane_repo(lane):
-    """The repo that a lane's paths are relative to."""
-    return ART if lane == ART_LANE else ATL
+def run_dir():
+    found = sorted(REAL.glob('notes/*/run.toml'))
+    if len(found) != 1:
+        what = f'{len(found)} runs: {" ".join(str(p.parent) for p in found)}' if found else 'no run'
+        raise SystemExit(f'{what} (one notes/*/run.toml is a run): see tools/cleanroom/README.md')
+    return found[0].parent
+
+
+def _config():
+    return tomllib.loads((run_dir() / 'run.toml').read_text())
+
+
+def _table(lane):
+    return {} if lane.startswith('probe') else _config().get('lanes', {}).get(lane, {})
+
+
+def upstream_range():
+    """The upstream commits of dine-atl whose lines count as old, as git's A..B, or None."""
+    return _config().get('range')
 
 
 def lanes():
-    """lane -> its files, as paths of dine-atl"""
+    """lane -> its files, as paths of its repo; none for a lane of new code only"""
     out = {}
-    with open(NOTES / 'lanes.tsv') as f:
-        for row in csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE):
-            out.setdefault(row['lane'], []).append(row['path'])
+    table = run_dir() / 'lanes.tsv'
+    if table.is_file():
+        with open(table) as f:
+            for row in csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE):
+                out.setdefault(row['lane'], []).append(row['path'])
+    for lane in _config().get('lanes', {}):
+        out.setdefault(lane, [])
     return out
 
 
 def lane_targets(lane):
-    if lane == ART_LANE:
-        return ART_FILES
-    if lane in PART_LANES:
-        return PART_LANES[lane]
+    if lane.startswith('probe'):
+        return []
     table = lanes()
     if lane not in table:
-        raise SystemExit(f'no lane {lane} in lanes.tsv; lanes: {" ".join(table)}')
+        raise SystemExit(f'no lane {lane} in {run_dir()}; lanes: {" ".join(table)}')
     return table[lane]
+
+
+def lane_rel(lane):
+    """The folder of the repo that the lane's paths are relative to: '' for dine."""
+    name = _table(lane).get('repo', 'dine-atl')
+    if name not in FOLDERS:
+        raise SystemExit(f'lane {lane}: repo {name!r} is none of {" ".join(FOLDERS)}')
+    return FOLDERS[name]
+
+
+def lane_repo(lane):
+    return REAL / lane_rel(lane)
+
+
+def lane_option(lane, key):
+    return list(_table(lane).get(key, []))
+
+
+def spec(lane):
+    return run_dir() / 'rewrite' / f'{lane}.md'
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('lane', nargs='?')
+    lane = ap.parse_args(argv).lane
+    if lane is None:
+        print(run_dir())
+        for name, files in lanes().items():
+            print(f'{name}\t{lane_rel(name) or "dine"}\t{len(files)} files')
+        return
+    files = lane_targets(lane)
+    print(f'repo: {lane_rel(lane) or "dine"}')
+    for key in OPTIONS:
+        print(f'{key}: {" ".join(lane_option(lane, key))}')
+    print(*files, sep='\n', end='\n' if files else '')
+
+
+if __name__ == '__main__':
+    sys.exit(main())

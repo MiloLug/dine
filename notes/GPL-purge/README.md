@@ -79,15 +79,12 @@ has 4 more such lines (Markdown syntax), the framework's `AndroidManifest.xml` 1
 | `dine-atl-files.tsv` | one row per tracked dine-atl file |
 | `dine-atl-summary.tsv` | the same, summed by area and category |
 | `java-hotspots.tsv` | `src/api-impl` Java files with over 100 ATL lines not found in AOSP |
-| `lanes.py`, `lanes.tsv` | which lane of the parallel run rewrites each file; reads `rewritten.txt`, the files the finished run wrote |
+| `lanes.tsv`, `rewritten.txt` | the lane of the parallel run that rewrote each file; the files that the run before it wrote |
 | `dine-art-gpl.tsv` | dine-art files whose header names the GPL or LGPL, by folder and license |
-| `inventory.py` | regenerates the four generated TSVs (all but `components.tsv`) |
+| `tools/cleanroom/` (repo root) | the method and the scripts for clean-room runs; `inventory.py` there regenerates the four generated TSVs (all but `components.tsv`) |
 | `future-dirty-ATL-upstream-spec.md` | what to build for the upstream ATL updates, for a clean-room implementer; built by the run `../done/ATL-clean-18-12-26.md` |
-| `clean-room-run.md` | how that run (done 2026-12-23) was started and operated: drift check, room build, guard probe, hand-over, the dirty operator's steps |
-| `parallel-run.md` | the plan and results of the rest: parallel rooms, lanes, TLS, tasks :=GPL-parallel::P2=: to :=GPL-parallel::P12=: |
+| `../done/parallel-run.md` | the plan and results of the rest: parallel rooms, lanes, TLS, tasks :=GPL-parallel::P2=: to :=GPL-parallel::P12=: |
 | `licensing/reimplementation-logs/gpl-purge-1/` (repo root) | the record of the purge: the authors' session logs without personal data, and copies of these notes as of 2026-12-25 |
-| `spec-brief.md` | the brief for the agents that write a lane's interface spec |
-| `author-brief.md` | the first message of a lane's author session |
 | `rewrite/L<n>.md`, `A.md`, `D.md`, `P11.md`, `S.md`, `T.md`, `W.md`, `Z.md` | the parallel run's interface spec of each lane, for its clean-room authors |
 | `rewrite/`, the rest | the finished run's rewrite targets: `areas.md` (the rule, the 73 files, their areas), `<area>.md` (each area's interface spec) |
 | `jni-calls-spec.md` | the generator of typed C wrappers for calls into Java (:=general-todo::ATL-268=:), for its clean-room author; done 2026-12-17 |
@@ -308,14 +305,14 @@ files it touches (`rewrite/areas.md`), in a room at `/static/projects/mine/dine-
 - The dirty side (`atl-clean-dirty`, in this checkout) places each committed task here, rebuilds,
   tests, and compares each rewritten file with its old upstream lines; it sends the author only
   safe feedback.
-- How it was started and operated: `clean-room-run.md`. The scripts named here were rewritten or deleted afterwards: read
+- How it was started and operated: `licensing/reimplementation-logs/gpl-purge-1/method/clean-room-run.md`. The scripts named here were rewritten or deleted afterwards: read
   them at dine `1543fe4`.
 - The hand-port plan this replaced (`ATL-merge-14-12-26`, never run) is in the superproject's
   history: `git log -- notes/ATL-merge-14-12-26.md`.
 
 ## Decisions
 
-Those of 2026-12-23 are in `parallel-run.md`, "Decisions".
+Those of 2026-12-23 are in `../done/parallel-run.md`, "Decisions".
 
 1. **gtk build.** Decided 2026-12-17: it stays, so its native lines were rewritten too. Dropping it would have lost the `--gtk` test runs and the `gtk` debug target.
 2. **TLS.** Decided 2026-12-23: Conscrypt 2.10.0 over BoringSSL. In since 2026-12-25 ("TLS").
@@ -324,7 +321,7 @@ Those of 2026-12-23 are in `parallel-run.md`, "Decisions".
 ## Method and limits
 
 ```sh
-python3 -I notes/GPL-purge/inventory.py --repo . --aosp <scratch dir>/base
+python3 tools/cleanroom/inventory.py --repo . --aosp <scratch dir>/base --out <dir>
 ```
 
 - AOSP is `platform/frameworks/base` at `android-4.4.4_r2`, `5.1.1_r38`, `6.0.1_r81`,

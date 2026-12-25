@@ -242,7 +242,7 @@ its owner's `reset` or `release`; leftovers of a killed process are deleted at t
   `MediaCodecList` keeps those names for the video types on gtk.
   :=M7e::T10=: adds `clip_mp4.mp4`:
   `ffmpeg -f lavfi -i testsrc=size=160x120:rate=10:duration=1 -f lavfi -i "sine=frequency=440:sample_rate=44100:duration=1" -c:v libx264 -pix_fmt yuv420p -c:a aac -ac 2 clip_mp4.mp4`.
-- The purge that follows (`notes/GPL-purge/parallel-run.md`) has the media files in lane L3 and recuts its lanes
+- The purge that follows (`notes/done/parallel-run.md`) has the media files in lane L3 and recuts its lanes
   after this stage. Files below that a writer mustn't open still hold upstream GPL lines.
 
 ## Unverified (the task that meets one checks it and records the answer)
@@ -499,7 +499,7 @@ paragraph of `notes/platform-features.md`; the :=atl-port::M7e=: status; `notes/
 `doc/Architecture.md`, `tests/README.md`, `docs/first-run.md:97-101` (GtkMediaFile); closed:
 :=general-todo::ATL-302=:, :=bug-tracker::ATL-303=:, :=bug-tracker::ATL-368=:; narrowed: :=general-todo::ATL-337=:,
 :=bug-tracker::ATL-367=:, :=general-todo::ATL-301=:. Checks nobody ran get a code. The new and deleted files go into
-the "Facts" of `notes/GPL-purge/parallel-run.md` for :=GPL-parallel::P2=:. `notes/steps.md`: M7e done,
+the "Facts" of `notes/done/parallel-run.md` for :=GPL-parallel::P2=:. `notes/steps.md`: M7e done,
 :=GPL-parallel::P2=: next. This file moves to `notes/done/M7e.md` with its row in `notes/README.md`.
 Done when: the Unverified list is reread against the result files and nothing in it is without an answer or a code.
 

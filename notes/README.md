@@ -18,7 +18,7 @@ A reference is `:=ns::ID=:`: the namespace, then the ID as its definition spells
 | `new-test-suite` | none | `notes/done/new-test-suite.md` | stages `TS1` to `TS5` |
 | `platform-features` | `notes/platform-features.md` | `notes/done/platform-features.md` | items `1` to `22` |
 | `M7a`, `M7b`, `M7c`, `M7d`, `M7e` | none | `notes/done/M7a.md`, `notes/done/M7b.md`, `notes/done/M7c.md`, `notes/done/M7d.md`, `notes/done/M7e.md` | the stage plan's tasks `T0` to `T11` (:=atl-port::M7e=:: to `T16`) |
-| `GPL-parallel` | `notes/GPL-purge/parallel-run.md` | `notes/done/parallel-run.md` | the parallel clean-room run's tasks `P2` to `P12` |
+| `GPL-parallel` | none | `notes/done/parallel-run.md` | the parallel clean-room run's tasks `P2` to `P12` |
 | `ATL-clean-18-12-26` | none | `notes/done/ATL-clean-18-12-26.md` | the run's tasks `C1` to `C14`, `C5a` |
 
 A definition is a heading: `### ATL-3`, `#### M7a: …`, `## MA0: …`, `## TS1: …`, `### T4: …`,

@@ -13,8 +13,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import classfile as cf  # noqa: E402
+import lanetable  # noqa: E402
 import skeleton  # noqa: E402
-from lanetable import AOSP, ART, ART_FILES, ART_LANE, ATL, NOTES, OJLUNI, PART_LANES, lane_repo, lane_targets, lanes  # noqa: E402
+from lanetable import AOSP, ATL, OJLUNI, REAL, lane_rel, lane_repo, lane_targets  # noqa: E402
 
 BASES = ('core/java', 'graphics/java', 'media/java', 'location/java', 'opengl/java', 'telephony/java', 'wifi/java',
          'keystore/java', 'test-runner/src', 'test-base/src', 'test-mock/src')
@@ -45,30 +46,46 @@ def java_names(world, path):
     return out - aosp_words(path[len(root) + 1:])
 
 
-def names(targets, repo=ATL):
+def given_words(targets, rel):
+    """The words of the sources the room holds beside the lane's files."""
+    trees = [(ATL / 'src', ATL, ('.java', '.c', '.h', '.m'))]
+    if not rel:
+        trees += [(REAL / d, REAL, (*skeleton.C_LIKE, '.java')) for d in ('native', 'apps')]
+    out = set()
+    for top, root, suffixes in trees:
+        for p in top.rglob('*'):
+            if p.suffix in suffixes and '.build' not in p.parts and p.is_file() \
+                    and p.relative_to(root).as_posix() not in targets:
+                out.update(re.findall(r'\w+', p.read_text(errors='replace')))
+    return out
+
+
+def names(lane, own_spec=True):
+    """own_spec False: a name the lane's spec holds counts too, for the check of that spec."""
+    targets, rel, repo = lane_targets(lane), lane_rel(lane), lane_repo(lane)
     out = set()
     java = [t for t in targets if t.endswith('.java')]
-    build = {k: v for k, v in skeleton.ART_BUILD.items() if k != 'others'} if repo == ART else {}
+    build = {k: v for k, v in skeleton.ART_BUILD.items() if k != 'others'} if rel == 'dine-art' else {}
+    if not rel:
+        build = {'atl': REAL}
     world = skeleton.World(targets, **build) if java else None
+    built = set(world.files.values()) if world else ()
     for t in java:
-        out |= java_names(world, t)
+        if t in built:  # Java outside the jars has no class to read
+            out |= java_names(world, t)
     for t in targets:
         if t.endswith(('.c', '.h', '.m', '.cpp')):
             out |= {m.group(1) for m in re.finditer(r'^static\s+[^=;{(]*?\b(\w+)\s*(?:\(|=|;|\[)',
                                                     (repo / t).read_text(errors='replace'), re.M)}
         elif t.endswith('meson.build'):
             out |= set(re.findall(r'^\s*(\w+)\s*\+?=', (repo / t).read_text(errors='replace'), re.M))
-    lane = next((name for name, files in (lanes() | {ART_LANE: ART_FILES} | PART_LANES).items() if set(targets) <= set(files)), None)
-    spec = NOTES / f'rewrite/{lane}.md'
-    given = set(re.findall(r'\w+', spec.read_text())) if spec.is_file() else set()
-    for p in (ATL / 'src').rglob('*'):
-        if p.suffix in ('.java', '.c', '.h', '.m') and p.relative_to(ATL).as_posix() not in targets:
-            given.update(re.findall(r'\w+', p.read_text(errors='replace')))
+    spec = lanetable.spec(lane)
+    given = set(re.findall(r'\w+', spec.read_text())) if own_spec and spec.is_file() else set()
+    given |= given_words(targets, rel)
     return sorted(n for n in out if len(n) >= 4 and '$' not in n and n not in given)
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--lane', required=True)
-    lane = ap.parse_args().lane
-    print(*names(lane_targets(lane), lane_repo(lane)), sep='\n')
+    print(*names(ap.parse_args().lane), sep='\n')

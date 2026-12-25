@@ -31,7 +31,7 @@
   the files it touches) - done
 - :=atl-port::M7d=: (`notes/done/M7d.md`) - done
 - :=atl-port::M7e=: (`notes/done/M7e.md`) - done
-- :=GPL-parallel::P2=: to :=GPL-parallel::P8=: (`notes/GPL-purge/parallel-run.md`) - done
+- :=GPL-parallel::P2=: to :=GPL-parallel::P8=: (`notes/done/parallel-run.md`) - done
 - :=bug-tracker::ATL-425=: - done
 - :=GPL-parallel::P9=: (Conscrypt over BoringSSL replaced wolfSSL) - done
 - :=GPL-parallel::P11=: (our own files, resources by `aapt2`, docs) - done

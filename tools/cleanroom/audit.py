@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Audit clean-room transcripts and result files; prints counts and locations, never text.
+"""Audit clean-room transcripts and result files; prints counts and locations, never text
+unless asked to.
 
-audit.py --lane LANE [FILE...]    default: every transcript of the room
+audit.py --lane LANE [--show] [FILE...]    default: every transcript of the room
+--show also prints the old lines the tool outputs held, each with the calls that showed it: on the dirty side only.
 A .jsonl FILE is a transcript; its <stem>/subagents/*.jsonl and <stem>/tool-results/* are read too.
 Any other FILE is checked as text. Exit 1 on a leak: a hidden or fingerprinted line in a tool output
 the model saw, in a message or in written content, a tool call the guard should have denied that ran,
@@ -51,6 +53,7 @@ class Audit:
         upstream line, for what was written."""
         self.room, self.raw = room, raw
         self.found = []
+        self.shown = collections.defaultdict(set)
         self.written = collections.defaultdict(lambda: [set(), []])
 
     def flag(self, where, kind, detail=''):
@@ -60,6 +63,11 @@ class Audit:
         hidden, fp = self.room.text_hits(text)
         if hidden or fp:
             self.flag(where, kind, f'{tool} hidden={hidden} fingerprint={fp}'.strip())
+
+    def keep(self, call, text):
+        for raw in text.split('\n'):
+            if any(self.room.hits(raw)):
+                self.shown[' '.join(raw.split())[:170]].add(call)
 
     def write(self, where, target, text):
         hits = self.raw.hit_digests(text)
@@ -112,7 +120,8 @@ class Audit:
                         except json.JSONDecodeError:
                             inp = {}
                     why = self.room.rules.input_reason(name, inp)
-                    calls[block.get('id')] = (where, name, why)
+                    what = str(inp.get('command') or inp.get('file_path') or inp)[:110].replace('\n', ' ')
+                    calls[block.get('id')] = (where, name, why, what)
                     target = str(inp.get('file_path') or inp.get('notebook_path') or '(command)')
                     texts_in = [str(inp.get(k, '')) for k in WRITTEN.get(name, ())]
                     for text in texts_in:
@@ -126,6 +135,7 @@ class Audit:
                         self.flag(call[0], 'denied-attempt' if denied else 'unguarded-input',
                                   f'{call[1]}: {call[2]}')
                     hidden, fp = self.room.text_hits(body)
+                    self.keep(f'{where} {call[3] if call else ""}', body)
                     if hidden or fp:
                         self.flag(where, 'output-hit',
                                   f'{call[1] if call else ""} hidden={hidden} fingerprint={fp}'.strip())
@@ -136,7 +146,9 @@ class Audit:
             self.transcript(sub)
         for res in sorted((side / 'tool-results').glob('*')):
             if res.is_file():
-                self.hits(str(res), 'output-hit', res.read_text(errors='replace'))
+                body = res.read_text(errors='replace')
+                self.hits(str(res), 'output-hit', body)
+                self.keep(str(res), body)
 
     def run(self, files):
         for f in files:
@@ -158,13 +170,19 @@ class Audit:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--lane', required=True)
+    ap.add_argument('--show', action='store_true')
     ap.add_argument('files', nargs='*')
     a = ap.parse_args()
     root, state = ROOMS / a.lane, ROOMS / '.state' / a.lane
     files = a.files or sorted((state / 'claude/projects').glob('*/*.jsonl'))
     if not files:
         raise SystemExit(f'no transcript of {a.lane}')
-    return Audit(*(LaneRoom(a.lane, root, state, own) for own in (True, False))).run(files)
+    audit = Audit(*(LaneRoom(a.lane, root, state, own) for own in (True, False)))
+    code = audit.run(files)
+    if a.show:
+        for line, calls in sorted(audit.shown.items(), key=lambda x: -len(x[1])):
+            print(f'{len(calls)} {line}', *sorted(calls)[:3], sep='\n      ')
+    return code
 
 
 if __name__ == '__main__':
