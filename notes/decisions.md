@@ -717,6 +717,13 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   Android 9.
 - ICU4J's time zone data is newer than ICU4J itself: version, source and the steps for an update are in
   `external/icu/README.dine.md`.
+- `java.util`'s zones hold ICU4J's rules (`libcore.util.ZoneInfo`), so `java.util`, `java.time` and `android.icu` agree; no
+  tzdata file is read. Gone with it: `ZoneInfoDB`, `TimeZoneFinder`, `MemoryMappedFile`, `BufferIterator`, `libcore/tzdata`.
+  - The default zone comes from `HostTimeZone`: a `TimezoneGetter` (nothing sets one), `persist.sys.timezone` (artbridge passes the
+    phone's zone), `TZ`, `/etc/localtime`, `/etc/timezone`. A name that ICU doesn't know gives the host's present offset, not GMT.
+  - Zones that Android serialized are read, with today's rules (streams of 8.1's class tested, 11's and 15's by reading
+    AOSP). Android can't read ours, and Android 4.4's (no `serialVersionUID`) are refused.
+  - `Date` in a skipped hour and `hasSameRules` answer as on Android, not as OpenJDK does.
 - `SIGPIPE` is ignored on Apple, where a write to a closed socket can deliver it to a thread that isn't ART's
   (`runtime_linux.cc`). `AsynchronousCloseMonitor` uses `SIGIO` there: Darwin has no realtime signals.
 

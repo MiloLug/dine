@@ -37,13 +37,6 @@ that keeps the same fact as a rule or record).
 - Fix: the barrier on os_sync wait and wake. Moving the remaining locks onto os_sync turns
   `ConditionVariable::RequeueWaiters` (`FUTEX_REQUEUE`) into a wake-all.
 
-### ART-3
-
-**No tzdata on iOS: time zones fall back to GMT.**
-- State: open, listed after the first phone run. Neither the build nor the bundle ships tzdata
-  (`grep -ri tzdata native tools apps`: 0 hits).
-- Owner: :=GPL-parallel::P10=:.
-
 ### ART-7
 
 **The Apple arm64 asm carries no CFI: lldb can't unwind through the quick stubs, and a C++ or ObjC
@@ -310,6 +303,17 @@ over the certificate callback. SecTrust may ask the network, so the wait can be 
 the key in Java.
 - State: open, seen on Linux 2026-12-25 (`dine-0013-tls`, which takes a file with one round), not measured.
 - Fix: a native key derivation behind Bouncy Castle's (BoringSSL has PBKDF2).
+
+### ART-50
+
+**A change of the phone's time zone while Dine runs isn't seen.** artbridge passes the zone once, when it creates the
+VM (`-Dpersist.sys.timezone`), so `TimeZone.getDefault()` keeps the old one until Dine starts anew. Android sets the new zone in each
+running app and sends `ACTION_TIMEZONE_CHANGED`; ATL sends no such broadcast (`TextClock` listens for it).
+- State: open, by reading. On Linux the same holds for `/etc/localtime`.
+- Fix: on `kCFTimeZoneSystemTimeZoneDidChangeNotification`, call `TimeZone.setDefault` with the new zone and send the
+  broadcast to every running app; a zone an app set itself is lost then, as on Android. `setProperty` can't change a
+  property that came as a `-D` option, so a later `setDefault(null)` needs a `TimezoneGetter`.
+- Where: `native/artbridge/artbridge.cpp`; dine-atl's `device` slot for the broadcast.
 
 ### ART-51
 
@@ -1832,7 +1836,8 @@ before keeps drawing the old pixels, and `getNativeInstance()` changes; AOSP rec
 
 **`DateUtilsTest` fails from 00:00 to 00:05 UTC.** :=ATL-clean-18-12-26::C5a=:'s task saw it fail in
 that window and gave the cause as the VM having no tzdata.
-- State: unchecked here: seen once in the clean room. Found 2026-12-21.
+- State: unchecked here: seen once in the clean room. Found 2026-12-21. The VM has zones since 2026-12-25 (:=bug-tracker::ART-3=:); no run in
+  that window since.
 - Where: `dine-atl/tests/framework/text/src/dev/dine/framework/text/DateUtilsTest.java`
   (`isToday` asserts), placed with :=ATL-clean-18-12-26::C4=:.
 
@@ -2327,6 +2332,14 @@ target and then draws the image, and both have an edge of their own.
   "system look, matching system theme variant for app's palette (dark or light)", with the iPhone's look unchanged.
 - Fix: `overrideUserInterfaceStyle` of the app's content view by `struct ui_frame`'s `text`, as gtk's `display_follow_text` does.
 - Where: `dine-atl/src/backends/ui/uikit/`.
+
+### ATL-463
+
+**glTron ends on gtk with `IllegalArgumentException: params: remaining() < needed`** from `GLImpl.glLightfv(int, int, FloatBuffer)`, called
+by `GLTronGame.RenderGame` (`GLTronGame.java:527`) in its first frame.
+- State: open, seen 2026-12-25 in every run but one, whose run ended on the row's marker, `- onResume - yay!`, before the exception was
+  logged. The expectation still names an older cause (`getInternalFormat`). Not checked: how large the app's buffer is and whether Android refuses it too.
+- Where: `dine-atl/src/api-impl-jni/gl_data.c` `gl_check_buffer`; `tests/android-compat/apps/` (a later marker, the expectation's reason).
 
 ## DINE
 

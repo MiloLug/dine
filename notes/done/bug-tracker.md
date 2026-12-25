@@ -5,6 +5,11 @@ Entries of `notes/bug-tracker.md` that are fixed or discarded, in its namespace 
 
 ## Fixed
 
+### ART-3
+
+**Every time zone was GMT: no tzdata.** 2026-12-25, :=GPL-parallel::P10=:, dine-art `7bb5034c`: zones come from ICU4J's data, the default from the
+host or, on iOS, from the phone (`dine-0019-timezone`, `dine-0020-host-zone`).
+
 ### ATL-460
 
 **Curves came out about 5% too large in region fills and point tests (`Path.op`, `Region.setPath`, `path_contains`).** 2026-12-25, dine-atl bbd18a2f (`path`).

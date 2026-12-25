@@ -2,6 +2,7 @@
 #include "dineart.h"
 #include "jni_symbols.h"
 
+#include <CoreFoundation/CoreFoundation.h>
 #include <art_embedder.h>
 #include <atl/atl_embedded.h>
 #include <errno.h>
@@ -105,6 +106,15 @@ constexpr const char *kBootJars[] = {
 
 constexpr size_t kVmThreadStack = 8 << 20;
 
+// empty when the phone's zone has no name
+std::string SystemTimeZoneId() {
+  CFTimeZoneRef zone = CFTimeZoneCopySystem();
+  char id[128] = "";
+  if (!CFStringGetCString(CFTimeZoneGetName(zone), id, sizeof id, kCFStringEncodingUTF8)) id[0] = 0;
+  CFRelease(zone);
+  return id;
+}
+
 }  // namespace
 
 void ParkFailedVmThread() {
@@ -127,6 +137,8 @@ JNIEnv *CreateVm(const std::string &resource_dir, const std::string &data_dir, c
   std::vector<std::string> args = {
       "-Xint", "-Xusejit:false", "-Xnorelocate", "-XX:DumpNativeStackOnSigQuit:false",
       "-Djava.io.tmpdir=" + data_dir,
+      // libcore's default zone (java.util.TimeZone)
+      "-Dpersist.sys.timezone=" + SystemTimeZoneId(),
   };
   DevVmArgs(resource_dir, boot, args);
   args.insert(args.begin(), boot);

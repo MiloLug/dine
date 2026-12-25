@@ -31,7 +31,7 @@ phone. The one-runtime rule and the second-VM options are in
 | `user.dir` | `getcwd()` once (`ojluni/src/main/native/System.c:187-191`) | one cwd; relative paths resolve against it (`UnixFileSystem.java:130`). C |
 | `user.home` | `System.java:1051` | `""`, changeable, shared. C |
 | default `Locale` | `Locale.java:2203`, `setDefault` `:1023`, categories `:921-937` | one default; ATL sets it (`LocaleList.java:516`). C |
-| default `TimeZone` | `TimeZone.java:795`, `:704,738` | one default. C |
+| default `TimeZone` | `TimeZone.java:786`, `:695,727` | one default. C |
 | default uncaught handler | `hacky_uncaught_exception_handler`, `Thread.java:1832-1839` | calls `System.exit(10)`: an uncaught exception on any thread ends the process. ATL sets no other handler. C |
 | URL and socket factories | `URL.java:1122-1133,1139`; `URLConnection.java:1216-1218`; `Socket.java:1713`; `ServerSocket.java:798-800` | settable once per VM; the second app gets `Error("factory already defined")` or `SocketException`. C |
 | network defaults | `CookieHandler`, `ProxySelector`, `ResponseCache`, `Authenticator`, `HttpURLConnection` followRedirects, `URLConnection` useCaches and fileNameMap, `HttpsURLConnection` default factory (and verifier, until 2026-12-25), `SSLContext.setDefault`, `NetworkSecurityPolicy.instance` | last writer wins for every app. C |

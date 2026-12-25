@@ -1,8 +1,8 @@
 # The parallel clean-room run
 
 The plan for the rest of the GPL purge (:=general-todo::DINE-20=:): about 600 dine-atl files, wolfSSL,
-the docs, and a review of our own files. :=GPL-parallel::P2=: to :=GPL-parallel::P8=: are done, and so are
-:=GPL-parallel::P9=: and :=GPL-parallel::P11=:. :=GPL-parallel::P10=: runs in a session of its own. What is GPL and how much is
+the docs, and a review of our own files. :=GPL-parallel::P2=: to :=GPL-parallel::P11=: are done;
+:=GPL-parallel::P12=: is next. What is GPL and how much is
 in `README.md`. The finished serial run is in `../done/ATL-clean-18-12-26.md` and `clean-room-run.md`.
 
 Its tasks are :=GPL-parallel::P2=: to :=GPL-parallel::P12=:, namespace `GPL-parallel`. Run them in that order. Each session that commits asks the user first: the git hook reads only that session's words.
@@ -488,6 +488,18 @@ Room Z.
 - `dine-art/bionic_translation/linker/dlfcn.h`, from the public dlfcn interface; ART's `java_vm_ext.cc` and
   `ti/agent.cc` include it.
 - The UnifiedPush D-Bus XML in `dine-atl/src/backends/system/desktop-linux/`, from the published protocol.
+
+**Done 2026-12-25.** dine-art `42ce9e29` (zone data 2026f) and `7bb5034c` (lane Z), dine-atl `88287d42`. What binds the code is in
+`../decisions.md` (dine-art).
+
+- **Lane Z** took four author turns: 148 minutes, $16.97. The audit found no leak: no line of 12 characters or more is one of
+  upstream's zone commits, and 15 lines of XML equal the old ones, which are the published interface.
+- **The first review** found that a `TZ` or a link target that isn't UTF-8 ended the VM under `-Xcheck:jni`, which ATL sets on Linux.
+  The author reads both as bytes now.
+- **Serialized zones** weren't in the spec. Today's Dine never wrote one of the class `libcore.util.ZoneInfo`, only
+  `SimpleTimeZone`s; the test's streams were made with AOSP's class before it was replaced.
+- **UnifiedPush** stays at version 1 of its protocol, from the last published text that has it (:=general-todo::ATL-452=:).
+- A change of the phone's zone while Dine runs isn't seen (:=bug-tracker::ART-50=:).
 
 ### P11: Our own files, generated files, docs
 

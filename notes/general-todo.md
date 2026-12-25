@@ -1914,6 +1914,14 @@ hour setting (the phone's switch, a desktop's clock format).
   it already. The call, its declaration and its comment can go.
 - State: open; found 2026-12-25, :=GPL-parallel::P8=:.
 
+### ATL-452
+
+**UnifiedPush's current D-Bus protocol.** The specification (`DBUS_0.3.0`) defines `Connector2` and `Distributor2`, whose methods
+take and return dictionaries, with VAPID keys and reasons for a refused registration. `push.c` and its two XML files speak
+version 1, which the text no longer has (the last one: `specifications/dbus.md` at `69a69d17`).
+- Found 2026-12-25 (:=GPL-parallel::P10=:). Whether KDE's distributor still serves version 1 only, both or version 2 is unchecked.
+- Where: `dine-atl/src/backends/system/desktop-linux/push.c`, `dine-atl/meson.build` (`gdbus-codegen`).
+
 ## DINE
 
 ### DINE-6
