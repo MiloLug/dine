@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Generated C-to-Java call wrappers: spec
 
 What the wrapper generator's author builds, and all they are given besides the JDK, the JVM and JNI

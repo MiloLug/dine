@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Java jar builder: spec
 
 What the author of the Java build steps writes, and all they are given besides the JDK's, meson's and ninja's documentation.

@@ -2458,6 +2458,7 @@ queue item.
 - State: open, seen 2026-12-25 in a framework run (`getValue` of an `mcc`-qualified string).
 - Fix: the native writes the value's configuration bits, and `getResourceValue` converts them with
   `ActivityInfo.activityInfoConfigNativeToJava`, as AOSP's does; `TypedArray` does this already.
+- The same lookup lacks `density`: :=bug-tracker::ATL-24=:.
 - Where: `dine-atl/src/api-impl/android/content/res/AssetManager.java` `getResourceValue` and its native.
 
 ## DINE

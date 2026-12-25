@@ -168,7 +168,7 @@ class RunnerTest(unittest.TestCase):
 
     def test_run_row_fails_when_atl_ends_itself(self):
         # the shell is gone before its child answers the barrier
-        name, status, problem = self.row('(sleep 0.3; echo "viewtree: end") & exit 0')
+        name, status, problem = self.row('read line; (sleep 0.3; echo "viewtree: end") & exit 0')
         self.assertEqual(status, "fail")
         self.assertIn("ATL ended by itself, exit status 0", problem)
 

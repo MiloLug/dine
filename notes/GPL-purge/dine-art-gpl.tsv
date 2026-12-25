@@ -3,6 +3,6 @@ art/openjdkjvm	GPL, Classpath exception	2	508
 art/openjdkjvmti	GPL, Classpath exception	60	17688
 art/openjdkjvmti/include	GPL, Classpath exception	1	2534
 libcore	GPL, version not in header	1	347
-libcore/ojluni/src	GPL, Classpath exception	1917	709638
+libcore/ojluni/src	GPL, Classpath exception	1917	710221
 libcore/ojluni/src	GPL-2 per header, no Classpath exception	233	75696
 system/core/include	Apache-2.0 or GPL-2 (dual)	2	126

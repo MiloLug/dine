@@ -2138,10 +2138,10 @@ four layers (Swift, artbridge, ATL C, Java) go with it, each marked "Temporary (
 
 ### DINE-20
 
-**Move the GPL code to MIT by a clean rewrite.** AOSP and other permissive code keeps its license;
-our own files are relicensed as they stand. Inventory and sizes: `notes/GPL-purge/`.
-The rest of the work is planned in `notes/GPL-purge/parallel-run.md`, :=GPL-parallel::P2=: to
-:=GPL-parallel::P12=:.
+**`dine-atl/LICENSE.txt` is still the GPL's text.** The code behind it is written anew, ours or AOSP's since 2026-12-25; 1,579
+lines still equal upstream's (`notes/GPL-purge/README.md`, `notes/GPL-purge/parallel-run.md`).
+- State: waits for the user's approval of `out/cleanroom/p12/license-list.md`. The change is ready as `license-atl.patch`,
+  `license-art.patch` and `license-dine.patch` beside it.
 
 ### DINE-21
 

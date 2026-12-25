@@ -2,8 +2,7 @@
 # The parallel clean-room run
 
 The plan for the rest of the GPL purge (:=general-todo::DINE-20=:): about 600 dine-atl files, wolfSSL,
-the docs, and a review of our own files. :=GPL-parallel::P2=: to :=GPL-parallel::P11=: are done;
-:=GPL-parallel::P12=: is next. What is GPL and how much is
+the docs, and a review of our own files. All its tasks, :=GPL-parallel::P2=: to :=GPL-parallel::P12=:, are done. What is GPL and how much is
 in `README.md`. The finished serial run is in `../done/ATL-clean-18-12-26.md` and `clean-room-run.md`.
 
 Its tasks are :=GPL-parallel::P2=: to :=GPL-parallel::P12=:, namespace `GPL-parallel`. Run them in that order. Each session that commits asks the user first: the git hook reads only that session's words.
@@ -543,6 +542,23 @@ Room Z.
   `components.tsv`. dine-atl's `LICENSE.txt` changes only after the user approves the final list.
 - Full Linux and phone gate, a release build (`tools/dine --release`) with its bundle check.
 - Close :=general-todo::DINE-20=:. Ask the user about deleting the rooms.
+
+**Done 2026-12-25.** dine-atl `48238e94` (marks), `6127cd3a` (lane S), dine-art `89c27f9f`, `e9c730ba`, dine `3746b19` to `c2dfd4a`.
+
+- **Inventory:** 1,579 lines in 216 code and build files of dine-atl still equal upstream's. `README.md` says what they are.
+- **One room was enough.** Lane S (`rewrite/S.md`) took one author turn: 53 minutes, $9.61. It wrote the last six files that nobody could
+  call ours or upstream's, the places where a new file kept upstream's order for no reason, and deleted what nothing used.
+  A script that looks for equal lines in a row (91 runs, read one by one) found those orders; a line count doesn't.
+- **Marks:** 1,477 files say MIT. In dine and dine-atl, a file that has no mark and no notice is generated, a license text, AOSP's resource
+  or in a format without comments. In dine-art, 2,475 files that upstream's authors added have neither (README, "dine-art").
+- **The app ships its notices** (`licenses/Notices.txt`, :=bug-tracker::DINE-5=:). OpenJDK's source offer is missing (:=general-todo::DINE-22=:).
+- **`dine-atl/LICENSE.txt` is unchanged:** the change is a patch that waits for the user.
+- **What the rooms leave** is in `out/cleanroom/transcripts/` (gitignored, on this PC only): sessions, messages, reports. The state of the
+  folders of lanes L0 to L12 and A is gone; `out/cleanroom/p12/license-list.md` says what can be rebuilt.
+- **The last gate** ran after everything was rebuilt from nothing. Linux: framework 1546 of 1595 headless and with `--one-vm`, 49 expected failures (10 at
+  :=GPL-parallel::P2=:, the others are tests added since for what only gtk has), 1593 with `--gtk`; interpreter 126 and 54; native 28 and 48; package 110; apps
+  10 and 13 of 16; runtime with `--network` 597 pass, 20 expected. Phone: toolchain 15, interpreter 48, runtime with `--network` 14,
+  apps 11 of 16 with 5 expected, smoke. The release build passed its bundle check and started. No regression.
 
 ## Checks
 
