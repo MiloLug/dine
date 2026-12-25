@@ -77,8 +77,9 @@ BROKEN = ('/tests/resources/Broken_entry_data.jar', '/libziparchive/testdata/bad
 HIDDEN_FROM = {'Z': ['third_party/bionic_translation/linker']}
 # Files that a room lacks beside its lane's: lanes.tsv has only dine-atl's, and the note describes code its author must not know.
 ABSENT = {'D': ['dine-art/README.md'],
-          # the finished specs list some of the lane's members in the old order
-          'S': [f'notes/GPL-purge/rewrite/{p.name}' for p in (REAL / 'notes/GPL-purge/rewrite').glob('*.md') if p.stem != 'S'],
+          # they list some of the lane's members in the old order, or tell how the old code worked
+          'S': [f'notes/GPL-purge/rewrite/{p.name}' for p in (REAL / 'notes/GPL-purge/rewrite').glob('*.md') if p.stem != 'S']
+               + ['notes/decisions.md', 'notes/done/atl-port.md'],
           # they tell in words how the old code of the lane's gaps worked
           'W': [f'notes/done/{n}.md' for n in ('M7a', 'M7b', 'M7c', 'atl-port', 'platform-features')],
           'Z': ['dine-art/bionic_translation/linker/dlfcn.h', 'notes/ART-merge-14-12-26.md']}
@@ -283,10 +284,10 @@ def create(lane, rev, accept=(), overlay=None):
     for repo, sha in base.items():
         roomtool.extract(REAL / repo, sha, room / repo)
     (room / '.gitmodules').unlink(missing_ok=True)
-    for rel in ABSENT.get(lane, ()):
-        (room / rel).unlink()
     for rel, old, new in ROOM_EDITS:
         roomtool.replace(room / rel, old, new)
+    for rel in ABSENT.get(lane, ()):
+        (room / rel).unlink()
 
     for t in targets:
         (room / home.name / t).unlink()

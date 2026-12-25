@@ -35,7 +35,7 @@ shared copy, `receiverMap`, `sharedPrefs`, `Environment.app_data_dir_file`, `atl
 | `ATLLoadedAppManager.loaded_apps/loaded_packages` | `ATLLoadedAppManager.java:15-16` | guests by package; read at `:39-46,59` outside `load_lock` (race: U) | C |
 | C: `apk_path`, `app_data_dir`, `atl_window`, `atl_window_config` | `shared/startup.c:36-41` | the primary's paths and the one window | C |
 | VM option `java.library.path` | `startup.c:185-193` | natives dir plus the primary's lib dir | C |
-| C: `backlog`, `activity_current`, `task_front` | `shared/activity.c:20-25` | one activity stack, one task | C |
+| C: `activities`, `front_activity`, `task_front` | `shared/activity.c:20-25` | one activity stack, one task | C |
 | C: `paths`, `started`, `listener` | `backends/host/embedded/embedded.c:12-14` | one embedded run; `started` refuses a second (`:25-29`) | C |
 | C: windows | `backends/ui/records/ui.c:23`; `backends/ui/uikit/view.m:536-541`; `main-executable/main.c:46` plus about 12 gtk natives | the one app window | C |
 | C: insets, `main_loop` | `shared/insets.c:19-25`; `backends/loop/cfrunloop/loop.c` | one set; one Android main thread. `main_loop.quit` is set at `loop.c:128` and never cleared | C |
@@ -113,7 +113,7 @@ theme, running services, `:38-45`); `ContextImpl.atl_loaded_app` (`app/ContextIm
 
 - One `ui_window` per process (`atl_window`, `startup.c:40,299`); input goes to the records
   backend's `the_window->shown` (`records/ui.c:159-169`); dialogs are separate `ui_window`s. C
-- One task: `activity_start` pushes onto `backlog` and shows in `atl_window` (`activity.c:297-320`);
+- One task: `activity_start` pushes onto `activities` and shows in `atl_window` (`activity.c:297-320`);
   `moveTaskToBack` moves the whole stack; the last finish closes the window and quits the main
   loop (`records/ui.c:206-210`). An activity started "in a new task" lands on the same stack and
   window. C

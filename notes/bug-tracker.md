@@ -2440,6 +2440,26 @@ cursor one place wrong.** The text it counts in lacks the new line, which GTK re
 - State: open, told by the author of lane L2, not run again. Found 2026-12-25 (:=GPL-parallel::P12=:).
 - Where: `dine-atl/src/api-impl/android/inputmethodservice/DesktopInputConnection.java`.
 
+### ATL-477
+
+**gtk: the desktop's media controls show no title for an app that sets only its metadata.** `MediaSession.setMetadata`
+does nothing, so MPRIS gets `mpris:trackid` alone. An app that also sets a queue has its title shown, from the active
+queue item.
+- State: open, seen in a run 2026-12-25 (:=GPL-parallel::P12=:): `setMetadata`, `setPlaybackState` and a MediaStyle
+  notification, then `Metadata` of `org.mpris.MediaPlayer2.Player` read over D-Bus.
+- Fix: title, artist, album, art and length of the metadata to the native beside the state's.
+- Where: `dine-atl/src/api-impl/android/media/session/MediaSession.java`,
+  `src/api-impl-jni/media/android_media_session_MediaSession.c`.
+
+### ATL-478
+
+**all: `Resources.getValue` never fills `TypedValue.changingConfigurations`.** It keeps the constructor's -1, and
+`ResourcesImpl` hands it on to drawables and complex colors, so their `getChangingConfigurations` answers with every bit.
+- State: open, seen 2026-12-25 in a framework run (`getValue` of an `mcc`-qualified string).
+- Fix: the native writes the value's configuration bits, and `getResourceValue` converts them with
+  `ActivityInfo.activityInfoConfigNativeToJava`, as AOSP's does; `TypedArray` does this already.
+- Where: `dine-atl/src/api-impl/android/content/res/AssetManager.java` `getResourceValue` and its native.
+
 ## DINE
 
 ### DINE-1
@@ -2812,3 +2832,11 @@ passed on the rerun. In room P11 the log had `choice single 2` and no `choice si
 children marked `atl-subwindow`, and `window.c` marks the dialog's decor and not the panel.
 - State: open, read from the code 2026-12-25 (:=GPL-parallel::P12=:). Other gaps of that dump: :=general-todo::ATL-149=:.
 - Where: `dine-atl/src/backends/ui/gtk/dump.c`.
+
+### TOOL-55
+
+**The native test `libandroid-sensor` times out on a busy machine.** Its feeder hands 50,000 events one by one to a reader, and both
+threads spin with `sched_yield`; beside 60 busy processes on 16 cores that takes over the 30 s, alone 1 s.
+- State: open, reproduced 2026-12-25 (:=GPL-parallel::P12=:).
+- Fix: fewer events, or a time limit in place of the count.
+- Where: `dine-atl/tests/libandroid/sensor_test.c` `feed`, `test_feeder`.
