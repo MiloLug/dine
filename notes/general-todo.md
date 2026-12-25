@@ -2142,14 +2142,6 @@ four layers (Swift, artbridge, ATL C, Java) go with it, each marked "Temporary (
 four), so turning the phone does nothing and an app made for landscape runs in portrait. Asked about by the user
 2026-12-25. Android apps also expect `setRequestedOrientation`, a configuration change and `Display.getRotation`.
 
-### DINE-22
-
-**No source offer for the OpenJDK code in the app's bundle.** `libopenjdk.a`, `libopenjdkjvm.a` and `core-oj-hostdex.jar`
-are under the GPL version 2 with the Classpath exception. The bundle carries the license text (`licenses/Notices.txt`),
-but not where to get the source, which section 3 asks for with a binary.
-- State: open, matters from the first copy that goes to somebody else. Found 2026-12-25 (:=GPL-parallel::P12=:).
-- Fix: a line in `apps/Dine/notices.list`'s output that names the published dine-art commit of the build.
-
 ## TOOL
 
 ### TOOL-6

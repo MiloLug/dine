@@ -40,8 +40,19 @@ done
 
 if [[ -f $ROOT/apps/$app/notices.list ]]; then
   # every bundle that carries the libraries owes their notices: a missing text stops the build
-  while IFS='|' read -r title files; do
+  while IFS='|' read -r title files source; do
     printf '%s\n\n' "==== ${title% } ===="
+    if [[ -n $source ]]; then
+      read -r repo url scripts <<< "$source"
+      commit=$(cat "$ROOT/out/ios/share/$repo.commit" 2>/dev/null || true)
+      # a release has to link the published source of the libraries that it carries
+      if [[ ${DINE_RELEASE:-} == 1 ]] &&
+          [[ -z $commit || -z $(git -C "$ROOT/$repo" branch -r --contains "$commit" --list 'origin/*' 2>/dev/null) ]]; then
+        echo "$repo: the iOS build is of '${commit:-an unknown commit}', which isn't pushed: commit, push, tools/dine linux build art, tools/dine ios build-art" >&2
+        exit 1
+      fi
+      printf '%s\n' "Its source code: $url${commit:+/tree/$commit}" "The scripts that build it for iOS: $scripts" ""
+    fi
     for file in $files; do cat "$ROOT/$file"; echo; done
   done < <(grep -v '^#' "$ROOT/apps/$app/notices.list") > "$out/licenses/Notices.txt"
 fi

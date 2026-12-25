@@ -109,7 +109,7 @@ has 4 more such lines (Markdown syntax), the framework's `AndroidManifest.xml` 1
 | bionic_translation (Linux) | no top-level `LICENSE` | out (decided 2026-12-23); its header copied into dine-art is replaced (lane Z) |
 
 The app still links OpenJDK's code, under the GPL version 2 with the Classpath exception; the exception lets the rest keep its own
-license. A copy of the app given to somebody else has to say where to get that code's source (:=general-todo::DINE-22=:).
+license. The app's `licenses/Notices.txt` links that code's source.
 
 ## Terms
 

@@ -88,8 +88,9 @@ lines that still equal upstream's and why they stayed, and what is open.
 
 ## Notices in a packaged app
 
-Every row marked "notice" above is owed. OpenJDK's code owes its license text and a source offer; a bundle has
-the text, and no offer yet.
+Every row marked "notice" above is owed. OpenJDK's code owes its license text and its source; a bundle has
+the text and a link to the dine-art commit that `ios build-art` built. A release build stops when that commit is unknown, had uncommitted
+changes or isn't pushed. The boot jars come from the Linux build, so run `linux build art` first. Keep published commits reachable.
 
 - Apache 2.0 for a binary: §4(a) give recipients a copy of the license; §4(d) include the
   attributions from the NOTICE files. One place §4(d) allows is "a NOTICE text file distributed

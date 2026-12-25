@@ -113,3 +113,8 @@ dine-atl c0805798. What is left: :=general-todo::ATL-273=:.
 
 **dine-atl's `LICENSE.txt` was still the GPL's text.** MIT since the commit that added `licensing/` to the three repos, approved by the user
 2026-12-25. What is under which license: each repo's `licensing/README.md`.
+
+### DINE-22
+
+**No source offer for the OpenJDK code in the app's bundle.** 2026-12-25: `licenses/Notices.txt` links the dine-art commit that
+`ios build-art` built (the third field of a line in `apps/Dine/notices.list`); a release build stops when that commit isn't pushed.

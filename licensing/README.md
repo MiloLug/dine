@@ -10,7 +10,7 @@ training has reviewed this.
 | [`reimplementation-logs/gpl-purge-1/`](reimplementation-logs/gpl-purge-1/README.md) | the record of how upstream's GPL code was replaced: method, specs, session logs, results |
 | [`../dine-atl/licensing/`](https://github.com/MiloLug/dine-atl/tree/dine/licensing) | dine-atl: MIT, with parts from AOSP and Skia |
 | [`../dine-art/licensing/`](https://github.com/MiloLug/dine-art/tree/dine/licensing) | dine-art: mostly AOSP, OpenJDK and libraries; our part is MIT |
-| `../apps/Dine/notices.list` | the license texts that the app carries; a build joins them into `licenses/Notices.txt` |
+| `../apps/Dine/notices.list` | the license texts that the app carries; a build joins them into `licenses/Notices.txt`, with a link to the source of OpenJDK's code |
 
 ## What is MIT
 
@@ -31,7 +31,5 @@ Files in formats without comments, like JSON and images, carry no mark. `third_p
 
 ## Open
 
-- The app contains OpenJDK's code, under the GPL version 2 with the Classpath exception, and ships its license text, but doesn't say yet where to get the source. That is owed from
-  the first copy given to somebody else.
 - art_standalone's edits in dine-art state no license.
 - Apple's store terms may conflict with OpenJDK's license.
