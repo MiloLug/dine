@@ -2258,6 +2258,9 @@ finished activity comes before that start; not checked. Android keeps the proces
 **Fields that Android's package manager fills after parsing stay unset:** `InstrumentationInfo.sourceDir`, `publicSourceDir`,
 `dataDir` and `nativeLibraryDir` (the application's), `ApplicationInfo.sharedLibraryFiles`, `secondaryCpuAbi`. `FLAG_PERSISTENT`
 isn't cleared for an app that isn't the system's.
+Beside them, `Application.getProcessName()` returns the package name also for an `<application android:process>`, where
+`ActivityThread.currentProcessName()` returns the declared name. A `:` in that name keeps every provider of the app from being
+created at the start (`ContentProvider.createContentProviders`, whose `process == null` test is dead now).
 - State: open, read from the code 2026-12-25; no app is known to need one.
 - Where: `dine-atl/src/api-impl/android/atl/ATLInstaller.java` `parse`, `ATLRegistry.java`.
 
