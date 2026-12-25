@@ -368,6 +368,80 @@ dine-atl 64374330.
 
 **A gtk Spinner's drop-down row could stay drawn as disabled.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl d415a88d: binding a row clears it. Never reproduced.
 
+### ATL-418
+
+**`View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR` had no effect.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 16efe935 (`SystemUiTest#testLightStatusBarFlag`).
+
+### ATL-61
+
+**On WSLg the gtk build wrote an uninitialised screen size into the config at startup.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 16efe935: a size comes only
+from a real monitor; read, not run on WSLg.
+
+### ATL-107
+
+**On gtk a sans span used fontconfig's "sans", not GTK's font.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 16efe935; looked at.
+
+### ATL-111
+
+**Unchecked: a capped gtk TextView may show part of line max+1 in its bottom padding.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 16efe935: it is clipped; looked at.
+
+### ATL-168
+
+**gtk's key codes followed the first layout's keyvals, Android's the key's position.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 16efe935: a table by position; run with
+a French layout.
+
+### ATL-318
+
+**gtk's edit handlers reached a field's wrapper without a check.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 16efe935.
+
+### ATL-192
+
+**gtk: a ScrollView's scroll offset and its drawn rows could disagree.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 16efe935: not reproduced with the new
+`widgets.c`; its steps ran in the debugger and in 3 fresh starts, 9 reads of adjustment, rows and `mScrollY` agreed. No real pointer was tried.
+
+### ATL-338
+
+**SharedPreferences change listeners were never called.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 1525b197
+(`PreferencesTest#testListenersHearOfEachChangeOnTheMainThread`).
+
+### ATL-363
+
+**`Instrumentation.newActivity` threw a `NullPointerException`.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 1525b197 (`StartSyncTest`).
+
+### ATL-354
+
+**`Service.startForeground` never posted its notification.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 1525b197: it does, and the notification goes with the service
+(`settings:notifications`).
+
+### ATL-76
+
+**JobScheduler kept a finished job pending, and a reused JobInfo could start twice.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 1525b197 (`JobSchedulerTest`).
+
+### ATL-100
+
+**`JobScheduler.enqueue` returned `RESULT_SUCCESS` and scheduled nothing.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 1525b197 (`JobSchedulerTest`).
+
+### ATL-351
+
+**gtk's `ongoing_notifications` table was changed outside the mutex.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 1525b197; read, not run.
+
+### ATL-353
+
+**A media notification with no `MediaSession` exported a NULL MPRIS player.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 1525b197; read, not run.
+
+### ATL-85
+
+**Debug output on every run.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 16efe935 (the GTK warning), 1525b197 (`SystemProperties`).
+
+### ATL-361
+
+**`PackageManager.getApplicationIcon(ApplicationInfo)` threw for an app without an icon.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl cd90e535
+(`PackageManagerTest#testAnAppWithoutAnIconGetsTheDefaultOne`).
+
+### ATL-226
+
+**`PathPermission` was not in `PackageCodec.CLASSES`.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl cd90e535: the registry's format is version 6.
+
 ## Discarded
 
 ### ATL-87

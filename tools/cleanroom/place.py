@@ -68,7 +68,7 @@ def place(lane, apply):
                 bad.append(f'{path}: is here already with another text')
             else:
                 dest.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(source, dest)
+                shutil.copy(source, dest)  # a new mtime, or a build made since the edit counts as current
     for line in bad:
         print(line)
     return int(bool(bad))

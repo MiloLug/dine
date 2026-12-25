@@ -585,7 +585,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   (`Window.atlSoftInputState`): at an activity's first window focus after its resume (forward: opened,
   or its task brought to the front, not uncovered by a finished activity) and at a Dialog's show. The
   keyboard shows for a focused text editor only (AOSP shows one without an editor below target SDK 28);
-  `screenLayout` isn't populated, so no screen counts as large. AOSP runs the switch again when an
+  without a requested state it opens on a large screen (`SCREENLAYOUT_SIZE_LARGE`) in every adjust mode, as in AOSP. AOSP runs the switch again when an
   activity's window regains the focus after a dialog closes; ours doesn't.
 - A night change reaches the roots of every added window of the app, a hidden dialog's too, whose owner
   handles uiMode or that has none (`windows_dispatch_configuration`, `Window.atlConfigurationChanged`).

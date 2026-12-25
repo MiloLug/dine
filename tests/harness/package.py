@@ -68,6 +68,12 @@ FIXTURES = (
     Fixture("gone", "ext", "a", ("--rename-manifest-package", "dev.dine.pkg.gone")),
     Fixture("gone-v2", "ext", "a", ("--rename-manifest-package", "dev.dine.pkg.gone", "--version-code", "2",
                                     "--replace-version")),
+    # the update renames its activity, requests a permission and has another icon
+    Fixture("shown", "shown", "a", _version(1)),
+    Fixture("shown-v2", "shown", "a", _version(2),
+            (("<application ", '<uses-permission android:name="android.permission.INTERNET"/>\n\t<application '),
+             ("@drawable/icon", "@drawable/icon_next"), (".Main", ".Next"))),
+    Fixture("bare", "bare", "a"),   # neither <application> nor <instrumentation>
     Fixture("driver", "driver", "a", _version(1)),
     Fixture("driver-v2", "driver", "a", _version(2)),
     # three packages that declare one account type; acctpeer has acct's certificate
@@ -475,6 +481,13 @@ SCENARIOS = (
     Scenario("intent_delete", "intent-delete:dev.dine.pkg.ext", "Uninstall",
              ("result -1 none", "removed dev.dine.pkg.ext replacing=false"), setup=("ext",),
              rows=_row("dev.dine.pkg.ext", absent=True)),
+    # PackageInstaller.uninstall reports to its sender: that it asks, then how it ended
+    Scenario("status_uninstall", "status-uninstall:dev.dine.pkg.ext", "Uninstall",
+             ("status -1 dev.dine.pkg.ext", "status 0 dev.dine.pkg.ext", "removed dev.dine.pkg.ext replacing=false"), setup=("ext",),
+             rows=_row("dev.dine.pkg.ext", absent=True)),
+    Scenario("status_uninstall_refused", "status-uninstall:dev.dine.pkg.ext", "Cancel",
+             ("status -1 dev.dine.pkg.ext", "status 3 dev.dine.pkg.ext"), setup=("ext",),
+             rows=_row("dev.dine.pkg.ext")),
     # the driver doesn't finish after this result: it ends as Android kills an app that removed itself
     Scenario("self_uninstall", "self-uninstall:dev.dine.pkg.driver", "Uninstall",
              ("result -1 none", "removed dev.dine.pkg.driver replacing=false"),

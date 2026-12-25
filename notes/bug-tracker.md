@@ -301,12 +301,10 @@ ClassCastException. Seen in a run.
 
 ### ATL-3
 
-**Gesture exclusion rects follow a translation only at the next layout pass, and their parents
-don't clip them.**
-- Where: `dine-atl/src/api-impl/android/view/Window.java` `updateExclusion` runs after each layout
-  pass and each scroll, and offsets each rect by `getLocationInWindow` without clipping.
-- Effect: after a translation the edge recognizer uses the old rect until the next layout pass; a
-  rect partly scrolled out of its parent still excludes the hidden part.
+**Gesture exclusion rects follow a translation only at the next layout pass.**
+- Where: `dine-atl/src/api-impl/android/view/Window.java` `sendExclusion` runs after each layout pass and each scroll.
+- Effect: after a translation the edge recognizer uses the old rect until the next layout pass.
+
 
 ### ATL-5
 
@@ -541,18 +539,6 @@ nothing draws until the `restore`.
   Skia's rule (DIFFERENCE keeps the clip) on bitmap canvases, unobservable until this is fixed.
 - Where: `dine-atl/src/api-impl/android/graphics/Canvas.java` `setMatrix`, `src/slots/gfx.h`.
 
-### ATL-61
-
-**On WSLg the gtk build writes an uninitialised screen size into the config at startup.**
-`update_config_for_window` asks for the window's monitor right after `gtk_window_present`; WSLg's
-Weston reports it only at `enter-monitor`, so `gdk_display_get_monitor_at_surface` returns NULL
-(`Gdk-CRITICAL … GDK_IS_MONITOR (monitor)`) and `monitor_size` reads a stack `GdkRectangle` GDK
-never filled: `screenWidthDp`/`screenHeightDp` hold garbage until the monitor enters.
-- State: open, low priority; found 2026-11-05 (Flower Finder on WSLg). The hidden sway display
-  doesn't show it.
-- Where: `dine-atl/src/backends/ui/gtk/display.c` `update_config_for_window`, `monitor_size`.
-- Fix: skip the upcall for a NULL monitor; `enter-monitor` sets the size.
-
 ### ATL-66
 
 **Native-look buttons treat an app's padding differently per backend.** A Button with no app
@@ -583,17 +569,6 @@ has; `NativeActivity` reads them from there. :=atl-port::M6b3c=:'s night dispatc
 (`PackageParser.Activity.info`) for this reason.
 - State: open; found 2026-11-08 (:=atl-port::M6b3c=: planning, code read only).
 - Where: `dine-atl/src/api-impl/android/content/pm/PackageManager.java:1632`.
-
-### ATL-76
-
-**JobScheduler keeps a finished job pending, and a reused JobInfo can start twice.** A job whose
-`onStartJob` returns false stays in `pending_jobs` until `cancel`: `getAllPendingJobs` lists it,
-and a `schedule` of its id does nothing. An app that schedules, cancels and schedules one `JobInfo` object
-passes both start runnables' check, so the job starts twice. An `onStartJob` that throws leaves the
-job marked running.
-- State: open; found 2026-11-09 (:=bug-tracker::ATL-40=:'s reviews, code read only).
-- Where: `dine-atl/src/api-impl/android/app/job/JobScheduler.java` `schedule`, `JobService.java`
-  `jobFinished`.
 
 ### ATL-77
 
@@ -706,17 +681,6 @@ to 18 when it goes from 10 to 9), and on each keystroke in Add Flower for a view
   9 px that the title, image and text leave of 484 (`MaterialButton 360,475 240x9`). What Android's
   vertical LinearLayout gives it at that size: unchecked.
 - Where: `dine-atl/src/backends/ui/gtk/view.c` `ui_view_measure`.
-
-### ATL-85
-
-**Debug output on every run.** `SystemProperties` logs `Grabbing … prop` at
-info level for each read (about 30 lines at startup), and gtk's `night_from_color_scheme` sets
-`gtk-application-prefer-dark-theme`, which GTK 4.24 reports as `Use
-GtkSettings:gtk-interface-color-scheme instead`.
-- State: open; found 2026-11-09 (flower_finder on gtk). The GTK warning is matched to
-  `display.c:33` by the property's name, not checked with a run.
-- Where: `dine-atl/src/api-impl/android/os/SystemProperties.java`,
-  `src/backends/ui/gtk/display.c`.
 
 ### ATL-86
 
@@ -882,14 +846,6 @@ display's frame clock.
 - Repro: Gravity Defied on the phone (`tools/dine test apps --ios -f '^gd$'`, or the AtlView tile
   by hand).
 
-### ATL-100
-
-**`JobScheduler.enqueue` returns `RESULT_SUCCESS` and schedules nothing.** `schedule` posts to the
-app's main Looper; `enqueue(JobInfo, JobWorkItem)` is `return 1`.
-- State: open; the body is code-checked. The jobs item of `notes/platform-features.md` names the
-  stub under "Today", and no line of its `none` or `ios` text replaces it.
-- Where: `dine-atl/src/api-impl/android/app/job/JobScheduler.java` `enqueue`.
-
 ### ATL-102
 
 **The gtk D-Bus intent API loses an intent's flags, type and categories.** The inbound action's
@@ -898,15 +854,6 @@ payload is `(sssa{sv}s)`, which has no place for them.
   rechecked.
 - Where: `dine-atl/src/main-executable/actions.c`, `dine-atl/doc/DBusIntentApi.md`.
 - Also in: :=multi-app::MA7=: keeps this API.
-
-### ATL-107
-
-**On gtk a sans span uses fontconfig's "sans", not GTK's font.** `apply_attributes` gives a
-`UI_RUN_FAMILY` run of sans the family "sans", which fontconfig resolves to Liberation Sans here,
-while the label's own font is GTK's (`gtk-font-name`, Adwaita Sans): a span that names sans
-changes the face.
-- State: open; found 2026-11-09 (bugs step), from the code and `fc-match`, not seen on screen.
-- Where: `dine-atl/src/backends/ui/gtk/text.c` `apply_attributes`.
 
 ### ATL-108
 
@@ -927,22 +874,16 @@ main-thread only.
   `src/backends/ui/gtk/`.
 - Also in: :=bug-tracker::ATL-28=: (the records side).
 
-### ATL-111
-
-**Unchecked: a capped gtk TextView may show part of line max+1 in its bottom padding.** The
-label's height ends at the top of line max+1, the label draws its whole layout, and the handle
-clips at its border box, padding included; Android clips at the padded content.
-- State: unchecked; from the code (bugs step, 2026-11-09).
-- Where: `dine-atl/src/backends/ui/gtk/text.c` `ui_text_set_lines` (the handle's overflow).
-
 ### ATL-112
 
-**Unchecked: a gtk compound drawable takes its paintable's size, not its bounds.**
-`ui_text_set_drawables` puts the paintable in a GtkPicture, which GTK sizes from the paintable;
-`getCompoundPadding*` and AOSP use the drawable's bounds, so `getLineCount` and the label can
-wrap at different widths.
-- State: unchecked; from the code (bugs step, 2026-11-09).
-- Where: `dine-atl/src/backends/ui/gtk/text.c` `ui_text_set_drawables`.
+**A gtk compound drawable takes its paintable's size, not its bounds.** `ui_text_set_drawables` has no size, so the `GtkPicture` takes the bitmap's own
+pixels. ChromaDoze's play icon, 48 px with bounds of 32, is drawn at 48 px, and its lock is 48 px in place of 32 in about 1
+of 8 starts (the order of layouts, not looked into; not compared with the time before P8). `getCompoundPadding*` and AOSP use the bounds, so
+`getLineCount` and the label can wrap at different widths too.
+- State: open; from the code (bugs step, 2026-11-09), seen in a run 2026-12-25 (:=GPL-parallel::P8=:).
+- Fix: a width and a height per drawable in the slot, as `ui_image_set_drawable` has.
+- Where: `dine-atl/src/slots/ui.h`, `src/backends/ui/gtk/text.c`, `src/api-impl/android/widget/TextView.java`.
+
 
 ### ATL-113
 
@@ -1292,18 +1233,13 @@ dispatch one either). Where AOSP puts it is not settled here.
 
 ### ATL-162
 
-**gtk: a plain alert is a separate non-modal window outside the registry's touch and order rules.** The
-alert is a transient `GtkWindow`; `ui_window_set_roots` and `windows_touch_target` skip roots without a
-view, so a click on the app window under it reaches the activity (a second `onClick` can open a second
-alert), the theme's close-on-outside default never reaches it (only `setCanceledOnTouchOutside` calls
-the native), and it stays above an in-window dialog or panel shown after it, where uikit has the
-covered state.
-- State: open; from the overhaul A7 audit (A7-16, stage rows M2-6 and M6b2-5), unchecked on gtk.
-- Fix, not made: the registry decides for plain alerts too: `windows_touch_target` returns a touch-modal
-  root without a view and the backend sends that touch to Java's outside-touch path (gtk: a capture
-  controller while the alert shows, or `gtk_window_set_modal`); record the order difference in
-  `notes/decisions.md` or hide the `GtkWindow` while a newer in-window root is above it.
-- Where: `dine-atl/src/backends/ui/gtk/dialog.c`, `window.c`, `input.c`, `src/shared/windows.c`.
+**gtk: a plain alert is a separate window outside the registry's order rules.** It stays above an in-window dialog or panel shown after it,
+where uikit has the covered state; on sway a press on the app's window raises that window over the alert.
+- The touch half is solved (dine-atl 16efe935, 1525b197): a press beside the alert reaches no view of the activity, and it cancels the alert
+  where the theme says so.
+- State: open; from the overhaul A7 audit (A7-16, stage rows M2-6 and M6b2-5).
+- Where: `dine-atl/src/backends/ui/gtk/dialog.c`, `window.c`, `src/shared/windows.c`.
+
 
 ### ATL-163
 
@@ -1348,33 +1284,18 @@ of the gtk window `windows_area` (adjustResize's room, `get_insets`' clip) reads
   callback it needs a px compare first, else it can loop.
 - Where: `dine-atl/src/backends/ui/gtk/window.c`, `src/backends/host/` (gtk), `src/shared/nav.h`.
 
-### ATL-168
-
-**gtk's key codes follow the first layout's keyvals, Android's the key's position.** `map_key_code`
-(`gtk/input.c`) translates the hardware keycode with no modifiers in group 0: on a first layout whose
-digits are shifted (AZERTY) or whose letters aren't Latin (Russian), those keys get KEYCODE_UNKNOWN.
-Android's InputReader maps the scan code through `Generic.kl`, whatever the layout, and its key
-character map gives the character (unverified: no InputReader or `Generic.kl` source was read).
-- State: open; found 2026-11-21 (overhaul A8 review), not fixed: the hidden display's keymap is US, so
-  no run shows it.
-- Fix: map the evdev code (GDK's hardware keycode less 8 on Wayland and X11's evdev driver; unverified
-  beyond the US keycodes the smoke feeds) through a table of `Generic.kl`'s rows; keep the keyval only
-  for `unicode`.
-- Where: `dine-atl/src/backends/ui/gtk/input.c` (`map_key_code`), `src/shared/keys.h`.
-
 ### ATL-169
 
-**An app keeps running on a package another app of its VM replaced or removed.**
-`ATLInstallerUi.announce` ends the installing app only when it replaced or removed itself. A running
-app of the same VM whose package another app replaced (the old version dir is deleted after the
-commit) or removed (its APKs and data dir go to the trash and are deleted) keeps its record, class
-loader and paths. Android kills that app's process.
+**A package that is loaded but not running keeps its old record after an update or uninstall.** Loading an icon or a package context loads
+it, and `ATLLoadedAppManager` drops nothing: `createPackageContext`, `startService`, `bindService` and `ATLInstaller.prepareApp` get the
+old version. `PackageManager` answers from the registry (dine-atl cd90e535). A **running** app of the VM ends, as on Android
+(`ATLInstallerUi.endOld`, dine-atl 64374330); only an app that replaced or removed itself was seen doing it.
 - State: open; found 2026-11-21 (overhaul A9), from the code; no `--one-vm` run installs over a
   running app.
-- Owner: :=multi-app::MA7=: (`notes/multi-app-support/todo.md`, "An app whose package another app or process
-  replaced or removed ends").
-- Where: `dine-atl/src/api-impl/android/atl/ATLInstallerUi.java` (`announce`),
-  `ATLLoadedAppManager.java`, `ATLInstaller.java` (`commit`, `uninstall`).
+- Owner: :=multi-app::MA7=: (`notes/multi-app-support/todo.md`), for apps of other processes too.
+- Fix: replace a record that never ran when its APK path is no longer the row's.
+- Where: `dine-atl/src/api-impl/android/atl/ATLLoadedAppManager.java`, `ATLInstaller.java` (`prepareApp`).
+
 
 ### ATL-181
 
@@ -1419,22 +1340,6 @@ under no parent in the dump: '<line>'`) and the `dbg` command (`dump is broken`)
   `viewtree: end`. The root's line then no longer starts with `viewtree:`.
 - Where: the log writer of the host build (liblog, not read), `dine-atl/src/backends/ui/records/dump.c`
   (`ui_window_dump`).
-
-### ATL-192
-
-**gtk: a ScrollView's scroll offset and its drawn rows can disagree, and a tap then reaches another
-row.** In Gravity Defied's Options (gtk), after the list scrolled with the app's keypad, the
-GtkScrolledWindow's vertical adjustment read 92 (lldb) after leaving Confirm Clear with No, and 105
-after reopening Options, while the rows' GTK positions and the screenshots showed the list at offset 0.
-In that state `dbg ui activate "Perspective: "` toggled Bike sprite, and `activate "Input: "`
-opened Confirm Clear: Java's hit test fits an offset near the adjustment's (Java's own scroll value
-was not read). One keypad move put them back in step.
-- State: open; found 2026-11-29 (:=new-test-suite::TS2b=:, :=general-todo::TOOL-28=:'s recheck through dine-debugger), cause not checked,
-  nor whether a real pointer hits the same wrong row.
-- Where: `dine-atl/src/backends/ui/gtk/widgets.c` (`ui_scroll_new`, `scroll_apply`, `on_scrolled`).
-- Repro: `tools/dine dbg start-server --target gtk --app third_party/apks/org.happysanta.gd_29.apk`,
-  Options, `ui activate "8"` until the list scrolls to its end, `ui activate "Clear highscore>"`,
-  then `ui activate "No"`; read the adjustment and a row's position, or activate a row.
 
 ### ATL-199
 
@@ -1576,15 +1481,6 @@ WSLg's clipboard bridge carries only text is unchecked.
 - State: unchecked; seen by hand on WSLg.
 - Where: `dine-atl/src/backends/shell/desktop-linux/share.c`.
 - Found 2026-12-06 (:=M7b::T9=:).
-
-### ATL-226
-
-**`PathPermission` is not in `PackageCodec.CLASSES`.** It rides in stored `ProviderInfo` rows, but a
-change to its fields doesn't move `FIELDS_HASH`, so `CodecTest#testFieldsHash` doesn't ask for a
-new parse version and stored rows keep the old layout.
-- State: open, read from the code.
-- Where: `dine-atl/src/api-impl/android/content/pm/PackageCodec.java`.
-- Found 2026-12-06 (:=M7b::T3=: review).
 
 ### ATL-227
 
@@ -1910,16 +1806,6 @@ that window and gave the cause as the VM having no tzdata.
 - Where: `dine-atl/tests/framework/text/src/dev/dine/framework/text/DateUtilsTest.java`
   (`isToday` asserts), placed with :=ATL-clean-18-12-26::C4=:.
 
-### ATL-318
-
-**gtk's edit handlers reach a field's wrapper without a check.** A field freed while its window kept it as
-the focus crashed in the focus-leave handler; `view.c` now disconnects the handlers when it frees a
-field.
-- State: open; the crash was seen in 2 of 3 gtk runs of `SoftInputTest` before the workaround.
-  Found 2026-12-21 (:=ATL-clean-18-12-26::C7=:).
-- Where: `dine-atl/src/backends/ui/gtk/edit.c`, `view.c` (`ui_view_free`).
-- Fix: `edit.c` accepts a field that has no wrapper.
-
 ### ATL-319
 
 **A toolkit callback for a view already collected would call Java with a cleared reference.** `upcall.c`
@@ -1941,12 +1827,6 @@ and iOS's back gesture pop the entry.
 - Where: `dine-atl/src/api-impl/android/app/Activity.java` (`recreate`, `relaunch`),
   `dine-atl/src/shared/activity.c`.
 
-### ATL-338
-
-**SharedPreferences change listeners are never called.** The body of `notifyListeners` is commented out.
-- State: open, read from the code. Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
-- Where: `dine-atl/src/api-impl/android/app/SharedPreferencesImpl.java`.
-
 ### ATL-350
 
 **A speech-dispatcher that hangs after the open stalls the app's speech, with no event.** One that dies
@@ -1956,32 +1836,12 @@ between the open and the voice list can crash libspeechd (read from the code).
 - State: open, read from the code. Found 2026-12-22 (:=ATL-clean-18-12-26::C12=:).
 - Where: `dine-atl/src/backends/media/desktop-linux/`, `dine-atl/src/shared/speech_service.c`.
 
-### ATL-351
-
-**gtk's `ongoing_notifications` table is changed outside the mutex** that guards the queue of
-notifications, so two apps in one process that post at once would race on it.
-- State: open, not reached today: gtk runs one app per process. Read from the code; older than the clean
-  run. Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
-- Where: `dine-atl/src/api-impl-jni/app/android_app_NotificationManager.c` (`nativeShowNotification`).
-
 ### ATL-352
 
 **The gtk process has one MPRIS player**, which two apps in one process would share.
 - State: open, not reached today: gtk runs one app per process. Read from the code; older than the clean
   run. Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
 - Where: `dine-atl/src/api-impl-jni/app/android_app_NotificationManager.c` (`mpris`).
-
-### ATL-353
-
-**A media notification with no `MediaSession` exports a NULL MPRIS player** on the session bus.
-- State: open, read from the code; older than the clean run. Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
-- Where: `dine-atl/src/api-impl-jni/app/android_app_NotificationManager.c` (`on_bus_acquired`).
-
-### ATL-354
-
-**`Service.startForeground` never posts its notification.** It logs and keeps the id.
-- State: open, read from the code; older than the clean run. Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
-- Where: `dine-atl/src/api-impl/android/app/Service.java`.
 
 ### ATL-355
 
@@ -2004,13 +1864,6 @@ text from its start. Android doesn't cut an app's own speech there.
   GTK 4 app there, and ATL with `XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir`.
 - Where: unknown; the window is made in `dine-atl/src/main-executable/main.c`.
 
-### ATL-361
-
-**`PackageManager.getApplicationIcon(ApplicationInfo)` throws for an app without an icon.** It looks up
-drawable 0; the `String` form does the same with the parsed icon id.
-- State: open, read from the code. Found 2026-12-21 (:=ATL-clean-18-12-26::C5a=:).
-- Where: `dine-atl/src/api-impl/android/content/pm/PackageManager.java`.
-
 ### ATL-362
 
 **`PackageManager.query` answers components with `android:enabled="false"`**, so a disabled service counts
@@ -2021,13 +1874,6 @@ disables at run time has no effect either.
   `src/api-impl/android/atl/ATLRegistry.java` (the state belongs to the installed package).
 - Fix: both parts together (the user, 2026-12-24). A filter by the manifest alone would hide what an app
   enables at run time.
-
-### ATL-363
-
-**`Instrumentation.newActivity` throws a `NullPointerException`**: it calls `getWindow()` before any
-attach.
-- State: open, read from the code; no test calls it. Found 2026-12-22 (:=ATL-clean-18-12-26::C9=:).
-- Where: `dine-atl/src/api-impl/android/app/Instrumentation.java`.
 
 ### ATL-364
 
@@ -2245,14 +2091,6 @@ decides by class whether Java draws a view, so that override would give every `L
 - State: open, read from the code. Found 2026-12-24 (:=GPL-parallel::P6=:).
 - Where: `dine-atl/src/api-impl-jni/media/codec_data.c`.
 
-### ATL-418
-
-**`View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR` has no effect.** Only the theme's `windowLightStatusBar` and
-`WindowInsetsController` set the status bar's lightness, so an app that asks by the flag keeps light icons on
-a light bar.
-- State: open, read from the code. Found 2026-12-24 (:=GPL-parallel::P6=:).
-- Where: `dine-atl/src/api-impl/android/view/Window.java` (`setViewSystemUi`).
-
 ### ATL-421
 
 **A window surface keeps the size it was created with.** On Android it follows the window at the next swap, unless
@@ -2355,6 +2193,49 @@ Seen by hand.
 desktop theme is close to unreadable. Seen on the controls and media test APKs.
 - State: open; found 2026-12-25, :=GPL-parallel::P8=:.
 - Where: `dine-atl/src/backends/ui/gtk/`.
+
+### ATL-440
+
+**View overlays keep their drawables and draw nothing.** `View.getOverlay()` and `ViewGroup.getOverlay()` take drawables and views, which no build
+draws. Read from the code.
+- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
+- Where: `dine-atl/src/api-impl/android/view/ViewOverlay.java`, `ViewGroupOverlay.java`, `View.java`.
+
+### ATL-442
+
+**`Activity.addContentView` on a window with content asks for no insets**, so the added view gets none until they change. AOSP's
+`PhoneWindow.addContentView` requests them. Read from the code.
+- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
+- Where: `dine-atl/src/api-impl/android/app/Activity.java`.
+
+### ATL-443
+
+**`BroadcastReceiver.peekService` answers null for a service that is bound.** Read from the code.
+- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
+- Fix: `ATLLoadedApp.RunningService` has the binder.
+- Where: `dine-atl/src/api-impl/android/content/BroadcastReceiver.java`, `android/atl/ATLLoadedApp.java`.
+
+### ATL-444
+
+**`ActivityThread.currentApplication()` called from an Application's constructor recurses** until the stack ends: `ATLLoadedApp.getApplication()` guards
+its attach, not the constructor. Read from the code; it was so before.
+- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
+- Fix: an accessor for the Application made so far, or null.
+- Where: `dine-atl/src/api-impl/android/app/ActivityThread.java`, `android/atl/ATLLoadedApp.java`.
+
+### ATL-446
+
+**gtk: `Gdk-WARNING gdk_frame_timings… GDK_FRAME_PREPARING` once when the keyboard dialog appears.** Seen by hand, not looked into.
+- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
+- Where: `dine-atl/src/backends/ui/gtk/window.c`.
+
+### ATL-447
+
+**`PendingIntent.send` with a fill-in Intent applies only its action, data, type and extras.** Categories, package, ClipData, flags, identifier
+and source bounds are dropped. Read from the code.
+- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
+- Fix: `Intent.fillIn(intent, 0)`, which `Intent` has since dine-atl cd90e535.
+- Where: `dine-atl/src/api-impl/android/app/PendingIntent.java`.
 
 ## DINE
 

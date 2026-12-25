@@ -86,3 +86,15 @@ dine-atl c0805798. What is left: :=general-todo::ATL-273=:.
 ### ATL-359
 
 **`AnimationUtils.loadInterpolator(Context, int)` answered null.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 7888acf0.
+
+### ATL-74
+
+**`WindowInsets.java`'s AOSP blocks had no notice.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 16efe935.
+
+### ATL-340
+
+**`Instrumentation.startActivitySync` made the activity off the main thread.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 1525b197 (`StartSyncTest`).
+
+### ATL-65
+
+**`Dialog.create`.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 1525b197 (`DialogTest#testCreateMakesTheContentBeforeShow`).

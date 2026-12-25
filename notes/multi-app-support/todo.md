@@ -220,7 +220,7 @@ found are in `findings-native-faults.md`.
 - `[ ]` `PACKAGE_ADDED/REPLACED/REMOVED` to apps in other processes, from :=multi-app::MA1=:; what to watch:
   `design.md` "Linux: the static model".
 - `[ ]` An app whose package another app or process replaced or removed ends, from :=multi-app::MA1=:; in one VM
-  it keeps running today (:=bug-tracker::ATL-169=:).
+  it does (`ATLInstallerUi.endOld`; what is left there: :=bug-tracker::ATL-169=:).
 - `[ ]` The gtk D-Bus intent API kept as the desktop's entry point into the same delivery
   (`design.md`).
 - Done when: a client APK binds a service APK and queries its provider in both the headless test

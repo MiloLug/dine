@@ -207,14 +207,6 @@ a Spinner throws `UnsatisfiedLinkError` on headless and uikit. :=atl-port::M6b3b
 ListPopupWindow on the window registry are the path AOSP's Spinner takes (`DropdownPopup`); they
 work on every backend since :=atl-port::M6b3b=: (2026-11-08). The user left it out of :=atl-port::M6b3=: (2026-11-07).
 
-### ATL-65
-
-**`Dialog.create`.** Android 10's Dialog has it (`create` runs `onCreate` early, so `findViewById` and
-`getButton` work before `show`); ATL's has none, so an app that calls `create()` (AppCompat's dialogs,
-DialogFragment) gets a NoSuchMethodError. `onStart` and `onStop` came with overhaul A7 (2026-11-21).
-- Found 2026-11-07 (:=atl-port::M6b3a=: review).
-- Where: `dine-atl/src/api-impl/android/app/Dialog.java`.
-
 ### ATL-68
 
 **Glass drop-downs on iOS.** ListPopupWindow, AutoCompleteTextView's drop-down and Spinner fall back
@@ -249,17 +241,6 @@ and so may the color behind the window (`Window.backgroundColor`, from the theme
 `colorBackground` when the root has no color drawable; unchecked).
 - Found 2026-11-08 (:=atl-port::M6b3c=:).
 - Where: the night change in `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` (`applyNight`).
-
-### ATL-74
-
-**`WindowInsets.java`'s AOSP blocks have no notice.** The file has two marked blocks and neither a
-"Portions Copyright" header nor a `doc/AOSP.md` row, which `doc/AOSP.md` asks for:
-`Builder.setSystemWindowInsets` (`/* Copyright (C) 2019 … */`, ours, 407f24fd, 2026-10-21's insets
-work) and `Type` (`/* Copyright (C) 2014 … */`, upstream ATL's, 9ab58e47). Which AOSP tag each came
-from is unchecked; if `Builder` came with API 29 and `Type` with API 30, ours may be from
-`android-security-10.0.0_r75` and upstream's from a later tag.
-- Found 2026-11-08 (:=atl-port::M6b3c=: review).
-- Where: `dine-atl/src/api-impl/android/view/WindowInsets.java`, `dine-atl/doc/AOSP.md`.
 
 ### ATL-103
 
@@ -321,15 +302,11 @@ app by the APKs and writes into its data dir.
 **Named constants for Android's values in native code, then a sweep for unexplained magic
 numbers.**
 - Configuration constants are written in C as literals with the Java name in a comment:
-  - `/*KEYBOARD_QWERTY*/ 2`, `/*UI_MODE_NIGHT_YES*/ 0x20`, `/*SCREENLAYOUT_SIZE_LARGE*/ 0x03`;
-  - 12 sites on 2026-11-09, in `dine-atl/src/shared/android_content_Context.c`,
-    `src/backends/ui/gtk/display.c`, `src/backends/host/cli/main.c` and
-    `src/api-impl-jni/android_content_res_AssetManager.c`.
-- Proposal, from one source:
-  - mark the constants native code uses with `@java.lang.annotation.Native` in
-    `src/api-impl/android/content/res/Configuration.java`, so that `javac -h` writes them into
-    `generated_headers/android_content_res_Configuration.h`. Unchecked: that the meson rule emits
-    a header for a class with `@Native` constants and no native methods.
+  - `/*KEYBOARD_QWERTY*/ 2`, `/*UI_MODE_NIGHT_YES*/ 0x20`;
+  - left: `dine-atl/src/backends/host/cli/main.c` and `src/api-impl-jni/android_content_res_AssetManager.c`; `Context.c` and gtk's
+    `display.c` have names.
+- The source: `@java.lang.annotation.Native` constants in `src/api-impl/android/content/res/Configuration.java`, which `javac -h` writes into
+  `generated_headers/android_content_res_Configuration.h`.
 - ATL's own two-value fields get typed enums: `ui_display.keys` (`UI_DISPLAY_KEYS_SOFT`/`_HARD`
   are `#define`s in `src/slots/ui.h`). `UI_DISPLAY_UNKNOWN` stays the shared "not reported".
 - Night stays Android's int: it crosses JNI, `atl_window_config`, `native/artbridge/include/dineart.h`
@@ -700,9 +677,7 @@ filtered field of the widgets APK's TextActivity, for one character and for a he
 
 **api-impl's signatures differ from AOSP's where only compiling against it shows it** (overhaul A6
 and A7): `View.onDraw` is public (AOSP: protected), so a test activity compiled against `hax.jar`
-must override it as public; `InputMethodManager` has none of the `SHOW_*` and `HIDE_*` flag
-constants. An app built with the SDK runs unaffected (it inlines constants), one that reads them by
-reflection doesn't. Wanted: a compare of api-impl's public and protected API against
+must override it as public; wanted: a compare of api-impl's public and protected API against
 `current-10.txt` for the classes we touched.
 
 ### ATL-184
@@ -848,7 +823,7 @@ nothing, so a triage of that app doesn't see what it asked for.
   `accelerometer` apps row should then pass), a feedbackd vibra device, a network change, and
   whether NetworkManager's or the portal's `GNetworkMonitor` emits at start.
 - Tests: nothing fails when `ConnectivityManager.appEnded` (quits the app's `ConnectivityThread`,
-  drops its requests) or `releaseNetworkRequest` does nothing; no test covers the backends' network
+  drops its requests) or `releaseNetworkRequest` does nothing (both seen working with temporary logs, 2026-12-25); no test covers the backends' network
   id rules.
 - Found 2026-11-30 (:=M7a::T3=: to :=M7a::T6=:, their result files' unverified lists).
 - Where: `dine-atl/src/backends/device/`;
@@ -1106,10 +1081,10 @@ sender's thread, with the sender's context.
 
 ### ATL-279
 
-**`sendOrderedBroadcast` delivers nothing.** `BroadcastReceiver` has no result API (`setResultCode`,
-`abortBroadcast` and the like), which has to come first.
+**`sendOrderedBroadcast` delivers nothing.** `BroadcastReceiver` has the result API now; its methods only log for a broadcast that isn't ordered.
 - Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:).
-- Where: `dine-atl/src/api-impl/android/content/Context.java`, `BroadcastReceiver.java`.
+- Where: `dine-atl/src/api-impl/android/content/Context.java`.
+
 
 ### ATL-280
 
@@ -1123,6 +1098,7 @@ sender's thread, with the sender's context.
 **`unbindService` does nothing**: no `onUnbind`, and a service that is only bound is never destroyed.
 - Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:).
 - Where: `dine-atl/src/api-impl/android/content/Context.java`.
+- A service bound only for a job (`JobServiceEngine`, androidx's `JobIntentService`) gets no `onDestroy` after it either (read 2026-12-25).
 
 ### ATL-282
 
@@ -1197,11 +1173,10 @@ the one updated last, so an override leaks into the app's lookups and back
 
 ### ATL-291
 
-**`Intent` has no `CREATOR`**, so a `Message` that carries one can't cross a Messenger made from a Binder:
-the GCM forward resends its reply without the Intent, and a parcelled `PreferenceActivity.Header` loses
-its Intent.
-- Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:), 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
-- Where: `dine-atl/src/api-impl/android/content/Intent.java`.
+**A parcelled `PreferenceActivity.Header` loses its Intent.** `Intent` has a `CREATOR` since dine-atl cd90e535, and the header doesn't use it yet.
+- Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
+- Where: `dine-atl/src/api-impl/android/preference/PreferenceActivity.java` (its file header cites this entry).
+
 
 ### ATL-292
 
@@ -1530,16 +1505,11 @@ app that answers `ACTION_RINGTONE_PICKER`.
 
 ### ATL-339
 
-**A preference dialog reopened after `recreate()` loses its own state**: `Dialog` saves none.
+**A preference dialog reopened after `recreate()` loses its own state.** `Dialog` saves whether it is shown and what an override adds
+(dine-atl 1525b197), but `View.saveHierarchyState` and `restoreHierarchyState` are empty, so no view's state is in it. Reopening one wasn't tried.
 - Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
-- Where: `dine-atl/src/api-impl/android/app/Dialog.java`.
+- Where: `dine-atl/src/api-impl/android/view/View.java`.
 
-### ATL-340
-
-**`Instrumentation.startActivitySync` makes the activity off the main thread**, so a `Handler` in one of
-its fields binds the wrong looper. Tests of such activities use `startActivity`.
-- Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
-- Where: `dine-atl/src/api-impl/android/app/Instrumentation.java`.
 
 ### ATL-341
 
@@ -1929,6 +1899,30 @@ hour setting (the phone's switch, a desktop's clock format).
 - Fix: a canvas only for one that shows dividers.
 - Where: `dine-atl/src/api-impl/android/widget/LinearLayout.java`.
 
+### ATL-441
+
+**`WebView` lacks the calls of a browser:** `goBack`, `goForward`, `canGoBack`, `reload`, `getUrl`, `getTitle`, `getProgress`. An app that calls one gets
+`NoSuchMethodError`. It is a class for gtk only: on iOS and headless its constructor throws `UnsatisfiedLinkError`.
+- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
+- Where: `dine-atl/src/api-impl/android/webkit/WebView.java`, `src/api-impl-jni/widgets/android_webkit_WebView.c`.
+
+### ATL-445
+
+**Small gaps of `android.app` and `android.view` against AOSP, each named by its author:**
+- `ActivityManager.RunningTaskInfo` and `RecentTaskInfo` aren't Parcelable, `JobInfo` and `JobWorkItem` neither: `Intent` had no Parcel form when
+  they were written.
+- The picker dialogs don't validate: `TimePicker.validateInput` and `DatePicker.setValidationCallback` are missing; `TimePicker` keeps the 24 hour
+  flag and always shows 24 hours.
+- `View.animate()` makes a new animator at each call; `isOpaque`, `buildLayer` and `dispatchUnhandledMove` are missing.
+- `Window.Callback` lacks `onWindowAttributesChanged`, `dispatchGenericMotionEvent` and `dispatchKeyShortcutEvent`.
+- gtk: `setOnHoverListener` hears nothing, since only an override of `dispatchHoverEvent` turns hover events on (`src/shared/android_view_View.c`).
+- Two foreground services of one app with one id: the end of one takes the notification of both.
+- `IntentSender` and `PendingIntent` can't read each other from a Parcel; in AOSP both write the same target.
+- The final status of `PackageInstaller.uninstall` has no `EXTRA_LEGACY_STATUS`.
+- `main.c` calls `remove_ongoing_notifications` after `g_application_run`, where nothing can be sent; the application's `shutdown` signal does
+  it already. The call, its declaration and its comment can go.
+- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
+
 ## DINE
 
 ### DINE-6
@@ -2154,14 +2148,12 @@ broken (found 2026-11-14 to 2026-11-21: the instruments audit, the A9 review, th
   exit status alone (`cli:provider_conflict` takes any non-zero); the fixtures dir is never emptied;
   `test_package.py` covers `grade_scenario` only; no `--gtk` mode for the gtk host's `--uninstall` and
   `--allow-fake-signature`.
-- Installs: no split APK (CLI or session); no session written at an offset, with no file, with an
-  invalid APK or abandoned; no second operation in one driver process; no session install of `gms` over
+- Installs: no split APK (CLI or session); no abandoned session; no second operation in one driver process; no session install of `gms` over
   its generated row; no reinstall that grants the fake signature; no equal-size fixtures that differ past
   one 64 KiB compare chunk; no Cancel to an intent install or uninstall, no dismissed dialog, no refused
   uninstall of a preinstalled package; `cli:path_run` doesn't check that the app started or which
   version ran.
-- The registry: no committed blob of the current `PackageCodec` format; the codec's round trip has no
-  `<instrumentation>`, `<uses-library>` or `<uses-configuration>`; `cli:reparse` passes any blob longer
+- The registry: no committed blob of the current `PackageCodec` format; `cli:reparse` passes any blob longer
   than a byte and no later process decodes it; no generated row is made stale;
   `RegistryTest#testStaleRows`' last assertion can only see null; no update changes a package's
   components, so no check reads the index tables after one.
