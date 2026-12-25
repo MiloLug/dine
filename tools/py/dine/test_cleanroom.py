@@ -26,6 +26,7 @@ import compiled  # noqa: E402
 import fingerprints  # noqa: E402
 import lanes  # noqa: E402
 import lanetable  # noqa: E402
+import place  # noqa: E402
 import probe  # noqa: E402
 import room as roomtool  # noqa: E402
 import similarity  # noqa: E402
@@ -124,7 +125,7 @@ class Fingerprints(unittest.TestCase):
                         spec.write_text('intro\n')
                         self.assertEqual(fingerprints.main(), 0)
                 with mock.patch.object(fingerprints, 'lane_targets', lambda lane: ['none.c']), \
-                        mock.patch.object(fingerprints, 'lane_lines', lambda t: (set(), set())), \
+                        mock.patch.object(fingerprints, 'lane_lines', lambda t, art=False: (set(), set())), \
                         mock.patch.object(sys, 'argv', ['fingerprints.py', '--lane', 'L4', str(spec)]):
                     with self.assertRaises(SystemExit):
                         fingerprints.main()
@@ -577,6 +578,24 @@ class Similarity(unittest.TestCase):
                 self.assertEqual(similarity.base_lines('HEAD'), ({'upstream_line_here(1, 2);'}, {'our_line_right_here(1);'}))
 
 
+    def test_the_art_lane_looks_at_every_old_version_of_its_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            git = ['git', '-C', str(tmp), '-c', 'user.name=Up Stream', '-c', 'user.email=x@x']
+            subprocess.run([*git, 'init', '-q'], check=True)
+            for text in ('a_line_that_upstream_took_out_again(1, 2);', 'something_else(3);'):
+                (tmp / 'Makefile').write_text(text + '\n')
+                (tmp / 'other.c').write_text('a_line_of_a_file_outside_the_lane(1, 2);\n')
+                subprocess.run([*git, 'add', '.'], check=True)
+                subprocess.run([*git, 'commit', '-qm', 'x'], check=True)
+            (tmp / 'Makefile').write_text('a_line_that_upstream_took_out_again(1, 2);\n'
+                                          'a_line_of_a_file_outside_the_lane(1, 2);\n')
+            (tmp / 'aosp').mkdir()
+            with mock.patch.object(similarity, 'ART', tmp):
+                rows = similarity.compare(['Makefile'], tmp, 'HEAD', [], tmp / 'aosp', art=True)
+            self.assertEqual(rows, [('Makefile', 1, 'other', 'a_line_that_upstream_took_out_again(1, 2);')])
+
+
 class ProbeVerdict(unittest.TestCase):
     def made(self, inside=None):
         rows = '\n'.join(f'ok: {name}' for name, _, _ in probe.checks('probe1', False)) if inside is None else inside
@@ -708,6 +727,28 @@ class AospSwap(unittest.TestCase):
                          ['| `../com/a/A.java` | `core/java/com/a/A.java` at `new` | the whole file |'])
 
 
+class ArtLane(unittest.TestCase):
+    def test_paths_are_of_dine_art(self):
+        self.assertEqual(lanetable.lane_repo('A'), lanetable.ART)
+        self.assertEqual(lanetable.lane_repo('L4'), lanetable.ATL)
+        targets = lanetable.lane_targets('A')
+        self.assertEqual(place.kind('M', 'Makefile', 'dine-art', targets, 'dine-art'), 'lane')
+        self.assertEqual(place.kind('M', 'Makefile', 'dine-atl', targets, 'dine-art'), 'edit')
+
+    def test_c_functions_of_cpp(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / 'a.cpp').write_text('extern "C" void Wrapped_call(int a) {\n}\nint Plain_call(void) {\n}\n')
+            self.assertEqual(compiled.c_functions(['a.cpp'], Path(tmp)), {'Wrapped_call', 'Plain_call'})
+
+    def test_the_proxy_skeleton_shows_only_the_factory_call(self):
+        if not (lanetable.ART / lanetable.ART_FILES[2]).is_file() or not skeleton.BOOT[0].is_file():
+            self.skipTest('no ART build')
+        files, _, _ = skeleton.of_lane('A')
+        self.assertEqual(set(files), set(lanetable.ART_FILES))
+        self.assertEqual(files[skeleton.LAMBDA_PROXY].count('class '), 1)
+        self.assertNotIn('/*', files['libandroidfw/include/androidfw/androidfw_c_api.h'])
+
+
 class Lanes(unittest.TestCase):
     def test_edits_match_the_tree(self):
         for rel, old, new in lanes.ROOM_EDITS:
@@ -739,6 +780,28 @@ class Lanes(unittest.TestCase):
             """
             r = lanes.in_room('L4', ['bash', '-c', script], secret={'SECRET': 'handed over'}, capture_output=True, text=True)
             self.assertEqual(r.stdout.split('\n'), ['0', 'false', '?? a', 'handed over', *[''] * len(lanes.HIDDEN)], r.stderr)
+
+    def test_what_the_tree_shows_of_the_old_files(self):
+        old = 'answer = compute_the_old_way(first, second);'
+        texts = {'': {'tools/a.py': f'x = 1\n{old}\n# secretHelper, SECRET', 'notes/b.md': 'nothing here'},
+                 'dine-atl': {'src/Lane.java': 'secretHelper();', 'src/Other.java': f'{old}\n// as secretHelper does',
+                              f'{lanes.HEADERS}/a.h': 'secretHelper'}}
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            for repo, files in texts.items():
+                for rel, text in files.items():
+                    (tmp / repo / rel).parent.mkdir(parents=True, exist_ok=True)
+                    (tmp / repo / rel).write_text(text + '\n')
+            for repo in reversed(texts):
+                subprocess.run(['git', 'init', '-q', str(tmp / repo)], check=True)
+                subprocess.run(['git', '-C', str(tmp / repo), 'add', *texts[repo]], check=True)
+
+            def shown(*accept):
+                return lanes.shown(tmp, {r: tmp / r / '.git' for r in texts}, ['src/Lane.java'], 'dine-atl',
+                                   {'secretHelper', 'SECRET', 'something'}, {old, 'x = 1'}, accept)
+            self.assertEqual(shown(), [f'{old}: 1 places, tools/a.py:2',
+                                       'secretHelper: 2 places, tools/a.py:3 dine-atl/src/Other.java:2'])
+            self.assertEqual(shown('secretHelper'), [f'{old}: 1 places, tools/a.py:2'])
 
     def test_names_that_are_no_lane(self):
         for lane in ('', '..', '../dine', '.state', 'a/b'):

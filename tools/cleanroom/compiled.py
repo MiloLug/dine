@@ -10,9 +10,9 @@ from pathlib import Path
 ARCHIVES = ('.jar', '.apk', '.zip')
 # Files that hold whole dex files after a header of their own.
 EMBEDDED = ('.vdex', '.odex', '.oat', '.art')
-ROOTS = ('src/api-impl/', 'src/test-runner/', 'src/ghax/', 'src/gstub/')
-# bionic_translation's linker, which every room needs, has its own function of this name.
-NOT_OURS = {'android_log_printf'}
+ROOTS = ('src/api-impl/', 'src/test-runner/', 'src/ghax/', 'src/gstub/', 'libcore/ojluni/src/main/java/')
+# bionic_translation's linker and libc, which every room needs, have functions of these names of their own.
+NOT_OURS = {'android_log_printf', 'apply_path_overrides'}
 C_FUNCTION = re.compile(r'^(?!static\b|typedef\b|return\b|else\b)[A-Za-z_][\w \t*]*?\b(\w+)\s*\([^;{]*\)\s*\{', re.M)
 
 
@@ -25,8 +25,8 @@ def c_functions(targets, atl):
     """Functions with external linkage that the C targets define."""
     out = set()
     for t in targets:
-        if t.endswith(('.c', '.m')):
-            out |= {n for n in C_FUNCTION.findall((atl / t).read_text(errors='replace')) if len(n) >= 8 and n not in NOT_OURS}
+        if t.endswith(('.c', '.m', '.cpp')):
+            out |= {n for n in C_FUNCTION.findall((atl / t).read_text(errors='replace').replace('extern "C" ', '')) if len(n) >= 8 and n not in NOT_OURS}
     return out
 
 

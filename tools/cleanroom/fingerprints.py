@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cleanroom import FP_MIN, HIDDEN_MIN, digest, norm, variants  # noqa: E402
-from lanetable import AOSP, ATL, BEFORE_SWAPS, RANGE, lane_targets  # noqa: E402
+from lanetable import AOSP, ART, ATL, BEFORE_SWAPS, RANGE, lane_repo, lane_targets  # noqa: E402
 
 AUTHOR = 'Lia Va'
 TEXT = ('.java', '.c', '.h', '.cpp', '.cc', '.m', '.mm', '.aidl', '.xml', '.py', '.sh', '.mk', '.bp',
@@ -67,7 +67,7 @@ def range_lines(atl, rng):
 
 def blame_upstream(atl, path):
     out, author = set(), None
-    same = git(atl, 'ls-tree', 'HEAD', '--', path) == git(atl, 'ls-tree', BEFORE_SWAPS, '--', path)
+    same = atl == ATL and git(atl, 'ls-tree', 'HEAD', '--', path) == git(atl, 'ls-tree', BEFORE_SWAPS, '--', path)
     rev = BEFORE_SWAPS if same else 'HEAD'
     for line in git(atl, 'blame', '-M', '-C', '-C', '--line-porcelain', rev, '--', path).splitlines():
         if line.startswith('author '):
@@ -122,20 +122,21 @@ def in_aosp(wanted, root):
         return set().union(*pool.imap_unordered(_present, [(wanted, files[i::jobs * 4]) for i in range(jobs * 4)]))
 
 
-def lane_lines(targets):
+def lane_lines(targets, art=False):
     """(the lines of the lane's old files, its upstream lines and those of the range), both without AOSP's lines."""
-    fps = range_lines(ATL, RANGE)
+    repo = ART if art else ATL
+    fps = set() if art else range_lines(ATL, RANGE)
     with ThreadPoolExecutor(os.cpu_count()) as pool:
-        fps |= set().union(*pool.map(lambda t: blame_upstream(ATL, t), targets))
-    hidden = set().union(*(file_lines(ATL / t, HIDDEN_MIN) for t in targets))
+        fps |= set().union(*pool.map(lambda t: blame_upstream(repo, t), targets))
+    hidden = set().union(*(file_lines(repo / t, HIDDEN_MIN) for t in targets))
     known = in_aosp(fps | hidden, AOSP)
     return hidden - known, fps - known
 
 
-def lane_sets(targets, repos, out):
+def lane_sets(targets, repos, out, art=False):
     """What the audit of a lane's room looks for: OUT/hidden and OUT/fingerprints, the two sets of lane_lines
     without the room's own lines, and OUT/written, both with them."""
-    hidden, fps = lane_lines(targets)
+    hidden, fps = lane_lines(targets, art)
     every = hidden | fps
     raw = set(every)
     for repo in repos:
@@ -176,12 +177,12 @@ def main():
     ap.add_argument('files', nargs='+')
     a = ap.parse_args()
     targets = lane_targets(a.lane)
-    hidden, fps = lane_lines(targets)
+    hidden, fps = lane_lines(targets, lane_repo(a.lane) == ART)
     old = hidden | fps
 
     def numbers(text):
         return [i for i, raw in enumerate(text.splitlines(), 1) if variants(raw) & old]
-    plain = max((s for s in old if re.fullmatch(r'[\w ().,=;]+', s)), key=len, default='')
+    plain = max((s for s in old if re.fullmatch(r'[\w ().,=;]*[\w).=;]', s)), key=len, default='')
     if numbers(f'intro\n- `{plain}`') != [2]:
         raise SystemExit('positive control failed: an old line in a text is not found')
     found = False

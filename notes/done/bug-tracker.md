@@ -268,3 +268,8 @@ it has AOSP's whole API.** 2026-12-13, :=M7d::T5=:, dine-atl fd262322; gtk's voi
 **An iOS Switch's thumb can't be dragged.** A tap toggles the switch.
 - State: discarded (2026-11-09, the user: "doesn't make sense, too hard"); not to be implemented.
 - Where: `dine-atl/src/backends/ui/uikit/view.m` (the `UISwitch` node).
+
+### TOOL-48
+
+**The unit test `test_run_row_fails_when_atl_ends_itself` can fail under load.**
+- State: discarded (2026-12-25): the same defect as :=bug-tracker::TOOL-34=:, whose entry has its facts.

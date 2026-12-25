@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lanes  # noqa: E402
-from lanetable import REAL  # noqa: E402
+from lanetable import REAL, lane_repo  # noqa: E402
 from lanetable import lanes as lane_table  # noqa: E402
 
 
@@ -34,10 +34,10 @@ def changes(lane, repo):
     return list(zip(fields[::2], fields[1::2]))
 
 
-def kind(status, path, repo, targets):
+def kind(status, path, repo, targets, lane_repo):
     if repo == 'dine-atl' and path.startswith(lanes.HEADERS + '/'):
         return 'generated'
-    if repo == 'dine-atl' and path in targets:
+    if repo == lane_repo and path in targets:
         return 'lane'
     return {'A': 'new', 'D': 'deleted'}.get(status, 'edit')
 
@@ -49,7 +49,7 @@ def place(lane, apply):
     bad = []
     for repo in lanes.REPOS:
         for status, path in changes(lane, repo):
-            what = kind(status, path, repo, targets)
+            what = kind(status, path, repo, targets, lane_repo(lane).name)
             owner = owners.get(path) if repo == 'dine-atl' and what in ('edit', 'deleted') else None
             print(f'{what}\t{status}\t{os.path.join(repo, path)}' + (f'\tof lane {owner}' if owner else ''))
             if not apply or what == 'generated':

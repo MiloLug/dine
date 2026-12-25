@@ -180,14 +180,12 @@ left `phys_footprint` where it was; `MADV_FREE_REUSABLE` lowers it.
 
 ### ART-28
 
-**`LambdaProxy`'s default-method cache pins an app's class loader.** `defaultMethodHandles` is a
-static `ConcurrentHashMap<Method, MethodHandle>` in a boot class; each entry keys an app
-interface's `Method`, which holds its class and the app's loader, so a dropped app's loader stays.
+**A lambda whose interface has a default method can keep the interface's class loader alive from a
+boot class**, so a dropped app's loader stays.
 - State: open, unchecked. Reached only by undesugared dex calling a default method on a lambda;
   d8 desugars by default, and no dex we ship or test holds an `invoke-custom`.
-- Where: `dine-art/libcore/ojluni/src/main/java/java/lang/invoke/LambdaProxy.java:62,148-156`
-  (upstream cf073354).
-- Fix: cache per call site (a map on `LambdaProxy.Factory`) instead of a boot static.
+- Where: `dine-art/libcore/ojluni/src/main/java/java/lang/invoke/LambdaProxy.java`.
+- Fix: lane A of :=GPL-parallel::P8=: writes the class anew.
 - Owner: :=multi-app::MA4=: (dropping an app needs its loader unloaded).
 
 ### ART-29
@@ -270,6 +268,14 @@ test checks still print the expected lines.
 - Where: `dine-art/libcore/ojluni/src/main/java/java/lang/Thread.java`, the default handler's `System.exit(10)`.
   `exit_on_exception` of dine-atl's `util.c` ends by `_exit`, but only when an app's own handler returned.
 - Fix: `Runtime.halt(10)` there; not tried. It needs an ART build and changes how every thread's crash ends.
+
+### ART-39
+
+**A serializable lambda from an `invoke-custom` can't be written to a stream.** The object is an instance of
+`Serializable`, but nothing gives it a `SerializedLambda`: `LambdaMetafactory.altMetafactory` passes no
+`samMethodType` and no `instantiatedMethodType` on.
+- State: open, from a code read (2026-12-25). Reached only by dex that d8 didn't desugar.
+- Where: `dine-art/libcore/ojluni/src/lambda/java/java/lang/invoke/LambdaMetafactory.java`.
 
 ## ATL
 
@@ -2749,7 +2755,9 @@ up (2026-11-29, :=new-test-suite::TS4=:'s probe).
 
 **`test_run_row_fails_when_atl_ends_itself` fails under load.** It failed in `tools/dine test
 unit` while other suites ran beside it (2026-11-30, :=M7a::T2=:'s baseline): the problem read `ATL exited
-before "dump"`, not `ATL ended by itself, exit status 0`. It passed on a rerun alone.
+before "dump"`, not `ATL ended by itself, exit status 0`. It passed on a rerun alone. Its shell must be gone before
+a child answers 0.3 s later; on a busy machine it isn't.
+- Again on 2026-12-25 in two clean rooms (:=GPL-parallel::P7=:), once in 3 runs alone.
 - State: open; seen again 2026-12-23 (:=M7d::T9=:), beside other suites: once in the whole run and
   in 2 of 5 reruns of the test alone. The whole suite passed on its rerun. Again 2026-12-24
   (:=M7e::T1=:), beside other suites; the rerun passed. The same day
@@ -2865,10 +2873,3 @@ before and after equalled a good run's, so the app had not skipped them.
   `media:extractor-interrupted-ios`, while Linux suites ran on the PC (:=GPL-parallel::P7=:). Suspected: the stream
   from the phone's log drops lines when the PC reads it too slowly.
 - Where: `tools/py/dine` (the ios target's log reader).
-
-### TOOL-48
-
-**The unit test `test_run_row_fails_when_atl_ends_itself` can fail under load.** Its shell must be gone before a child
-answers 0.3 s later; on a busy machine it isn't.
-- State: open; seen 2026-12-25 in two clean rooms (:=GPL-parallel::P7=:), once in 3 runs alone.
-- Where: `tests/harness/test_interpreter.py`.

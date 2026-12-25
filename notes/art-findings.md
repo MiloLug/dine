@@ -15,14 +15,12 @@ Open runtime items are the `ART-` codes in `notes/bug-tracker.md` and `notes/gen
 - **Versions:** ART is Android 10 (`android-security-10.0.0_r75`, oat v170). libcore is older
   (8.1/9), so ART 10 features whose Java side lives in libcore are partly missing (see the
   failures below).
-- **Build:** art_standalone's own make build (AOSP `build/core`, adapted): **gcc for the Linux host, clang for iOS** (cross mode, "Build" below; the Makefile
-  says the host's clang path was never cleaned up). Output goes in-tree
+- **Build:** art_standalone's own make build (AOSP `build/core`, adapted): **gcc for the Linux host, clang for iOS** (cross mode, "Build" below). Output goes in-tree
   (`dine-art/out`, ~2 GB). Installed: `lib/art` 363 MB (`libart.so` is 248 MB, of which 8.2 MB is
   text; the rest is debug info), `lib/java` 38 MB.
 - **Boot classpath:** 10 dex jars: `core-oj`, `core-libart`, `okhttp`, `bouncycastle`,
   `apache-xml`, `apachehttp`, `wolfssljni`, `core-junit`, `hamcrest`, `junit-runner`.
-- **Lambdas:** `LambdaMetafactory` works at runtime (upstream's `LambdaProxy`, on
-  `java.lang.reflect.Proxy`), so undesugared `invoke-custom` lambdas run. dine-art's dex is still
+- **Lambdas:** `LambdaMetafactory` works at runtime, so undesugared `invoke-custom` lambdas run. dine-art's dex is still
   built with d8 (`--min-api 27`), which desugars them: no boot jar, ATL jar or test APK holds an
   `invoke-custom`, and the runtime suite doesn't cover `LambdaMetafactory` (`714-…` is skipped,
   `952-invoke-custom` needs ASM 6).

@@ -6,6 +6,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from lanetable import lane_repo
+
 FP_MIN = 30
 HIDDEN_MIN = 12
 # The CLI's whole tool result for a call the guard denied: a ran command can print "clean room:" too.
@@ -155,7 +157,7 @@ def read_set(path):
     return set(Path(path).read_text().split())
 
 
-OWN_SOURCES = ('.java', '.c', '.h', '.m', '.build', '.list', '.xml', '.kt', '.aidl', '.txt', '.json', '.py')
+OWN_SOURCES = ('.java', '.c', '.h', '.m', '.cpp', '.in', 'Makefile', '.build', '.list', '.xml', '.kt', '.aidl', '.txt', '.json', '.py')
 
 
 def file_digests(path):
@@ -188,7 +190,8 @@ class LaneRoom:
         """own: lines the room's dine-atl sources hold now are not counted (what a session saw); False for
         text it wrote."""
         self.rules = WebRules(lane)
-        atl, git_dir = Path(root) / 'dine-atl', Path(state) / 'git/dine-atl'
+        repo = lane_repo(lane).name
+        atl, git_dir = Path(root) / repo, Path(state) / 'git' / repo
         files = [Path(state) / 'sets' / n for n in (('hidden', 'fingerprints') if own else ('written', 'written'))]
         for path in (git_dir, *files):
             if not path.exists():

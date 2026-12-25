@@ -6,7 +6,10 @@ A room is a mount namespace: its tree is mounted at this checkout's path, and no
 could show old code exists inside. Its tree is dine-rooms/<lane>; its transcripts, settings and line sets are
 in dine-rooms/.state/<lane>, of which the room sees only the CLI's config dir.
 
-lanes.py create LANE [--rev REV]     the tree of REV (default HEAD) with skeletons for the lane's files
+lanes.py create LANE [--rev REV] [--accept NAME]...
+                                     the tree of REV (default HEAD) with skeletons for the lane's files. It stops when
+                                     the tree shows a private name or an old line of the lane outside them; --accept
+                                     is for a name that somebody looked at and that means something else there
 lanes.py run [--net] LANE -- CMD     runs CMD in the room; without --net only a loopback of its own
 lanes.py author LANE MESSAGE_FILE    starts the lane's author session on the message
 lanes.py resume LANE MESSAGE_FILE    sends the author session another message
@@ -23,6 +26,7 @@ git --git-dir=<copy> --work-tree=<the room's repo> diff
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -35,9 +39,9 @@ import private_names  # noqa: E402
 import room as roomtool  # noqa: E402
 import skeleton  # noqa: E402
 import slots  # noqa: E402
-from cleanroom import web_domains  # noqa: E402
-from fingerprints import is_decl, lane_sets  # noqa: E402
-from lanetable import ATL, REAL, ROOMS, lane_targets  # noqa: E402
+from cleanroom import FP_MIN, variants, web_domains  # noqa: E402
+from fingerprints import is_decl, lane_lines, lane_sets  # noqa: E402
+from lanetable import ATL, REAL, ROOMS, lane_repo, lane_targets  # noqa: E402
 
 STATE = ROOMS / '.state'
 HOME = Path.home()
@@ -57,6 +61,11 @@ HIDDEN = [f'third_party/bionic_translation/{d}' for d in ('main_executable', 'wr
 IOS_IN = ['include', 'lib/pkgconfig', 'lib/graphene-1.0', 'lib/libgraphene-1.0.a']
 PREFIX_OUT = ['bin/android-translation-layer', 'include/atl', 'share/atl', 'lib/java/dex/android_translation_layer',
               'lib/libandroid.so', 'lib/libandroid.so.0']
+# What room A must build anew: compiled copies of its lane's files, and their installed texts.
+ART_OUT = ['out/linux/prefix/lib/art/libandroidfw.so', 'out/linux/prefix/lib/java/core-all_classes.jar',
+           'out/linux/prefix/lib/java/dex/art/core-oj-hostdex.jar', 'out/linux/prefix/lib/pkgconfig/art-standalone.pc',
+           'out/linux/prefix/include/androidfw/androidfw_c_api.h', 'out/ios/include/androidfw/androidfw_c_api.h']
+WORD = re.compile(r'\w+')
 RULES = ('comments', 'verify', 'design', 'delete', 'git')
 NO_PHONE = '\n\nThis checkout is a room without the phone: only the targets gtk and headless exist here.\n'
 # AOSP's test data that no zip reader opens; compiled.copies reports what it can't read.
@@ -195,10 +204,10 @@ def write_config(lane, state):
     (config / 'settings.json').write_text(json.dumps(settings(lane), indent=1) + '\n')
 
 
-def old_lines(targets):
+def old_lines(targets, repo):
     lines = set()
     for t in targets:
-        for line in (ATL / t).read_text(errors='replace').split('\n'):
+        for line in (repo / t).read_text(errors='replace').split('\n'):
             line = ' '.join(line.split())
             if len(line) >= OLD_LINE_MIN and not is_decl(line):
                 lines.add(line)
@@ -225,13 +234,38 @@ def copy_builds(room):
                             ignore=shutil.ignore_patterns('.git'))
 
 
-def create(lane, rev):
+def shown(root, git_dirs, targets, home, names, old, accept=()):
+    """Where the tree at root still shows the lane's old files: private names in the text of every repo, old lines in
+    the superproject's. The forks' own code shares calls with the lane, so lines are not looked for there."""
+    names = {n for n in names if len(n) >= 9 and roomtool._identifier(n)} - set(accept)
+    old = {s for s in old if len(s) >= FP_MIN and not is_decl(s)}
+    places = {}
+    for repo, git_dir in git_dirs.items():
+        skip = [f':!{HEADERS}'] + [f':!{t}' for t in targets if repo == home]
+        files = git(root / repo, f'--git-dir={git_dir}', f'--work-tree={root / repo}', 'ls-files', '-z', '--', '.', *skip)
+        for rel in filter(None, files.split('\0')):
+            path = root / repo / rel
+            if path.is_symlink() or not path.is_file():
+                continue
+            data = path.read_bytes()
+            if b'\0' in data[:8000]:
+                continue
+            for no, line in enumerate(data.decode(errors='replace').split('\n'), 1):
+                found = names & set(WORD.findall(line))
+                if not repo and len(line) >= FP_MIN:
+                    found |= variants(line) & old
+                for what in found:
+                    places.setdefault(what, []).append(f'{os.path.join(repo, rel)}:{no}')
+    return [f'{what}: {len(at)} places, {" ".join(at[:3])}' for what, at in sorted(places.items())]
+
+
+def create(lane, rev, accept=()):
     room, state = paths(lane)
     for path in (room, state):
         if path.exists():
             raise SystemExit(f'{path} exists: lanes.py destroy {lane} first')
-    targets = targets_of(lane)
-    texts, kept, headers = skeleton.generate(targets) if targets else ({}, [], set())
+    targets, home = targets_of(lane), lane_repo(lane)
+    texts, kept, headers = skeleton.of_lane(lane) if targets else ({}, [], set())
     slots.setup()
     base = {'': git(REAL, 'rev-parse', rev).strip(), 'dine-atl': git(ATL, 'rev-parse', 'HEAD').strip(),
             'dine-art': git(REAL / 'dine-art', 'rev-parse', 'HEAD').strip()}
@@ -242,17 +276,20 @@ def create(lane, rev):
         roomtool.replace(room / rel, old, new)
 
     for t in targets:
-        (room / 'dine-atl' / t).unlink()
+        (room / home.name / t).unlink()
         if texts[t] is not None:
-            (room / 'dine-atl' / t).write_text(texts[t])
+            (room / home.name / t).write_text(texts[t])
     for name in headers:
         (room / 'dine-atl' / HEADERS / name).unlink(missing_ok=True)
     if targets:
-        redacted = roomtool.redact_notes(room, targets, private_names.names(targets), old_lines(targets))
+        redacted = roomtool.redact_notes(room, targets, private_names.names(targets, home), old_lines(targets, home))
         print(f'notes redacted: {redacted} files', flush=True)
 
     (room / 'dine-atl/subprojects').mkdir(exist_ok=True)
     copy_builds(room)
+    if home != ATL:
+        for rel in ART_OUT:
+            (room / rel).unlink()
     for name in SHARED:
         (room / name).mkdir(parents=True)
     shutil.copytree(REAL / '.claude/agents', room / '.claude/agents')
@@ -264,7 +301,8 @@ def create(lane, rev):
     if found:
         raise SystemExit('compiled copies of the old code in the room:\n  ' + '\n  '.join(found))
 
-    if in_room(lane, ['tools/dine', 'linux', 'build', 'atl-java'], stdout=subprocess.DEVNULL).returncode:
+    # Room A builds dine-art first, with the makefile that its author writes
+    if home == ATL and in_room(lane, ['tools/dine', 'linux', 'build', 'atl-java'], stdout=subprocess.DEVNULL).returncode:
         raise SystemExit(f'the first Java build failed: lanes.py run {lane} -- tools/dine linux build atl-java')
     for repo in REPOS:
         sh('git', 'init', '-q', '-b', 'main', room / repo)
@@ -275,8 +313,13 @@ def create(lane, rev):
         git(room / repo, 'commit', '-q', '-m', 'Room')
         (room / repo / '.git/commondir').write_text('.\n')
         shutil.copytree(room / repo / '.git', state / 'git' / (repo or 'dine'))
+    leaks = shown(room, {r: state / 'git' / (r or 'dine') for r in REPOS}, targets, home.name,
+                  private_names.names(targets, home), set().union(*lane_lines(targets, home != ATL)),
+                  accept) if targets else []
+    if leaks:
+        raise SystemExit('the room shows the old files:\n  ' + '\n  '.join(leaks))
     if targets:
-        lane_sets(targets, [room / r for r in REPOS], state / 'sets')
+        lane_sets(targets, [room / r for r in REPOS], state / 'sets', home != ATL)
     info = {'lane': lane, 'base': base, 'targets': targets, 'sessions': []}
     (state / 'state.json').write_text(json.dumps(info, indent=1) + '\n')
     print(*(f'kept by exception: {k}' for k in kept), f'room {room}: {len(targets)} files to write', sep='\n')
@@ -286,7 +329,7 @@ def scan(lane):
     """Files of the room's own tree that hold compiled code of the lane's old files."""
     room, _ = paths(lane)
     targets = targets_of(lane)
-    found = compiled.copies(room, targets, ATL, skip=SHARED) if targets else []
+    found = compiled.copies(room, targets, lane_repo(lane), skip=SHARED) if targets else []
     return [f for f in found if not f.endswith(BROKEN)]
 
 
@@ -357,6 +400,7 @@ def main():
     p = sub.add_parser('create')
     p.add_argument('lane')
     p.add_argument('--rev', default='HEAD')
+    p.add_argument('--accept', action='append', default=[])
     p = sub.add_parser('run')
     p.add_argument('--net', action='store_true')
     p.add_argument('lane')
@@ -371,7 +415,7 @@ def main():
     p.add_argument('--yes', action='store_true')
     a = ap.parse_args()
     if a.verb == 'create':
-        return create(a.lane, a.rev)
+        return create(a.lane, a.rev, a.accept)
     if a.verb == 'destroy':
         return destroy(a.lane, a.yes)
     read_state(a.lane)

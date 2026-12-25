@@ -5,6 +5,7 @@ from pathlib import Path
 
 REAL = Path(__file__).resolve().parents[2]
 ATL = REAL / 'dine-atl'
+ART = REAL / 'dine-art'
 AOSP = REAL / 'out/aosp'
 ROOMS = REAL.parent / 'dine-rooms'
 NOTES = REAL / 'notes/GPL-purge'
@@ -12,6 +13,16 @@ RANGE = 'd658957d..2db81583'  # upstream commits after our last merge
 # blame gives a text that was replaced and put back to whoever put it back: a file that equals this commit's is
 # blamed there. inventory.py has the same constant.
 BEFORE_SWAPS = '06389e3f'
+# Lane A, in dine-art: the files of art_standalone's own (rewrite/A.md). lanes.tsv covers dine-atl only.
+ART_LANE = 'A'
+OJLUNI = 'libcore/ojluni/src/main/java'
+ART_FILES = ['libandroidfw/androidfw_c_api.cpp', 'libandroidfw/include/androidfw/androidfw_c_api.h',
+             f'{OJLUNI}/java/lang/invoke/LambdaProxy.java', 'Makefile', 'art-standalone.pc.in', '.gitlab-ci.yml']
+
+
+def lane_repo(lane):
+    """The repo that a lane's paths are relative to."""
+    return ART if lane == ART_LANE else ATL
 
 
 def lanes():
@@ -24,6 +35,8 @@ def lanes():
 
 
 def lane_targets(lane):
+    if lane == ART_LANE:
+        return ART_FILES
     table = lanes()
     if lane not in table:
         raise SystemExit(f'no lane {lane} in lanes.tsv; lanes: {" ".join(table)}')

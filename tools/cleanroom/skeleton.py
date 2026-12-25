@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Skeletons of a lane's files for its room: what other files use of them, and nothing else. Dirty side.
 
-skeleton.py --lane LANE --out DIR    writes them under DIR, as paths of dine-atl; prints what it kept by exception.
+skeleton.py --lane LANE --out DIR    writes them under DIR, as paths of the lane's repo; prints what it kept by exception.
 - Java: the public and protected members, and the other ones a file outside the lane uses, with throwing
   bodies, sorted by name. Read from the class files of the last build, never from the source.
 - C headers: the prototypes, types and macros a file outside the lane uses. A macro with parameters keeps
@@ -16,15 +16,28 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import classfile as cf  # noqa: E402
-from lanetable import ATL, REAL, lane_targets  # noqa: E402
+from lanetable import ART, ATL, OJLUNI, REAL, lane_repo, lane_targets  # noqa: E402
 
 BUILD = REAL / 'out/linux/build/dine-atl/src'
 # source root -> the jar built from it
 JARS = {'src/api-impl': BUILD / 'api-impl/hax.jar', 'src/test-runner': BUILD / 'test-runner/test_runner.jar',
         'src/ghax': BUILD / 'ghax/ghax.jar', 'src/gstub': BUILD / 'gstub/gstub.jar'}
 BOOT = [REAL / 'out/linux/prefix/lib/java' / f'{n}_classes.jar' for n in ('core-all', 'core-junit', 'junit-runner')]
+# The same for lane A. core-all has libcore's other source roots too: their files get a wrong path here, which nobody reads.
+ART_BUILD = {'atl': ART, 'jars': {OJLUNI: BOOT[0]}, 'boot': [], 'others': (ATL / 'src', ATL / 'tests', REAL / 'native')}
 JNI_LIST = 'src/jni_calls/jni_calls.list'
 THROW = 'throw new RuntimeException("not written yet");'
+LAMBDA_PROXY = f'{OJLUNI}/java/lang/invoke/LambdaProxy.java'
+LAMBDA_PROXY_TEXT = f"""package java.lang.invoke;
+
+final class LambdaProxy {{
+    static CallSite makeCallSite(MethodHandles.Lookup caller, String samName,
+            MethodType invokedType, MethodHandle implMethod, Class<?>[] markers)
+            throws LambdaConversionException {{
+        {THROW}
+    }}
+}}
+"""
 
 PRIMITIVES = {'Z': 'boolean', 'B': 'byte', 'C': 'char', 'S': 'short', 'I': 'int', 'J': 'long', 'F': 'float',
               'D': 'double', 'V': 'void'}
@@ -759,12 +772,21 @@ def generate(targets, atl=ATL, jars=JARS, boot=BOOT, others=(REAL / 'native', RE
     return out, exceptions, world.headers() if world else set()
 
 
+def of_lane(lane):
+    if lane_repo(lane) != ART:
+        return generate(lane_targets(lane))
+    files, kept, headers = generate(lane_targets(lane), **ART_BUILD)
+    # by hand: only what LambdaMetafactory calls
+    files[LAMBDA_PROXY] = LAMBDA_PROXY_TEXT
+    return files, kept, headers
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--lane', required=True)
     ap.add_argument('--out', required=True, type=Path)
     a = ap.parse_args()
-    files, exceptions, _ = generate(lane_targets(a.lane))
+    files, exceptions, _ = of_lane(a.lane)
     for path, text in files.items():
         if text is not None:
             (a.out / path).parent.mkdir(parents=True, exist_ok=True)

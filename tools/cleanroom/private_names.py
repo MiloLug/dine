@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import classfile as cf  # noqa: E402
 import skeleton  # noqa: E402
-from lanetable import AOSP, ATL, NOTES, lane_targets, lanes  # noqa: E402
+from lanetable import AOSP, ART, ART_FILES, ART_LANE, ATL, NOTES, OJLUNI, lane_repo, lane_targets, lanes  # noqa: E402
 
 BASES = ('core/java', 'graphics/java', 'media/java', 'location/java', 'opengl/java', 'telephony/java', 'wifi/java',
          'keystore/java', 'test-runner/src', 'test-base/src', 'test-mock/src')
@@ -41,23 +41,24 @@ def java_names(world, path):
         out |= {m.name for m in c.fields + c.methods if (m.name, m.desc) not in kept
                 and not m.flags & (cf.SYNTHETIC | cf.ENUM) and m.name[0] != '<'}
         out -= {m[0] for m in kept}
-    root = next(r for r in skeleton.JARS if path.startswith(r + '/'))
+    root = next(r for r in (*skeleton.JARS, OJLUNI) if path.startswith(r + '/'))
     return out - aosp_words(path[len(root) + 1:])
 
 
-def names(targets):
+def names(targets, repo=ATL):
     out = set()
     java = [t for t in targets if t.endswith('.java')]
-    world = skeleton.World(targets) if java else None
+    build = {k: v for k, v in skeleton.ART_BUILD.items() if k != 'others'} if repo == ART else {}
+    world = skeleton.World(targets, **build) if java else None
     for t in java:
         out |= java_names(world, t)
     for t in targets:
-        if t.endswith(('.c', '.h', '.m')):
+        if t.endswith(('.c', '.h', '.m', '.cpp')):
             out |= {m.group(1) for m in re.finditer(r'^static\s+[^=;{(]*?\b(\w+)\s*(?:\(|=|;|\[)',
-                                                    (ATL / t).read_text(errors='replace'), re.M)}
+                                                    (repo / t).read_text(errors='replace'), re.M)}
         elif t.endswith('meson.build'):
-            out |= set(re.findall(r'^\s*(\w+)\s*\+?=', (ATL / t).read_text(errors='replace'), re.M))
-    lane = next((name for name, files in lanes().items() if set(targets) <= set(files)), None)
+            out |= set(re.findall(r'^\s*(\w+)\s*\+?=', (repo / t).read_text(errors='replace'), re.M))
+    lane = next((name for name, files in (lanes() | {ART_LANE: ART_FILES}).items() if set(targets) <= set(files)), None)
     spec = NOTES / f'rewrite/{lane}.md'
     given = set(re.findall(r'\w+', spec.read_text())) if spec.is_file() else set()
     for p in (ATL / 'src').rglob('*'):
@@ -69,4 +70,5 @@ def names(targets):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--lane', required=True)
-    print(*names(lane_targets(ap.parse_args().lane)), sep='\n')
+    lane = ap.parse_args().lane
+    print(*names(lane_targets(lane), lane_repo(lane)), sep='\n')
