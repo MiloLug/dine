@@ -150,13 +150,17 @@ class Notes(unittest.TestCase):
                             'prepressed stays.\n```\nprepressed = 1;\n```\n- `mOld = computeTheOldThing(a);`\n')
             test_note = room / 'dine-atl/tests/t.md'
             test_note.write_text('mSecretThing\n')
+            license_note = room / 'dine-atl/licensing/l.md'
+            license_note.parent.mkdir()
+            license_note.write_text('mSecretThing\n')
             n = roomtool.redact_notes(room, ['src/api-impl/android/view/View.java', 'src/backends/ui/gtk/view.c'],
                                       ['mSecretThing', 'prepressed'], {'mOld = computeTheOldThing(a);'})
-            self.assertEqual(n, 2)
+            self.assertEqual(n, 3)
             m = roomtool.MARK
             self.assertEqual(note.read_text(), f'see {m} and {m} but not src/backends/ui/records/view.c:3; `{m}` and '
                              f'{m} go, `{m}` goes, prepressed stays.\n```\n{m} = 1;\n```\n{m}\n')
             self.assertEqual(test_note.read_text(), f'{m}\n')
+            self.assertEqual(license_note.read_text(), f'{m}\n')
 
 
 JAVA = {

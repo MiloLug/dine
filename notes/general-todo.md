@@ -2030,7 +2030,7 @@ again. It should be disabled with a footer that says why. :=atl-port::M8a=: buil
 
 ### DINE-10
 
-**Licensing checks for a packaged app** (`notes/licensing-future.md`):
+**Licensing checks for a packaged app** (`licensing/app-store.md`):
 - ATL's `uikit` backend, for private APIs;
 - the last ~14k characters of the App Store Review Guidelines page, which shows no update date;
 - a private-API scan of the linked binary beyond the grep and the required-reason symbols;
@@ -2135,13 +2135,6 @@ four layers (Swift, artbridge, ATL C, Java) go with it, each marked "Temporary (
   `doc/Architecture.md`'s `src/shared/` line; `tools/py/dine/smoke.py` opens the menu and its
   confirmation, then dismisses it.
 - Found 2026-12-08 (:=M7c::T6=:).
-
-### DINE-20
-
-**`dine-atl/LICENSE.txt` is still the GPL's text.** The code behind it is written anew, ours or AOSP's since 2026-12-25; 1,579
-lines still equal upstream's (`notes/GPL-purge/README.md`, `notes/GPL-purge/parallel-run.md`).
-- State: waits for the user's approval of `out/cleanroom/p12/license-list.md`. The change is ready as `license-atl.patch`,
-  `license-art.patch` and `license-dine.patch` beside it.
 
 ### DINE-21
 

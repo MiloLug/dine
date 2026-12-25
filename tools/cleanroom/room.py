@@ -77,7 +77,7 @@ def redact_notes(room, targets, names, old_lines=()):
     prose_word = re.compile(r'(?<![\w$])(' + '|'.join(map(re.escape, prose)) + r')(?![\w$])') if prose else None
     old = set(old_lines)
     count = 0
-    for base in ('notes', 'dine-atl/doc', 'dine-atl/tests', 'docs', 'tests'):
+    for base in ('notes', 'licensing', 'dine-atl/doc', 'dine-atl/licensing', 'dine-atl/tests', 'docs', 'tests'):
         for p in (room / base).rglob('*.md'):
             text = p.read_text()
             if old:

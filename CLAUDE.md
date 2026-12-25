@@ -124,7 +124,7 @@ graded suites stand in for a smoke: `test interpreter` and `test native`, each a
 - dine-atl: toolkit, OS and native-code-loader code sits behind backend slots (`src/slots/`, backends in
   `src/backends/<slot>/<name>/`, shared code in `src/shared/`); natives not yet behind a slot build
   only with ui=gtk, so a headless build throws `UnsatisfiedLinkError` on them. AOSP code ported
-  into the fork is listed in `dine-atl/doc/AOSP.md`.
+  into the fork is listed in `dine-atl/licensing/AOSP.md`. What is under which license, and what has to be MIT: `licensing/README.md` in each repo.
 - dine-atl's C and Objective-C call Java only through the generated `jc_*` wrappers: add the member
   to `dine-atl/src/jni_calls/jni_calls.list`, include `"jni_calls.h"`, call the wrapper
   (`dine-atl/doc/QuickHelp.md`, "calling Java from C"). Never write `FindClass`, a `Get*ID` lookup or

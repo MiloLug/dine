@@ -284,6 +284,8 @@ def create(lane, rev, accept=(), overlay=None):
     for repo, sha in base.items():
         roomtool.extract(REAL / repo, sha, room / repo)
     (room / '.gitmodules').unlink(missing_ok=True)
+    # the log quotes upstream's old code
+    shutil.rmtree(room / 'licensing/reimplementation-logs', ignore_errors=True)
     for rel, old, new in ROOM_EDITS:
         roomtool.replace(room / rel, old, new)
     for rel in ABSENT.get(lane, ()):

@@ -12,7 +12,7 @@ does was read at `android-security-10.0.0_r75`, the tag dine-art's ART is on.
 ## Rules for every area
 
 - Where AOSP has the code, take AOSP's from the release that fits (any), keep
-  its notice, name the tag in its header and list it in `dine-atl/doc/AOSP.md`.
+  its notice, name the tag in its header and list it in `dine-atl/licensing/AOSP.md`.
 - A stub gets AOSP's implementation when that is small and its dependencies exist in our tree.
   Otherwise it stays a stub and gets a `general-todo` code.
 - Several apps share one VM: no process-wide app or `Context` statics, per-app state hangs off the
@@ -227,7 +227,7 @@ column is the least it may answer as a stub.
   points of its own lifecycle: create, start, resume and so on, `execPendingActions`, Back popping
   the back stack, `onSaveInstanceState`.
 - A part that needs what we lack (loaders, `onMultiWindowModeChanged`) is trimmed and recorded in
-  `AOSP.md`.
+  `licensing/AOSP.md`.
 - `Fragment.requestPermissions` and `Fragment.instantiate`, through the app's class loader, keep
   working.
 

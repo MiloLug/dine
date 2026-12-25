@@ -108,3 +108,8 @@ dine-atl c0805798. What is left: :=general-todo::ATL-273=:.
 
 **`LinearLayout`'s dividers take their space but aren't drawn.**
 - State: discarded (2026-12-25): the same defect as :=bug-tracker::ATL-414=:, whose entry has its facts.
+
+### DINE-20
+
+**dine-atl's `LICENSE.txt` was still the GPL's text.** MIT since the commit that added `licensing/` to the three repos, approved by the user
+2026-12-25. What is under which license: each repo's `licensing/README.md`.

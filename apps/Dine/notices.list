@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: MIT
 # The licenses of what Dine's bundle holds; tools/libexec/build-ios-assets.sh joins the texts into
-# licenses/Notices.txt. A line: title | files, relative to the repo. notes/licensing-future.md says which part is what.
+# licenses/Notices.txt. A line: title | files, relative to the repo. licensing/app-store.md says which part is what.
 Dine | LICENSE
-dine-atl, the Android framework layer | dine-atl/LICENSE.txt dine-atl/LICENSE-MIT.txt
-Code of the Android Open Source Project | dine-atl/LICENSE-APACHE-2.0.txt dine-atl/NOTICE-AOSP.txt dine-art/art/NOTICE dine-art/libbase/NOTICE dine-art/system/core/libcutils/NOTICE dine-art/system/core/liblog/NOTICE dine-art/system/core/libutils/NOTICE
-Parts of Skia | dine-atl/LICENSE-SKIA.txt
-Our changes in dine-art | dine-art/LICENSE-MIT.txt
+dine-atl, the Android framework layer | dine-atl/LICENSE
+Code of the Android Open Source Project | dine-atl/licensing/LICENSE-APACHE-2.0.txt dine-atl/licensing/NOTICE-AOSP.txt dine-art/art/NOTICE dine-art/libbase/NOTICE dine-art/system/core/libcutils/NOTICE dine-art/system/core/liblog/NOTICE dine-art/system/core/libutils/NOTICE
+Parts of Skia | dine-atl/licensing/LICENSE-SKIA.txt
+Time formatting, from Berkeley's strftime | dine-atl/licensing/NOTICE-UCB.txt
+Our changes in dine-art | dine-art/licensing/LICENSE-MIT.txt
 libcore, with code of Apache Harmony | dine-art/libcore/NOTICE
 OpenJDK (GNU GPL version 2 with the Classpath exception) | dine-art/libcore/ojluni/NOTICE
 Conscrypt | dine-art/external/conscrypt/LICENSE dine-art/external/conscrypt/NOTICE dine-art/external/conscrypt/licenses/LICENSE.harmony.txt dine-art/external/conscrypt/licenses/LICENSE.netty.txt

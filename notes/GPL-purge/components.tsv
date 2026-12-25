@@ -1,12 +1,12 @@
 component	path	license	in_ios_app	work	size	evidence
 superproject	./ (Swift, native/, tools, tests, notes)	MIT	yes	none	-	LICENSE
-ATL	dine-atl/	MIT; AOSP parts Apache-2.0, Skia parts BSD-3-Clause; LICENSE.txt still GPL-3.0	yes	done; LICENSE.txt changes when the user approves	dine-atl-files.tsv	README.md; dine-atl/doc/AOSP.md
+ATL	dine-atl/	MIT; AOSP parts Apache-2.0, Skia parts BSD-3-Clause	yes	done	dine-atl-files.tsv	README.md; dine-atl/licensing/AOSP.md
 BoringSSL	third_party/boringssl	Apache-2.0	yes	none	whole library	third_party/boringssl/LICENSE
 Conscrypt	dine-art/external/conscrypt	Apache-2.0	yes	none	whole library	dine-art/external/conscrypt/LICENSE
 OpenJDK code in libcore	dine-art/libcore/ojluni	GPL-2.0, Classpath exception	yes	keep (decided 2026-12-17)	dine-art-gpl.tsv	file headers
-OpenJDK code in ART	dine-art/art/openjdkjvm, openjdkjvmti	GPL-2.0, Classpath exception	openjdkjvm yes; openjdkjvmti not listed as shipped	keep (decided 2026-12-17)	dine-art-gpl.tsv	file headers; notes/licensing-future.md
+OpenJDK code in ART	dine-art/art/openjdkjvm, openjdkjvmti	GPL-2.0, Classpath exception	openjdkjvm yes; openjdkjvmti not listed as shipped	keep (decided 2026-12-17)	dine-art-gpl.tsv	file headers; licensing/app-store.md
 art_standalone's own files	dine-art/Makefile, art-standalone.pc.in, README.md, androidfw_c_api, LambdaProxy.java, dlfcn.h	MIT (written anew)	yes	done (lanes A, D, Z)	-	SPDX lines; dine-art/README.md
 art_standalone's edits in others' files	dine-art/	no license stated	yes	left alone (decided 2026-12-23), an open risk	4,571 files changed after their import	README.md, dine-art
-libopensles-standalone	third_party/libopensles-standalone	Apache-2.0 per file headers	not listed as shipped	keep	-	file headers; notes/licensing-future.md
+libopensles-standalone	third_party/libopensles-standalone	Apache-2.0 per file headers	not listed as shipped	keep	-	file headers; licensing/app-store.md
 bionic_translation	third_party/bionic_translation	no top-level LICENSE; per-file notices vary	no (Linux)	left out (decided 2026-12-23)	-	README.md, NOTE, file headers
 Wayland protocols	dine-atl/protocol/*.xml	permissive notice in each XML	no (Linux)	keep	-	file headers

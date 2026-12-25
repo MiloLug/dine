@@ -3,7 +3,7 @@
 
 Findings on one future option, a **packaged app**: an iOS app that
 bundles a single Android app with Dine's runtime (ART + ATL), submitted to the App Store. The
-generic runner (any APK, imported or downloaded) is a different case; `meta.md` ("Distribution")
+generic runner (any APK, imported or downloaded) is a different case; `../notes/meta.md` ("Distribution")
 covers it. The table of licenses is of 2026-12-25. Nobody with legal training has reviewed this, and claims marked "from
 memory" weren't checked against a source.
 
@@ -11,8 +11,8 @@ memory" weren't checked against a source.
 
 - **Review guidelines:** probably passes. The interpreter and the bytecode both ship inside the
   binary, the same shape as React Native with Hermes bytecode or a Lua-scripted game.
-- **Licensing:** upstream ATL's GPLv3 code is rewritten or replaced by AOSP's (`GPL-purge/README.md`), but
-  `dine-atl/LICENSE.txt` is the GPLv3 until the user approves the change. libcore's OpenJDK part is GPLv2 with
+- **Licensing:** upstream ATL's GPLv3 code is rewritten or replaced by AOSP's, and dine-atl is MIT
+  since 2026-12-25 (`reimplementation-logs/gpl-purge-1/`). libcore's OpenJDK part is GPLv2 with
   the Classpath exception. App Review doesn't check licenses, but a copyright holder's complaint
   gets the app removed.
 
@@ -24,7 +24,7 @@ Text read from https://developer.apple.com/app-store/review/guidelines/ on 2026-
 |---|---|
 | 2.5.2: no downloading or executing code "which introduces or changes features" | Bundled dex is fine. A dex update that changes features breaks it; a bug-fix update falls under the Developer Program License Agreement's interpreted-code clause, which CodePush and Expo Updates rely on (from memory). |
 | 4.7, 4.7.2, 3.2.2 | Don't apply: 4.7 covers software not embedded in the binary, 3.2.2 an in-app store. |
-| 2.5.1: public APIs only | Dine's Swift and `native/` use no `MAP_JIT` and declare no entitlements. The private APIs are in the UI agent, uidrive's `libuidrive.dylib` (among them app accessibility, IOHID event synthesis, UIKit's private window and event methods, `UIAlertAction`'s `handler` through KVC; all looked up at run time), which only dev builds bundle. ATL's `uikit` backend wasn't checked (:=general-todo::DINE-10=:). The heap reservation above 4 GB needs no `extended-virtual-addressing` (`art-findings.md`, "Phone probe"). |
+| 2.5.1: public APIs only | Dine's Swift and `native/` use no `MAP_JIT` and declare no entitlements. The private APIs are in the UI agent, uidrive's `libuidrive.dylib` (among them app accessibility, IOHID event synthesis, UIKit's private window and event methods, `UIAlertAction`'s `handler` through KVC; all looked up at run time), which only dev builds bundle. ATL's `uikit` backend wasn't checked. The heap reservation above 4 GB needs no `extended-virtual-addressing` (`../notes/art-findings.md`, "Phone probe"). |
 | 2.1, and the intro of section 4 (Design): "degraded experience" | ART runs only the C++ interpreter (no JIT, no AOT), so a heavy app is sluggish, and reviewers reject on that. Depends on the app. |
 | 2.3.10: no names, icons or imagery of other mobile platforms | No Android name, robot icon or Play references in the app or its metadata. A packaged app drops the launcher, the apps list and the Recent apps action. Back on an edge swipe is fine; Material styling is fine (Google's own iOS apps use it). |
 | 2.5.6: web browsing must use WebKit | An Android `WebView` must map to `WKWebView`. |
@@ -40,7 +40,7 @@ shows the file timestamp category (`stat`, `fstat`, `lstat`) and the disk space 
 
 | Shipped in Dine | Component | License | For the App Store |
 |---|---|---|---|
-| `libtranslation_layer_main.a`; `api-impl.jar`, `ghax.jar`, `gstub.jar`, `framework-res.apk` | dine-atl | our code, written new or in clean rooms; AOSP parts under Apache 2.0, parts of Skia BSD 3-Clause; `LICENSE.txt` is still GPLv3 | open: the license change; then notice |
+| `libtranslation_layer_main.a`; `api-impl.jar`, `ghax.jar`, `gstub.jar`, `framework-res.apk` | dine-atl | our code, written new or in clean rooms; AOSP parts under Apache 2.0, parts of Skia BSD 3-Clause, `strftime` parts under Berkeley's notice; the rest MIT | notice |
 | `libjavacrypto.a`, `conscrypt-hostdex.jar` | Conscrypt 2.10.0 (`1f4f0db6`) | Apache 2.0; its `NOTICE` names parts of Netty and Apache Harmony, both Apache 2.0 (`dine-art/external/conscrypt/licenses/`) | notice |
 | the same `libjavacrypto.a`: `cert_verify_proc_blocklist.inc` | Chromium | BSD 3-Clause (the text is in Chromium's `LICENSE`, not in Conscrypt's tree) | notice |
 | `libcrypto.a`, `libssl.a` | BoringSSL `0.20261105.0` (`3dc4b638`), with fiat-crypto (`third_party/fiat`) | Apache 2.0, both | notice |
@@ -77,19 +77,19 @@ shows the file timestamp category (`stat`, `fstat`, `lstat`) and the disk space 
 ## ATL's code
 
 Upstream ATL is under the GPLv3, and each of its 32 contributors owns what they wrote: only all of them together could
-grant an exception for all of it. So the fork replaced it. `GPL-purge/README.md` has how each file was replaced, the
+grant an exception for all of it. So the fork replaced it. `reimplementation-logs/gpl-purge-1/result/inventory.md` has how each file was replaced, the
 lines that still equal upstream's and why they stayed, and what is open.
 
 - The history of dine-atl keeps upstream's code, under the GPLv3.
-- AOSP code comes from AOSP, not from ATL: upstream's edits inside AOSP files were theirs. `dine-atl/doc/AOSP.md`
+- AOSP code comes from AOSP, not from ATL: upstream's edits inside AOSP files were theirs. `dine-atl/licensing/AOSP.md`
   lists what is ported and how files are marked. Apache 2.0 §4(b) asks us to mark the files we changed, and §4(d) to
   keep the NOTICE attributions.
-- Never translate or copy upstream's code into the fork: `decisions.md` has how its later commits are taken.
+- Never translate or copy upstream's code into the fork: `../notes/decisions.md` has how its later commits are taken.
 
 ## Notices in a packaged app
 
 Every row marked "notice" above is owed. OpenJDK's code owes its license text and a source offer; a bundle has
-the text, and no offer yet (:=general-todo::DINE-22=:).
+the text, and no offer yet.
 
 - Apache 2.0 for a binary: §4(a) give recipients a copy of the license; §4(d) include the
   attributions from the NOTICE files. One place §4(d) allows is "a NOTICE text file distributed
@@ -105,9 +105,13 @@ the text, and no offer yet (:=general-todo::DINE-22=:).
 
 ## Options for an App Store build
 
-1. **dine-atl:** the user's approval of its license change; a lawyer's reading would be the next step.
+1. **dine-atl:** a lawyer's reading would be the next step.
 2. **OpenJDK code:** keep it.
 
 ## Not checked
 
-:=general-todo::DINE-10=:.
+- How many of the Java files in dine-atl without an AOSP header are AOSP's with the header stripped (505 such files when it was counted, before the rewrite).
+- ATL's `uikit` backend, for private APIs.
+- The last 14,000 or so characters of the App Store Review Guidelines page, which shows no update date.
+- A private-API scan of the linked binary beyond the grep and the required-reason symbols.
+- Uploading without a Mac, and the Xcode license.

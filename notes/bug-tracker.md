@@ -1191,7 +1191,7 @@ reach no backend: `<ul><li>` shows two plain lines with no bullet or indent, `<b
 bar, `<img>` leaves U+FFFC in the label.
 - State: open; found 2026-11-21 (overhaul A6, finding A6-21, stage row M6b1-3).
 - Where: `dine-atl/src/api-impl/android/widget/TextView.java` (`sendText`), `src/slots/ui.h`
-  (`struct ui_text_run`), `doc/AOSP.md` (the style spans "without drawing").
+  (`struct ui_text_run`), `licensing/AOSP.md` (the style spans "without drawing").
 - Fix: carry leading margin, bullet, quote and alignment per paragraph through
   `ui_text_set_styled` and draw them in each backend.
 
@@ -1636,7 +1636,7 @@ reports the satellites otherwise.
 - `PROVIDERS_CHANGED_ACTION` and `MODE_CHANGED_ACTION` are never sent;
 - the last fixes aren't cleared when a provider turns unusable;
 - the app op is checked against the provider's minimum level, not the level the request was
-  registered at (`dine-atl/doc/AOSP.md`, the `LocationManager.java` row).
+  registered at (`dine-atl/licensing/AOSP.md`, the `LocationManager.java` row).
 - State: open, found 2026-12-08 (:=M7c::T8=: and its review).
 - Where: `dine-atl/src/api-impl/android/location/LocationManager.java`,
   `src/shared/location_service.c`.

@@ -5,7 +5,7 @@
 aosp_swap.py plan [--only REGEX] [--not PATH...] --out PLAN.tsv   finds the release for each file, changes nothing
 aosp_swap.py apply PLAN.tsv [--only REGEX]                        writes the files, each with its origin line
 aosp_swap.py undo PLAN.tsv --only REGEX                           puts back what dine-atl's HEAD has, for swapped files
-aosp_swap.py rows PLAN.tsv [--only REGEX]                         the rows for dine-atl/doc/AOSP.md
+aosp_swap.py rows PLAN.tsv [--only REGEX]                         the rows for dine-atl/licensing/AOSP.md
 
 A release's file fits when the whole tree compiles with it, it has every public and protected member the old class
 offers, it drops no native method, and each native method it adds is defined in some C source. A member that no
@@ -327,7 +327,7 @@ def read_plan(path):
 
 
 def rows(table):
-    """doc/AOSP.md rows: one per folder and release. Paths are relative to src/api-impl/android/."""
+    """licensing/AOSP.md rows: one per folder and release. Paths are relative to src/api-impl/android/."""
     groups = defaultdict(list)
     for r in table:
         here = os.path.relpath(os.path.dirname(r['path']), 'src/api-impl/android')

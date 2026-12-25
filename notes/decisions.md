@@ -23,7 +23,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   (:=bug-tracker::ATL-367=:).
   `ViewGroup.LayoutParams` and `ui.h`'s params have no gravity or weight; AOSP's subclasses keep them. A
   node's own content is drawn from `View.onDraw`. SDK members ATL doesn't use are left out
-  (`doc/AOSP.md`).
+  (`licensing/AOSP.md`).
 - SQLite: `LOCALIZED` and `UNICODE` compare with ICU. `android_metadata` stores the locale and the collators' versions;
   a writable open that finds another value rebuilds the indexes of both. The default cursor window takes one row of any
   size. `android_id` is the file `android_id` in the prefix.
@@ -72,7 +72,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - `Parcel` keeps ATL's stored layout, which `PackageCodec` writes into the registry; a read past the end
   answers 0 or null, as AOSP's.
 - A file whose header says `From <AOSP path> at <tag>, unmodified.` is AOSP's text at that tag as
-  it stands (`doc/AOSP.md`). An upstream edit to one is not ported, and a change the
+  it stands (`licensing/AOSP.md`). An upstream edit to one is not ported, and a change the
   fork needs goes to its callers, so the file stays AOSP's.
 - Keystore: AOSP's provider layout (`AndroidKeyStoreProvider`, `AndroidKeyStoreBCWorkaroundProvider`,
   the SPIs) over `ATLKeystore` and the `system` slot; upstream's `AndroidKeyStore.java` and
@@ -380,7 +380,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - `ViewGroup.shouldDelayChildPressedState` is AOSP's true; FrameLayout, LinearLayout, RelativeLayout
   and AbsoluteLayout say false. ViewConfiguration's scaled values are dp.
 - `atl_nav_back` is BACK down and up through `ATLInput.key`: a shown dialog takes it.
-- Code ported from AOSP keeps its notice and goes in `doc/AOSP.md`; `LICENSE-APACHE-2.0.txt` holds
+- Code ported from AOSP keeps its notice and goes in `licensing/AOSP.md`; `licensing/LICENSE-APACHE-2.0.txt` holds
   the license.
 - The host's window (`struct atl_window_config`: px size, density, night) goes to `atl_vm_init`,
   which sets `Display.window_*` and `Display.density_dpi`; `DisplayMetrics.getDeviceDensity`
@@ -504,7 +504,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   follow a later Android version where that is easier or saner (implicit broadcasts reach running
   apps only, as on Android 8 and later). 29 is the level apps see: it is not a ceiling on the
   AOSP release a port comes from (`CLAUDE.md`). What these notes say AOSP does was read at the
-  tag in its header or row, `android-security-10.0.0_r75` when none is named (`doc/AOSP.md`).
+  tag in its header or row, `android-security-10.0.0_r75` when none is named (`licensing/AOSP.md`).
 - `Window` keeps the system bar state (`styleBars`, `updateFrame`, real `addFlags`/`setFlags`);
   `activity_focus` and the `set_frame` native send the shown activity's frame to
   `ui_window_set_frame` (gtk: header bar CSS). `View.setSystemUiVisibility` tells a decor view's
@@ -546,7 +546,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   second: no vsync). `ViewTreeObserver.atlDispatchOnPreDraw` returns the cancel. gtk keeps its frame
   clock, and a cancel there cannot stop its frame. Port upstream `ViewTreeObserver` and pass edits
   onto these.
-- Styled text is ours: `Html` is AOSP's with its TagSoup parser (`doc/AOSP.md`), and TextView sends
+- Styled text is ours: `Html` is AOSP's with its TagSoup parser (`licensing/AOSP.md`), and TextView sends
   its CharacterStyles as runs (`ui_text_set_styled`: gtk Pango attributes, records' runs, uikit
   attributed strings). Upstream's markup path (`Html.fromHtml` keeping tags, `ui_text_set_markup`)
   is gone; port upstream span edits onto the runs.

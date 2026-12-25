@@ -343,3 +343,8 @@ exit 1 on a regression against the `expectations/` beside each suite; their rule
   no Interface Builder, no app extensions, no debugger launch.
 - Update xtool: download the newer `xtool-x86_64.AppImage` over `out/tools/bin/xtool`
   (docs/first-run.md step 4), and check the Swift ↔ Xcode coupling.
+
+## License
+
+Dine's own code is under the MIT license (`LICENSE`). The two forks and the libraries in the app have their own licenses:
+[`licensing/README.md`](licensing/README.md).

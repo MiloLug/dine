@@ -1,0 +1,2 @@
+# SPDX-License-Identifier: MIT
+licensing/reimplementation-logs/**/*.tar.xz filter=lfs diff=lfs merge=lfs -text

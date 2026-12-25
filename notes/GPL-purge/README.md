@@ -2,12 +2,12 @@
 # GPL purge: inventory
 
 What moved the GPL code Dine builds and ships to MIT: what was GPL, how much of it is left, and what was decided
-(:=general-todo::DINE-20=:). The App Store side and the table of shipped libraries are in `../licensing-future.md`.
+(:=general-todo::DINE-20=:). The App Store side and the table of shipped libraries are in `licensing/app-store.md`.
 
 Counted 2026-12-25, after the last lane (:=GPL-parallel::P12=:): dine `c2dfd4a`, dine-atl `6127cd3a`
 (`upstream/master` `2db81583`, last merge `d658957d`), dine-art `e9c730ba`. Nobody with
-legal training has reviewed it. `dine-atl/LICENSE.txt` is still the GPL's text: it changes when the user approves the
-list of what is under which license.
+legal training has reviewed it. dine-atl's license is MIT since the commit that added its `licensing/`; the user approved
+it on 2026-12-25. Earlier commits keep the GPL.
 
 Upstream lines not found in AOSP that are left in dine-atl's code and build files (docs, tests,
 resources, generated and license files not counted):
@@ -49,7 +49,7 @@ has 4 more such lines (Markdown syntax), the framework's `AndroidManifest.xml` 1
 - **What a clean author could see:** not the files it replaced, but other lanes' old files. One idea crossed that way: lane L6's author read
   the old record canvas, and the gsk canvas counts clips like it. Lane S's author rewrote the record canvas with another idea and could read the gsk one.
 
-- Before the run: `src/api-impl` files replaced by AOSP's own (`dine-atl/doc/AOSP.md`), the
+- Before the run: `src/api-impl` files replaced by AOSP's own (`dine-atl/licensing/AOSP.md`), the
   clean-room files of 2026-12-17 ("Clean room", below), and dead code deleted. dine-art lost
   `build/tools/droiddoc`, `external/libunwind/aux` and `art/dt_fd_forward` (but its Apache `export/`).
 - The run: 88 files rewritten, 26,311 upstream lines before AOSP's are taken out.
@@ -85,6 +85,7 @@ has 4 more such lines (Markdown syntax), the framework's `AndroidManifest.xml` 1
 | `future-dirty-ATL-upstream-spec.md` | what to build for the upstream ATL updates, for a clean-room implementer; built by the run `../done/ATL-clean-18-12-26.md` |
 | `clean-room-run.md` | how that run (done 2026-12-23) was started and operated: drift check, room build, guard probe, hand-over, the dirty operator's steps |
 | `parallel-run.md` | the plan and results of the rest: parallel rooms, lanes, TLS, tasks :=GPL-parallel::P2=: to :=GPL-parallel::P12=: |
+| `licensing/reimplementation-logs/gpl-purge-1/` (repo root) | the record of the purge: the authors' session logs without personal data, and copies of these notes as of 2026-12-25 |
 | `spec-brief.md` | the brief for the agents that write a lane's interface spec |
 | `author-brief.md` | the first message of a lane's author session |
 | `rewrite/L<n>.md`, `A.md`, `D.md`, `P11.md`, `S.md`, `T.md`, `W.md`, `Z.md` | the parallel run's interface spec of each lane, for its clean-room authors |
@@ -100,7 +101,7 @@ has 4 more such lines (Markdown syntax), the framework's `AndroidManifest.xml` 1
 | Part | License | Work |
 |---|---|---|
 | superproject | MIT (`LICENSE`) | none |
-| dine-atl (ATL) | our files MIT, AOSP parts Apache-2.0; `LICENSE.txt` still GPL-3.0 for the whole | code, docs and resource build rewritten, our own files reviewed; the user decides about `LICENSE.txt` |
+| dine-atl (ATL) | our files MIT, AOSP parts Apache-2.0, Skia parts BSD-3-Clause | code, docs and resource build rewritten, our own files reviewed |
 | wolfSSL, wolfssljni | GPL-3.0; GPL-2.0 or later | none: replaced by Conscrypt over BoringSSL, Apache-2.0 (2026-12-25) |
 | OpenJDK code in libcore and ART | GPL-2.0 with the Classpath exception | none, stays (decided 2026-12-17) |
 | art_standalone's own code | no license stated | its own files rewritten (lanes A, D and Z), its edits in others' files left alone |
@@ -212,7 +213,7 @@ Counted by header (`dine-art-gpl.tsv`); the folders include test sources.
 ## TLS
 
 Conscrypt over BoringSSL, both Apache-2.0, replaced wolfSSL and wolfssljni on 2026-12-25 (:=GPL-parallel::P9=:, dine-art
-`1d92f2b7`). Nothing builds, links or ships wolfSSL any more; `../licensing-future.md` has the licenses of the new parts.
+`1d92f2b7`). Nothing builds, links or ships wolfSSL any more; `licensing/app-store.md` has the licenses of the new parts.
 
 ## Clean room
 
