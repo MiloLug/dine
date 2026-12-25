@@ -33,8 +33,8 @@
 - :=GPL-parallel::P2=: to :=GPL-parallel::P8=: (`notes/GPL-purge/parallel-run.md`) - done
 - :=bug-tracker::ATL-425=: - done
 - :=GPL-parallel::P9=: (Conscrypt over BoringSSL replaced wolfSSL) - done
-- :=GPL-parallel::P10=: to :=GPL-parallel::P12=: (the same note: small parts, docs, our own files, the end of the
-  GPL purge) - planned
+- :=GPL-parallel::P11=: (our own files, resources by `aapt2`, docs) - done
+- :=GPL-parallel::P10=: and :=GPL-parallel::P12=: (the same note: small parts, the end of the GPL purge) - planned
 - :=multi-app::MA3=: - planned
 - :=atl-port::M8a=: - planned
 - :=multi-app::MA4=: - planned

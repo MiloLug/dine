@@ -2310,6 +2310,24 @@ Linux and the phone.
 - State: open, seen on gtk 2026-12-25 (an activity with `exported="false"` started). `dine-atl/doc/DBusIntentApi.md` says so.
 - Where: `dine-atl/src/main-executable/actions.c`.
 
+### ATL-461
+
+**CoreGraphics: the edge pixels of a bitmap at a fractional position are too thin.** An ALPHA_8 bitmap of 80 pixels drawn at 30.5 covers half of a
+pixel at each end. Offscreen both ends get a quarter; in a view one end gets half and the other nothing. `draw_op` clips to the
+target and then draws the image, and both have an edge of their own.
+- State: open, measured on the phone 2026-12-25 with a paint that has `FILTER_BITMAP_FLAG`. Hardly visible. The order was the same before
+  dine-atl ba614ecd. Not checked: other bitmaps (the same code draws them), and what Android gives.
+- Where: `dine-atl/src/backends/gfx/coregraphics/draw.c` `draw_op`, `OP_BITMAP`.
+
+### ATL-462
+
+**iOS: UIKit's own controls follow the phone's dark mode, not the app's theme,** so on a dark phone a light app gets a nearly white
+`ProgressBar` spinner on white. Alerts already follow the theme (`panel.m`).
+- State: open, seen on the phone 2026-12-25 (:=GPL-parallel::P11=:'s probe app). The gtk twin is :=bug-tracker::ATL-214=:, done, where the user chose
+  "system look, matching system theme variant for app's palette (dark or light)", with the iPhone's look unchanged.
+- Fix: `overrideUserInterfaceStyle` of the app's content view by `struct ui_frame`'s `text`, as gtk's `display_follow_text` does.
+- Where: `dine-atl/src/backends/ui/uikit/`.
+
 ## DINE
 
 ### DINE-1

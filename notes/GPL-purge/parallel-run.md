@@ -1,8 +1,8 @@
 # The parallel clean-room run
 
 The plan for the rest of the GPL purge (:=general-todo::DINE-20=:): about 600 dine-atl files, wolfSSL,
-the docs, and a review of our own files. :=GPL-parallel::P2=: to :=GPL-parallel::P8=: are done, and so is
-:=GPL-parallel::P9=:; next is :=GPL-parallel::P10=:, in a new session. What is GPL and how much is
+the docs, and a review of our own files. :=GPL-parallel::P2=: to :=GPL-parallel::P8=: are done, and so are
+:=GPL-parallel::P9=: and :=GPL-parallel::P11=:. :=GPL-parallel::P10=: runs in a session of its own. What is GPL and how much is
 in `README.md`. The finished serial run is in `../done/ATL-clean-18-12-26.md` and `clean-room-run.md`.
 
 Its tasks are :=GPL-parallel::P2=: to :=GPL-parallel::P12=:, namespace `GPL-parallel`. Run them in that order. Each session that commits asks the user first: the git hook reads only that session's words.
