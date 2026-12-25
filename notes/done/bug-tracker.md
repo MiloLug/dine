@@ -5,6 +5,11 @@ Entries of `notes/bug-tracker.md` that are fixed or discarded, in its namespace 
 
 ## Fixed
 
+### ATL-425
+
+**ATL on Linux started without `-X -Xint` died with SIGSEGV: ART's JIT takes references for addresses, and dine-art's were
+offsets from a heap above 4 GB, with the implicit checks off.** 2026-12-25, dine-art c8cd6502.
+
 ### ATL-413
 
 **`ANativeWindow_fromSurface` waited for the main loop on every call from another thread, which could lock up with

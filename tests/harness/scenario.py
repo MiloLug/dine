@@ -55,6 +55,7 @@ class Start:
     back: bool = False   # -b: minimized before the start
     env: dict[str, str] = field(default_factory=dict)
     vm_args: tuple[str, ...] = ()
+    jit: bool = False   # as a user starts an app: without the suites' `-Xint`
     wrap: tuple[str, ...] = ()   # argv before ATL's (dbus-run-session … --)
 
 
@@ -497,14 +498,14 @@ class Target:
     faults: tuple[str, ...] = ()   # lines of FAULTS' kind on this target
 
 
-START_OPTIONS = ("dpi", "back", "vm_args", "wrap")   # Start fields a target may not take
+START_OPTIONS = ("dpi", "back", "vm_args", "jit", "wrap")   # Start fields a target may not take
 HEADLESS = Target("headless", "linux-x86_64-headless",
                   frozenset({"back", "minimize", "restore", "insets", "size", "tap", "touch", "key", "text", "night",
                              "answer", "dump"}), options=frozenset(START_OPTIONS))
 # one at a time: the rows' windows share a display, and a new window takes its focus
 GTK = Target("gtk", "linux-x86_64-gtk",
              frozenset({"back", "touch", "activate", "insert", "gdkkey", "state", "settle", "ls", "dump"}), jobs=1,
-             options=frozenset({"vm_args", "wrap"}))
+             options=frozenset({"vm_args", "jit", "wrap"}))
 # Dine on the phone: its start's failures and Java's fatal lines, beside FAULTS
 IOS_FAULTS = (r"atl is still starting", r"atl needs a process without a VM", r"atl: can't attach the app's thread",
               r"or a library dir missing", r"atl (app )?main returned (?!0\b)", r"FATAL EXCEPTION",

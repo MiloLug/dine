@@ -60,11 +60,12 @@ def load(suite: Path) -> dict[str, Scenario]:
 
 
 def command(start: Start, apk_file: Path) -> list[str]:
-    return [*start.wrap, *headless.command(apk_file, start.activity, start.dpi, start.back, start.vm_args)]
+    return [*start.wrap, *headless.command(apk_file, start.activity, start.dpi, start.back, start.vm_args,
+                                          start.jit)]
 
 
 def gtk_command(start: Start, apk_file: Path) -> list[str]:
-    return [*start.wrap, *gtkdrive.command(apk_file, start.activity, start.vm_args)]
+    return [*start.wrap, *gtkdrive.command(apk_file, start.activity, start.vm_args, start.jit)]
 
 
 class Process:

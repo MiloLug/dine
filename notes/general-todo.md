@@ -2299,3 +2299,12 @@ pymobiledevice3's screen stream and decodes it with libfdk-aac; with it a row co
 gaps.
 - Found 2026-12-24 (:=M7e::T13=:).
 - Where: `out/handoff/m7e/t13/cap.py` (gitignored: only on this PC).
+
+### TOOL-49
+
+**A runtime suite run with the JIT.** Every suite passes `-Xint`, so only `jit:main` covers compiled code. The
+runtime suite's tests pass with it as they do without (2026-12-25, a scratch script).
+- Found 2026-12-25 (:=bug-tracker::ATL-425=:).
+- Then: a `--jit` run that leaves `-Xint` and `-Xusejit:false` out of the corpus's `vm_args` and takes
+  `-Xjitthreshold:0`, graded against the same expectations. The app suites keep `-Xint`: they stand in for the phone.
+- Where: `dine-art/tests/runtime/corpus.toml`, `tests/harness/cli.py`, `tests/harness/run.py`.

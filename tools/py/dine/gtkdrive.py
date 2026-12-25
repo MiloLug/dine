@@ -30,9 +30,10 @@ class AgentError(Exception):
     """The agent's error reply, or why there is no agent to ask."""
 
 
-def command(apk: Path, activity: str, vm_args: tuple[str, ...] = ()) -> list[str]:
-    """argv, run from the build dir."""
-    return [BINARY, str(apk), "-l", activity, "-X", "-Xint", *(a for arg in vm_args for a in ("-X", arg))]
+def command(apk: Path, activity: str, vm_args: tuple[str, ...] = (), jit: bool = False) -> list[str]:
+    """argv, run from the build dir. jit: without `-Xint`."""
+    vm_args = vm_args if jit else ("-Xint", *vm_args)
+    return [BINARY, str(apk), "-l", activity, *(a for arg in vm_args for a in ("-X", arg))]
 
 
 def keyring_env(data: Path) -> dict[str, str]:

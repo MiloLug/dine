@@ -25,10 +25,11 @@ class Gone(Exception):
 
 
 def command(apk: Path, activity: str | None, dpi: int | None = None, back: bool = False,
-            vm_args: tuple[str, ...] = ()) -> list[str]:
-    """argv, run from the build dir. back: `-b`, minimized before the start."""
+            vm_args: tuple[str, ...] = (), jit: bool = False) -> list[str]:
+    """argv, run from the build dir. back: `-b`, minimized before the start; jit: without `-Xint`."""
+    vm_args = vm_args if jit else ("-Xint", *vm_args)
     return [BINARY, "-c", *(["-d", str(dpi)] if dpi else []), *(["-b"] if back else []), str(apk),
-            *(["-l", activity] if activity else []), "-X", "-Xint", *(a for arg in vm_args for a in ("-X", arg))]
+            *(["-l", activity] if activity else []), *(a for arg in vm_args for a in ("-X", arg))]
 
 
 def env(base: dict[str, str], data: Path, extra: dict[str, str] | None = None) -> dict[str, str]:

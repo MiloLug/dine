@@ -290,6 +290,26 @@ ClassCastException. Seen in a run.
 - State: open; found 2026-12-25, :=GPL-parallel::P8=:.
 - Where: `dine-art/art/runtime/method_handles.cc`.
 
+### ART-43
+
+**With the JIT, a native library's SIGSEGV handler replaces ART's, so compiled code's null check or stack overflow
+ends the app** instead of throwing. `bionic_sigaction` calls libc's `sigaction`, and libsigchain exports only
+`sigchain_*` names here, so nothing keeps ART's handler first. An app with a native crash reporter is the likely case.
+- State: open, read from the code 2026-12-25, not seen; Linux only, not under `-Xint` or `-Xusejit:false`.
+- Fix: `bionic_sigaction` through `sigchain_sigaction`. libc_bio has no wrapper for `signal` or `sigprocmask`; which
+  symbols an APK's library gets for those two is unchecked.
+- Where: `third_party/bionic_translation/libc/libc.c`, `dine-art/art/sigchainlib/sigchain.cc`.
+
+### ART-44
+
+**ART's crash handler on Linux often gives no backtrace: malloc aborts or a second SIGSEGV comes right after its
+`Backtrace:` line** (`malloc(): smallbin double linked list corrupted`, `HandleUnexpectedSignal reenter`), and a gtk
+start that crashed that way can hang instead of ending.
+- State: open; found 2026-12-25 (:=bug-tracker::ATL-425=:), cause not traced. Not the JIT: a headless start with `-X -Xint`
+  that gets a `kill -SEGV` while Gravity Defied runs does it too, 2 of 2.
+- Workaround: gdb, which stops at the first signal.
+- Where: `dine-art/art/runtime/runtime_common.cc` (`HandleUnexpectedSignalCommon`), `art/runtime/native_stack_dump.cc`.
+
 ## ATL
 
 ### ATL-2
@@ -2112,16 +2132,6 @@ the parent surface commits, and nothing makes it commit: in a Wayland trace a fo
 - State: open; seen 2026-12-25 in a room without a sound card (`ndk_sample_endless_tunnel.apk`). gtk only.
 - Workaround: `SDL_AUDIODRIVER=dummy`.
 - Where: `third_party/libopensles-standalone/libopensles/SDL.c`.
-
-### ATL-425
-
-**ATL on Linux started without `-X -Xint` dies with SIGSEGV before any app code**, in 5 of 8 starts by lane L2's
-author and in every start by lane L12's; none of 16 with the option. Every suite passes it, and so does
-`notes/dev-reference.md`, but a desktop entry that `--install` writes doesn't.
-- State: open; seen 2026-12-25 (:=GPL-parallel::P8=:). It is ART's JIT: the headless build with `--install` died twice
-  with no option and ran with `-X -Xint` (twice) and with `-X -Xusejit:false` (once).
-- Fix: find the JIT's fault, or have the Linux hosts pass `-Xusejit:false` by default, so that entries and D-Bus starts work.
-- Repro: `android-translation-layer <apk> -l <pkg/path/Activity>` a few times in a row.
 
 ### ATL-426
 

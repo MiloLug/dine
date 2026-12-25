@@ -31,7 +31,7 @@
 - :=atl-port::M7d=: (`notes/done/M7d.md`) - done
 - :=atl-port::M7e=: (`notes/done/M7e.md`) - done
 - :=GPL-parallel::P2=: to :=GPL-parallel::P8=: (`notes/GPL-purge/parallel-run.md`) - done
-- :=bug-tracker::ATL-425=: - next
+- :=bug-tracker::ATL-425=: - done
 - :=GPL-parallel::P9=: to :=GPL-parallel::P12=: (the same note: wolfSSL replaced, docs, our own files, the end
   of the GPL purge) - planned
 - :=multi-app::MA3=: - planned

@@ -58,6 +58,7 @@ class GtkDriveTest(unittest.TestCase):
     def test_command(self):
         self.assertEqual(gtkdrive.command(Path("w.apk"), "a/B", ("-Xcheck:jni",)),
                          ["./android-translation-layer", "w.apk", "-l", "a/B", "-X", "-Xint", "-X", "-Xcheck:jni"])
+        self.assertEqual(gtkdrive.command(Path("w.apk"), "a/B", jit=True), ["./android-translation-layer", "w.apk", "-l", "a/B"])
 
     def test_ask_waits_for_a_late_socket(self):
         # past the connect's own retries: the window comes up long after the process

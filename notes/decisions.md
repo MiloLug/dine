@@ -660,6 +660,14 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   upstream edits to those files; `dine-0011-accept` tests them on the phone.
 - `OatFileAssistant::GetBestOatFile` returns null, like the dex open path: no oat file, no
   dex2oat. Don't port upstream's dex2oat block there (`79ab0c15`, `d58f96f9`).
+- The heap's place and the implicit null and stack checks follow the JIT (`Runtime::Init`, `Heap::Heap`'s
+  `absolute_references`): with it the heap is below 4 GB and the heap base 0, as in AOSP; without it
+  the heap is anywhere and the checks are off (`notes/art-findings.md`, Decided).
+- `CompilerOptions::kDefaultGenerateDebugInfo` is AOSP's false again, not upstream's true (`e2219f85`): true writes
+  `/tmp/perf-<pid>.map` at every start with the JIT and turns the collection of JIT code off.
+  `-X -Xcompiler-option -X --generate-debug-info` turns it on for a run.
+- `InstallImplicitProtection` touches the main stack in 4 KB steps, not `kPageSize` (16 KB): the
+  kernel's pages can be smaller. AOSP 15 steps by the kernel's page size.
 - The "not in a known location" boot class path warning prints only on Android targets
   (android12's gate in `hidden_api.cc`).
 - Cleanup per app: libcore's `java.lang.ref.CleanupDomain` (one cleanup thread per app group,

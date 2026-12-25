@@ -162,11 +162,11 @@ packed layout all of them pass, and the Linux suite is unchanged.
 
 ### 5. Signals
 
-- Stock ART turns on implicit null and stack-overflow checks on arm64. dine-art keeps them off
-  (`runtime/runtime.cc`: `implicit_null_checks_`, `implicit_so_checks_` and
-  `implicit_suspend_checks_` stay false): the interpreter checks nulls, stack overflow and suspend
-  requests explicitly, so ART installs no SIGSEGV handlers and never protects, touches or madvises
-  a thread's stack.
+- Stock ART turns on implicit null and stack-overflow checks on every architecture. dine-art turns them on
+  only with the JIT, which needs them (`runtime/runtime.cc`, `Runtime::Init`; "Decided"). Without it, on
+  iOS and under `-Xint`, the interpreter checks nulls, stack overflow and suspend requests
+  explicitly, so ART installs no SIGSEGV handlers and never protects, touches or madvises a
+  thread's stack.
 - Under lldb, `EXC_BAD_ACCESS` stops in the debugger before the signal reaches ART. Whether an
   app can catch SIGSEGV at all needs a probe without a debugger attached, the route for
   :=bug-tracker::ART-10=:.
@@ -266,12 +266,13 @@ process: `Hello from dine runtime tests` / `map size 2` in syslog, ~0.28 s from 
 by the port (20 expected failures, ~78 s instead of ~52 s: C++ interpreter).
 
 What it took in dine-art (one config, Linux and iOS):
-- C++ switch interpreter; no boot image, oat files or dex2oat; implicit checks off.
+- C++ switch interpreter; no boot image, oat files or dex2oat; implicit checks off without the JIT
+  ("Decided").
 - `kPageSize` 16 KB; on 4 KB Linux MemMap re-places mappings on 16 KB boundaries.
 - Heap references are 32-bit offsets from one heap reservation (base in
   `mirror::gHeapReferenceBase`, first page unmapped so offset 0 is null): all spaces, the card
   table and the large-object bitmaps cover it; class-table slots, lock-word forwarding, vreg and
-  argument-array encodings and the quick receivers decode through it. On Linux it sits at
+  argument-array encodings and the quick receivers decode through it. On Linux, without the JIT, it sits at
   ~0x7f…; a suite run with `reinterpret_cast32`/`PointerToLowMemUInt32` as CHECKs found no
   leftover truncation.
 - Apple: JEP 178 `JNI_OnLoad_<lib>` from the main image; no ART crash handlers; alloc
@@ -301,8 +302,8 @@ Fixed since, except where a code is named:
   graded by `dine-0004-park` on Linux and on the phone (`test runtime --ios`). Still on the fallback:
   :=bug-tracker::ART-1=:.
 - **Implicit null/stack-overflow checks are hardwired on for arm64** in stock ART;
-  `-Xno-sig-chain` aborts in `Runtime::Start`. Interpreter-only needs neither: dine-art turns them
-  off (`runtime.cc`, the comment in `Runtime::Init`).
+  `-Xno-sig-chain` aborts in `Runtime::Start`. Interpreter-only needs neither: without the JIT dine-art
+  leaves them off (`runtime.cc`, `Runtime::Init`).
 - **Static JNI loading:** ART calls `JNI_OnLoad_<lib>` from the main image ("Runs on the phone").
 - **Startup paths:** `ANDROID_ROOT` (the dladdr fallback is compiled out on Apple) and
   `ANDROID_DATA` must be set; boot classpath via `-Xbootclasspath:`; ICU's data is linked in
@@ -315,3 +316,16 @@ Fixed since, except where a code is named:
 - **Decided 2026-10-17, done 2026-10-18:** heap-base references are one config for Linux and
   iOS (no build flag): C++ interpreter, heap above 4 GB, graded by the Linux suite. dex2oat
   never runs (no oat files at all), and hello runs on the phone (above).
+- **The JIT on Linux, 2026-12-25 (:=bug-tracker::ATL-425=:):** a start without `-Xint` or `-Xusejit:false` runs ART's
+  JIT, whose code takes a reference for the object's address. Such a start therefore reserves the heap
+  below 4 GB with a heap base of 0 and has the implicit checks on; everything else keeps the config
+  above. libart-compiler has its own copy of the base (`-fvisibility=protected`), always 0.
+  - Limits: the JIT's code cache has to fit between the heap (from 256 MB up, three times `-Xmx`) and
+    2 GB. With `-Xmx512m` it does; with 600 to 1100 MB ART logs `Missing code cache, cannot create JIT` and
+    interprets. ART's sentinel page (seen at `0xebad4000`) ends the heap's range: `-Xmx1200m` aborts in
+    `Heap::Heap`, and starts only without the JIT. ATL's default is 256 MB.
+  - Measured on Linux: the runtime suite's tests give the same verdicts with the JIT, at the default
+    threshold and with `-Xjitthreshold:0` (588 pass, 20 expected failures); Gravity Defied on
+    headless draws 78,000 frames in 5 s, 5,800 under `-Xint`.
+  - Every suite still passes `-Xint`, the phone's config; the interpreter suite's `jit:main` is the one row
+    with the JIT (:=general-todo::TOOL-49=:).

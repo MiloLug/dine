@@ -23,6 +23,7 @@ touches. Commands and setup live in `tools/dine <group> --help`, `README.md` and
 
 - gtk build (after `source env.sh`):
   `DINE_PREFIX=$PWD/out/linux/appdata android-translation-layer <apk> -l <pkg/path/Activity> -X -Xint`.
+  Without `-X -Xint` ART's JIT runs, as in a start from a desktop entry.
 - The headless build isn't installed: run it from `out/linux/build/dine-atl-headless` with
   `RUN_FROM_BUILDDIR=1`. It runs several apps in one VM, each on its own main thread: each
   `-l <Activity>` or `--instrument <Class>` starts the next app, whose APKs follow it

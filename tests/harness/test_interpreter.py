@@ -471,6 +471,7 @@ class IosFormatTest(unittest.TestCase):
     def test_a_start_option_ios_lacks_fails_load(self):
         for start_, option in ((Start(SC.apk, SC.activity, dpi=480), "dpi"), (Start(SC.apk, SC.activity, back=True), "back"),
                                (Start(SC.apk, SC.activity, vm_args=("-Xint",)), "vm_args"),
+                               (Start(SC.apk, SC.activity, jit=True), "jit"),
                                (Start(SC.apk, SC.activity, wrap=("x", "--")), "wrap")):
             self.assertEqual(unsupported(Scenario("s", start_, [back()], targets=("ios",)), IOS),
                              f"Start({option}=…) isn't on target ios")
