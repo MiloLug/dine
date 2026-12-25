@@ -164,7 +164,7 @@ def _test(sub):
     t = s.add_parser("native", help="an ATL build's meson tests (the loop slot, the pointer tracker) on the headless "
                                     "build, --gtk on the gtk one (after linux build); args go to "
                                     "tests/harness/native.py")
-    t.set_defaults(func=lambda a: _test_harness("native.py", a, needs_display=False), passthrough="all")
+    t.set_defaults(func=lambda a: _test_harness("native.py", a), passthrough="all")
     t = s.add_parser("toolchain", help="Dine's native C++ library and asset catalog, checked in Dine on the phone "
                                        "(after ios run); args go to tests/harness/toolchain.py")
     t.set_defaults(func=_test_toolchain, passthrough="all")
@@ -194,9 +194,8 @@ def _harness(cmd, env=None) -> int:
             signal.signal(sig, handler)
 
 
-def _test_harness(script, a, needs_display=True):
-    """A suite on an ATL build: the headless one, or the gtk one (on a hidden display unless
-    `needs_display` is off)."""
+def _test_harness(script, a):
+    """A suite on an ATL build: the headless one, or the gtk one on a hidden display."""
     gtk = "--gtk" in a.extra
     build, stage = (paths.ATL_GTK_BUILD, "atl") if gtk else (paths.ATL_HEADLESS_BUILD, "atl-headless")
     cmd = [sys.executable, str(paths.ROOT / "tests/harness" / script), *a.extra]
@@ -205,7 +204,7 @@ def _test_harness(script, a, needs_display=True):
     with linux.builds(exclusive=False):
         linux.require_fresh(build, f"tools/dine linux build {stage}",
                             *(("test_runner.jar",) if script in ("framework.py", "package.py") else ()))
-        if not (gtk and needs_display):
+        if not gtk:
             return _harness(cmd)
         with display.headless() as d:
             return _harness(cmd, d.env())

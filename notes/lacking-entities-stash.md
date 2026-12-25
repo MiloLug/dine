@@ -72,9 +72,8 @@ found is here. An entry leaves this file when a stage or a code takes it.
   `draw(Canvas)` with a boolean return doesn't link. `isFinished()` always answers true, so AndroidX
   never reaches that call and draws no overscroll glow. AOSP's `EdgeEffect` extends `Object`
   (unverified).
-- ACRA, which osmdroid's `OsmApplication` starts, calls `android.text.format.Time` members,
-  `Display.getPixelFormat` and `Settings.System.getString` in its report collectors (listed under
-  "Missing members"); a crash report through ACRA on Dine is not checked.
+- ACRA, which osmdroid's `OsmApplication` starts, calls `android.text.format.Time` members and
+  `Display.getPixelFormat` in its report collectors (listed under "Missing members"); a crash report through ACRA on Dine is not checked.
 
 ## Missing classes
 
@@ -235,8 +234,6 @@ calls it.
     int)`, `setCounter(String, long)`
 - `android.provider.MediaStore`
   - androidx.activity: `getPickImagesMaxLimit()`
-- `android.provider.Settings$NameValueTable`
-  - acra: `getString(ContentResolver, String)` on Settings$System
 - `android.text.format.Time`
   - acra: `format2445()`, `minute`, `normalize(boolean)`, `setToNow()`, `toMillis(boolean)`
 - `android.text.method.MetaKeyKeyListener`

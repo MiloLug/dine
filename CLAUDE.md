@@ -107,7 +107,7 @@ the debug server when none runs: `tools/dine test interpreter
 --ios` for the test APKs in Dine, `test runtime --ios` (`--network` adds https) and `test
 toolchain` for the tests with no UI, `test apps --ios` for Gravity Defied. On Linux the
 graded suites stand in for a smoke: `test interpreter` and `test native`, each also `--gtk`
-(`test interpreter --gtk` on a hidden display), and `test apps --gtk` for Gravity Defied.
+(on a hidden display), and `test apps --gtk` for Gravity Defied.
 
 ## Forks and builds
 

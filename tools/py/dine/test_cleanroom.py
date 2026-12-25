@@ -714,7 +714,8 @@ class Lanes(unittest.TestCase):
             text = (paths.ROOT / rel).read_text()
             self.assertTrue(old in text or new in text, rel)
 
-    @unittest.skipUnless(shutil.which('bwrap'), 'no bwrap')
+    @unittest.skipIf(subprocess.run(['bwrap', '--ro-bind', '/', '/', '--unshare-pid', '--proc', '/proc', 'true'],
+                                    capture_output=True).returncode if shutil.which('bwrap') else True, 'no bwrap here')
     def test_in_the_namespace(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(lanes, 'ROOMS', Path(tmp)), \
                 mock.patch.object(lanes, 'STATE', Path(tmp) / '.state'), mock.patch.dict(os.environ, {'ZZ_MARK': 'zz'}):

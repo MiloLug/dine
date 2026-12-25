@@ -40,8 +40,9 @@ session and the integrator, who sends you messages, know the work: nobody else a
   background command. A command longer than 10 minutes must run in the background.
 - **Your session ends with your turn, and background commands die with it.** Wait for everything you started before you
   end a turn.
-- `parallel-run.md`, "P2: Baseline and lanes", has the suites' expected results. `forecastie` (apps) needs the network
-  and fails here. A failure under load: rerun that test alone before you look for a cause.
+- `parallel-run.md`, "P2: Baseline and lanes", has the suites' expected results (`unit` is 175 and 332 tests now).
+  `forecastie` (apps) needs the network and fails here. A failure under load: rerun that test alone before you look for
+  a cause.
 
 ## Done
 

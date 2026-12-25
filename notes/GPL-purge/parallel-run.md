@@ -1,8 +1,8 @@
 # The parallel clean-room run
 
 The plan for the rest of the GPL purge (:=general-todo::DINE-20=:): about 600 dine-atl files, wolfSSL,
-the docs, and a review of our own files. :=GPL-parallel::P2=: to :=GPL-parallel::P6=: are done; next is
-:=GPL-parallel::P7=:, in a new session. What is GPL and how much is
+the docs, and a review of our own files. :=GPL-parallel::P2=: to :=GPL-parallel::P7=: are done; next is
+:=GPL-parallel::P8=:, in a new session. What is GPL and how much is
 in `README.md`. The finished serial run is in `../done/ATL-clean-18-12-26.md` and `clean-room-run.md`.
 
 Its tasks are :=GPL-parallel::P2=: to :=GPL-parallel::P12=:, namespace `GPL-parallel`. Run them in that order, except where :=GPL-parallel::P8=: says
@@ -354,21 +354,49 @@ and gaps.
 
 ### P7: Hubs, then the pilot
 
-L0 goes first and alone, since most C files include it. Then L1 and L4 in parallel. An author gets the lane's spec
-`rewrite/L<n>.md` and its skeletons; the room holds both.
-Before it, run `probe.py` and its control once: the namespace changed in :=GPL-parallel::P6=:. `bionic` can't be built in
-a room; the prefix has it.
+Done 2026-12-25: L0 (dine-atl `6a3768c2`), L4 (`b6e5839f`), L1 (`5d1cf350`).
 
-An author fills its files, builds, runs the Linux suites through the slots, runs `tools/dine ios build-atl`, and ends
-with a result file: each file's source (AOSP path and tag, or new), dropped members with proof, wanted seam changes,
-open questions, and rows for the shared tables.
+**How a lane goes.** The author gets `author-brief.md` with its lane's notes, the spec `rewrite/L<n>.md` and the skeletons,
+fills its files, runs the Linux suites through the slots and `tools/dine ios build-atl`, and ends with a result file.
+The integrator then, per lane:
+1. `audit.py --lane` and `similarity.py --base <commit before the lane>`. An output hit counts as a leak only when
+   its line came from outside AOSP and the author's own files.
+2. `place.py <lane> --apply`, both Linux builds, `apidiff.py` against the old `hax.jar`.
+3. At the same time: the Linux gate, `ios build-atl`, and an old/new comparison by the `reviewer` agent, which writes a
+   "Safe feedback" part without a word of the old text. `lanes.py resume <lane> <message>` sends it to the author.
+4. The phone pass, `doc/AOSP.md` rows, tickets, the row in `README.md`, the commit. Then the transcripts and the result
+   file go to `out/cleanroom/transcripts/<lane>/` and the room is destroyed.
 
-The integrator, per lane: audits the transcript, applies the lane three-way, merges `meson.build` and `jni_calls.list`
-by hand, rebuilds, runs the full Linux gate, the similarity check, the phone and the flaw check, commits, and adds the
-row to `README.md`.
+**The pilot's numbers**
 
-The pilot report gives the user: time per line, questions, leaks, merge conflicts, slot waiting, usage, and the
-integrator's and spec writers' hours per lane. It settles the number of rooms.
+| | L0 | L1 | L4 |
+|---|---|---|---|
+| Upstream lines | 167 | 1,231 | 835 |
+| Author turns | 3 | 2 | 3 |
+| Author time | 42 min | 94 min | 88 min |
+| Author time per 100 lines | 25 min | 8 min | 11 min |
+| Usage at API prices | $7.70 | $21.22 | $18.86 |
+| Questions to the integrator | 3 | 1 | 2 |
+| Leaks | 0 | 0 | 0 |
+| Wait for a suite slot | 0 | 5 min | 30 s |
+| Upstream-equal lines kept | 17 | 12 | 13 |
+
+- L1's and L4's integration took 66 min of wall time together (00:41 to 01:47), most of it beside the authors' later
+  turns. Merge conflicts: three expectation lists that both lanes added to; none in code.
+- The old/new comparison is worth its price: in L4 it found that indexes built with the old collation order would
+  have made SQLite call the file corrupt and delete it, which no suite saw.
+- 6 rooms stand: two at work hardly waited for a slot. Memory and CPU with 6 at work are not measured: start with 6,
+  drop to 4 when suites time out.
+
+**Traps**
+- Don't build for Linux during a phone pass: the new `api-impl.jar` makes `test apps --ios` refuse. Heavy suites on
+  the PC beside a phone suite lose log lines (:=bug-tracker::TOOL-47=:).
+- Two lanes add to the same `meson.build` and expectation lists. Merge from both rooms' files with `git merge-file`
+  (`--union` for the `.txt` lists), then commit each lane with its own room's version of them.
+- Start suites from `bash`, not with `&` in zsh: zsh runs those at nice 5, and `ProcessTest#testANewThreadsPriority`
+  fails there.
+- A second `place.py --apply` after another turn stops at files it placed before; copy those by hand.
+- A room may edit a file of another lane that hasn't run yet. `place.py` marks it `of lane L<n>`: say so in that lane's spec.
 
 ### P8: The other lanes
 

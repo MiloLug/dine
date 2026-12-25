@@ -72,6 +72,8 @@ ROOM_EDITS = roomtool.ROOM_EDITS + [
      'export PYTHONPATH="$root/tools/py${PYTHONPATH:+:$PYTHONPATH}"\n'
      '# Suites share the machine with the other rooms: each waits for one of its slots.\n'
      'if [[ ${1:-} == test && ${2:-} != unit ]]; then\n'
+     '  # the CLI sandbox\'s proxy; GStreamer sends even loopback requests to it\n'
+     '  unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY\n'
      '  exec python3 "$root/tools/cleanroom/slots.py" run -- "$py" -m dine "$@"\n'
      'fi\n'
      'exec "$py" -m dine "$@"\n'),

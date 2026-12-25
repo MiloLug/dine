@@ -1896,7 +1896,9 @@ headless and gtk builds; these stop on a missing class, method or field:
 - `android.widget.SimpleCursorAdapter`: OI Shopping List;
 - `View.getMeasuredHeightAndState()`: Material Tea Timer;
 - `android.media.MediaScannerConnection.MediaScannerConnectionClient`: Markers;
-- `Settings.System.DEFAULT_ALARM_ALERT_URI`: Simple Alarm Clock.
+- `InputDevice.getVibrator()`: `sample_sdl2_app.apk`, once its window is portrait;
+- libandroid's `AKeyEvent_getAction` and `AInputEvent_getDeviceId`: `ndk_sample_endless_tunnel.apk`, which runs with
+  `LINKER_DIE_AT_RUNTIME=` set (its menu draws).
 
 Two stop for another reason, cause unknown: Puzzles says it "is missing a required file" and exits, Flym
 throws "Cannot access database on the main thread".

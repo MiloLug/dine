@@ -390,6 +390,20 @@ def package_run(work: Path, prefix: Path) -> None:
     run(work, prefix, "run-missing", "--package", "dev.dine.pkg.missing", status=1)
 
 
+@check
+def android_id(work: Path, prefix: Path) -> None:
+    """Every app of a prefix gets one id, also when processes ask for the first one at once."""
+    for name in ("app", "plain"):
+        run(work, prefix, f"install-{name}", "--install", str(APKS / f"{name}.apk"))
+    runs = [("app", 1), ("plain", 1), ("app", 2), ("plain", 2)]
+    with concurrent.futures.ThreadPoolExecutor(len(runs)) as pool:
+        list(pool.map(lambda r: run(work, prefix, f"run-{r[0]}{r[1]}", "--package", f"dev.dine.pkg.{r[0]}"), runs))
+    run(work, prefix, "run-later", "--package", "dev.dine.pkg.app")
+    ids = [re.findall(r"^app: android_id (.*)$", path.read_text(), re.M) for path in sorted(work.glob("run-*.stdout"))]
+    assert len(ids) == len(runs) + 1 and all(i == ids[0] and len(i) == 1 for i in ids), ids
+    assert re.fullmatch("[0-9a-f]{16}", ids[0][0]), ids
+
+
 @dataclass(frozen=True)
 class Scenario:
     """The driver app installs the way apps do; one process each, its dialogs answered in order."""

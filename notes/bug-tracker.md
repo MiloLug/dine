@@ -2484,6 +2484,46 @@ a light bar.
 - State: open, read from the code. Found 2026-12-24 (:=GPL-parallel::P6=:).
 - Where: `dine-atl/src/api-impl/android/view/Window.java` (`setViewSystemUi`).
 
+### ATL-420
+
+**A window over a `SurfaceView` shows through where the app's GL leaves alpha below 1.** Android makes the surface
+opaque unless the app asked for a format with alpha (`SurfaceHolder.setFormat`, `RGB_565` at first); here the EGL
+config's alpha size decides, and `setFormat` is an empty stub.
+- State: open, read from the code 2026-12-25 (:=GPL-parallel::P7=:); gtk only.
+- Where: `dine-atl/src/api-impl/android/view/SurfaceView.java` (`setFormat`), `src/libandroid/egl.c`.
+- Fix: `SurfaceView` records the format and hands it to `egl.c`. Opaque by default only together with that: an app that
+  asks for `TRANSLUCENT` would otherwise turn into a black box.
+- Owner: lane L2 (:=GPL-parallel::P8=:).
+
+### ATL-421
+
+**A window surface keeps the size it was created with.** On Android it follows the window at the next swap, unless
+`ANativeWindow_setBuffersGeometry` fixed the size. `GLSurfaceView` makes a new surface, so only a native app that keeps
+its surface is stretched after a resize.
+- State: open, read from the code 2026-12-25 (:=GPL-parallel::P7=:); it was so before too; gtk only.
+- Where: `dine-atl/src/libandroid/egl.c`, `native_window.c` (`on_resize`).
+
+### ATL-422
+
+**`ATL_DIRECT_EGL=1` shows a black window on Wayland** (`gles3jni.apk`). The subsurface's place takes effect only when
+the parent surface commits, and nothing makes it commit: in a Wayland trace a forced redraw made the picture appear.
+- State: open; seen 2026-12-25 by lane L1's author (:=GPL-parallel::P7=:), the cause inferred. Nothing sets the variable.
+- Where: `dine-atl/src/libandroid/native_window.c` (`create_direct_surface`; ours).
+
+### ATL-423
+
+**`BitmapFactory` ignores `Options.inSampleSize`:** it always decodes the whole picture. An app that asks for a small copy
+of a photo gets the full bitmap and its memory use.
+- State: open, read from the code 2026-12-25 (:=GPL-parallel::P7=:).
+- Where: `dine-atl/src/api-impl/android/graphics/BitmapFactory.java`; `MediaStore`'s thumbnails scale by themselves.
+
+### ATL-424
+
+**An app that opens OpenSL ES ends when the PC has no audio device:** `SDL.c` calls `exit`.
+- State: open; seen 2026-12-25 in a room without a sound card (`ndk_sample_endless_tunnel.apk`). gtk only.
+- Workaround: `SDL_AUDIODRIVER=dummy`.
+- Where: `third_party/libopensles-standalone/libopensles/SDL.c`.
+
 ## DINE
 
 ### DINE-1
@@ -2835,6 +2875,14 @@ count`. It failed once on headless while other suites ran beside it (2026-12-24,
 **A phone suite can lose a stretch of the app's log and fail a step on it.** `media:codec-ios` failed on
 `flac-file: no "seeks off 0" line` (2026-12-24, :=GPL-parallel::P5=:): three lines in a row were missing, and the ones
 before and after equalled a good run's, so the app had not skipped them.
-- State: open; once in 4 runs, while the PC was busy with `inventory.py`; 3 reruns passed. Suspected: the stream
+- State: open; once in 4 runs, while the PC was busy with `inventory.py`; 3 reruns passed. Again on 2026-12-25 in
+  `media:extractor-interrupted-ios`, while Linux suites ran on the PC (:=GPL-parallel::P7=:). Suspected: the stream
   from the phone's log drops lines when the PC reads it too slowly.
 - Where: `tools/py/dine` (the ios target's log reader).
+
+### TOOL-48
+
+**The unit test `test_run_row_fails_when_atl_ends_itself` can fail under load.** Its shell must be gone before a child
+answers 0.3 s later; on a busy machine it isn't.
+- State: open; seen 2026-12-25 in two clean rooms (:=GPL-parallel::P7=:), once in 3 runs alone.
+- Where: `tests/harness/test_interpreter.py`.

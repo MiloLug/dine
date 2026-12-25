@@ -7,10 +7,6 @@
     "expect": "fail",
     "reason": "GLUtils has no getInternalFormat: lane L2 of notes/GPL-purge/parallel-run.md"
   },
-  "pixel-dungeon": {
-    "expect": "fail",
-    "reason": "GLES20.glScissor has no native: lane L1 of notes/GPL-purge/parallel-run.md"
-  },
   "vanilla-music": {
     "expect": "fail",
     "reason": "no android.widget.SearchView, so LibraryActivity doesn't load (ATL-412)"

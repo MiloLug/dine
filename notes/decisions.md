@@ -23,6 +23,12 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   `ViewGroup.LayoutParams` and `ui.h`'s params have no gravity or weight; AOSP's subclasses keep them. A
   node's own content is drawn from `View.onDraw`. SDK members ATL doesn't use are left out
   (`doc/AOSP.md`).
+- SQLite: `LOCALIZED` and `UNICODE` compare with ICU. `android_metadata` stores the locale and the collators' versions;
+  a writable open that finds another value rebuilds the indexes of both. The default cursor window takes one row of any
+  size. `android_id` is the file `android_id` in the prefix.
+- `Settings` answers a set-up phone's defaults; an app can't write (`put*` throws, or returns false for a target below 23
+  that declares `WRITE_SETTINGS`). `MediaStore` never asks a provider by itself: only an app's own query opens the picker.
+- GL on gtk: an app's window surface is a real host surface nobody sees; a swap copies it into a texture GTK imports.
 - Activities and fragments: `android.app`'s fragment stack and loaders are AOSP 10's, `Activity` is
   AOSP's method bodies around `src/shared/activity.c`. State is saved at every stop, before `onStop` for
   a target below 28, and only `recreate()` gives it back; `recreate()` keeps fragments, loaders and
