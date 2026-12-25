@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """The debug server: one process per session, driven over a Unix socket by `dine dbg …`.
 
 Run by `tools/dine dbg start-server` only:

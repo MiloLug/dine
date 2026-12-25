@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Scripted stand-in process for testing the server, client and waits without a device.
 
 `dbg fake <log|stop|crash|exit|ui> …` makes the fake process emit that event after `--delay`.

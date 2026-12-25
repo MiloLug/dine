@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # dine — project meta
 
 General context, not a plan. Sources: the original research chat

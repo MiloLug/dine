@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Platform features: done items
 
 Items of `notes/platform-features.md` that are built, in its namespace `platform-features`

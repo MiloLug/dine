@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """ATL's view-tree dump (`viewtree:` lines, dine-atl src/backends/ui/records/dump.c) as nodes with
 window-px frames, the way the headless cli host's `tap <text>` places them."""
 

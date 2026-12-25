@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 from .fake import FakeTarget
 from .gtk import GtkTarget
 from .headless import HeadlessTarget

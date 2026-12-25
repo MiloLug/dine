@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Android compatibility tests
 
 Tests for the code that runs Android apps. Suites that test one component live in that

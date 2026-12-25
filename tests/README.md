@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Tests
 
 Two worlds: the code that runs Android apps (`android-compat`), and Dine itself (`launcher`,

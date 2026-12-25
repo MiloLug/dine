@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # :=atl-port::M7d=:: the `media` slot, audio output and microphone
 
 The plan of :=atl-port::M7d=:, done, as written for its run: its paths are those of that run.

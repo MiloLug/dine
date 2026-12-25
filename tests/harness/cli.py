@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Command line: tools/dine test runtime [fetch|build|run|all] [options]; --ios: corpus.toml's [ios]
 list, built (build) or run in Dine on the phone (run, the default)."""
 

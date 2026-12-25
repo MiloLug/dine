@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # :=atl-port::M7c=:: keystore, location with runtime permissions, motion sensors, the Info.plist merge, wallpaper and push
 
 The plan of :=atl-port::M7c=:, done, as written for its run: its paths are those of that run.

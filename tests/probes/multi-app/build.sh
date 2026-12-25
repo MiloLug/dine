@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Builds the multi-app probes into out/probes/multi-app: driver.jar, app-a.jar, app-b.jar and
 # libprobe.so, which bakes in libart's layout and compile line: every build takes them afresh.
 # DINE_PROBE_PREFIX: the ART prefix to build against (default out/linux/prefix).

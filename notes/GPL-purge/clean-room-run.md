@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Starting the ATL clean-room run
 
 The run is done (2026-12-23); its plan is in `../done/`. The scripts named here were rewritten or deleted afterwards

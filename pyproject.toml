@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 # Python-based dev tooling for dine, installed into the in-repo .venv by `uv sync`.
 # Not a Python package: nothing here gets built or installed, only the tools group.
 [project]

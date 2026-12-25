@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // native/artbridge plus the ART archives from `tools/dine ios build-art` and ATL's dependencies.
 // libjavacore, libopenjdk, libjavacrypto and ATL (`tools/dine ios build-atl`) are force-loaded in
 // Package.swift instead: ART looks their symbols up with dlsym, in the lists of libjnisymbols

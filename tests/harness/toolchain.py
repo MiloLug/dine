@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """tools/dine test toolchain: what Dine's iOS toolchain built, checked in Dine on the phone (its dev
 build): the native C++ library (hello) and accord's asset catalog (the probe), through Dine's dev
 control, graded from the syslog.

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Background work, downloads and notifications
 
 How Android apps expect to run when they are not on screen, what iOS offers instead, and what Dine

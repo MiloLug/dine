@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """tools/dine test apps: real APKs run on the headless ATL build, with --gtk on the gtk build
 (needs a display), or with --ios in Dine on the phone (its dev build bundles them), to their log
 markers.

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """The ios target's shutdown, LldbHost's kill and AgentUi's verdicts, without a phone or lldb."""
 
 import importlib

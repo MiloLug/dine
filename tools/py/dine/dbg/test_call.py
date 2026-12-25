@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 import unittest
 
 from dine.dbg.targets.lldbcmds import c_literal

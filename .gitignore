@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 out/
 third_party/
 *.xip

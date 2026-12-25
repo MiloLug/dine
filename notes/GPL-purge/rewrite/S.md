@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # S: small parts, and what nothing uses
 
 Most of these files are finished. A part of some is missing and is written new; the room shows it as the comment
@@ -97,6 +98,33 @@ is the same in both files: one helper for both is better than two copies (both i
   data pointer.
 
 Tests: framework `controls` and `windows` (gtk).
+
+### The end of a save level in a display list
+
+In `src/backends/gfx/record/canvas.c`, `src/backends/gfx/record/record.h` and `cg_list_draw` of
+`src/backends/gfx/coregraphics/draw.c`. A `gfx_canvas` without a painter keeps its ops in a list. `cg_list_draw` replays
+the list, on another thread.
+
+- Android's save levels: a restore brings back the matrix and the clips of its save, and puts down the layer that a
+  `saveLayer` began. The list has the matrix in each op, so it only has to tell where the clips and the layer of a level
+  end, the layer after the clips.
+- A level that neither clipped nor began a layer leaves nothing in the list: most levels are such. This is code of every
+  frame: each call is constant work, and a level allocates nothing beyond the stack `saved`.
+- `OP_LAYER` stands before the level's ops, `OP_UNLAYER` ends it. How the list tells that a level's clips end is yours,
+  and so is what `struct canvas_state` holds beside `matrix`.
+- A restore without a save does nothing. A list may end with levels open, and clips made before any
+  save stay open too: the end of the replay ends them all, the last first.
+- CoreGraphics undoes a clip only by `CGContextRestoreGState`; one saved state may hold any number of clips. `cg_clip`,
+  `cg_begin_layer` and `cg_pop` are above `cg_list_draw`. `cg_pop` with true ends the layer, then restores one state: a
+  clip inside a `saveLayer` level needs a state of its own, saved after `cg_begin_layer` and restored before that.
+- On a `Canvas(Bitmap)` the list stays empty: the painter hears each save, clip and restore at once, as `record.h` says.
+- The dump (`ATL_TEST_HOOKS`) prints one line per op. The room's golden `tests/interpreter/goldens/draw.displaylist`
+  lacks the lines that tell the end of clips: write them with `--update-goldens`; no line that it has may change
+  or go. A new op kind also goes into the switch of `draw_op` and the dump's last `if`, which leaves out the matrix.
+
+Tests: on Linux only the golden of interpreter `draw` on headless checks the list, with one clip per level and a layer
+without clips. Add to its activity a level with several clips, a clip inside `saveLayer`, and nested levels. Nothing on
+Linux runs `cg_list_draw`: read it twice; the integrator runs it on the phone with interpreter `draw`.
 
 ### The fields of three structs
 

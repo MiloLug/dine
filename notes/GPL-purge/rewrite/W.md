@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # W: parts of files
 
 Most of these files are ours and stay. A part of each is missing and is written new. The room shows a gap as the

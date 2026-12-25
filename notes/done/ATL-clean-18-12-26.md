@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # ATL-clean-18-12-26: clean-room build of the ATL update spec, and rewrite of the files it touches
 
 The plan of a clean-room run, done (2026-12-23), as written for its run: its paths are those of that run.

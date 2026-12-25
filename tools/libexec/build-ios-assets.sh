@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # accord: apps/<App>/Resources/{*.icon,*.xcassets} -> out/ios/assets/<App>, which xtool.yml lists.
 # Dev.xcassets holds the dev screens' assets; DINE_RELEASE=1 leaves it out. A catalog's LICENSE
 # (third-party icons) goes to licenses/<catalog>.txt: Assets.car can't carry it.

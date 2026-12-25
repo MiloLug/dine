@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Decide how to run an upstream ART run-test, or why to skip it.
 
 Upstream runs a test through its `run` script (bash on top of etc/run-test-jar), which assumes an

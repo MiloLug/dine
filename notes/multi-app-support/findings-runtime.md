@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Findings: ART and libcore for several apps in one VM
 
 What dine-art (Android 10 ART, libcore 8.1/9) allows and blocks when several apps share one

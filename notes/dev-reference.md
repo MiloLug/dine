@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Dev reference
 
 Details few tasks need, kept out of `CLAUDE.md` to save context. Read only the section a task

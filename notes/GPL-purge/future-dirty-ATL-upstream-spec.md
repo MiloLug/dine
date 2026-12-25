@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Behaviour spec: upstream ATL updates to build
 
 What to build for the upstream ATL changes `d658957d..2db81583`, as the merge decisions for Dine

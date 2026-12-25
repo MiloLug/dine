@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """End to end over the socket with the fake target: tools/dine dbg … as subprocesses."""
 
 import argparse

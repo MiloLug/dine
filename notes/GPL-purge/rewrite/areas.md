@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Rewrite areas of ATL-clean-18-12-26
 
 The clean-room run `../../done/ATL-clean-18-12-26.md` builds `../future-dirty-ATL-upstream-spec.md` and

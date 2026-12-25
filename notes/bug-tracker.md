@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Bug tracker
 
 Open defects in Dine, dine-art and dine-atl: misbehaviour of what is built, suspected defects nobody

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Turn one test's VM output into a verdict, the way upstream run-test does.
 
 Upstream (etc/default-check): pass = run exit status 0 and

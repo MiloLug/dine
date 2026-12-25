@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Run stage on the phone (tools/dine test runtime --ios): each test of corpus.toml's [ios] list in a
 fresh Dine (one VM per process, as dalvikvm's one per test), started through Dine's dev control from
 the jar its dev build bundles, graded like run.py from the VM's output in the syslog.

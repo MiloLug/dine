@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MIT */
 // JNI side of the multi-app probes: libart internals the Java driver can't reach. build.sh
 // compiles it with libart's own flags, so the inline header code matches libart's layouts.
 #include <dlfcn.h>

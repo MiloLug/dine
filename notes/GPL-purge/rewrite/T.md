@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # T: TLS trust
 
 Who decides that a peer's certificate chain is trusted. Six old files in dine-atl, five of them deleted, and new code

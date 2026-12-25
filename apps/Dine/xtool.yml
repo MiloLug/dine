@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 version: 1
 bundleID: dev.dine.Dine
 # Written by tools/libexec/build-ios-assets.sh, with Resources/Info.plist merged in by `ios run`; the

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # First run: setting up dine on a new PC
 
 Tested on Arch Linux in WSL2 (Windows 11), iPhone 13 on iOS 27.0.1 (the whole setup) and 27.2

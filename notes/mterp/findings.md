@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Findings: mterp and the interpreter
 
 This file covers dine-art's two interpreters, why it runs the slower one, what porting mterp (ART's

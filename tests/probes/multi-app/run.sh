@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Runs the multi-app probes on host ART, each case in its own dalvikvm, with artbridge's VM flags.
 # Usage: run.sh [check | case <kind>... | drop <plain|leak> <cycles> | all]. Every mode builds first
 # (build.sh); a failed build ends it with status 1. `check` and `all` also end with status 1,

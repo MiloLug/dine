@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """A hidden display for ATL's gtk build: headless sway on a socket of its own, so gtk runs open
 nothing on WSLg."""
 

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # NDK configuration, sensors and tracing in C: spec
 
 What the author of these files writes, and all they are given besides the toolchain's and the NDK's public documentation.

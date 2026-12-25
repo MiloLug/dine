@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Cross-compile dine-atl's iOS build (out/ios/lib/libtranslation_layer_main.a) and stage ATL's
 # jars in out/ios/share/atl. Needs `tools/dine linux build atl` first: the jars, the JNI headers and
 # jni_calls.{h,c} come from that build. Without DINE_RELEASE=1: with test_hooks.

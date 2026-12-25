@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 # Cross-compile for iOS (arm64) from Linux with system clang + the Darwin SDK built by xtool.
 # Usage: cmake -G Ninja -DCMAKE_TOOLCHAIN_FILE=tools/cmake/ios.toolchain.cmake ...
 # Needs DINE_IOS_SDK and DINE_IOS_MIN (from env.sh) or -DDINE_IOS_SDK=/path/to/iPhoneOS.sdk

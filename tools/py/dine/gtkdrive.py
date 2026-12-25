@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """ATL's gtk build driven through its gtk agent (dine-atl src/backends/ui/gtk/agent.c): the command
 line, the env and a client of the agent's socket, for the interpreter suite's gtk target."""
 

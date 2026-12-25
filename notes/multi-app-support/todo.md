@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Multi-app support: roadmap
 
 Stages for running several Android apps at once on every backend. It replaces stage :=atl-port::M8e=: of

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Multi-app support: design
 
 The design for running several Android apps at once on every backend, approved by the user on

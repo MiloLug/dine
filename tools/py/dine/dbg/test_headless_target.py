@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """The headless target against a stub ATL: a shell script answering the cli host's `-c` lines."""
 
 import json

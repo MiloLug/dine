@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Service management: proposal
 
 Letting the user choose which Android apps run as services: start at login on Linux or when Dine

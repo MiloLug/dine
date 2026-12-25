@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MIT */
 #include "bridge.h"
 #include "dineart.h"
 #include "jni_symbols.h"

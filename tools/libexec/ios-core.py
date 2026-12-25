@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Write a synthetic arm64 Mach-O core for an iOS app binary, for lldb with no device.
 
 The core maps the app's segments at their file vmaddrs (slide 0) plus a zeroed stack, and holds

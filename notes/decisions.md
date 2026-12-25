@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Decisions
 
 Short entries that steer porting upstream changes into our forks. Newest first within a section.

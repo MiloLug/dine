@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Findings: dine-atl's per-app and process-wide state
 
 What in dine-atl assumed one app per process, as needed by `design.md`. A snapshot read on

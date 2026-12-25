@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MIT */
 #ifndef ARTBRIDGE_JNI_SYMBOLS_H
 #define ARTBRIDGE_JNI_SYMBOLS_H
 

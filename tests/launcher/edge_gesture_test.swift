@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Compiled with apps/Dine/Sources/Dine/EdgeGesture.swift by tools/py/dine/test_edge_gesture.py.
 import Foundation
 

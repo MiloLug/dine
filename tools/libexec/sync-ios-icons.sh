@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Regenerate apps/Dine/Resources/Icons.xcassets from its sources.txt: one template imageset per
 # listed pack file, plus the pack's LICENSE. Only the listed icons ship.
 set -euo pipefail

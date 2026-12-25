@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # New test suite: interpreter tests, Dine-app tests, tests with no UI
 
 Every stage here is done; the file is as it stood when the last one closed. Its stages are in

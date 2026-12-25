@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """`dbg wait`: block on conditions over the session log; bounded, and fails fast when stuck."""
 
 import time

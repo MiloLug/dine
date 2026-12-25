@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Linux headless target: ATL's headless build run by the server under its cli host's `-c`, the run's
 output as the log, UI as `-c` lines placed by the view-tree dump, lldb attached to it locally."""
 

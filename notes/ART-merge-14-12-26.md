@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Port upstream art_standalone `db133867` and `381138f5` into dine-art
 
 **Won't be run** (decided 2026-12-23): upstream's commits state no license. :=GPL-parallel::P10=: builds the

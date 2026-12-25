@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # GPL purge: inventory
 
 What has to change to move the GPL code Dine builds and ships to MIT: what is GPL, how much of it,

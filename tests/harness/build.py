@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Build stage: each test -> build/<test>/ with dex jars and bundle.json.
 
 Builds go through upstream's own etc/default-build (and a test's custom `build` script, which

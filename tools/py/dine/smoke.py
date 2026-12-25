@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """`tools/dine test smoke`: an app's smoke checks as one deterministic run through the debug server. These
 tables are what "smoke" means; docs point here instead of listing the steps."""
 

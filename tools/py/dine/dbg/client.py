@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Client side of `dine dbg`: talk to the server, and start/stop it."""
 
 import json

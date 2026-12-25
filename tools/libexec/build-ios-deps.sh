@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Cross-compile ART's third-party libraries (ICU, liblzma, lz4, BoringSSL) for arm64-apple-ios into out/ios.
 # zlib and expat come from the SDK; sources are third_party/ clones. Installed ones are skipped.
 # Usage: tools/libexec/build-ios-deps.sh   (run by tools/dine ios build-art)

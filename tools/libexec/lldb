@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Swift toolchain lldb (has Swift plugin + remote-ios platform), run from a relocated prefix in
 # out/lldb so it can evaluate Swift for iOS targets. iOS-only: don't use it for Linux Swift.
 #

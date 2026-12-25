@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # d8 from AUR android-sdk-build-tools, on its own JDK: it needs Java 11+, while JDK 8 stays the
 # default for the ATL build. Overrides: DINE_D8 (d8 script), DINE_D8_JAVA_HOME.
 set -euo pipefail

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MIT */
 #ifndef DINEHELLO_H
 #define DINEHELLO_H
 

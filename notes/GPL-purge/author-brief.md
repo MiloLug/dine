@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Brief: the author of a lane (clean side)
 
 The integrator sends this with the lane's name and its own notes as the first message of the author's session.

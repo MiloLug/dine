@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """tools/dine test package: package install, query and removal on the headless ATL build.
 
 Rows: `cli:<check>` (installs and removals through the CLI, graded on exit codes, registry rows and

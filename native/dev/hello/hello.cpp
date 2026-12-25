@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MIT */
 #include "dinehello.h"
 
 #include <string>

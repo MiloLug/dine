@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # ART: findings and runnability
 
 What we know about dine-art's ART: how it runs on Linux, what the runtime test suite says about

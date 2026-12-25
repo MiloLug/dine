@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """`dine ios …`: device tunnel, build/install/launch, processes, logs, symbols, interactive lldb."""
 
 import asyncio

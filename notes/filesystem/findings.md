@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Findings: the filesystem today
 
 Where Dine and dine-atl put an app's files, how apps reach them, and which code paths a mapping of

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Test harness
 
 The engines behind `tools/dine test`:

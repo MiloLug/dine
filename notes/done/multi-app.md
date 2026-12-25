@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Multi-app support: done stages
 
 Sections of the done stages of `notes/multi-app-support/todo.md`, in its namespace `multi-app`

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """A suite's committed baseline, and the verdict of a run against it.
 
 `<name>.json`: {"<test>": {"expect": "fail|crash|timeout|build-fail|flaky", "reason": "..."}}, the

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # out/ios/lib/libjnisymbols.a: the Java_* names of each JNI archive apps/Dine/Package.swift
 # force-loads, keyed by its JNI_OnLoad_<stem>. Every library's handle on Apple is the app's
 # image, so ART resolves a library's natives only from the list artbridge registers.

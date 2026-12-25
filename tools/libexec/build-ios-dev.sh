@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Build the dev build's bundle payload from its sources and stage it in out/ios/dev (bundled as
 # dev/): uidrive's agent dylib, ATL's test APKs, the third-party APKs AtlView has tiles for, the
 # runtime suite's authored jars, ART's junit boot jars, and the package suite's installer app with

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # General todo
 
 Non-defect work no stage of `notes/atl-port.md` owns: ideas, checks to run, claims nobody has

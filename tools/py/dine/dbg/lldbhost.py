@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """lldb in the server process (SB API, async mode). Only `_events` reads process events; it logs
 each state change before flipping `state`, which `wait` relies on."""
 

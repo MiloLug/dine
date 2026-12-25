@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Builds an authored test APK: tests/harness/apk.py <src dir> <out.apk> [--atl DIR] [--classpath JAR]... [--key P12]
 
 <src dir> holds AndroidManifest.xml, src/**/*.java and an optional res/ and assets/; the Java, with the

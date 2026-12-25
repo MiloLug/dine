@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Run stage: each built test under dalvikvm, graded against its expected output.
 
 Per test, runs/<id>/<test>/ is both DEX_LOCATION and ANDROID_DATA (as on upstream host runs):

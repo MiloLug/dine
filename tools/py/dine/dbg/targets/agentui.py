@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """`ui` commands through an app's UI agent (agent.py), for the targets that have one."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """The interpreter suite's scenario format (dine-atl/tests/interpreter/README.md) and the matcher that
 plays one scenario against a target's output stream."""
 

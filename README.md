@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # dine - android compat layer for iPhone
 
 Goal: run Android apps on iPhone via ATL + ART. Most work happens on Linux (ATL/ART,

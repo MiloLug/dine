@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """tests/launcher's check of Dine's edge classifier, built for this machine with swift-bin's swiftc."""
 
 import subprocess

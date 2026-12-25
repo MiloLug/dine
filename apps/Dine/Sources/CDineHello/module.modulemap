@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Prebuilt C++ static lib from native/dev/hello (build with `tools/dine ios build-native`).
 module CDineHello [system] {
     header "../../../../native/dev/hello/include/dinehello.h"

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MIT */
 #ifndef ARTBRIDGE_BRIDGE_H
 #define ARTBRIDGE_BRIDGE_H
 

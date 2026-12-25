@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 # Sourced after env.sh. ios_cmake SRC BUILD [cmake args...]: configure the CMake project SRC into
 # BUILD with tools/cmake/ios.toolchain.cmake, then build it.
 ios_cmake() {

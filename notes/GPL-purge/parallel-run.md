@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # The parallel clean-room run
 
 The plan for the rest of the GPL purge (:=general-todo::DINE-20=:): about 600 dine-atl files, wolfSSL,

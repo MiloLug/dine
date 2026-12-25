@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 # The apps suite's table (tools/dine test apps): each app is third_party/apks/<apk>
 # started at <activity>; it passes when each marker shows in its log, no fatal line does, and it
 # is still running a few seconds after the last marker.

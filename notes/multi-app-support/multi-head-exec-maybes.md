@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Multiple apps per launch: maybes
 
 Why Dine runs one ATL app per launch, and what running a second app after it, or two apps in

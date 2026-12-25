@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Cross-compile native/<lib> for arm64-apple-ios into out/ios (static libs + headers).
 # Usage: tools/dine ios build-native [lib...]   (default: every lib in native/, plus native/dev/*
 # unless DINE_RELEASE=1; a dev lib is named dev/<lib>). DINE_RELEASE=1 also builds artbridge

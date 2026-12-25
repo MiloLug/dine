@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Android framework natives in C: spec
 
 What the author of these files writes, and all they are given besides the toolchain's, JNI's and SQLite's public documentation.

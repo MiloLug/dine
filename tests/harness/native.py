@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """tools/dine test native: an ATL build's own meson tests (the loop slot's, the pointer tracker's, the
 device slot's) on the headless build, or with --gtk on the gtk build.
 

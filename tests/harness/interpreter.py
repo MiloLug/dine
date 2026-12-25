@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """tools/dine test interpreter: dine-atl's test APKs as scenarios on the headless ATL build over its -c,
 with --gtk on the gtk build through its agent, or with --ios in Dine on the phone.
 

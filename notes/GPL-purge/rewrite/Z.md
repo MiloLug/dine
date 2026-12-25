@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Lane Z: small parts
 
 Three parts that share nothing: the time zones of `java.util` in dine-art, one C header in dine-art, and two D-Bus

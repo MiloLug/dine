@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Build the pinned BoringSSL into <prefix>/boringssl (static libraries, headers): Conscrypt in dine-art links it.
 # Usage: tools/libexec/build-boringssl.sh linux|ios   (run by the dine-art builds)
 set -euo pipefail

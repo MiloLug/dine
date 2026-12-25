@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # CLAUDE.md
 
 ## Project

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Filesystem slot: proposal
 
 A slot that owns every path dine-atl hands to an app and the on-disk layout of Dine's data on each

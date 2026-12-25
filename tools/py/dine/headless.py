@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """ATL's headless build under its cli host's `-c` (dine-atl src/backends/host/cli/main.c), for the
 interpreter suite and the dbg target `headless`."""
 

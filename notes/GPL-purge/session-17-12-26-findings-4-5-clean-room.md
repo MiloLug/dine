@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Clean-room targets 4 and 5: small natives and NDK stubs
 
 Findings of 2026-12-17 for two groups of upstream ATL (GPL-3.0) files small enough to rewrite

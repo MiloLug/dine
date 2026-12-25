@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Fetch stage: the pinned upstream tests, the fake build tree, and a tool check."""
 
 import shutil

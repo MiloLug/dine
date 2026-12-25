@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Platform features
 
 :=atl-port::M7=: of `notes/atl-port.md`, except notifications, media session, downloads and jobs: they need

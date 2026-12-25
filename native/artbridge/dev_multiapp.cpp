@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MIT */
 // Dev builds only (CMake DINE_DEV): the multi-app phone probes (:=multi-app::MA0=:).
 // Each runs on its own thread and logs `ma probe <name> <key> <value>`.
 

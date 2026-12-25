@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # osmdroid: lacking entities that crash it
 
 What osmdroid 6.1.20's demo app (`third_party/apks/OpenStreetMapViewer-release.apk`,

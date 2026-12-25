@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # General todo: done
 
 Entries of `notes/general-todo.md` that are done, in its namespace `general-todo`

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # mterp: proposal
 
 Port mterp, ART's assembly interpreter, to dine-art's heap-base references, so dine-art can drop

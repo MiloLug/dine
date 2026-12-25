@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Dine's side of an app's UI agent: uidrive's client (PROTOCOL.md in github.com/MiloLug/dine-uidrive)
 with Dine's label matching and wording. iOS: the injected uidrive agent, reached over usbmux; gtk:
 dine-atl src/backends/ui/gtk/agent.c, which speaks the same protocol over the Unix socket the

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Brief: a lane's interface spec (dirty side)
 
 You write `notes/GPL-purge/rewrite/<LANE>.md` in `/static/projects/mine/dine`: what the authors of one lane of

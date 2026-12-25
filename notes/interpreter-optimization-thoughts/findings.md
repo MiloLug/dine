@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Thoughts: running APK native code through an interpreter
 
 Whether Dine could run an APK's own `.so` files on iOS without JIT by interpreting them, and how

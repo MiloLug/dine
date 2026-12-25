@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """lldb commands of the targets that debug through lldbhost.LldbHost."""
 
 import json

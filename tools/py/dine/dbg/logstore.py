@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Session log: every stream and client command in one append-only list, mirrored to the session dir.
 Seq numbers are the cursors clients pass back (`wait --since`, `log since`)."""
 

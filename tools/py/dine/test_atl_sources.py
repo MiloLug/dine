@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Rules for dine-atl's C that no compiler checks (notes/decisions.md)."""
 
 import re

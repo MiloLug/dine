@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Inventory of upstream-authored code in dine-atl and GPL-headed files in dine-art.
 
 python3 -I notes/GPL-purge/inventory.py --repo . --aosp <scratch dir for a frameworks/base clone>

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """tools/dine: the single entry point for dine's dev tooling. `tools/dine <group> --help`."""
 
 import argparse

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Licensing and the App Store for a packaged app
 
 Findings from 2026-10-20 to 2026-10-22 on one future option, a **packaged app**: an iOS app that

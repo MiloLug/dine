@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Build the Linux ATL stack into a local prefix (no sudo). ART and ATL come from our forks (the
 # dine-art and dine-atl submodules), bionic_translation and libopensles from third_party/ clones.
 #

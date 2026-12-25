@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """iOS device target: lldb (remote-ios through the tunnel), the app's syslog, UI through the injected uidrive agent."""
 
 from __future__ import annotations

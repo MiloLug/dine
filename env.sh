@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 # Source me:  source env.sh
 # Sets up paths for iOS cross-builds (xtool Darwin SDK) and the local Linux ATL/ART prefix.
 

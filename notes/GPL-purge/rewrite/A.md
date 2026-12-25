@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # A: dine-art's own files
 
 The six files of dine-art that come from neither AOSP nor OpenJDK: the C API over `libandroidfw`, the runtime half of

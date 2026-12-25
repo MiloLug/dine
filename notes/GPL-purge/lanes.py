@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Assigns every upstream file of dine-atl-files.tsv to one lane of parallel-run.md: lanes.tsv.
 
 python3 -I notes/GPL-purge/lanes.py [dine-atl-files.tsv]

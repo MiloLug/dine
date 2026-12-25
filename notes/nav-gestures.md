@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # System navigation gestures: Back, Home, running apps
 
 The spec for Android's system navigation in Dine: edge swipes that send Back, Home and open the

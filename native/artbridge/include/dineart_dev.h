@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MIT */
 #ifndef DINEART_DEV_H
 #define DINEART_DEV_H
 

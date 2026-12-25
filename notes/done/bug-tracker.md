@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Bug tracker: fixed and discarded
 
 Entries of `notes/bug-tracker.md` that are fixed or discarded, in its namespace `bug-tracker`

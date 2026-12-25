@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Server commands in-process with the fake target: log scoping and the stale-code warning."""
 
 import importlib.machinery

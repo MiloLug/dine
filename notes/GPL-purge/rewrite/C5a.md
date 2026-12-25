@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # C5a: the Application class
 
 Targets: 1, added during the run: C5's AssetManager follows AOSP for resource id 0, and the app

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # D: the docs of dine-atl and dine-art
 
 Seven texts and `dine-atl/.gitignore`, written new from the code, the builds and the notes of this repo. Plain

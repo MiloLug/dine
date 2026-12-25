@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Toolchain suite
 
 What Dine's iOS toolchain built, checked in Dine on the phone (its dev build): the native C++ library

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Backend seam: what a debug target provides to the server. A target is fixed per server."""
 
 from ..logstore import LogStore

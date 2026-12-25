@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Lacking entities stash
 
 Framework classes and members that apps call and Dine lacks, which no stage, todo or tracker entry

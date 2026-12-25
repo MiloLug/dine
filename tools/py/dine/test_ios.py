@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 import asyncio
 import contextlib
 import io

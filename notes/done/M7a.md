@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # :=atl-port::M7=: base: the `device` slot, sensors, vibrator, connectivity
 
 The plan of :=atl-port::M7a=:, done, as written for its run: its paths are those of that run.

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Cross-compile dine-art (ART runtime + libcore natives) into static arm64-apple-ios archives in
 # out/ios/lib. The boot classpath jars are the Linux build's.
 # Usage: tools/dine ios build-art

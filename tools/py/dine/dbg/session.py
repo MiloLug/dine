@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Where the one debug server lives: socket, pid file, and per-session log dirs."""
 
 import datetime

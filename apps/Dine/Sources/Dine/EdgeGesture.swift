@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // No UIKit: tests/launcher compiles this file on Linux.
 import Foundation
 

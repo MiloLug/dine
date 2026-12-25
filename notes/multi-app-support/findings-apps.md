@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Findings: how real apps use the multi-app parts of Android
 
 What the scenario apps call, and how Android itself handles low memory and app identity, so the

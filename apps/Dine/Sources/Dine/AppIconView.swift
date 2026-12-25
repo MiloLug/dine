@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import SwiftUI
 
 /// Apps have no icon of their own until APK import: the default glyph on a colour from the name.

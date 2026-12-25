@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """tools/dine test framework: android.* JUnit3 suites run in-VM on the headless ATL build, or with
 --gtk on the gtk build (needs a display); --one-vm runs them side by side in one headless VM.
 

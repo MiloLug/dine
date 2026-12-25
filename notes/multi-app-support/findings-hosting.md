@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Findings: how apps were hosted before :=multi-app::MA1=:
 
 How an app was started, lived and ended on Linux and in Dine, where its files went, and which notes

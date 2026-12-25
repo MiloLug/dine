@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """The gtk target's process handling against a stub ATL; the display is the caller's environment."""
 
 import json

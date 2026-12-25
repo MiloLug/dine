@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Findings: native faults in a shared process
 
 What a native fault (SIGSEGV, SIGBUS) does on one-VM backends, what option 1 of

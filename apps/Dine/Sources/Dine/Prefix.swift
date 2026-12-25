@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import Foundation
 
 /// ATL's prefix: the package registry, installed APKs and app data, out of the purgeable Caches.

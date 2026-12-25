@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Stand-in for AOSP art/tools/javac-helper.sh: compile against art_standalone's libcore instead
 # of an AOSP out/ tree. $JAVAC may be a function exported by a test's build script.
 mode=host

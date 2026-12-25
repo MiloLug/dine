@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # App tests
 
 Real APKs from `third_party/apks` (never committed), listed in `apps.toml`: each runs to its log markers

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 import os
 import shutil
 import signal

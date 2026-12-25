@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Multi-app support: session handoff
 
 State of the design work on multi-app support, for the session that continues it. The design is

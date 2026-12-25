@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 import unittest
 
 import common  # noqa: F401  (sys.path for dine)

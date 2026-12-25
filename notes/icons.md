@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Icons
 
 How Dine gets its icons. The commands are in CLAUDE.md.

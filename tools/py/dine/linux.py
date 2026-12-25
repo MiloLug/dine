@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """The Linux builds: the lock that keeps a build and the runs that read it apart, and the check that
 a build is as new as its sources."""
 

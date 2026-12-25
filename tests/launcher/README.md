@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Launcher tests
 
 - `edge_gesture_test.swift`: the edge swipe classifier (`apps/Dine/Sources/Dine/EdgeGesture.swift`:

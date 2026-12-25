@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Notes
 
 How the notes cite stages, tickets, plan tasks and platform-feature items. `CLAUDE.md` says which

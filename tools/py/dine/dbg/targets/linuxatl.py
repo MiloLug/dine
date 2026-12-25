@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """What the Linux targets share: an ATL build the server runs as its child, the run's output as the
 log, lldb attached to it locally."""
 
