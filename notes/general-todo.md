@@ -2078,6 +2078,12 @@ our own files are relicensed as they stand. Inventory and sizes: `notes/GPL-purg
 The rest of the work is planned in `notes/GPL-purge/parallel-run.md`, :=GPL-parallel::P2=: to
 :=GPL-parallel::P12=:.
 
+### DINE-21
+
+**Landscape on iPhone.** Dine's `Info.plist` allows portrait only there (`UISupportedInterfaceOrientations`; the iPad list has all
+four), so turning the phone does nothing and an app made for landscape runs in portrait. Asked about by the user
+2026-12-25. Android apps also expect `setRequestedOrientation`, a configuration change and `Display.getRotation`.
+
 ## TOOL
 
 ### TOOL-6

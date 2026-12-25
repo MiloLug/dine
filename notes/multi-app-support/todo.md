@@ -108,7 +108,9 @@ found are in `findings-native-faults.md`.
   `-Djava.io.tmpdir`. ART's target SDK and process package name per app (`Runtime`,
   `VMRuntime`).
 - `[ ]` The TLS state that apps share through ordinary API: `SSLContext.setDefault` and the default context with its
-  trust manager and session cache, `HttpsURLConnection`'s default socket factory and verifier, libcore's
+  trust manager and session cache, `HttpsURLConnection`'s default socket factory (its default verifier is per app since
+  2026-12-25, but for the threads of the pools that apps share: the common pool, the default asynchronous channel group
+  and `CompletableFuture.Delayer`, the last two read, not run; :=bug-tracker::ART-30=:), libcore's
   `NetworkSecurityPolicy`, the provider list, and `javax.net.ssl.trustStore` and its siblings, from which the default
   context takes its roots when it is made. Conscrypt's own checks no longer depend on the verifier or the provider
   list (`notes/decisions.md`, dine-art).
@@ -143,6 +145,8 @@ found are in `findings-native-faults.md`.
 - `[ ]` An ended app's window goes with it: its `ui_window` (one per app, never freed since :=atl-port::M3=:),
   the records left under it and their UIViews; so does its main loop, whose quit drops accepted
   posts unrun and their refs with them (overhaul A3-8).
+- `[ ]` An ended app's `ThreadGroup` leaves the root group: it holds the app's `CleanupDomain`, and with it the app's
+  default `HostnameVerifier` and its class loader. So does ATL's record of the app, which stays for the process's life.
 - `[ ]` A thread still running after a deadline (a `catch (Throwable)` loop) is suspended for good
   and its GC roots skipped (shared with :=multi-app::B1=:'s parked threads).
 - `[ ]` :=bug-tracker::ART-26=:: release pages with `MADV_FREE_REUSABLE` on Apple, so a

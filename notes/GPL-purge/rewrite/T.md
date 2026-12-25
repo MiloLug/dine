@@ -178,16 +178,17 @@ Android's roots in one folder per device, which neither platform has.
 - **What.** A public class that extends `X509ExtendedTrustManager` and has the two extra public `checkServerTrusted`
   methods of `CJ/ConscryptX509TrustManager.java` (with a host; with OCSP data, SCT data and a host), which return the
   verified chain. `X509TrustManagerExtensions` finds them by name; a class that isn't public can't be called that way.
-- **Host.** The name in the policy is `getEchNameOverride()` when set, else the peer host, else the `String` argument.
-  The host is known when that is neither null nor empty. With endpoint identification `HTTPS` and no known host:
-  reject.
-  - Whether a host is known is decided once, in Java, and passed on. NULL is a valid argument of `SecPolicyCreateSSL`
-    and means no host check, so a known host whose `CFString` can't be made rejects. Convert from UTF-16 with its
-    length. A host with a NUL character, or of dots only, rejects.
+- **Host** (changed 2026-12-25: before, a known host was always checked). Only under endpoint identification `HTTPS`
+  does a name go into the policy: `getEchNameOverride()` when set, else the peer host. Null or empty: reject. Without
+  identification the policy has no name, and the `String` argument serves the transparency policy only, as in
+  `TrustManagerImpl`.
+  - Whether the host is checked is decided once, in Java, and passed on. NULL is a valid argument of
+    `SecPolicyCreateSSL` and means no host check, so a name whose `CFString` can't be made rejects. Convert from UTF-16
+    with its length. A name with a NUL character, or of dots only, rejects.
   - A `ConscryptEngineSocket` or an engine whose handshake session is null: `CertificateException`, whatever the
     identification. A null or plain `Socket`: no host. A null engine: reject. A null host string: no host.
-- **Server chain.** `SecPolicyCreateSSL(true, host)` with the host when it is known, else with NULL; then nobody has
-  checked the host yet, as on Android.
+- **Server chain.** `SecPolicyCreateSSL(true, host)` with the name under identification, else with NULL (changed
+  2026-12-25); then nobody has checked the host yet, as on Android.
 - **Client chain** (`checkClientTrusted`, all overloads): `SecPolicyCreateSSL(false, NULL)`. With endpoint
   identification `HTTPS` the peer host goes in, as `TrustManagerImpl` checks it there too. The header says only what
   true means ("SSL server certificates"); that false means client certificates is unchecked.
@@ -196,7 +197,7 @@ Android's roots in one folder per device, which neither platform has.
   `SecTrustCopyCertificateChain` read after that success, converted back to `X509Certificate`s; NULL, an empty chain,
   a first element that differs from the leaf given, or a certificate that can't be converted rejects.
 - **Error.** The `CertificateException` holds the error's domain and code besides its description, which iOS
-  translates.
+  translates, and the name in the policy when there is one (since 2026-12-25; `dine-0015-trust` reads it).
 - **`getAcceptedIssuers()`** returns an empty array: iOS doesn't list its roots.
 - **Transparency.** The same condition as in `TrustManagerImpl`: a server's chain, a known host, and a policy that
   demands it: reject, before or after the evaluation. Read libcore's policy at each check. Don't take the interface's
@@ -283,27 +284,25 @@ The provider doesn't list it: `KeyStore.getInstance("AndroidCAStore")` throws `K
 
 | Case | On Android | Here |
 |---|---|---|
-| `HttpsURLConnection` | okhttp, after the handshake: `Connection.connectTls` calls the connection's `HostnameVerifier` with the URL's host. It sets no endpoint identification | the same. On iOS SecTrust has checked the host before, in the handshake |
+| `HttpsURLConnection` | okhttp, after the handshake: `Connection.connectTls` calls the connection's `HostnameVerifier` with the URL's host. It sets no endpoint identification | the same (changed 2026-12-25: on iOS SecTrust checked the host before that) |
 | `SSLSocket` or `SSLEngine` with `HTTPS` | `TrustManagerImpl`, in the handshake | Linux the same; iOS SecTrust with the host, and no host rejects |
-| `SSLSocket` or `SSLEngine` without | nobody: the app has to | Linux the same; iOS SecTrust when a host is known |
+| `SSLSocket` or `SSLEngine` without | nobody: the app has to | the same (changed 2026-12-25: on iOS SecTrust checked a known host) |
 | an app's own okhttp | okhttp's `HostnameVerifier` after the handshake (read in okhttp 2; 3 and 4 unchecked) | as `HttpsURLConnection` |
 | an app's plain `X509TrustManager` | nobody in the handshake, not even with `HTTPS`: the check is part of `TrustManagerImpl` | the same |
 | such a trust manager calling the default one's two-argument method | nobody: no host is passed | the same on both; the chain itself is still checked |
-| `X509TrustManagerExtensions` with a host | nobody: `TrustManagerImpl` uses the host for policy only | Linux the same; iOS SecTrust |
+| `X509TrustManagerExtensions` with a host | nobody: `TrustManagerImpl` uses the host for policy only | the same (changed 2026-12-25: on iOS SecTrust checked it) |
 
-So iOS is stricter than Android where an app relies on the default trust manager and has its own rule for names: a
-`HostnameVerifier` that accepts another name, or a socket to an address in digits whose certificate has only names.
-The handshake fails there. That is the settled reading of "the host when it is known"; don't soften it without the
-integrator's word. iOS also trusts roots that the user or a device profile installed, which Android
-doesn't for apps of target 24 and higher, and which nothing here can tell apart. Unchecked: whether SecTrust matches
-addresses in digits against the certificate's address entries, how it takes a trailing dot, a bracketed IPv6 address or
-a name outside ASCII (the integrator tests these on the phone), and which chains it refuses that Android accepts (long
-validity, no alternative names).
+So iOS and Android have one rule for names (changed 2026-12-25 by the user's decision, :=bug-tracker::ART-47=:): an
+app's `HostnameVerifier` that accepts another name gets its connection. iOS still trusts roots that the user or a device
+profile installed, which Android doesn't for apps of target 24 and higher, and which nothing here can tell apart.
+Unchecked: whether SecTrust matches addresses in digits against the certificate's address entries, how it takes a
+trailing dot, a bracketed IPv6 address or a name outside ASCII (the integrator tests these on the phone), and which
+chains it refuses that Android accepts (long validity, no alternative names).
 
 ### State that is shared already
 
 Known, and not the author's (:=multi-app::MA3=: owns them): the kept default trust manager and key manager, the default
-`SSLContext`, libcore's default socket factories, `HttpsURLConnection`'s default `HostnameVerifier`, the provider list
+`SSLContext`, libcore's default socket factories, `HttpsURLConnection`'s default `HostnameVerifier` (per app since 2026-12-25), the provider list
 and its security properties, `Conscrypt.setDefaultHostnameVerifier`, `setNetworkSecurityPolicy` of the kept
 `TrustManagerImpl`, and `NetworkSecurityPolicy`. The default `SSLContext` also takes its trust store from the system
 property `javax.net.ssl.trustStore` (`DefaultSSLContextImpl`), as on Android. Nothing in dine-atl sets a policy, so none

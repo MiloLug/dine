@@ -707,7 +707,10 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   pooled connection to another app. Its `OkHostnameVerifier` is AOSP 17's: no common name, ASCII only.
 - TLS 1.0 and 1.1 are off for every app (:=bug-tracker::ART-46=:). The post-quantum key share and signatures are off by
   default, as AOSP has them for apps that don't target 17: some servers reset on the larger first message.
-- iOS checks the host in SecTrust whenever it is known (:=bug-tracker::ART-47=:).
+- iOS checks the host in SecTrust only under endpoint identification `HTTPS`, as `TrustManagerImpl` does. Roots of
+  installed profiles count there (:=bug-tracker::ART-47=:).
+- `HttpsURLConnection`'s default `HostnameVerifier` is each app's own, kept in its `CleanupDomain`. A thread of no app
+  has okhttp's.
 - Provider order: Conscrypt's two, Bouncy Castle, `CertPathProvider`. Harmony's `Crypto` provider is gone, as in
   Android 9.
 - ICU4J's time zone data is newer than ICU4J itself: version, source and the steps for an update are in

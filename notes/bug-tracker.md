@@ -184,13 +184,17 @@ monotonic one.**
 **With two apps in one VM, a task in ForkJoinPool's common pool runs on a worker of whichever app
 grew the pool.** The worker keeps that app's thread group and embedder tag, so inside the task
 `Looper.getMainLooper()` and `ActivityThread.currentApplication()` answer for the other app
-(`atl_app_current`), and boot-class objects the task makes go to its cleanup domain.
+(`atl_app_current`), and boot-class objects the task makes go to its cleanup domain. An `HttpsURLConnection` made there
+takes that app's default `HostnameVerifier`, so a lax one of its serves the other app, and a default set there is that
+app's. Two more pools keep the group of the app that grew them (read, not run): the default asynchronous channel group
+(`ThreadPool.defaultThreadFactory`) and the one thread of `CompletableFuture.Delayer`.
 `CompletableFuture`'s async calls and parallel streams use the pool.
 - State: open, from a code read (overhaul A2, 2026-11-14): `ForkJoinPool.common` is one static of
   a boot class; a worker is constructed with no group, so it takes the group of the thread that
   grows the pool (`ForkJoinWorkerThread`); a worker idles 2 s.
   `notes/multi-app-support/design.md` records the sharing as decided, not this consequence.
-- Where: `dine-art/libcore/ojluni/src/main/java/java/util/concurrent/ForkJoinPool.java`.
+- Where: `dine-art/libcore/ojluni/src/main/java/java/util/concurrent/ForkJoinPool.java`, `CompletableFuture.java`
+  beside it, and `sun/nio/ch/LinuxAsynchronousChannelProvider.java`.
 - Fix: the common pool per app, as AsyncTask's executors are (the calling thread's group picks it).
 - Owner: :=multi-app::MA3=:.
 
@@ -286,11 +290,11 @@ names, and a list of nothing else fails the handshake. An app whose server knows
 
 ### ART-47
 
-**On iOS TLS is stricter and looser than Android in two places.** The default trust manager refuses a wrong host in the
-handshake also when the app asked for no host check, so an app that sets its own lax `HostnameVerifier` over the
-default trust manager gets an `SSLHandshakeException`, where Android asks the verifier. And roots of installed
-profiles count, where Android ignores user-added roots since 7.0 unless the app's config takes them.
-- State: open, by decision (2026-12-25, :=GPL-parallel::P9=:): the host goes into SecTrust's policy whenever it is known.
+**On iOS the roots of installed profiles count for every app's TLS,** where Android ignores user-added roots since 7.0
+unless the app's config takes them.
+- State: open. The ticket's other half is fixed (2026-12-25): the default trust manager checks the host only under
+  endpoint identification `HTTPS`, so an app's own `HostnameVerifier` decides, as on Android. The default verifier is
+  each app's own (`dine-0018-default-verifier`).
 - Where: `dine-art/external/conscrypt/platform/src/main/java/org/conscrypt/SecTrustManager.java`.
 
 ### ART-48
@@ -306,6 +310,16 @@ over the certificate callback. SecTrust may ask the network, so the wait can be 
 the key in Java.
 - State: open, seen on Linux 2026-12-25 (`dine-0013-tls`, which takes a file with one round), not measured.
 - Fix: a native key derivation behind Bouncy Castle's (BoringSSL has PBKDF2).
+
+### ART-51
+
+**`HTTPS` identification set on an engine or socket after `beginHandshake()` can resume a session whose host nobody
+checked.** `ConscryptEngine` chooses the session to resume in `beginHandshake()`, by the parameters of that moment, and
+`setSSLParameters` stays open after it. A resumed handshake asks no trust manager.
+- State: open, by reading (2026-12-25). An app has to set the parameters between its own `beginHandshake()` and the end
+  of the handshake.
+- Fix: at the handshake's end, refuse when `HTTPS` is asked for and a resumed session has `endpointIdentified` false.
+- Where: `dine-art/external/conscrypt/common/src/main/java/org/conscrypt/ConscryptEngine.java`.
 
 ## ATL
 
@@ -2263,6 +2277,16 @@ Beside them, `Application.getProcessName()` returns the package name also for an
 created at the start (`ContentProvider.createContentProviders`, whose `process == null` test is dead now).
 - State: open, read from the code 2026-12-25; no app is known to need one.
 - Where: `dine-atl/src/api-impl/android/atl/ATLInstaller.java` `parse`, `ATLRegistry.java`.
+
+### ATL-453
+
+**An app whose sound isn't at 44.1 kHz gets no OpenSL ES player on gtk, and Endless Tunnel dies of it when a game starts.** The SDL
+backend has no rate converter, so `CreateAudioPlayer` answers `CONTENT_UNSUPPORTED` (the game plays at 8 kHz; Android converts).
+The game logs `DISABLING SOUND!` and crashes in `SfxMan::PlayTone` on the player it didn't get.
+- State: open; seen by the user 2026-12-25 (`ndk_sample_endless_tunnel.apk`, SIGSEGV 3 to 4 seconds after Play).
+- Workaround, not tried: `SLES_SDL_FREQ=8`.
+- Where: `third_party/libopensles-standalone/libopensles/IOutputMixExt.c` (`IOutputMixExt_checkAudioPlayerSourceSink`), `SDL.c`.
+- Fix: a converter in the mixer, or SDL's.
 
 ## DINE
 
