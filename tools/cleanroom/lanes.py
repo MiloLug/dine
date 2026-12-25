@@ -6,12 +6,10 @@ A room is a mount namespace: its tree is mounted at this checkout's path, and no
 could show old code exists inside. Its tree is dine-rooms/<lane>; its transcripts, settings and line sets are
 in dine-rooms/.state/<lane>, of which the room sees only the CLI's config dir.
 
-lanes.py create LANE [--rev REV] [--accept NAME]... [--tree REPO=DIR]... [--prefix DIR] [--overlay DIR]
+lanes.py create LANE [--rev REV] [--accept NAME]... [--overlay DIR]
                                      the tree of REV (default HEAD) with skeletons for the lane's files. It stops when
                                      the tree shows a private name or an old line of the lane outside them; --accept
-                                     is for a name that somebody looked at and that means something else there. --tree
-                                     takes a repo's files ("dine" is the superproject) from DIR instead of a commit,
-                                     --prefix the Linux prefix from DIR: room T needs both without wolfSSL. --overlay
+                                     is for a name that somebody looked at and that means something else there. --overlay
                                      copies DIR's files over the room's tree: a lane's file that it has is given to
                                      the author as it is there, in place of a skeleton
 lanes.py run [--net] LANE -- CMD     runs CMD in the room; without --net only a loopback of its own
@@ -75,18 +73,15 @@ NO_PHONE = '\n\nThis checkout is a room without the phone: only the targets gtk 
 # AOSP's test data that no zip reader opens; compiled.copies reports what it can't read.
 BROKEN = ('/tests/resources/Broken_entry_data.jar', '/libziparchive/testdata/bad_filename.zip',
           '/libziparchive/testdata/crash.apk')
-# Lane T replaces wolfSSL, which its author must not have read: no line of the room names it, and its files are gone.
-FORBIDDEN = {'T': re.compile(r'wolf(ssl|crypt|jsse|jce)', re.I)}
-FORBIDDEN_DIRS = {'T': ['third_party/wolfssl', '/usr/include/wolfssl', '/usr/lib/cmake/wolfssl', '/usr/share/doc/wolfssl'],
-                  'Z': ['third_party/bionic_translation/linker']}
-FORBIDDEN_FILES = {'T': ['/usr/bin/wolfssl-config', '/usr/lib/libwolfssl.so.46.0.0', '/usr/lib/pkgconfig/wolfssl.pc']}
+# Folders of SHARED that a lane doesn't see.
+HIDDEN_FROM = {'Z': ['third_party/bionic_translation/linker']}
 # Files that a room lacks beside its lane's: lanes.tsv has only dine-atl's, and the note describes code its author must not know.
 ABSENT = {'D': ['dine-art/README.md'],
+          # the finished specs list some of the lane's members in the old order
+          'S': [f'notes/GPL-purge/rewrite/{p.name}' for p in (REAL / 'notes/GPL-purge/rewrite').glob('*.md') if p.stem != 'S'],
           # they tell in words how the old code of the lane's gaps worked
           'W': [f'notes/done/{n}.md' for n in ('M7a', 'M7b', 'M7c', 'atl-port', 'platform-features')],
           'Z': ['dine-art/bionic_translation/linker/dlfcn.h', 'notes/ART-merge-14-12-26.md']}
-# Conscrypt's boot jar has classes of the names that lane T deletes.
-NOT_OLD = {'T': ('/conscrypt-hostdex.jar', '/conscrypt_classes.jar', '/conscrypt-hostdex_intermediates/')}
 DISALLOWED = ['WebSearch', 'mcp__*', 'ListMcpResourcesTool', 'ReadMcpResourceTool', 'ReadMcpResourceDirTool']
 JOBS = 6
 OLD_LINE_MIN = 20
@@ -150,10 +145,8 @@ def namespace(lane, net=False, extra=()):
         out += ['--ro-bind', REAL / name, REAL / name]
     for name in HIDDEN:
         out += ['--tmpfs', REAL / name]
-    for name in FORBIDDEN_DIRS.get(lane, ()):
-        out += ['--tmpfs', REAL / name]  # an absolute name stays itself
-    for name in FORBIDDEN_FILES.get(lane, ()):
-        out += ['--ro-bind', '/dev/null', name]
+    for name in HIDDEN_FROM.get(lane, ()):
+        out += ['--tmpfs', REAL / name]
     out += ['--ro-bind', REAL / 'tools/cleanroom', REAL / 'tools/cleanroom', '--ro-bind', slots.DIR, slots.DIR]
     # The CLI runs git and hooks outside its sandbox, so nothing in the room may choose their programs. A mount
     # point can't be renamed: hence one for each repo and its .git.
@@ -232,50 +225,11 @@ def old_lines(targets, repo):
     return lines
 
 
-def take_tree(source, dest):
-    """The files of a prepared tree, its build output included."""
-    sh('cp', '-a', '--reflink=auto', Path(source).resolve(), dest)
-
-
-def forget(lane, room):
-    """Takes the lane's forbidden name out of the room: files and folders of that name go, a line of a note that has it
-    becomes MARK. Returns the lines of other text files that still have it."""
-    word = FORBIDDEN.get(lane)
-    if not word:
-        return []
-    left = []
-    for top, dirs, files in os.walk(room):
-        if Path(top) == room / 'tools':
-            dirs.remove('cleanroom')  # mounted from here, and this file has the name
-        for name in [d for d in dirs if word.search(d)]:
-            shutil.rmtree(Path(top) / name)
-            dirs.remove(name)
-        for name in files:
-            path = Path(top) / name
-            if word.search(name):
-                path.unlink()
-                continue
-            if path.is_symlink() or not path.is_file():
-                continue
-            data = path.read_bytes()
-            if not word.search(data.decode('latin-1')):
-                continue
-            if name.endswith(('.md', '.tsv')):
-                lines = data.decode().split('\n')
-                path.write_text('\n'.join(roomtool.MARK if word.search(line) else line for line in lines))
-            else:
-                left.append(str(path.relative_to(room)))
-    return left
-
-
-def copy_builds(room, linux_prefix):
+def copy_builds(room):
     """The other builds' output that dine-atl's builds read."""
     prefix = room / 'out/linux/prefix'
     prefix.parent.mkdir(parents=True)
-    sh('cp', '-a', linux_prefix, prefix)
-    if linux_prefix.resolve() != REAL / 'out/linux/prefix':
-        for pc in (prefix / 'lib/pkgconfig').glob('*.pc'):
-            pc.write_text(pc.read_text().replace(str(linux_prefix.resolve()), str(REAL / 'out/linux/prefix')))
+    sh('cp', '-a', REAL / 'out/linux/prefix', prefix)
     for rel in PREFIX_OUT:
         path = prefix / rel
         shutil.rmtree(path) if path.is_dir() and not path.is_symlink() else path.unlink(missing_ok=True)
@@ -316,26 +270,18 @@ def shown(root, git_dirs, targets, home, names, old, accept=()):
     return [f'{what}: {len(at)} places, {" ".join(at[:3])}' for what, at in sorted(places.items())]
 
 
-def create(lane, rev, accept=(), trees=None, linux_prefix=REAL / 'out/linux/prefix', overlay=None):
+def create(lane, rev, accept=(), overlay=None):
     room, state = paths(lane)
     for path in (room, state):
         if path.exists():
             raise SystemExit(f'{path} exists: lanes.py destroy {lane} first')
-    trees = trees or {}
-    if lane in FORBIDDEN and not {'', 'dine-art'} <= set(trees):
-        raise SystemExit(f'room {lane} needs --tree dine=DIR, --tree dine-art=DIR and --prefix DIR')
     targets, home = targets_of(lane), lane_repo(lane)
     texts, kept, headers = skeleton.of_lane(lane) if targets else ({}, [], set())
     slots.setup()
     base = {'': git(REAL, 'rev-parse', rev).strip(), 'dine-atl': git(ATL, 'rev-parse', 'HEAD').strip(),
             'dine-art': git(REAL / 'dine-art', 'rev-parse', 'HEAD').strip()}
     for repo, sha in base.items():
-        if repo in trees:
-            shutil.rmtree(room / repo, ignore_errors=True)  # git archive leaves an empty folder for a submodule
-            room.parent.mkdir(parents=True, exist_ok=True)
-            take_tree(trees[repo], room / repo)
-        else:
-            roomtool.extract(REAL / repo, sha, room / repo)
+        roomtool.extract(REAL / repo, sha, room / repo)
     (room / '.gitmodules').unlink(missing_ok=True)
     for rel in ABSENT.get(lane, ()):
         (room / rel).unlink()
@@ -360,19 +306,15 @@ def create(lane, rev, accept=(), trees=None, linux_prefix=REAL / 'out/linux/pref
         print(f'notes redacted: {redacted} files', flush=True)
 
     (room / 'dine-atl/subprojects').mkdir(exist_ok=True)
-    copy_builds(room, linux_prefix)
+    copy_builds(room)
     if home != ATL:
         for rel in ART_OUT:
             (room / rel).unlink()
-    left = forget(lane, room)
-    if left:
-        raise SystemExit('files that name what the lane must not see:\n  ' + '\n  '.join(left))
     for name in SHARED:
         (room / name).mkdir(parents=True)
     shutil.copytree(REAL / '.claude/agents', room / '.claude/agents')
     for agent in (room / '.claude/agents').glob('*.md'):
         agent.write_text(agent.read_text() + NO_PHONE)
-    forget(lane, room / '.claude')
     state.mkdir(parents=True)
     write_config(lane, state)
     found = scan(lane)
@@ -408,7 +350,7 @@ def scan(lane):
     room, _ = paths(lane)
     targets = targets_of(lane)
     found = compiled.copies(room, targets, lane_repo(lane), skip=SHARED) if targets else []
-    return [f for f in found if not f.endswith(BROKEN) and not any(name in f for name in NOT_OLD.get(lane, ()))]
+    return [f for f in found if not f.endswith(BROKEN)]
 
 
 # sessions
@@ -479,8 +421,6 @@ def main():
     p.add_argument('lane')
     p.add_argument('--rev', default='HEAD')
     p.add_argument('--accept', action='append', default=[])
-    p.add_argument('--tree', action='append', default=[])
-    p.add_argument('--prefix', type=Path, default=REAL / 'out/linux/prefix')
     p.add_argument('--overlay', type=Path)
     p = sub.add_parser('run')
     p.add_argument('--net', action='store_true')
@@ -496,8 +436,7 @@ def main():
     p.add_argument('--yes', action='store_true')
     a = ap.parse_args()
     if a.verb == 'create':
-        trees = {('' if repo == 'dine' else repo): path for repo, _, path in (t.partition('=') for t in a.tree)}
-        return create(a.lane, a.rev, a.accept, trees, a.prefix, a.overlay)
+        return create(a.lane, a.rev, a.accept, a.overlay)
     if a.verb == 'destroy':
         return destroy(a.lane, a.yes)
     read_state(a.lane)

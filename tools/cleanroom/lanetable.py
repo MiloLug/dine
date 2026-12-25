@@ -19,9 +19,9 @@ OJLUNI = 'libcore/ojluni/src/main/java'
 ART_FILES = ['libandroidfw/androidfw_c_api.cpp', 'libandroidfw/include/androidfw/androidfw_c_api.h',
              f'{OJLUNI}/java/lang/invoke/LambdaProxy.java', 'Makefile', 'art-standalone.pc.in']
 
-# Lane W, in dine-atl: files of ours that hold upstream's code in part (rewrite/W.md); lanes.tsv lists only upstream's.
-OWN_LANE = 'W'
-OWN_FILES = [
+# Lanes W and S, in dine-atl: finished files with a part that is written new (rewrite/W.md, rewrite/S.md); lanes.tsv
+# lists only upstream's files.
+PART_LANES = {'W': [
     'src/api-impl-jni/graphics/android_atl_ATLCanvas.c',
     'src/backends/device/desktop-linux/sensors.c',
     'src/backends/gfx/cairo/painter.c',
@@ -36,7 +36,24 @@ OWN_FILES = [
     'src/shared/ninepatch.c',
     'src/shared/region.c',
     'src/shared/region.h',
-]
+], 'S': [
+    'src/api-impl-jni/graphics/AndroidPaint.h',
+    'src/api-impl-jni/media/org.mpris.MediaPlayer2.xml',
+    'src/api-impl-jni/views/AndroidLayout.c',
+    'src/api-impl-jni/widgets/WrapperWidget.c',
+    'src/api-impl-jni/widgets/android_view_SurfaceView.h',
+    'src/api-impl-jni/widgets/android_widget_DatePicker.c',
+    'src/api-impl/android/app/ContextImpl.java',
+    'src/api-impl/android/media/AudioManager.java',
+    'src/api-impl/android/media/session/MediaSession.java',
+    'src/backends/gfx/coregraphics/text.c',
+    'src/backends/ui/records/ui.c',
+    'src/gstub/com/google/android/gms/maps/internal/CreatorImpl.java',
+    'src/libandroid/native_window.h',
+    'src/shared/app.h',
+    'src/shared/startup.h',
+    'src/shared/windows.c',
+]}
 
 
 def lane_repo(lane):
@@ -56,8 +73,8 @@ def lanes():
 def lane_targets(lane):
     if lane == ART_LANE:
         return ART_FILES
-    if lane == OWN_LANE:
-        return OWN_FILES
+    if lane in PART_LANES:
+        return PART_LANES[lane]
     table = lanes()
     if lane not in table:
         raise SystemExit(f'no lane {lane} in lanes.tsv; lanes: {" ".join(table)}')

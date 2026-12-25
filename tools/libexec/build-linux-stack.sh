@@ -71,7 +71,7 @@ art_stage() {
   submodule dine-art
   "$ROOT/tools/libexec/build-boringssl.sh" linux
   make -C "$ROOT/dine-art" -j "$JOBS" ____PREFIX="$PREFIX" ____LIBDIR=lib
-  make -C "$ROOT/dine-art" ____PREFIX="$PREFIX" ____LIBDIR=lib ____INSTALL_ETC="$PREFIX/etc" install
+  make -C "$ROOT/dine-art" ____PREFIX="$PREFIX" ____LIBDIR=lib install
 }
 
 stages=("$@")

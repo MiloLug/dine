@@ -805,26 +805,6 @@ class Lanes(unittest.TestCase):
                                        'secretHelper: 2 places, tools/a.py:3 dine-atl/src/Other.java:2'])
             self.assertEqual(shown('secretHelper'), [f'{old}: 1 places, tools/a.py:2'])
 
-    def test_lane_t_forgets_the_old_provider(self):
-        name = 'wolf' + 'SSL'
-        with tempfile.TemporaryDirectory() as tmp:
-            room = Path(tmp)
-            for rel, text in {f'dine-art/external/{name.lower()}jni/A.java': 'x', f'out/lib{name.lower()}.so': 'x',
-                              'notes/a.md': f'one\n{name} does this\ntwo', 'notes/b.md': 'Wolfram', 'src/c.py': f'# {name}JNI',
-                              f'tools/cleanroom/{name}.py': name}.items():
-                (room / rel).parent.mkdir(parents=True, exist_ok=True)
-                (room / rel).write_text(text)
-            self.assertEqual(lanes.forget('L4', room), [])
-            self.assertEqual(lanes.forget('T', room), ['src/c.py'])
-            left = sorted(str(p.relative_to(room)) for p in room.rglob('*') if p.is_file())
-            self.assertEqual(left, ['notes/a.md', 'notes/b.md', 'src/c.py', f'tools/cleanroom/{name}.py'])
-            self.assertEqual((room / 'notes/a.md').read_text(), 'one\n[rewrite target]\ntwo')
-        words = lanes.namespace('T')
-        for path in (str(lanes.REAL / 'third_party/wolfssl'), '/usr/include/wolfssl'):
-            self.assertEqual(words[words.index(path) - 1], '--tmpfs')
-        with self.assertRaises(SystemExit):
-            lanes.create('T', 'HEAD')
-
     def test_lane_z_lacks_the_header_and_its_copy(self):
         for rel in lanes.ABSENT['Z']:
             self.assertTrue((lanes.REAL / rel).is_file(), rel)
