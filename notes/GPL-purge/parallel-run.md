@@ -411,6 +411,10 @@ take rooms as they free up. A new room starts from the latest integrated commit.
   dine-atl's C and ART's build use, so its function names, types and struct layouts stay. `LambdaProxy.java` is upstream's
   own file under OpenJDK's license (GPL-2.0 with the Classpath exception); its replacement also closes
   :=bug-tracker::ART-28=:. The files are not in `lanes.tsv`, which covers dine-atl only.
+- `lanes.py create` stops when the tree shows a lane's private name of 9 letters or more, or an old line of it in the
+  superproject. It can't find a leak in prose (a comment in `LambdaMetafactory.java` told how the old `LambdaProxy` worked).
+  So read, before each room, every comment outside the lane that mentions one of its classes or C files. A reworded
+  comment stays reworded in the repo: an edit made only for the room would quote the old text in `tools/cleanroom/`.
 - L11 and L12 also document each non-Android class nothing in our repos uses, in `dine-atl/doc/`: what it is, who made
   it, which apps expect it. They are `com/htc/*`, `com/google/android/vending/*` (Play's license check and
   expansion-file downloader; use Google's published source if its license allows) and `ATLKeyboardViewer`.

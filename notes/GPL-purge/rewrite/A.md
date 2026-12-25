@@ -194,7 +194,7 @@ script passes). Makefile caveat: make doesn't track a change of flags (`CLAUDE.m
 | `<lib>/java/dex/art/` | the ten boot jars (`framework/*-hostdex.jar`) |
 | `<lib>/java/` | the undexed `classes.jar` of `core-all-hostdex`, `core-junit-hostdex` and `junit-runner-hostdex` (`out/host/common/obj/JAVA_LIBRARIES/<module>_intermediates/`), as `core-all_classes.jar`, `core-junit_classes.jar`, `junit-runner_classes.jar`: `dine-atl` compiles against them |
 | `<include>/androidfw/` | `androidfw_c_api.h` |
-| `<include>/android/` | from `libandroidfw/include/android/`: `asset_manager.h asset_manager_jni.h configuration.h looper.h sensor.h trace.h`, not executable |
+| `<include>/android/` | from `libandroidfw/include/android/`: `asset_manager.h asset_manager_jni.h bitmap.h configuration.h input.h keycodes.h looper.h sensor.h trace.h`, not executable |
 | `<include>/android-base/` | `libbase/include/android-base/off64_t.h` |
 | `<include>/` | `art/runtime/art_embedder.h` |
 | `<lib>/pkgconfig/` | `art-standalone.pc` |

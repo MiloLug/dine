@@ -243,16 +243,14 @@ table keyed on the device model (`utsname.machine`). Dine would send it with the
 
 ### ATL-73
 
-**`Resources.Theme.rebase`.** Android's re-applies the styles a theme was built from against its
-Resources' current configuration, so `?attr` colors and drawables follow a night change. ATL's is
-empty, and `Theme.applyStyle` doesn't record its styles in the theme's `ThemeKey` (`mKey.append`),
-so there is nothing to re-apply yet. After an :=atl-port::M6b3c=: night change, Resources lookups re-resolve
+**`Resources.Theme.rebase` isn't called after a configuration change.** It re-applies the styles a theme was built from
+against its Resources' current configuration, so that `?attr` colors and drawables follow a night change; it works since
+dine-atl 60258d97, and `ATLLoadedApp` still has to call it. After an :=atl-port::M6b3c=: night change, Resources lookups re-resolve
 but an existing theme's attributes keep their day values, also in the activities that cover uiMode,
 and so may the color behind the window (`Window.backgroundColor`, from the theme's
 `colorBackground` when the root has no color drawable; unchecked).
 - Found 2026-11-08 (:=atl-port::M6b3c=:).
-- Where: `dine-atl/src/api-impl/android/content/res/Resources.java` (`Theme.rebase`,
-  `Theme.applyStyle`, `ThemeKey`); the night change in `ATLLoadedApp.applyNight`.
+- Where: the night change in `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` (`applyNight`).
 
 ### ATL-74
 
@@ -1895,10 +1893,7 @@ headless and gtk builds; these stop on a missing class, method or field:
 - `android.widget.SearchView`: Vanilla Music (`vanilla-music` in the apps suite), Editor;
 - `android.widget.SimpleCursorAdapter`: OI Shopping List;
 - `View.getMeasuredHeightAndState()`: Material Tea Timer;
-- `android.media.MediaScannerConnection.MediaScannerConnectionClient`: Markers;
-- `InputDevice.getVibrator()`: `sample_sdl2_app.apk`, once its window is portrait;
-- libandroid's `AKeyEvent_getAction` and `AInputEvent_getDeviceId`: `ndk_sample_endless_tunnel.apk`, which runs with
-  `LINKER_DIE_AT_RUNTIME=` set (its menu draws).
+- `InputDevice.getVibrator()`: `sample_sdl2_app.apk`, once its window is portrait.
 
 Two stop for another reason, cause unknown: Puzzles says it "is missing a required file" and exits, Flym
 throws "Cannot access database on the main thread".
@@ -1925,6 +1920,13 @@ gfx slot. Lane L6 gives the API only (`rewrite/L6.md`).
 **Apps that had a rule of their own.** The rewrite of dine-atl has no rule for a single app (the user, 2026-12-24).
 After lanes L9 and L10 are in, try NewPipe, OctoDroid and WhatsApp by hand; what is broken gets a fix that serves
 every app. The integrator has the details in `out/cleanroom/p6/dirty-notes.md`.
+
+### ATL-427
+
+**An http stream whose server sends no `Accept-Ranges` can't seek.** It plays from the start to the end. A server may honour
+ranges without that header; only a range request would tell. Android's extractor tries one.
+- Found 2026-12-25 (:=GPL-parallel::P8=:); decided to leave it. An answer 206 to a range request made anyway counts.
+- Where: `dine-atl/src/backends/media/desktop-linux/player.c`.
 
 ## DINE
 

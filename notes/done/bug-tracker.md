@@ -261,6 +261,38 @@ answers false for both.** 2026-12-20, :=ATL-clean-18-12-26::C5=:, dine-atl 491c8
 it has AOSP's whole API.** 2026-12-13, :=M7d::T5=:, dine-atl fd262322; gtk's voices in one stream 2026-12-23,
 :=M7d::T8=:, dine-atl e4212aa9.
 
+### ATL-371
+
+**`ToneGenerator` had no `startTone` and no constants; it has AOSP's API and answers that a tone can't play.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 6b52213a.
+
+### ATL-378
+
+**`AudioManager.isMusicActive()` stayed true after a static track played to its end.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 6b52213a.
+
+### ATL-398
+
+**gtk showed no picture when the VAAPI driver couldn't export a frame; the frame is copied to memory.** 2026-12-25, :=GPL-parallel::P8=:,
+dine-atl 6b52213a; read, not run on such a driver.
+
+### ATL-399
+
+**An app's subclass of SoundPool could run its own `hashCode` and `equals` inside ATL's locks.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 6b52213a.
+
+### ATL-420
+
+**A window over a `SurfaceView` showed through where the app's GL left alpha below 1; the holder's format decides,
+as on Android.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl d4441af0.
+
+### ATL-45
+
+**An app with no theme that targets API 24 or more got the dark `Theme_DeviceDefault`; it gets
+`Theme_DeviceDefault_Light_DarkActionBar`, as on Android.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 60258d97.
+
+### ATL-270
+
+**A Configuration's layout direction was always left-to-right; it follows the locale.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 60258d97. What a
+right-to-left configuration does to ATL's layouts is unchecked (:=bug-tracker::ATL-17=:).
+
 ## Discarded
 
 ### ATL-87

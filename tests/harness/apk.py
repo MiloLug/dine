@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """Builds an authored test APK: tests/harness/apk.py <src dir> <out.apk> [--atl DIR] [--classpath JAR]... [--key P12]
 
-<src dir> holds AndroidManifest.xml, src/**/*.java and an optional res/; the Java, with the link's
-R.java, compiles against ATL's android.* classes and any --classpath jars (not dexed into the APK).
+<src dir> holds AndroidManifest.xml, src/**/*.java and an optional res/ and assets/; the Java, with the
+link's R.java, compiles against ATL's android.* classes and any --classpath jars (not dexed into the
+APK). An app without Java has none. An optional jni/*.c becomes lib/<this machine's ABI>/lib<src dir's
+name>.so, for ATL's gtk build: its NDK functions stay undefined, for the loader to find.
 With --key the APK is v1-signed (JAR signing only: ATL reads no v2/v3 block) by the PKCS12 store,
 whose alias is its file stem and whose password is KEY_PASSWORD.
 """
 
 import argparse
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -16,10 +19,20 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from common import CORE_JAR, D8, ROOT
+from common import CORE_JAR, D8, PREFIX, ROOT
 
 HEADLESS = ROOT / "out/linux/build/dine-atl-headless"
 KEY_PASSWORD = "dine-test"
+ABI = {"x86_64": "x86_64", "aarch64": "arm64-v8a"}
+JDK_INCLUDE = Path(os.environ.get("JAVA_HOME") or "/usr/lib/jvm/java-8-openjdk") / "include"   # as env.sh
+
+
+def build_native(sources: list[Path], out: Path) -> None:
+    includes = (ROOT / "dine-atl/src/api-impl-jni", PREFIX / "include", JDK_INCLUDE, JDK_INCLUDE / "linux")
+    # no glibc in it: bionic's loader and libc run it
+    subprocess.run(["cc", "-shared", "-fPIC", "-nostdlib", "-O1", "-g", "-Wall", "-fno-stack-protector", "-fvisibility=hidden",
+                    "-D_LARGEFILE64_SOURCE", "-D__INTRODUCED_IN(api)=", "-Wl,--hash-style=sysv", *(f"-I{d}" for d in includes),
+                    *sources, "-o", out], check=True)
 
 
 def build(src: Path, out: Path, classpath: tuple[Path, ...] = (), link_args: tuple[str, ...] = (),
@@ -45,16 +58,24 @@ def build(src: Path, out: Path, classpath: tuple[Path, ...] = (), link_args: tup
             compiled = tmp / "res.zip"
             subprocess.run(["aapt2", "compile", "--dir", src / "res", "-o", compiled], check=True)
             link += ["--java", gen, compiled]
+        if (src / "assets").is_dir():
+            link += ["-A", src / "assets"]
         subprocess.run(link, check=True)
         sources = sorted((src / "src").rglob("*.java")) + sorted(gen.rglob("*.java"))
-        subprocess.run(["javac", "-g", "-Xlint:-options", "-source", "1.8", "-target", "1.8",
-                        "-bootclasspath", CORE_JAR, "-cp", cp, "-d", classes, *sources], check=True)
-        subprocess.run([D8, "--min-api", "27", "--lib", CORE_JAR,
-                        *(a for f in (hax_jar, *classpath) for a in ("--classpath", f)),
-                        "--output", tmp, *sorted(classes.rglob("*.class"))], check=True)
+        if sources:
+            subprocess.run(["javac", "-g", "-Xlint:-options", "-source", "1.8", "-target", "1.8",
+                            "-bootclasspath", CORE_JAR, "-cp", cp, "-d", classes, *sources], check=True)
+            subprocess.run([D8, "--min-api", "27", "--lib", CORE_JAR,
+                            *(a for f in (hax_jar, *classpath) for a in ("--classpath", f)),
+                            "--output", tmp, *sorted(classes.rglob("*.class"))], check=True)
         # stored and 4-byte aligned, so ART maps the dex instead of inflating a copy
         with zipfile.ZipFile(base, "a") as apk:
-            apk.write(tmp / "classes.dex", "classes.dex", compress_type=zipfile.ZIP_STORED)
+            if sources:
+                apk.write(tmp / "classes.dex", "classes.dex", compress_type=zipfile.ZIP_STORED)
+            if native := sorted((src / "jni").glob("*.c")):
+                lib = tmp / f"lib{src.name}.so"
+                build_native(native, lib)
+                apk.write(lib, f"lib/{ABI[platform.machine()]}/{lib.name}")
         aligned = tmp / "aligned.apk"
         subprocess.run(["zipalign", "-f", "4", base, aligned], check=True)
         if key:

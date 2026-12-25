@@ -437,18 +437,6 @@ Code that takes it as "am I on the main thread" then touches UI state from that 
   (`notes/decisions.md`), so a fix is a local patch the build applies.
 - Owner: :=atl-port::M9=: (native-library apps).
 
-### ATL-45
-
-**An app with no theme that targets API 24 or more gets `Theme_DeviceDefault` (dark), not AOSP
-10's `Theme_DeviceDefault_Light_DarkActionBar`.** `Resources.selectDefaultTheme` has the pre-N
-steps only.
-- State: open; ATL's own test APKs set no theme, so the fix changes how they look. Seen
-  2026-11-05: the widgets draw app (targetSdk 27) shows a `#1A1B20` background on the phone and a
-  light one on Android (in dark mode too), so its translucent `saveLayerAlpha` square looks dark on
-  the phone; its pixels match a 50% layer over `#1A1B20` exactly.
-- Where: `dine-atl/src/api-impl/android/content/res/Resources.java` `selectSystemTheme`.
-- Owner: :=GPL-parallel::P8=:, lane L5 (the user, 2026-12-24: as Android does).
-
 ### ATL-46
 
 **On headless a Canvas(Bitmap) draws no text and a sweep gradient as 72 wedges; a hairline is 1
@@ -780,9 +768,9 @@ with a low `targetSdkVersion`: unchecked (AOSP's `Canvas.checkValidClipOp`).
 
 ### ATL-90
 
-**Headless bitmaps decode PNG only.** The `record` gfx backend reads images with libpng; a JPEG,
-WebP or GIF has no decoder there. gsk (GdkPixbuf) and coregraphics (ImageIO) decode more formats.
-- State: open; libpng as the only decoder is code-checked; what `BitmapFactory` returns for a JPEG
+**Headless bitmaps decode PNG and WebP only.** The `record` gfx backend reads images with libpng and libwebp; a JPEG
+or GIF has no decoder there, and `Resources.getDrawable` throws for one. gsk (GdkPixbuf) and coregraphics (ImageIO) decode more formats.
+- State: open; the two decoders are code-checked; what `BitmapFactory` returns for a JPEG
   on headless: unchecked.
 - Where: `dine-atl/src/backends/gfx/record/bitmap.c` (`gfx_bitmap_decode`).
 
@@ -1635,13 +1623,11 @@ app ends by finishing its last activity (:=bug-tracker::ATL-229=:).
 
 ### ATL-214
 
-**On gtk a Button of an app with the dark default theme has near-white text on a near-white
-background.** The test APKs' `ByHandActivity` windows (`shell`, `system`) show a dark window, light
-GTK buttons and labels in the theme's light text colour: the labels can't be read. The window's
-plain TextViews and GTK's own dialogs read fine.
+**On gtk a Button of an app with a dark theme has near-white text on a near-white background** (`osmdroid`'s demo,
+Vector Pinball): the labels can't be read. The window's plain TextViews and GTK's own dialogs read fine. Apps without a
+theme had it too until the default theme became the light one (:=bug-tracker::ATL-45=:, 2026-12-25).
 - State: open, seen 2026-12-06 on WSLg and in a hidden-sway screenshot (:=M7b::T6=:, :=M7b::T9=:); cause
-  unchecked: the dark theme is :=bug-tracker::ATL-45=:'s; the button background looks like GTK's light
-  Adwaita.
+  unchecked: the button background looks like GTK's light Adwaita.
 - Where: `dine-atl/src/backends/ui/gtk/` (Button), `src/api-impl/android/content/res/Resources.java`.
 - Workaround: tap the buttons by their order.
 
@@ -1994,32 +1980,14 @@ Keyframes set from code animate since :=ATL-clean-18-12-26::C9=: (2026-12-22): `
 - Where: `dine-atl/src/api-impl/android/animation/AnimatorInflater.java` (`loadPvh` and its call).
 - Fix: `loadPvh` back in.
 
-### ATL-270
-
-**A Configuration's layout direction is always left-to-right.** `Configuration.setLayoutDirection(Locale)`
-has its call of `TextUtils.getLayoutDirectionFromLocale` commented out. That method answers
-right-to-left for such locales since :=ATL-clean-18-12-26::C9=: (2026-12-22).
-- State: open, read from the code. Found 2026-12-17.
-- Where: `dine-atl/src/api-impl/android/content/res/Configuration.java` `setLayoutDirection`.
-- Fix: the call back in. What a right-to-left configuration then does to ATL's layouts is unchecked;
-  `Layout` ignores right-to-left text (:=bug-tracker::ATL-17=:).
-
 ### ATL-271
 
-**Apps never see the device's language: every app runs as `en_US`.** Two causes:
-`Configuration.setToDefaults` hardcodes `en_US`, which `Context.sys_config` and every app's configuration
-start from; and no host passes `user.locale` or `user.language` to the VM, from which libcore's
-`Locale.initDefault` takes `Locale.getDefault()`.
-- `Configuration.setLocales` is empty and `getLocales` answers `LocaleList.getDefault()`, so an app that
-  picks its language with them stays English. With `setLocale` or the `locale` field it gets its translated
-  resources.
-- `new Configuration()` carries `en_US` as if it were set, so `createConfigurationContext` with such an
-  override puts an app that chose another language back to English.
-- State: open; the last two seen 2026-12-17 in framework tests written for them and removed, the rest from
-  the code. Found with :=bug-tracker::ATL-171=:.
-- Where: `dine-atl/src/api-impl/android/content/res/Configuration.java` (`setToDefaults`, `setLocales`,
-  `getLocales`); the hosts' VM options (`dine-atl/src/shared/startup.c`, `native/artbridge`); on iOS the
-  source is `NSLocale.preferredLanguages`, on Linux `LANG`.
+**Apps never see the device's language: every app runs as `en_US`.** No host passes `user.locale` or `user.language` to
+the VM, from which libcore's `Locale.initDefault` takes `Locale.getDefault()`; every app's configuration starts from
+that. An app that picks its own language gets it (`Configuration.setLocales`, dine-atl 60258d97).
+- State: open, read from the code. Found with :=bug-tracker::ATL-171=:.
+- Where: the hosts' VM options (`dine-atl/src/shared/startup.c`, `native/artbridge`); on iOS the source is
+  `NSLocale.preferredLanguages`, on Linux `LANG`.
 - Unchecked: what a change of the device's language does to a running app (on Android a
   configuration change).
 
@@ -2256,13 +2224,6 @@ without asking the trust manager, so an app that validates a server through it a
 - Fix: call the wrapped trust manager with the host and throw what it throws.
 - Owner: :=GPL-parallel::P9=:.
 
-### ATL-371
-
-**`ToneGenerator` has no `startTone`**, so an app that calls it gets a `NoSuchMethodError`. The
-class has an empty constructor, `stopTone` and `release`, and no tone constants.
-- State: open, read from the code. Left out of :=atl-port::M7d=: (its plan, decision 19).
-- Where: `dine-atl/src/api-impl/android/media/ToneGenerator.java`.
-
 ### ATL-372
 
 **A main thread that waits for a SoundPool load waits forever.** The end of a load goes through the app's
@@ -2327,13 +2288,6 @@ capture that finds no input format yet waits for the next configuration change o
 - Where: `media_in_start` in `dine-atl/src/slots/media.h` returns nothing; `src/backends/media/ios/in.m`
   (`start_capture`), `desktop-linux/in.c`.
 
-### ATL-378
-
-**`AudioManager.isMusicActive()` stays true after a static track played to its end**, until the app stops
-it, or drops it and it's collected.
-- State: open, read from the code. Found 2026-12-13 (:=M7d::T3=:'s review).
-- Where: `dine-atl/src/api-impl/android/media/AudioTrack.java` (`setNativeState_l`, `anyPlaying`).
-
 ### ATL-395
 
 **Sound clicks where it stops, restarts or joins, and joins can have a gap.** By the user's ears
@@ -2383,24 +2337,6 @@ encoder added. m4a, ogg and wav loop without a gap.
 - `SEEK_CLOSEST` in an mp4 takes the frame before, at most 23 ms off for sound.
 - State: open. Found 2026-12-24 (:=M7e::T3=:, :=M7e::T13=:).
 - Where: `dine-atl/src/backends/media/desktop-linux/player.c`.
-
-### ATL-398
-
-**gtk shows no picture when the VAAPI driver decodes but can't export a frame as a dmabuf.** Each frame is
-dropped with "Failed to map frame". WSL's `d3d12` driver is one; `env.sh` sets llvmpipe under WSL, so
-`tools/dine` runs decode in software and don't meet it.
-- State: open; seen 2026-12-24 with the driver forced (:=M7e::T8=:).
-- Where: `dine-atl/src/api-impl-jni/media/android_media_MediaCodec.c`.
-- Fix: `av_hwframe_transfer_data`, then the software path. The file is replaced by the GPL purge
-  (`notes/GPL-purge/parallel-run.md`, lane L3).
-
-### ATL-399
-
-**An app's subclass of SoundPool can run its own `hashCode` and `equals` inside ATL's locks.** `music_pools` and
-`started_pools` are `WeakHashMap`s keyed by the pool, and the class isn't final.
-- State: open, read from the code; no app is known to do it. Found 2026-12-24 (:=M7e::T5=:).
-- Where: `dine-atl/src/api-impl/android/media/SoundPool.java`. MediaPlayer's set of
-  playing objects avoids it.
 
 ### ATL-400
 
@@ -2476,17 +2412,6 @@ a light bar.
 - State: open, read from the code. Found 2026-12-24 (:=GPL-parallel::P6=:).
 - Where: `dine-atl/src/api-impl/android/view/Window.java` (`setViewSystemUi`).
 
-### ATL-420
-
-**A window over a `SurfaceView` shows through where the app's GL leaves alpha below 1.** Android makes the surface
-opaque unless the app asked for a format with alpha (`SurfaceHolder.setFormat`, `RGB_565` at first); here the EGL
-config's alpha size decides, and `setFormat` is an empty stub.
-- State: open, read from the code 2026-12-25 (:=GPL-parallel::P7=:); gtk only.
-- Where: `dine-atl/src/api-impl/android/view/SurfaceView.java` (`setFormat`), `src/libandroid/egl.c`.
-- Fix: `SurfaceView` records the format and hands it to `egl.c`. Opaque by default only together with that: an app that
-  asks for `TRANSLUCENT` would otherwise turn into a black box.
-- Owner: lane L2 (:=GPL-parallel::P8=:).
-
 ### ATL-421
 
 **A window surface keeps the size it was created with.** On Android it follows the window at the next swap, unless
@@ -2515,6 +2440,40 @@ of a photo gets the full bitmap and its memory use.
 - State: open; seen 2026-12-25 in a room without a sound card (`ndk_sample_endless_tunnel.apk`). gtk only.
 - Workaround: `SDL_AUDIODRIVER=dummy`.
 - Where: `third_party/libopensles-standalone/libopensles/SDL.c`.
+
+### ATL-425
+
+**ATL on Linux started without `-X -Xint` dies with SIGSEGV before any app code**, in 5 of 8 starts by lane L2's
+author and in every start by lane L12's; none of 16 with the option. Every suite passes it, and so does
+`notes/dev-reference.md`, but a desktop entry that `--install` writes doesn't.
+- State: open; seen 2026-12-25 (:=GPL-parallel::P8=:). It is ART's JIT: the headless build with `--install` died twice
+  with no option and ran with `-X -Xint` (twice) and with `-X -Xusejit:false` (once).
+- Fix: find the JIT's fault, or have the Linux hosts pass `-Xusejit:false` by default, so that entries and D-Bus starts work.
+- Repro: `android-translation-layer <apk> -l <pkg/path/Activity>` a few times in a row.
+
+### ATL-426
+
+**A `NativeActivity` behind another activity still gets the touches that the front one doesn't take.** The window has one
+input queue for all its activities, and an event nobody consumed goes to it.
+- State: open, read from the code 2026-12-25 (:=GPL-parallel::P8=:); gtk only.
+- Fix: the `Window` seam tells the queue which activity it belongs to, and calls `onInputQueueDestroyed`.
+- Where: `dine-atl/src/libandroid/input.c`, `src/api-impl-jni/android_app_NativeActivity.c`.
+
+### ATL-428
+
+**With `ATL_DIRECT_EGL=1`, two more faults of a native surface.** After `setFixedSize` it has the fixed size at the view's corner and the
+rest of the view is empty: scaling needs `wp_viewport` on Wayland. And a surface that ends and comes back while a `GLSurfaceView`
+keeps its size deadlocks: the GL thread waits for the main loop, the main thread for a frame.
+- State: open, read from the code 2026-12-25 (:=GPL-parallel::P8=:). Nothing sets the variable; see :=bug-tracker::ATL-422=:.
+- Where: `dine-atl/src/libandroid/native_window.c` (`on_resize`).
+
+### ATL-429
+
+**A canvas loop that posts while it holds a lock the main thread also takes slows the main thread down**, by up to 100 ms per post
+(`synchronized (holder)` around lock and post, and in `onTouchEvent`). The post waits for the main thread to take the
+picture; on Android another process does.
+- State: open, read from the code 2026-12-25 (:=GPL-parallel::P8=:), not measured; gtk only.
+- Where: `dine-atl/src/api-impl-jni/widgets/android_view_SurfaceView.c`.
 
 ## DINE
 
