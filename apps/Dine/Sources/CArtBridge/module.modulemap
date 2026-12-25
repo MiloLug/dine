@@ -1,5 +1,5 @@
 // native/artbridge plus the ART archives from `tools/dine ios build-art` and ATL's dependencies.
-// libjavacore, libopenjdk, libwolfssljni and ATL (`tools/dine ios build-atl`) are force-loaded in
+// libjavacore, libopenjdk, libjavacrypto and ATL (`tools/dine ios build-atl`) are force-loaded in
 // Package.swift instead: ART looks their symbols up with dlsym, in the lists of libjnisymbols
 // (tools/libexec/jni-symbols.sh).
 module CArtBridge [system] {
@@ -35,7 +35,8 @@ module CArtBridge [system] {
     link "cutils"
     link "sqlite3"
     link "graphene-1.0"
-    link "wolfssl"
+    link "ssl"
+    link "crypto"
     link "c++"
     link framework "AudioToolbox"
     link framework "AVFAudio"

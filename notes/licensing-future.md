@@ -10,7 +10,7 @@ reviewed this, and claims marked "from memory" weren't checked against a source.
 
 - **Review guidelines:** probably passes. The interpreter and the bytecode both ship inside the
   binary, the same shape as React Native with Hermes bytecode or a Lua-scripted game.
-- **Licensing is the blocker:** ATL and wolfSSL are GPLv3, libcore's OpenJDK part is GPLv2 with
+- **Licensing is the blocker:** ATL is GPLv3, libcore's OpenJDK part is GPLv2 with
   the Classpath exception. App Review doesn't check licenses, but a copyright holder's complaint
   gets the app removed.
 
@@ -39,7 +39,9 @@ shows the file timestamp category (`stat`, `fstat`, `lstat`) and the disk space 
 | Shipped in Dine | Component | License | For the App Store |
 |---|---|---|---|
 | `libtranslation_layer_main.a`; `api-impl.jar`, `ghax.jar`, `gstub.jar`, `framework-res.apk` | ATL | GPLv3, with AOSP parts under Apache 2.0 | blocker |
-| `libwolfssl.a`, `libwolfssljni.a`, `wolfssljni-hostdex.jar` | wolfSSL | GPLv3 (wolfSSL also sells a commercial license) | blocker |
+| `libjavacrypto.a`, `conscrypt-hostdex.jar` | Conscrypt 2.10.0 (`1f4f0db6`) | Apache 2.0; its `NOTICE` names parts of Netty and Apache Harmony, both Apache 2.0 (`dine-art/external/conscrypt/licenses/`) | notice |
+| the same `libjavacrypto.a`: `cert_verify_proc_blocklist.inc` | Chromium | BSD 3-Clause (the text is in Chromium's `LICENSE`, not in Conscrypt's tree) | notice |
+| `libcrypto.a`, `libssl.a` | BoringSSL `0.20261105.0` (`3dc4b638`), with fiat-crypto (`third_party/fiat`) | Apache 2.0, both | notice |
 | `libopenjdk.a`, `libopenjdkjvm.a`, `core-oj-hostdex.jar` | OpenJDK code in libcore and ART | GPLv2 + Classpath exception | low enforcement risk |
 | `libart*.a`, `libdexfile.a`, `libandroidfw.a` and the other AOSP libs; `core-libart-hostdex.jar` (mostly, not checked file by file); `okhttp`, `apache-xml`, `apachehttp` jars | ART, AOSP | Apache 2.0 | notice |
 | `bouncycastle-hostdex.jar` | Bouncy Castle | Bouncy Castle License (MIT-style) | notice |
@@ -50,6 +52,10 @@ shows the file timestamp category (`stat`, `fstat`, `lstat`) and the disk space 
 | `liblz4.a` | lz4 (`lib/` only) | BSD 2-Clause | notice |
 | `liblzma.a` | xz | 0BSD | nothing |
 
+- **In BoringSSL's tree but not linked:** its TLS test runner (Go's BSD license), googletest, benchmark and the
+  Wycheproof vectors. `poly1305_arm_asm.S` is public domain and only for 32-bit ARM. Read 2026-12-25; SHA-256 of
+  the license files: BoringSSL's `LICENSE` `827c8d8f…cd97f`, Conscrypt's `LICENSE` `eebc1e08…6e0c` and `NOTICE`
+  `378a858f…8dbd`.
 - **Why GPL conflicts:** the App Store's Usage Rules limit devices, encrypt the binary with
   FairPlay and bar redistribution. GPLv3 §10 forbids adding restrictions, so shipping there
   breaks the license. Under §8 the license then ends, subject to §8's reinstatement when the
@@ -175,11 +181,9 @@ source offer.
 
 ## Options for an App Store build
 
-1. **wolfSSL:** replaced by Conscrypt over BoringSSL, both Apache-2.0 (decided 2026-12-23,
-   :=GPL-parallel::P9=:).
-2. **ATL:** an App Store exception from Julian Winkler, Mis012 and the other contributors (or a
+1. **ATL:** an App Store exception from Julian Winkler, Mis012 and the other contributors (or a
    rewrite of the other contributors' parts), the way VLC relicensed; or replace ATL as above.
-3. **OpenJDK code:** keep it.
+2. **OpenJDK code:** keep it.
 
 ## Not checked
 

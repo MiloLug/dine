@@ -13,7 +13,7 @@ go to gitignored dirs **inside the repo** (`out/`), never to `~/.local` or other
 | Source | Tools |
 |---|---|
 | **pacman** | `base-devel` (gcc, make, binutils, pkgconf), `git`, `curl`, `clang`, `lld`, `llvm` (llvm-ar/ranlib/otool/nm, dsymutil), `cmake`, `ninja`, `socat`, `libimobiledevice`, `fuse2`, `uv`, `rustup` (cargo for accord), `jdk8-openjdk`, `jdk21-openjdk` (runs d8), `patchelf`, ATL build libraries (below); for runtime tests: `smali`; for gtk runs on a hidden display: `sway`, `grim`, `dbus` (`dbus-run-session`); for the gtk build's sound on WSL: `pulseaudio-alsa`, `gst-plugins-base`, `gst-plugins-good`, `gst-libav`; for the media test files: `fdkaac`; for the gtk build's speech: `libspeechd`, `speech-dispatcher`, `espeak-ng` |
-| **AUR (paru)** | `swift-bin` (Swift 6.4 + its lldb), `ipsw-bin` (splits the phone's dyld shared cache), `wolfssl-jni`, `bsd-compat-headers`, `android-sdk-build-tools` (d8 for the ART/ATL dex build, zipalign; aapt2 for test APKs); for runtime tests: `jasmin` |
+| **AUR (paru)** | `swift-bin` (Swift 6.4 + its lldb), `ipsw-bin` (splits the phone's dyld shared cache), `bsd-compat-headers`, `android-sdk-build-tools` (d8 for the ART/ATL dex build, zipalign; aapt2 for test APKs); for runtime tests: `jasmin` |
 | **uv → `.venv`** (`pyproject.toml`, `uv.lock`) | CPython 3.12, `pymobiledevice3`, `meson`, `uidrive` (from `github.com/MiloLug/dine-uidrive`, pinned to a commit) |
 | **cargo** | `accord` (`cargo install --git https://github.com/MiloLug/dine-accord`, into `~/.cargo/bin`, which must be on `PATH`): the `actool` that `ios run` calls |
 | **Manual, in repo** | xtool AppImage → `out/tools/bin/xtool`; `Xcode_27.xip` → `out/downloads/` (deleted after use) |
@@ -78,7 +78,7 @@ sudo pacman -S --needed base-devel git curl clang lld llvm cmake ninja socat lib
   libglvnd libdrm \
   smali sway grim dbus pulseaudio-alsa gst-plugins-base gst-plugins-good gst-libav fdkaac \
   libspeechd speech-dispatcher espeak-ng
-paru -S --needed swift-bin ipsw-bin wolfssl-jni bsd-compat-headers android-sdk-build-tools jasmin
+paru -S --needed swift-bin ipsw-bin bsd-compat-headers android-sdk-build-tools jasmin
 ```
 
 - The second and third lines of the pacman command are build dependencies of the ATL/ART stack.
@@ -263,6 +263,7 @@ mkdir -p third_party && cd third_party
 for r in bionic_translation libopensles-standalone; do
   git clone https://gitlab.com/android_translation_layer/$r.git
 done
+git clone --branch 0.20261105.0 --depth 1 https://boringssl.googlesource.com/boringssl
 cd .. && tools/dine linux build       # ~10 min on 16 cores; installs to out/linux/prefix (no sudo)
 ```
 
@@ -345,24 +346,22 @@ git clone --depth 1 --branch v1.10.0 https://github.com/lz4/lz4.git
 git clone --depth 1 --branch v5.8.4 https://github.com/tukaani-project/xz.git
 git clone --depth 1 --branch release-78.3 --filter=blob:none --sparse https://github.com/unicode-org/icu.git
 git -C icu sparse-checkout set icu4c
-git clone --depth 1 --branch v5.9.4-stable https://github.com/wolfSSL/wolfssl.git
-cd .. && tools/dine ios build-art     # ICU, lz4, liblzma, wolfSSL, then dine-art → out/ios/lib/*.a
+cd .. && tools/dine ios build-art     # ICU, lz4, liblzma, BoringSSL, then dine-art → out/ios/lib/*.a
 tools/dine ios build-atl              # dine-atl uikit → out/ios/lib, its jars → out/ios/share/atl
 ```
 
-- The versions match Arch's `icu`, `lz4` and `xz` and AUR's `wolfssl-jni`, so iOS and Linux use
-  the same libraries. zlib and expat come from the iOS SDK. The SDK's own `unicode/` headers are a C-only ICU and are not
+- The versions match Arch's `icu`, `lz4` and `xz`, so iOS and Linux use the same libraries. zlib and expat come from the iOS SDK. The SDK's own `unicode/` headers are a C-only ICU and are not
   used.
 - dine-art builds for iOS with its make build in cross mode (`____TARGET=ios`, the
   `build/core/combo/HOST_darwin-arm64.mk` combo): clang, static archives, intermediates in
   `dine-art/out/host/darwin-x86`. The boot classpath jars come from the Linux build
   (`out/ios/share/art`, bundled as the app's `art/`; ART's junit jars go to `out/ios/share/art-junit`,
   which only dev builds bundle).
-- wolfSSL builds with autotools (`./autogen.sh` runs once in the clone; it needs autoconf,
-  automake and libtool) and `--enable-jni`, as on Linux, plus system CA support and
-  `--enable-armasm` (ARMv8 AES, PMULL and SHA instructions, chosen at run time). The app has no
-  Java trust store, so wolfJSSE's default trust manager hands certificate checks to iOS (SecTrust:
-  system roots and installed profiles). An app's own keystore never gets those roots.
+- BoringSSL comes from step 8's clone. `tools/libexec/build-boringssl.sh` builds it for both platforms and stops
+  when the clone isn't at its pinned commit `3dc4b638` or has local changes. A new pin goes with a new Conscrypt:
+  `dine-art/external/conscrypt/README.dine.md`.
+- TLS certificates are checked against iOS's own roots (SecTrust: system roots and installed profiles) and on
+  Linux against the distribution's bundle under `/etc`. An app's own keystore never gets those roots.
 - dine-art's iOS build includes androidfw, libutils and libcutils for ATL's resource natives,
   without aapt2's PNG code (the SDK has no libpng) and libutils' epoll `Looper`.
 - dine-atl builds for iOS as a meson cross build (`-Dhost=embedded -Dloop=cfrunloop -Dui=uikit

@@ -215,7 +215,7 @@ interpreter, which is why Python is pinned to 3.12. What makes Swift `expr`/`po`
   (`project(<lib> OBJCXX)`).
 - Swift consumes a lib through a `.systemLibrary` target whose `module.modulemap` points at the
   header and `link`s the library; `Package.swift` adds `-L out/ios/lib` via `unsafeFlags`.
-  libjavacore, libopenjdk, libwolfssljni, libtranslation_layer_main and, in dev builds,
+  libjavacore, libopenjdk, libjavacrypto, libtranslation_layer_main and, in dev builds,
   `native/dev/runtimetests` are `-force_load`ed (`Package.swift`, whose lines
   `tools/libexec/jni-symbols.sh` reads) because ART finds their `JNI_OnLoad_<lib>` and `Java_*`
   by name.

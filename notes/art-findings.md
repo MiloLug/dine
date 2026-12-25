@@ -19,7 +19,7 @@ Open runtime items are the `ART-` codes in `notes/bug-tracker.md` and `notes/gen
   (`dine-art/out`, ~2 GB). Installed: `lib/art` 363 MB (`libart.so` is 248 MB, of which 8.2 MB is
   text; the rest is debug info), `lib/java` 38 MB.
 - **Boot classpath:** 10 dex jars: `core-oj`, `core-libart`, `okhttp`, `bouncycastle`,
-  `apache-xml`, `apachehttp`, `wolfssljni`, `core-junit`, `hamcrest`, `junit-runner`.
+  `apache-xml`, `apachehttp`, `conscrypt`, `core-junit`, `hamcrest`, `junit-runner`.
 - **Lambdas:** `LambdaMetafactory` works at runtime, so undesugared `invoke-custom` lambdas run. dine-art's dex is still
   built with d8 (`--min-api 27`), which desugars them: no boot jar, ATL jar or test APK holds an
   `invoke-custom`, and the runtime suite doesn't cover `LambdaMetafactory` (`714-…` is skipped,
@@ -194,12 +194,12 @@ From the installed Linux libraries' `NEEDED` entries:
 | `libart` | zlib, lz4, `libdl_bio` (bionic_translation's dlopen shim), libbacktrace/libunwind, nativebridge, sigchain, artpalette, libbase, liblog |
 | `libjavacore` | ICU 78 (`icuuc`, `icui18n`), expat, zlib, libziparchive, libnativehelper |
 | `libopenjdk` | ICU 78, OpenSSL 3 `libcrypto`, zlib, `libopenjdkjvm` |
-| `libwolfssljni` | wolfSSL |
+| `libjavacrypto` | BoringSSL (static) |
 
 - The iOS SDK has zlib.
 - ICU must be built: iOS's `libicucore` has no public headers and unversioned symbols. Its data
   is linked in statically; trimming it: :=general-todo::ART-20=:.
-- libcrypto and wolfSSL: build or stub.
+- libcrypto: build or stub.
 - The dlopen shim, nativebridge and backtrace become stubs (one process, no loading of the app's
   `.so` files).
 
@@ -208,7 +208,7 @@ From the installed Linux libraries' `NEEDED` entries:
 - dine-art's own make build cross-compiles: `make ____TARGET=ios` (`HOST_OS=darwin`,
   `HOST_ARCH=arm64`, combo `build/core/combo/HOST_darwin-arm64.mk`), shared-library modules
   archived instead of linked. `tools/dine ios build-art` → `out/ios/lib/*.a` (21 ART, libcore, androidfw and
-  wolfSSL JNI archives plus ICU 78.3, lz4, liblzma and wolfSSL built from `third_party/` clones).
+  Conscrypt archives plus ICU 78.3, lz4, liblzma and BoringSSL built from `third_party/` clones).
   `tools/dine test runtime --ios` runs seven of the suite's authored tests (`corpus.toml`'s
   `[ios]` list) in Dine on the phone, graded.
 - Verified by two scratch links of a `main` calling `JNI_CreateJavaVM` and the libcore
@@ -287,8 +287,6 @@ What it took in dine-art (one config, Linux and iOS):
     found" path (FindClass of an app class failed a CHECK). gcc never exploited it.
   - liblog wrote a NUL after every line (the color-support commit), so readers splitting on
     newlines saw empty lines.
-
-Startup noise on iOS: :=bug-tracker::ART-4=:.
 
 ## More hazards found (2026-10-17)
 

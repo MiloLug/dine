@@ -41,12 +41,12 @@ let package = Package(
             name: "Dine",
             dependencies: ["CArtBridge", "CArtDev", "CDineHello"],
             linkerSettings: [.unsafeFlags([
-                "-L", nativeLibDir,
+                "-L", nativeLibDir, "-L", nativeLibDir + "/../boringssl/lib",
                 "-Xlinker", "-platform_version", "-Xlinker", "ios",
                 "-Xlinker", iosMin, "-Xlinker", iosSDK,
                 "-Xlinker", "-force_load", "-Xlinker", nativeLibDir + "/libjavacore.a",
                 "-Xlinker", "-force_load", "-Xlinker", nativeLibDir + "/libopenjdk.a",
-                "-Xlinker", "-force_load", "-Xlinker", nativeLibDir + "/libwolfssljni.a",
+                "-Xlinker", "-force_load", "-Xlinker", nativeLibDir + "/libjavacrypto.a",
                 "-Xlinker", "-force_load", "-Xlinker", nativeLibDir + "/libtranslation_layer_main.a",
             ] + devLinkFlags)]
         ),

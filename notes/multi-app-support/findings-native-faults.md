@@ -14,7 +14,7 @@ along the way. The decision and its tasks are in `todo.md` :=multi-app::B1=:; th
 - `Runtime::InitPlatformSignalHandlers` installs nothing on Apple (`art/runtime/runtime_linux.cc:66-70`),
   so a SIGSEGV goes to the iOS crash report and ends Dine with every app. C
 - On iOS no APK `.so` loads (`notes/meta.md`). The native code an app reaches is Dine's (ART,
-  libcore's natives, ATL's natives, sqlite, ICU, wolfSSL), Apple's frameworks under the backends,
+  libcore's natives, ATL's natives, sqlite, ICU, BoringSSL), Apple's frameworks under the backends,
   and raw memory access from Java ([below](#raw-memory-access-from-java)). C
 
 ## Thread states
@@ -167,7 +167,7 @@ Each stays open until a task in `todo.md` :=multi-app::B1=: settles it.
     `phys_footprint` by 64 MB and freeing them lowered it at once, before `malloc_destroy_zone`.
     Filling the zone again, then 64 MB from the default zone, left `phys_footprint` unchanged at
     21 MB; why freed and reused pages don't count again: U. M
-15. Per-app instances of stateful native libraries (ICU's caches, wolfSSL's init and RNG, sqlite's
+15. Per-app instances of stateful native libraries (ICU's caches, BoringSSL's RNG, sqlite's
     global config) cost memory per app. Unmeasured. U
 16. APK native code: option 1's bar holds only while no APK `.so` loads into a shared process. With
     JIT on iOS, or any other way app native code gets in, that code can write anywhere and the bar

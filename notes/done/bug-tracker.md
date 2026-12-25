@@ -5,6 +5,30 @@ Entries of `notes/bug-tracker.md` that are fixed or discarded, in its namespace 
 
 ## Fixed
 
+### ART-45
+
+**On the phone a write to a socket that the server had closed ended Dine: Darwin may deliver SIGPIPE to a thread that isn't ART's. ART ignores it there now.** 2026-12-25, :=GPL-parallel::P9=:, dine-art 1d92f2b7 (`dine-0013-tls`).
+
+### ART-4
+
+**iOS startup logged `AsynchronousCloseMonitor: setting blocked thread signal handler failed`, and closing a socket didn't wake a read blocked on it.** 2026-12-25, :=GPL-parallel::P9=:, dine-art 1d92f2b7 (`dine-0013-tls`): `SIGIO` on Apple.
+
+### ART-35
+
+**`Cipher.getParameters()` of an AES cipher threw: no provider had AES or GCM `AlgorithmParameters`.** 2026-12-25, :=GPL-parallel::P9=:, dine-art 1d92f2b7 (`dine-0014-crypto`).
+
+### ART-37
+
+**`dine-0003-https` failed on a phone whose language isn't English.** 2026-12-25, :=GPL-parallel::P9=:, dine-art 1d92f2b7: the test prints only its own words.
+
+### ATL-370
+
+**`X509TrustManagerExtensions.checkServerTrusted` accepted any chain.** 2026-12-25, :=GPL-parallel::P9=:, dine-atl 8bd4072b (`X509TrustManagerExtensionsTest`).
+
+### DINE-4
+
+**On iOS an app trust manager that called the default one's `checkServerTrusted` failed.** 2026-12-25, :=GPL-parallel::P9=:, dine-art 1d92f2b7 (`dine-0017-https-names`).
+
 ### ATL-425
 
 **ATL on Linux started without `-X -Xint` died with SIGSEGV: ART's JIT takes references for addresses, and dine-art's were

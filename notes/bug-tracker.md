@@ -10,7 +10,7 @@ that stage; atl-port and the other notes cite an entry here by its ID (`notes/RE
   it is open; at its close each gets a code or goes to an open stage (`notes/README.md`, "Done
   work").
 - **Codes:** `ART-` dine-art, `ATL-` dine-atl, `DINE-` the app and its native libraries (artbridge,
-  wolfSSL, the bundle), `TOOL-` dev tools (lldb, builds, accord). Numbers per area are shared with
+  BoringSSL, the bundle), `TOOL-` dev tools (lldb, builds, accord). Numbers per area are shared with
   `notes/general-todo.md` and never reused: a new entry takes the highest number of its area in
   either file and in `notes/done/`, plus one:
   `grep -rhoE '^### ATL-[0-9]+' notes | sort -t- -k2 -n | tail -1`. An item that moves between the two files keeps
@@ -43,17 +43,6 @@ that keeps the same fact as a rule or record).
 - State: open, listed after the first phone run. Neither the build nor the bundle ships tzdata
   (`grep -ri tzdata native tools apps`: 0 hits).
 - Owner: :=GPL-parallel::P10=:.
-
-### ART-4
-
-**On iOS startup logs `AsynchronousCloseMonitor: setting blocked thread signal handler failed`.**
-- Where: `dine-art/libnativehelper/AsynchronousCloseMonitor.cpp`: off Linux `__SIGRTMIN` defaults
-  to 32, so `BLOCKED_THREAD_SIGNAL` (`__SIGRTMIN + 2`) is out of range on Darwin and the
-  `sigaction` fails.
-- Effect (unchecked): the monitor's signal wakes a thread blocked in I/O on a descriptor another
-  thread closes; without it that thread stays blocked.
-- Fix: a signal Darwin has that nothing else in the process uses.
-- Owner: :=GPL-parallel::P9=:.
 
 ### ART-7
 
@@ -214,18 +203,6 @@ gives none is unknown. A null one would end Dine.
 - State: unchecked; found 2026-11-15 (overhaul A2's review, pre-existing code).
 - Where: `dine-art/libcore/luni/src/main/native/libcore_io_Linux.cpp` `Linux_getifaddrs`.
 
-### ART-35
-
-**`Cipher.getParameters()` of an AES cipher throws: no provider in this runtime has AES or GCM
-`AlgorithmParameters`.** Android gets them from Conscrypt, and its copy of Bouncy Castle leaves
-BC's out; dine-art ships BC and wolfSSL's JSSE-only provider. Bouncy Castle's own AES ciphers throw
-the same, so it predates :=atl-port::M7c=:; the keystore's ciphers (`AndroidKeyStoreCipherSpiBase`) meet it
-through `getParameters`.
-- State: open, found 2026-12-08 (:=M7c::T3=:). The keystore tests read `getIV()` instead.
-- Where: dine-art's provider list (`libcore/luni/src/main/java/java/security/security.properties`)
-  and its Bouncy Castle (`external/bouncycastle`).
-- Owner: :=GPL-parallel::P9=:.
-
 ### ART-36
 
 **A `record` in dex built with min API 35 fails: libcore has no `java.lang.Record`.** `d8` leaves the
@@ -238,16 +215,6 @@ record on that superclass there, and ATL runs an app whose minSdk is above 29 wi
   resolution of: Ljava/lang/Record;`. Built with `--min-api 27` it runs.
 - Fix: `java.lang.Record` in libcore. The failing dex names no `ObjectMethods`; whether the class
   alone is enough is untested.
-
-### ART-37
-
-**`dine-0003-https` fails on a phone whose language isn't English.** The expected output holds the
-text SecTrust gives for a refused certificate, which iOS translates. The connections and refusals the
-test checks still print the expected lines.
-- State: open, seen with the phone in Spanish.
-- Where: `dine-art/tests/runtime/authored/dine-0003-https/expected-ios-arm64.txt`.
-- Fix: grade only the test's own lines.
-- Owner: :=GPL-parallel::P9=:.
 
 ### ART-38
 
@@ -309,6 +276,36 @@ start that crashed that way can hang instead of ending.
   that gets a `kill -SEGV` while Gravity Defied runs does it too, 2 of 2.
 - Workaround: gdb, which stops at the first signal.
 - Where: `dine-art/art/runtime/runtime_common.cc` (`HandleUnexpectedSignalCommon`), `art/runtime/native_stack_dump.cc`.
+
+### ART-46
+
+**An app can't use TLS 1.0 or 1.1, whatever its target SDK; Android 10 has both on.** `setEnabledProtocols` drops the two
+names, and a list of nothing else fails the handshake. An app whose server knows only those versions can't connect.
+- State: open, by decision (2026-12-25, :=GPL-parallel::P9=:): both versions are deprecated (RFC 8996).
+- Where: `dine-art/external/conscrypt/platform/src/main/java/org/conscrypt/Platform.java` (`isTlsV1Filtered`).
+
+### ART-47
+
+**On iOS TLS is stricter and looser than Android in two places.** The default trust manager refuses a wrong host in the
+handshake also when the app asked for no host check, so an app that sets its own lax `HostnameVerifier` over the
+default trust manager gets an `SSLHandshakeException`, where Android asks the verifier. And roots of installed
+profiles count, where Android ignores user-added roots since 7.0 unless the app's config takes them.
+- State: open, by decision (2026-12-25, :=GPL-parallel::P9=:): the host goes into SecTrust's policy whenever it is known.
+- Where: `dine-art/external/conscrypt/platform/src/main/java/org/conscrypt/SecTrustManager.java`.
+
+### ART-48
+
+**`close()` of an `SSLSocket` in its handshake waits while the trust manager runs,** since Conscrypt holds the engine's lock
+over the certificate callback. SecTrust may ask the network, so the wait can be long on iOS.
+- State: open, read from the code 2026-12-25, not seen.
+- Where: `dine-art/external/conscrypt/common/src/main/java/org/conscrypt/ConscryptEngine.java` (`verifyCertificateChain`).
+
+### ART-49
+
+**Loading a PKCS12 keystore with the usual thousands of rounds is slow under the interpreter,** as Bouncy Castle derives
+the key in Java.
+- State: open, seen on Linux 2026-12-25 (`dine-0013-tls`, which takes a file with one round), not measured.
+- Fix: a native key derivation behind Bouncy Castle's (BoringSSL has PBKDF2).
 
 ## ATL
 
@@ -1922,15 +1919,6 @@ the activity. The same fault in SurfaceView, SeekBar and Spinner is gone (dine-a
 - State: open, read from the code, no leak measured. Found 2026-12-23 (review of the whole clean run).
 - Where: `dine-atl/src/api-impl-jni/views/android_view_inputmethod_InputMethodManager.c` (`connection`).
 
-### ATL-370
-
-**`X509TrustManagerExtensions.checkServerTrusted` accepts any chain.** It returns the chain it was given
-without asking the trust manager, so an app that validates a server through it accepts every certificate.
-- State: open, read from the code, not reproduced.
-- Where: `dine-atl/src/api-impl/android/net/http/X509TrustManagerExtensions.java`.
-- Fix: call the wrapped trust manager with the host and throw what it throws.
-- Owner: :=GPL-parallel::P9=:.
-
 ### ATL-372
 
 **A main thread that waits for a SoundPool load waits forever.** The end of a load goes through the app's
@@ -2272,13 +2260,6 @@ width.
 - Where: `apps/Dine/Sources/Dine/EdgeGestures.swift` (`shouldBeRequiredToFailBy`).
 - Fix if they lose: intercept edge touches in `UIWindow.sendEvent` before hit-testing.
 - Also in: :=atl-port::M4a=: "Open:".
-
-### DINE-4
-
-**On iOS an app trust manager that calls the default one's `checkServerTrusted` fails: wolfSSL's
-CertManager has no SecTrust path.** A context that loads the system CAs validates with SecTrust,
-as wolfJSSE does when it finds no Java trust store (`tools/libexec/build-ios-deps.sh`).
-- Owner: :=GPL-parallel::P9=:.
 
 ### DINE-5
 

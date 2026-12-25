@@ -1,8 +1,8 @@
 component	path	license	in_ios_app	work	size	evidence
 superproject	./ (Swift, native/, tools, tests, notes)	MIT	yes	none	-	LICENSE
 ATL	dine-atl/	GPL-3.0; AOSP parts Apache-2.0	yes	rewrite, or restore from AOSP	dine-atl-files.tsv	dine-atl/LICENSE.txt
-wolfSSL	third_party/wolfssl	GPL-3.0 (commercial license offered)	yes	replace	whole library	third_party/wolfssl/LICENSING
-wolfssljni	dine-art/external/wolfssljni	GPL-2.0 or later	yes	replace together with wolfSSL	dine-art-gpl.tsv	file headers
+BoringSSL	third_party/boringssl	Apache-2.0	yes	none	whole library	third_party/boringssl/LICENSE
+Conscrypt	dine-art/external/conscrypt	Apache-2.0	yes	none	whole library	dine-art/external/conscrypt/LICENSE
 OpenJDK code in libcore	dine-art/libcore/ojluni	GPL-2.0, Classpath exception	yes	keep (decided 2026-12-17)	dine-art-gpl.tsv	file headers
 OpenJDK code in ART	dine-art/art/openjdkjvm, openjdkjvmti	GPL-2.0, Classpath exception	openjdkjvm yes; openjdkjvmti not listed as shipped	keep (decided 2026-12-17)	dine-art-gpl.tsv	file headers; notes/licensing-future.md
 art_standalone build glue	dine-art/Makefile, art-standalone.pc.in	no license stated	no (build only)	rewrite (lane A of parallel-run.md)	113 and 10 upstream lines	no top-level LICENSE; git blame

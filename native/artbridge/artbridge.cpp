@@ -100,7 +100,7 @@ namespace {
 // ART's default order (dine-art/art/runtime/parsed_options.cc), which a static link can't derive:
 // it looks next to libart.so. Its junit jars come in dev builds only (DevVmArgs).
 constexpr const char *kBootJars[] = {
-    "core-oj", "apachehttp", "apache-xml", "bouncycastle", "core-libart", "okhttp", "wolfssljni",
+    "core-oj", "apachehttp", "apache-xml", "bouncycastle", "conscrypt", "core-libart", "okhttp",
 };
 
 constexpr size_t kVmThreadStack = 8 << 20;

@@ -26,7 +26,7 @@ symbols, ATL build, and a verification checklist.
 | `docs/first-run.md` | setup on a new PC: every package, where each tool comes from |
 | `tools/dine` | the single entry point (sources `env.sh`); commands below, `tools/dine <group> --help` |
 | `tools/py/dine/` | its Python package: CLI, device helpers (`ios.py`), debug server and client (`dbg/`) |
-| `tools/libexec/` | what `dine` runs: `build-ios-native.sh`, `build-ios-assets.sh` (accord), `build-linux-stack.sh`, `ios-core.py` (synthetic core), `lldb` (Swift toolchain lldb run from `out/lldb/` with the iOS Swift resource dir; borrows libpython3.12 from the `.venv`) |
+| `tools/libexec/` | what `dine` runs: `build-ios-native.sh`, `build-ios-assets.sh` (accord), `build-linux-stack.sh`, `build-boringssl.sh` (the pinned commit, both platforms), `ios-core.py` (synthetic core), `lldb` (Swift toolchain lldb run from `out/lldb/` with the iOS Swift resource dir; borrows libpython3.12 from the `.venv`) |
 | `tools/systemd/usbmuxd-bridge.service` | `/var/run/usbmuxd` → Windows Apple Mobile Device Service (`127.0.0.1:27015`) |
 | `tools/systemd/dine-tunneld.service` | `pymobiledevice3 remote tunneld` (iOS 17+ developer services) |
 | `tools/cmake/ios.toolchain.cmake` | clang cross-compile → `arm64-apple-ios` with xtool's SDK |
@@ -34,7 +34,7 @@ symbols, ATL build, and a verification checklist.
 | `apps/Dine` | xtool SwiftUI app: launcher grid (SQLite); dev builds add `Sources/Dine/Dev/`: a hello++ screen linking `native/dev/hello`, a probe screen for the asset catalogs (`Resources/`: `AppIcon.icon`, `Assets.xcassets`, `Icons.xcassets` from the icon pack, dev-only `Dev.xcassets`), art and atl run screens; `Resources/Info.plist`: Dine's own Info.plist keys |
 | `../dine-accord` | sibling repo where accord is worked on: Dine's `actool`, which compiles `apps/<App>/Resources` into `Assets.car` + icon plist keys. Dine runs the `accord` command, cargo-installed from its GitHub repo |
 | `../dine-uidrive` | sibling repo where uidrive is worked on: the UI agent that `ios launch` injects into dev builds (`dev/libuidrive.dylib`, built by `ios run`) and the Python client `dbg` talks to it with. `uv sync` installs it from its GitHub repo at a pinned commit; [`notes/dev-reference.md`](notes/dev-reference.md#ui-agent) says how to use the checkout instead |
-| `third_party/` | upstream clones (gitignored): bionic_translation, libopensles (Linux); lz4, xz, icu, wolfssl (iOS deps); fluentui-system-icons (the icon pack); `apks/`, the third-party test APKs |
+| `third_party/` | upstream clones (gitignored): bionic_translation, libopensles (Linux); boringssl (both platforms); lz4, xz, icu (iOS deps); conscrypt (only to compare: its sources are in dine-art); fluentui-system-icons (the icon pack); `apks/`, the third-party test APKs |
 | `dine-art/` | submodule: our fork of art_standalone (ART + libcore), branch `dine` |
 | `dine-atl/` | submodule: our fork of android_translation_layer, branch `dine` |
 | `tools/bin/d8` | build-tools d8 on JDK 21 (on `PATH` via `env.sh`), used by the ART/ATL build and the tests |
@@ -46,7 +46,7 @@ symbols, ATL build, and a verification checklist.
 |---|---|
 | `tools/dine ios tunnel start\|status` | iOS 17+ developer services: `dine-tunneld` runs from boot; `start` starts it if stopped (sudo), waits for the tunnel and mounts the DDI (after a phone reboot) |
 | `tools/dine ios build-native [lib…]` | `native/*`, plus `native/dev/*` unless `DINE_RELEASE=1` (which removes those a dev build left) → `out/ios/{lib,include}` (`DINE_IOS_BUILD_TYPE`, default `RelWithDebInfo`) |
-| `tools/dine ios build-art` | dine-art (ART, libcore natives, androidfw) plus ICU, lz4, liblzma, wolfSSL → static archives in `out/ios/lib`, boot jars → `out/ios/share/art` (ART's junit jars → `out/ios/share/art-junit`, bundled by dev builds only) |
+| `tools/dine ios build-art` | dine-art (ART, libcore natives, androidfw) plus ICU, lz4, liblzma, BoringSSL → static archives in `out/ios/lib`, boot jars → `out/ios/share/art` (ART's junit jars → `out/ios/share/art-junit`, bundled by dev builds only) |
 | `tools/dine ios build-atl` | dine-atl's uikit build (meson cross) → `out/ios/lib/libtranslation_layer_main.a`; its jars → `out/ios/share/atl`; needs `linux build atl` first |
 | `tools/dine ios run [App]` | kill a running instance → native libs → dev payload, built from its sources (ATL's test APKs → `out/tests/apks`, the runtime suite's authored jars, the package suite's installer app; all bundled from `out/ios/dev`) → asset catalog (accord → `out/ios/assets/<App>`; `Resources/Info.plist`'s keys merged into its partial plist) → `xtool dev` (build/sign/install) → launch via DVT. `DINE_RELEASE=1` or `tools/dine --release` (after `tools/dine --release ios build-atl`): a release build without dev or test code (CLAUDE.md); its last step reads the bundle and fails on a dev or test part |
 | `tools/dine ios icons` | `apps/Dine/Resources/Icons.xcassets` from its `sources.txt`: copies the listed icons from the pack's clone |

@@ -80,7 +80,7 @@ phone. The one-runtime rule and the second-VM options are in
   into Dine. A library resolves only the names of a list registered with
   `art_register_jni_symbols` (`:104`), none without one on Apple; artbridge registers each
   force-loaded archive's `Java_*` names, which `tools/libexec/jni-symbols.sh` lists at build time:
-  openjdk 132, wolfssljni 243, translation_layer_main 343 (the dev build). C
+  openjdk 132, wolfssljni 243 (now javacrypto), translation_layer_main 343 (the dev build). C
 - After a GC, `UnloadNativeLibraries` drops the entries of collected loaders and calls
   `JNI_OnUnload_<lib>` (`java_vm_ext.cc:378`). There is no `dlclose` (`:993`), and boot
   libraries are never unloaded (`:271`). C

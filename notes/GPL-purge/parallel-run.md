@@ -1,8 +1,8 @@
 # The parallel clean-room run
 
 The plan for the rest of the GPL purge (:=general-todo::DINE-20=:): about 600 dine-atl files, wolfSSL,
-the docs, and a review of our own files. :=GPL-parallel::P2=: to :=GPL-parallel::P8=: are done; next is
-:=GPL-parallel::P9=:, in a new session. What is GPL and how much is
+the docs, and a review of our own files. :=GPL-parallel::P2=: to :=GPL-parallel::P8=: are done, and so is
+:=GPL-parallel::P9=:; next is :=GPL-parallel::P10=:, in a new session. What is GPL and how much is
 in `README.md`. The finished serial run is in `../done/ATL-clean-18-12-26.md` and `clean-room-run.md`.
 
 Its tasks are :=GPL-parallel::P2=: to :=GPL-parallel::P12=:, namespace `GPL-parallel`. Run them in that order. Each session that commits asks the user first: the git hook reads only that session's words.
@@ -460,6 +460,21 @@ commit; the real checkout keeps wolfSSL until item 7. A dirty subagent writes th
    :=bug-tracker::ART-35=:. `dine-0003-https` stops comparing iOS's translated text (:=bug-tracker::ART-37=:).
 7. When all pass on Linux and the phone, delete wolfSSL everywhere and close :=bug-tracker::ART-35=: and
    :=bug-tracker::DINE-4=: if their tests say so.
+
+**Done 2026-12-25.** dine-art `ea17e0a0` (libcore's TLS classes of Android 17) and `1d92f2b7`, dine-atl `8bd4072b`. What binds the code
+is in `../decisions.md` (dine-art), the versions and our edits in `dine-art/external/conscrypt/README.dine.md`.
+
+- **It was the easy case:** libcore lacked only classes and methods.
+- **Lane T** took one author turn: 37 minutes, $7.21. The audit found one line like an old one; a comparison with wolfssljni
+  and wolfSSL found imports and API idioms only. The author did see the old library's name and its package paths, in an
+  uncommitted diff of `lanes.py` that the room showed; no code.
+- **Two reviews of the finished code** found faults that no test had: a session resumed for another app's trust manager,
+  okhttp's pool shared through an app's `equals`, verifiers settable for the whole VM, a refused peer's session shown (sockets,
+  then half-closed engines), a hang after an `Error`, and resumption lost after a second `init`. Each has a row in
+  `dine-0013-tls` that failed first, except the crash of a half-made socket's `close()`, which was only read.
+- **An adversarial second review was stopped** by the model's safeguards before it reported; a plain correctness review took
+  its place.
+- **badssl.com** drops connections under many runs: `dine-0003-https` tries three times.
 
 ### P10: Small parts
 

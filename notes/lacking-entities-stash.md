@@ -14,7 +14,7 @@ found is here. An entry leaves this file when a stage or a code takes it.
   scanned 2026-12-11. It bundles AndroidX, Material, mapsforge, GeoPackage, androidsvg, ACRA,
   ormlite, apache-commons and requery's sqlite-android, so most entries come from them.
 - The provided side: the boot jars artbridge loads (`core-oj`, `apachehttp`, `apache-xml`,
-  `bouncycastle`, `core-libart`, `okhttp`, `wolfssljni`) and the gtk build's `api-impl.jar`, built
+  `bouncycastle`, `core-libart`, `okhttp`, `wolfssljni`, which `conscrypt` has replaced since) and the gtk build's `api-impl.jar`, built
   before dine-atl 10c8e2ae was committed.
 - Every class, method and field reference in the APK's dex was resolved through the named class,
   its superclasses and then its interfaces, matching the name and the full signature, return type

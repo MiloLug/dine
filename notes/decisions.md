@@ -694,6 +694,24 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   `CLOCK_MONOTONIC`. Darwin's `CLOCK_MONOTONIC` counts sleep, which stalled ATL's Choreographer
   (it schedules from nanoTime against uptimeMillis). `art::NanoTime` in libartbase is a different
   function (:=bug-tracker::ART-29=:). Port upstream edits to that file onto it.
+- TLS is Conscrypt over BoringSSL (versions: `external/conscrypt/README.dine.md`). A new
+  Conscrypt comes with the BoringSSL commit its CI uses. Keep these edits, each for several apps in one VM, when
+  importing one (`dine-0013-tls` tests them):
+  - a session resumes only for the trust manager that accepted it, and under `HTTPS` identification only when the host
+    was checked too;
+  - `TrustManagerImpl` parses foreign certificate objects anew, takes its path validator from a fixed provider, and
+    lets nobody replace the host name check;
+  - the default trust manager is made directly, not through the provider list;
+  - a policy that demands certificate transparency rejects: we ship no list of logs.
+- okhttp's `Address.equals` compares the socket factory and the verifier as objects: an app's `equals` could hand its
+  pooled connection to another app. Its `OkHostnameVerifier` is AOSP 17's: no common name, ASCII only.
+- TLS 1.0 and 1.1 are off for every app (:=bug-tracker::ART-46=:). The post-quantum key share and signatures are off by
+  default, as AOSP has them for apps that don't target 17: some servers reset on the larger first message.
+- iOS checks the host in SecTrust whenever it is known (:=bug-tracker::ART-47=:).
+- Provider order: Conscrypt's two, Bouncy Castle, `CertPathProvider`. Harmony's `Crypto` provider is gone, as in
+  Android 9.
+- `SIGPIPE` is ignored on Apple, where a write to a closed socket can deliver it to a thread that isn't ART's
+  (`runtime_linux.cc`). `AsynchronousCloseMonitor` uses `SIGIO` there: Darwin has no realtime signals.
 
 ## dine
 

@@ -26,7 +26,7 @@ Whose the 1,801 are (`doc/` and `res/` are not in them):
 |---|---|---|---|
 | the lanes, done | 183 | 1,224 | new files whose lines equal old ones: signatures of the public API, NDK names, JNI, GTK and GLib calls |
 | the finished run, done | 32 | 415 | the same |
-| :=GPL-parallel::P9=: (T) | 6 | 16 | conscrypt's stand-ins, `SSLSockets`, `X509TrustManagerExtensions` |
+| :=GPL-parallel::P9=: (T), done after this count | 6 | 16 | conscrypt's stand-ins and `SSLSockets` are deleted, `X509TrustManagerExtensions` is AOSP's (dine-atl `8bd4072b`) |
 | :=GPL-parallel::P10=: (Z) | 2 | 40 | the two `org.unifiedpush.*.xml` |
 | :=GPL-parallel::P11=: (D) | 3 | 106 | `README.md`, `.gitignore`, `src/.clang-format` |
 
@@ -87,7 +87,7 @@ Beside them, for :=GPL-parallel::P11=:: 3,549 lines in the 9 files of `doc/`, 46
 |---|---|---|
 | superproject | MIT (`LICENSE`) | none |
 | dine-atl (ATL) | GPL-3.0, AOSP parts Apache-2.0 | code rewritten; left: 8 small files, docs, the resource build, a review of our own files |
-| wolfSSL, wolfssljni | GPL-3.0; GPL-2.0 or later | replace the component |
+| wolfSSL, wolfssljni | GPL-3.0; GPL-2.0 or later | none: replaced by Conscrypt over BoringSSL, Apache-2.0 (2026-12-25) |
 | OpenJDK code in libcore and ART | GPL-2.0 with the Classpath exception | none, stays (decided 2026-12-17) |
 | art_standalone's own code | no license stated | its own files rewritten (lane A of `parallel-run.md`), its edits in others' files left alone |
 | libopensles-standalone, Wayland protocol XML | Apache-2.0, permissive | keep |
@@ -145,7 +145,7 @@ lines), 13 are our own, and 166 hold lines equal to upstream's outside AOSP's fi
 | no AOSP counterpart | 59 | 216 |
 | **total** | **166** | **782** |
 
-All 166 are rewritten but the 6 of :=GPL-parallel::P9=:. The most have `Context.java` (68), `PopupMenu.java` (57), `ATLCanvas.java` (48)
+All 166 are rewritten or deleted. The most have `Context.java` (68), `PopupMenu.java` (57), `ATLCanvas.java` (48)
 and `View.java` (37): signatures of the public API.
 
 Other Java with upstream code: 2 files each in `src/test-runner`, `src/ghax` and `src/gstub`, all rewritten.
@@ -219,7 +219,7 @@ Counted by header (`dine-art-gpl.tsv`); the folders include test sources.
 | `libcore/ojluni/src` | GPL, Classpath exception | 1917 | 709,638 | |
 | `libcore/ojluni/src` | GPL-2, no exception | 233 | 75,696 | all under `src/test/`; stay (decided 2026-12-17) |
 | `art/openjdkjvm`, `openjdkjvmti` | GPL, Classpath exception | 63 | 20,730 | |
-| `external/wolfssljni` | GPL-2 or later | 85 | 42,240 | |
+| `external/wolfssljni` | GPL-2 or later | 85 | 42,240 | deleted 2026-12-25 |
 | `system/core/include` | Apache-2.0 or GPL-2 | 2 | 126 | Apache applies |
 
 - art_standalone has no top-level `LICENSE`, and its edits to AOSP files state no terms of their own; they are
@@ -228,10 +228,8 @@ Counted by header (`dine-art-gpl.tsv`); the folders include test sources.
 
 ## TLS
 
-`libwolfssl.a`, `libwolfssljni.a` and `wolfssljni-hostdex.jar` ship in the iOS app
-(`apps/Dine/Package.swift` links `libwolfssljni.a`; `native/artbridge/artbridge.cpp` refers to
-wolfSSL). The whole component goes; no line of it is ours to rewrite. Conscrypt over BoringSSL
-replaces it: :=GPL-parallel::P9=:.
+Conscrypt over BoringSSL, both Apache-2.0, replaced wolfSSL and wolfssljni on 2026-12-25 (:=GPL-parallel::P9=:, dine-art
+`1d92f2b7`). Nothing builds, links or ships wolfSSL any more; `../licensing-future.md` has the licenses of the new parts.
 
 ## Clean room
 
