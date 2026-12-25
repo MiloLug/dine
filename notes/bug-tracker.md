@@ -334,6 +334,15 @@ checked.** `ConscryptEngine` chooses the session to resume in `beginHandshake()`
 - Where: `dine-art/system/core/liblog/fake_log_device.c:231`.
 - Fix: subtract `'0'`.
 
+### ART-53
+
+**The Linux install puts `android/input.h`, `android/bitmap.h` and `android/asset_manager_jni.h` into the
+prefix without the `jni.h` they include.** A program that takes its headers from the prefix alone doesn't
+compile. dine-atl does: meson finds the JDK's `jni.h`.
+- State: open, read from the code 2026-12-25 (:=GPL-parallel::P12=:); told by the author of lane A.
+- Where: `dine-art/Makefile` (`android_headers` and the Linux `install`; `install-ios` installs the header).
+- Fix: install `libnativehelper/include/nativehelper/jni.h` there too.
+
 ## ATL
 
 ### ATL-2
@@ -393,13 +402,19 @@ dine-atl 7888acf0.
 
 ### ATL-24
 
-**Resource bitmaps and nine-patches ignore screen density.** `Bitmap.setDensity` does nothing and
-`BitmapFactory.setDensityFromOptions` is commented out, so a resource image draws at its pixel
+**Resource bitmaps and nine-patches ignore screen density.** `Bitmap.setDensity` only keeps the number, and
+`BitmapFactory` decodes without reading `inDensity` and `inTargetDensity`, so a resource image draws at its pixel
 size: on the iPhone 13 (480 dpi) an hdpi PNG or nine-patch draws at half its dp size (Gravity
 Defied's buttons and their borders).
-- Where: `dine-atl/src/api-impl/android/graphics/BitmapFactory.java`, `Bitmap.java`.
+- Where: `dine-atl/src/api-impl/android/graphics/BitmapFactory.java`, `Bitmap.java`,
+  `src/api-impl-jni/android_content_res_AssetManager.c` (`copy_value`).
 - Fix: AOSP's scaling to `inTargetDensity` (bitmaps, and a nine-patch's chunk with them). It needs the
-  density a file was found for first: `AssetManager` leaves `TypedValue.density` 0 (by reading).
+  density a file was found for first: a plain lookup writes neither `TypedValue.density` nor
+  `changingConfigurations` (by reading), though `AssetManager_getResource` gives both to its caller. A
+  `TypedArray`'s values have them.
+- With the lookup's other half, `changingConfigurations`, `ResourcesImpl.updateConfiguration` could keep
+  the cached drawables a change doesn't touch; now any change drops them all. With `density`,
+  `TypedArray.getDrawableForDensity` would give the density of the drawable it found (no caller asks for one today).
 - Also: AOSP's `Canvas.drawBitmap` native scales by the canvas's and the bitmap's densities and
   samples bilinearly when the screen's density differs from the bitmap's, with no paint too
   (`android_graphics_Canvas.cpp` `drawBitmap`, saved in `out/handoff/aosp/skia/`); ATL's null paint
@@ -2109,6 +2124,7 @@ no event.
 **`LinearLayout` leaves room for its dividers and doesn't draw them.** AOSP draws them in `onDraw`, but the toolkit
 decides by class whether Java draws a view, so that override would give every `LinearLayout` a canvas.
 - State: open, read from the code. Found 2026-12-24 (:=GPL-parallel::P6=:).
+- Fix: a canvas only for one that shows dividers.
 - Where: `dine-atl/src/api-impl/android/widget/LinearLayout.java`, `dine-atl/src/shared/android_view_View.c`
   (`atl_view_traits_get`).
 
@@ -2342,6 +2358,88 @@ by `GLTronGame.RenderGame` (`GLTronGame.java:527`) in its first frame.
   logged. The expectation still names an older cause (`getInternalFormat`). Not checked: how large the app's buffer is and whether Android refuses it too.
 - Where: `dine-atl/src/api-impl-jni/gl_data.c` `gl_check_buffer`; `tests/android-compat/apps/` (a later marker, the expectation's reason).
 
+### ATL-464
+
+**Four calls in an activity's life are missing.** AOSP has each of them.
+- Window focus reaches the activity only: `Activity.atlWindowFocusChanged` calls `onWindowFocusChanged`, but
+  nothing calls `View.dispatchWindowFocusChanged` on the window's views or
+  `ViewTreeObserver.dispatchOnWindowFocusChange`. A view's `onWindowFocusChanged` and an
+  `OnWindowFocusChangeListener` hear nothing, and an attached view's `hasWindowFocus` stays true.
+- `Activity.onAttachedToWindow` and `onDetachedFromWindow` are never called. In AOSP the decor view passes
+  them on; here only `Dialog` calls its own.
+- An activity's end doesn't tell its `Window`. AOSP calls `Window.destroy`, after which the decor view no
+  longer calls the window's callback; our `Window` has no such state.
+- A destroyed activity can get a result: `ContextImpl.atlStartActivity` posts `RESULT_CANCELED` for a link, a
+  file or a share opened with `startActivityForResult` and doesn't ask `isDestroyed`, as `ATLShell` and
+  `ATLInstallerUi` do.
+- State: open, read from the code 2026-12-25 (:=GPL-parallel::P12=:); told by the authors of lanes L9 and L12.
+- Where: `dine-atl/src/api-impl/android/app/Activity.java`, `ContextImpl.java`, `android/view/Window.java`,
+  `View.java`, `src/shared/activity.c`.
+
+### ATL-465
+
+**A `Picture` that recorded an immutable bitmap throws at its replay when the app has recycled the bitmap.**
+The recording keeps the app's own `Bitmap`, and `Canvas.throwIfCannotDraw` refuses it (`Canvas: trying to use
+a recycled bitmap`). In AOSP a recycle drops only the bitmap's own reference to its pixels, so the picture
+still draws. A mutable bitmap is copied and isn't affected.
+- State: open, read from the code 2026-12-25 (:=GPL-parallel::P12=:); told by the author of lane L6.
+- Fix: a second `Bitmap` over the same pixels with a reference of its own.
+- Where: `dine-atl/src/api-impl/android/graphics/Picture.java` (`Recorder.drawBitmap`), `Bitmap.java`.
+
+### ATL-466
+
+**gtk: DatePicker, Spinner and SeekBar leave out parts of their API.**
+- `DatePicker.setMinDate` and `setMaxDate` move a date outside the new range and don't report it. AOSP's
+  calendar picker calls `onDateChanged`.
+- An app's `OnTouchListener` isn't called on a view whose widget takes its own presses: Spinner, SeekBar,
+  DatePicker, TimePicker, EditText and WebView. GTK alone handles such a gesture (`input_take_native`).
+- `Spinner` keeps `dropDownWidth` and the two drop-down offsets for their getters only, and ignores the dialog
+  mode.
+- State: open, read from the code 2026-12-25 (:=GPL-parallel::P12=:), not run; told by the author of lane L8.
+- Where: `dine-atl/src/api-impl/android/widget/DatePicker.java`, `Spinner.java`, `src/backends/ui/gtk/input.c`
+  (`first_down`).
+
+### ATL-467
+
+**gtk: `WebView` leaves out two callbacks of its client** (with `ATL_UGLY_ENABLE_WEBVIEW` set).
+- A script that navigates the page without a user's action doesn't ask `shouldOverrideUrlLoading`. WebKit
+  doesn't tell that navigation from a frame's first load, so `asks_app` asks about neither.
+  State: open, read from the code 2026-12-25 (:=GPL-parallel::P12=:).
+- `loadUrl` and `stopLoading` in one turn of the main loop give neither `onPageStarted` nor `onPageFinished`,
+  because WebKit reports nothing.
+  State: open, told by the author of lane L9, not run again; what Android does then is unchecked.
+- Where: `dine-atl/src/api-impl-jni/widgets/android_webkit_WebView.c` (`asks_app`, `on_load_changed`).
+
+### ATL-468
+
+**gtk: the wheel scrolls a native scroll node under a modal dialog.** `on_pointer_event` holds back presses only,
+and the dialog's dim lets events through (`gtk_widget_set_can_target`).
+- State: open, read from the code 2026-12-25 (:=GPL-parallel::P12=:); told by the author of lane L9.
+- Where: `dine-atl/src/backends/ui/gtk/input.c`, `window.c`.
+
+### ATL-469
+
+**gtk: an app's own pbuffer may crash Mesa's software driver when its context was made without a config**
+(`EGL_NO_CONFIG_KHR`), at the first flush. An app's window did: it was a pbuffer then, and on Wayland it is a
+window surface now. On X11 it still is a pbuffer.
+- State: unchecked for an app's own pbuffer and for X11; the author of lane L1 saw the crash with a window
+  (`sample_unity_app.apk`, 2026-12-25) and inferred the rest. Real GPU drivers weren't tried.
+- Where: `dine-atl/src/libandroid/egl.c` (`create_offscreen`, `bionic_eglCreatePbufferSurface`).
+
+### ATL-475
+
+**gtk: a wheel event has the position of the last pointer motion over its view,** so it is stale when the view moved
+under a still pointer. `gdk_surface_get_device_position`, the call for the real one, crashed in the scroll handler.
+- State: open; the author of lane L9 saw the crash (SIGSEGV, 2026-12-25), its cause not found (:=GPL-parallel::P12=:).
+- Where: `dine-atl/src/api-impl-jni/views/android_view_View.c` (`on_scroll`).
+
+### ATL-476
+
+**An app's keyboard that ATL shows on the desktop: `InputConnection.setSelection` right after an Enter key moves the
+cursor one place wrong.** The text it counts in lacks the new line, which GTK reports with its next commit only.
+- State: open, told by the author of lane L2, not run again. Found 2026-12-25 (:=GPL-parallel::P12=:).
+- Where: `dine-atl/src/api-impl/android/inputmethodservice/DesktopInputConnection.java`.
+
 ## DINE
 
 ### DINE-1
@@ -2367,15 +2465,6 @@ width.
 - Where: `apps/Dine/Sources/Dine/EdgeGestures.swift` (`shouldBeRequiredToFailBy`).
 - Fix if they lose: intercept edge touches in `UIWindow.sendEvent` before hit-testing.
 - Also in: :=atl-port::M4a=: "Open:".
-
-### DINE-5
-
-**Dine's bundle carries dine-atl's AOSP code (`api-impl.jar`) without the notices Apache 2.0
-requires.** Its `licenses` folder (`out/ios/assets/Dine/licenses`) holds only the icon pack's
-`Icons.txt`: no combined notice file, no `NOTICE-AOSP.txt`, no `LICENSE-APACHE-2.0.txt`.
-- Fix: a combined notice file generated at build time into that folder, with dine-atl's two files;
-  what goes in it and how to show it: `notes/licensing-future.md` "Notices in a packaged app".
-- Also in: `dine-atl/doc/AOSP.md` ("Open:").
 
 ### DINE-19
 
@@ -2701,3 +2790,25 @@ app's `libc.so` and `libstdc++.so` are looked up among the host's libraries.
 - Workaround: `XDG_DATA_DIRS="$DINE_LINUX_PREFIX/share:/usr/local/share:/usr/share"` for the run.
 - Where: `env.sh`; the reader is `third_party/bionic_translation/linker/dlfcn.c`. With the fix, change "An app's native libraries" in
   `dine-atl/doc/Architecture.md`.
+
+### TOOL-52
+
+**`DrawableStateTest#testSelectorLoadsSelectApart` fails now and then:** once on gtk (lane L6) and once on headless
+(lane L9), with the blue that `testSelectorChildrenAreOwn` sets. It passed in the other runs.
+- State: open. Suspected, not proven: the two tests share a child's state through the drawable cache until the
+  garbage collector drops it. Found 2026-12-25 (:=GPL-parallel::P12=:).
+- Where: `dine-atl/tests/framework/graphics/`.
+
+### TOOL-53
+
+**Interpreter `dialog:choice` fails now and then on gtk.** It failed once each for the authors of the rooms P11 and Z and
+passed on the rerun. In room P11 the log had `choice single 2` and no `choice single shown 0`.
+- State: open, the cause not looked for. Found 2026-12-25 (:=GPL-parallel::P12=:).
+- Where: `dine-atl/tests/interpreter/dialog.py`.
+
+### TOOL-54
+
+**gtk's view-tree dump leaves out a panel alert's title, message and buttons.** `ui_window_dump` prints the overlay
+children marked `atl-subwindow`, and `window.c` marks the dialog's decor and not the panel.
+- State: open, read from the code 2026-12-25 (:=GPL-parallel::P12=:). Other gaps of that dump: :=general-todo::ATL-149=:.
+- Where: `dine-atl/src/backends/ui/gtk/dump.c`.

@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# The licenses of what Dine's bundle holds; tools/libexec/build-ios-assets.sh joins the texts into
+# licenses/Notices.txt. A line: title | files, relative to the repo. notes/licensing-future.md says which part is what.
+Dine | LICENSE
+dine-atl, the Android framework layer | dine-atl/LICENSE.txt dine-atl/LICENSE-MIT.txt
+Code of the Android Open Source Project | dine-atl/LICENSE-APACHE-2.0.txt dine-atl/NOTICE-AOSP.txt dine-art/art/NOTICE dine-art/libbase/NOTICE dine-art/system/core/libcutils/NOTICE dine-art/system/core/liblog/NOTICE dine-art/system/core/libutils/NOTICE
+Parts of Skia | dine-atl/LICENSE-SKIA.txt
+Our changes in dine-art | dine-art/LICENSE-MIT.txt
+libcore, with code of Apache Harmony | dine-art/libcore/NOTICE
+OpenJDK (GNU GPL version 2 with the Classpath exception) | dine-art/libcore/ojluni/NOTICE
+Conscrypt | dine-art/external/conscrypt/LICENSE dine-art/external/conscrypt/NOTICE dine-art/external/conscrypt/licenses/LICENSE.harmony.txt dine-art/external/conscrypt/licenses/LICENSE.netty.txt
+Chromium's list of blocked certificates, in Conscrypt | dine-art/external/conscrypt/licenses/LICENSE.chromium.txt
+BoringSSL | third_party/boringssl/LICENSE
+OkHttp and Okio | dine-art/external/okhttp/LICENSE.txt
+Apache HttpClient | dine-art/external/apache-http/NOTICE
+Apache Xalan and Xerces | dine-art/external/apache-xml/NOTICE
+Bouncy Castle | dine-art/external/bouncycastle/NOTICE
+fdlibm | dine-art/external/fdlibm/NOTICE
+ICU4J and its time zone data | dine-art/external/icu/NOTICE dine-art/external/icu/LICENSE.icu-data
+ICU4C | third_party/icu/LICENSE
+graphene | dine-atl/subprojects/graphene/LICENSE.txt
+LZ4 | third_party/lz4/LICENSE

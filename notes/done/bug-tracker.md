@@ -497,6 +497,10 @@ a French layout.
 
 **`PathPermission` was not in `PackageCodec.CLASSES`.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl cd90e535: the registry's format is version 6.
 
+### DINE-5
+
+**Dine's bundle carried dine-atl's AOSP code without the notices that Apache 2.0 asks for.** 2026-12-25, :=GPL-parallel::P12=:: `licenses/Notices.txt` from `apps/Dine/notices.list`.
+
 ## Discarded
 
 ### ATL-87

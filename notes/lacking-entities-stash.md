@@ -45,7 +45,7 @@ found is here. An entry leaves this file when a stage or a code takes it.
 
 - `Menu` and `MenuItem` lack AOSP methods that AppCompat calls through the
   interface, the same failure as osmdroid's crash: `ToolbarActionBar` calls `Menu.performShortcut`
-  and `Menu.setQwertyMode` on key shortcuts.
+  and `Menu.setQwertyMode` on key shortcuts (:=general-todo::ATL-471=:).
 - `AppOpsManager`'s `noteOp`, `noteOpNoThrow`, `noteProxyOp` and `checkOpNoThrow`, which AndroidX's
   `ContextCompat` and `PermissionChecker` call.
 - osmdroid's own `ViewGroup.onTrackballEvent` (in `MapView`): ATL never calls it.
@@ -69,10 +69,6 @@ found is here. An entry leaves this file when a stage or a code takes it.
   `MultiTouchController` (pinch zoom) reads both; the effect is not checked.
 - `Paint.setStrokeMiter` does nothing; androidsvg, the milstd renderer and AndroidX's
   `VectorDrawableCompat` call it. `Paint.setHinting` does nothing; androidsvg calls it.
-- `EdgeEffect` extends `View` in ATL, so its `draw(Canvas)` returns void and AndroidX's
-  `draw(Canvas)` with a boolean return doesn't link. `isFinished()` always answers true, so AndroidX
-  never reaches that call and draws no overscroll glow. AOSP's `EdgeEffect` extends `Object`
-  (unverified).
 - ACRA, which osmdroid's `OsmApplication` starts, calls `android.text.format.Time` members and
   `Display.getPixelFormat` in its report collectors (listed under "Missing members"); a crash report through ACRA on Dine is not checked.
 
@@ -249,17 +245,6 @@ calls it.
 - `android.view.DisplayCutout`
   - androidx.core: `<init>(Insets, Rect, Rect, Rect, Rect)`, `<init>(Rect, List)`,
     `getBoundingRects()`
-- `android.view.Menu`
-  - androidx.appcompat: `addSubMenu(CharSequence)`, `isShortcutKey(int, KeyEvent)`,
-    `performShortcut(int, KeyEvent, int)`, `setGroupEnabled(int, boolean)`, `setQwertyMode(boolean)`
-- `android.view.MenuItem`
-  - androidx.appcompat: `getAlphabeticShortcut()`, `getMenuInfo()`, `getNumericShortcut()`
-  - androidx.appcompat, androidx.core: `getIntent()`
-  - androidx.core: `collapseActionView()`, `getAlphabeticModifiers()`, `getContentDescription()`,
-    `getIconTintList()`, `getIconTintMode()`, `getNumericModifiers()`, `getTooltipText()`,
-    `setAlphabeticShortcut(char, int)`, `setContentDescription(CharSequence)`,
-    `setIconTintMode(PorterDuff.Mode)`, `setNumericShortcut(char, int)`, `setShortcut(char, char,
-    int, int)`, `setTooltipText(CharSequence)`
 - `android.view.PointerIcon`
   - androidx.core: `create(Bitmap, float, float)`, `load(Resources, int)`
 - `android.view.View`
@@ -428,5 +413,3 @@ calls it.
     Bundle)`
   - androidx.emoji2: `deleteSurroundingText(int, int)`, `deleteSurroundingTextInCodePoints(int,
     int)`
-- `android.widget.EdgeEffect`
-  - androidx.core, androidx.recyclerview, androidx.viewpager: `draw(Canvas)`

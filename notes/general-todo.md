@@ -1883,14 +1883,6 @@ hour setting (the phone's switch, a desktop's clock format).
 - State: open; found 2026-12-25, :=GPL-parallel::P8=:.
 - Fix: a call of the `device` or `system` slot that says it.
 
-### ATL-438
-
-**`LinearLayout`'s dividers take their space but aren't drawn.** AOSP draws them in `onDraw`; here that override would give every
-`LinearLayout` a canvas.
-- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
-- Fix: a canvas only for one that shows dividers.
-- Where: `dine-atl/src/api-impl/android/widget/LinearLayout.java`.
-
 ### ATL-441
 
 **`WebView` lacks the calls of a browser:** `goBack`, `goForward`, `canGoBack`, `reload`, `getUrl`, `getTitle`, `getProgress`. An app that calls one gets
@@ -1903,8 +1895,8 @@ hour setting (the phone's switch, a desktop's clock format).
 **Small gaps of `android.app` and `android.view` against AOSP, each named by its author:**
 - `ActivityManager.RunningTaskInfo` and `RecentTaskInfo` aren't Parcelable, `JobInfo` and `JobWorkItem` neither: `Intent` had no Parcel form when
   they were written.
-- The picker dialogs don't validate: `TimePicker.validateInput` and `DatePicker.setValidationCallback` are missing; `TimePicker` keeps the 24 hour
-  flag and always shows 24 hours.
+- `DatePicker.setValidationCallback` is missing, so `DatePickerDialog` can't turn its OK button off.
+  `TimePicker` keeps the 24 hour flag and always shows 24 hours.
 - `View.animate()` makes a new animator at each call; `isOpaque`, `buildLayer` and `dispatchUnhandledMove` are missing.
 - `Window.Callback` lacks `onWindowAttributesChanged`, `dispatchGenericMotionEvent` and `dispatchKeyShortcutEvent`.
 - gtk: `setOnHoverListener` hears nothing, since only an override of `dispatchHoverEvent` turns hover events on (`src/shared/android_view_View.c`).
@@ -1922,6 +1914,82 @@ take and return dictionaries, with VAPID keys and reasons for a refused registra
 version 1, which the text no longer has (the last one: `specifications/dbus.md` at `69a69d17`).
 - Found 2026-12-25 (:=GPL-parallel::P10=:). Whether KDE's distributor still serves version 1 only, both or version 2 is unchecked.
 - Where: `dine-atl/src/backends/system/desktop-linux/push.c`, `dine-atl/meson.build` (`gdbus-codegen`).
+
+### ATL-470
+
+**Widgets and drawables that take their calls and show nothing, or less than Android.**
+- `Toolbar` has no menu: `getMenu`, `inflateMenu` and `setOnMenuItemClickListener` are absent. The action
+  bar's menu is :=general-todo::ATL-42=:.
+- `ZoomButtonsController` never shows, `RemoteViews.apply` answers null and its setters keep nothing,
+  `EdgeEffect` draws no glow and is always finished.
+- `RippleDrawable` draws its layers without the ripple and the hover background.
+- A container drawable that the toolkit draws doesn't cross-fade: the new child fades in, the old one goes at
+  once (`showCurrent` gives the toolkit one child). On a Java canvas `draw` draws both.
+- `QwertyKeyListener` opens no `CharacterPickerDialog`.
+- `LocaleSpan` changes nothing. Its comment says that `Paint` has no locale; `Paint` keeps text locales now,
+  but no text is shaped by them.
+- State: open, read from the code 2026-12-25 (:=GPL-parallel::P12=:); told by the authors of lanes L7 and L8.
+- Where: `dine-atl/src/api-impl/android/widget/`, `android/graphics/drawable/RippleDrawable.java`,
+  `DrawableContainer.java`, `android/text/method/QwertyKeyListener.java`,
+  `android/text/style/LocaleSpan.java`.
+
+### ATL-471
+
+**Public members of `android.*` that are missing**, compared with API 29. An app that calls one gets
+`NoSuchMethodError`, `NoSuchFieldError` or `NoClassDefFoundError`. `View` and `ViewGroup` are
+:=general-todo::ATL-322=:.
+- `Cursor`: `setNotificationUris`, `getNotificationUris`, `setExtras`.
+- `Activity`: `startActivityFromChild`, `startIntentSenderFromChild`, `finishActivityFromChild`,
+  `navigateUpToFromChild`.
+- `Menu`: `addSubMenu(CharSequence)`, `setGroupEnabled`, `setQwertyMode`, `isShortcutKey`, `performShortcut`.
+- `MenuItem`: `collapseActionView`, `getIntent`, `getMenuInfo`, `getAlphabeticShortcut`, `getNumericShortcut`,
+  `getActionProvider`, `setActionProvider`.
+- `ViewParent`: `createContextMenu`, `showContextMenuForChild`, `startActionModeForChild`,
+  `recomputeViewAttributes`, `requestTransparentRegion`, `keyboardNavigationClusterSearch` and the four of
+  accessibility.
+- `InputMethod` has its constants and no method.
+- `Notification`: the fields `contentIntent` and `actions`. Ours are package-private, as `intent` and a list,
+  and `NotificationManager` reads them.
+- `Resources.Theme.getChangingConfigurations`, and the class `android.opengl.EGLExt`.
+- State: open, read from the code 2026-12-25 (:=GPL-parallel::P12=:); no app was seen to end on one. AppCompat
+  calls `Menu.performShortcut` and `setQwertyMode` on key shortcuts. The abstract methods of `Menu`,
+  `MenuItem`, `ViewParent` and `InputMethod` were left out because our implementers lack them, so those come
+  first.
+- Where: `dine-atl/src/api-impl/android/`.
+
+### ATL-472
+
+**Text positions inside a ligature are those of its edges.** `Layout.getPrimaryHorizontal` gives a letter
+inside one the ligature's start on gtk, and `Paint.getOffsetForAdvance` answers cluster edges only. AOSP
+divides the ligature's width among its letters, as our `Paint.getRunAdvance` does.
+- State: open, read from the code 2026-12-25 (:=GPL-parallel::P12=:); told by the author of lane L6. What Core
+  Text answers on the phone is unchecked.
+- Where: `gfx_text_carets` in `dine-atl/src/slots/gfx.h` and `src/backends/gfx/gsk/text.c`,
+  `src/api-impl/android/graphics/Paint.java`.
+
+### ATL-473
+
+**NDK calls in libandroid that answer an error or nothing.**
+- `AndroidBitmap_compress` writes PNG only, from premultiplied sRGB pixels; JPEG and WebP answer
+  `ANDROID_BITMAP_RESULT_JNI_EXCEPTION`. `Bitmap.compress` in Java answers false for them, for the same
+  reason: the gfx slot encodes nothing but PNG.
+- `AMotionEvent_fromJava` and `AKeyEvent_fromJava` answer NULL.
+- State: open, read from the code 2026-12-25 (:=GPL-parallel::P12=:); told by the author of lane L2.
+- Where: `dine-atl/src/libandroid/bitmap.c`, `input.c`, `src/api-impl/android/graphics/Bitmap.java`,
+  `src/slots/gfx.h` (`gfx_bitmap_encode_png`).
+
+### ATL-474
+
+**Two of AOSP's rules for a new window are missing.**
+- `FLAG_TRANSLUCENT_STATUS` and `FLAG_TRANSLUCENT_NAVIGATION` change nothing. AOSP lays the content under the
+  bars for them, as `SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN` and `SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION` do
+  (`ViewRootImpl.getImpliedSystemUiVisibility`). `Window` sets both flags from the theme, and `sendFrame`
+  doesn't read them.
+- Nothing calls `restoreDefaultFocus` after a window's first layout. AOSP does when the app targets less than
+  API 28 or the window isn't in touch mode (`sAlwaysAssignFocus` in `ViewRootImpl.performTraversals`), so that
+  a view has the focus from the start. `View.clearFocus` has its half of that rule.
+- State: open, read from the code 2026-12-25 (:=GPL-parallel::P12=:); told by the author of lane L9.
+- Where: `dine-atl/src/api-impl/android/view/Window.java` (`readTheme`, `sendFrame`), `View.java`.
 
 ## DINE
 
@@ -1998,7 +2066,7 @@ third-party APKs into `Dine.app/dev`. Six are from atl_test_apks, whose README s
 redistribution; no upstream licence was read (Gravity Defied's first). osmdroid's demo app is Apache-2.0. The 11 from
 F-Droid have the licence F-Droid lists in their rows, most of them GPL-3.0, which asks for the source to go along.
 - Until then dev builds go to nobody (`docs/first-run.md` §8). Release builds bundle none.
-- Wanted: each APK's licence, next to its row there. :=bug-tracker::DINE-5=: covers api-impl.jar's notices only.
+- Wanted: each APK's licence, next to its row there. `licenses/Notices.txt` in the bundle covers Dine's own parts only.
 
 ### DINE-15
 
@@ -2080,6 +2148,14 @@ The rest of the work is planned in `notes/GPL-purge/parallel-run.md`, :=GPL-para
 **Landscape on iPhone.** Dine's `Info.plist` allows portrait only there (`UISupportedInterfaceOrientations`; the iPad list has all
 four), so turning the phone does nothing and an app made for landscape runs in portrait. Asked about by the user
 2026-12-25. Android apps also expect `setRequestedOrientation`, a configuration change and `Display.getRotation`.
+
+### DINE-22
+
+**No source offer for the OpenJDK code in the app's bundle.** `libopenjdk.a`, `libopenjdkjvm.a` and `core-oj-hostdex.jar`
+are under the GPL version 2 with the Classpath exception. The bundle carries the license text (`licenses/Notices.txt`),
+but not where to get the source, which section 3 asks for with a binary.
+- State: open, matters from the first copy that goes to somebody else. Found 2026-12-25 (:=GPL-parallel::P12=:).
+- Fix: a line in `apps/Dine/notices.list`'s output that names the published dine-art commit of the build.
 
 ## TOOL
 

@@ -3,6 +3,7 @@
 # accord: apps/<App>/Resources/{*.icon,*.xcassets} -> out/ios/assets/<App>, which xtool.yml lists.
 # Dev.xcassets holds the dev screens' assets; DINE_RELEASE=1 leaves it out. A catalog's LICENSE
 # (third-party icons) goes to licenses/<catalog>.txt: Assets.car can't carry it.
+# apps/<app>/notices.list names the license texts that go to licenses/Notices.txt.
 # Usage: tools/libexec/build-ios-assets.sh <App>
 set -euo pipefail
 
@@ -36,3 +37,11 @@ for catalog in "${catalogs[@]}"; do
     install -m644 "$catalog/LICENSE" "$out/licenses/${name%.xcassets}.txt"
   fi
 done
+
+if [[ -f $ROOT/apps/$app/notices.list ]]; then
+  # every bundle that carries the libraries owes their notices: a missing text stops the build
+  while IFS='|' read -r title files; do
+    printf '%s\n\n' "==== ${title% } ===="
+    for file in $files; do cat "$ROOT/$file"; echo; done
+  done < <(grep -v '^#' "$ROOT/apps/$app/notices.list") > "$out/licenses/Notices.txt"
+fi

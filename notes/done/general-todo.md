@@ -103,3 +103,8 @@ dine-atl c0805798. What is left: :=general-todo::ATL-273=:.
 ### ATL-126
 
 **`Region.setPath` walked every pixel row and every edge on each row.** 2026-12-25, :=GPL-parallel::P11=:, dine-atl ba614ecd (`RegionTest`).
+
+### ATL-438
+
+**`LinearLayout`'s dividers take their space but aren't drawn.**
+- State: discarded (2026-12-25): the same defect as :=bug-tracker::ATL-414=:, whose entry has its facts.
