@@ -75,8 +75,11 @@ BROKEN = ('/tests/resources/Broken_entry_data.jar', '/libziparchive/testdata/bad
           '/libziparchive/testdata/crash.apk')
 # Lane T replaces wolfSSL, which its author must not have read: no line of the room names it, and its files are gone.
 FORBIDDEN = {'T': re.compile(r'wolf(ssl|crypt|jsse|jce)', re.I)}
-FORBIDDEN_DIRS = {'T': ['third_party/wolfssl', '/usr/include/wolfssl', '/usr/lib/cmake/wolfssl', '/usr/share/doc/wolfssl']}
+FORBIDDEN_DIRS = {'T': ['third_party/wolfssl', '/usr/include/wolfssl', '/usr/lib/cmake/wolfssl', '/usr/share/doc/wolfssl'],
+                  'Z': ['third_party/bionic_translation/linker']}
 FORBIDDEN_FILES = {'T': ['/usr/bin/wolfssl-config', '/usr/lib/libwolfssl.so.46.0.0', '/usr/lib/pkgconfig/wolfssl.pc']}
+# Files that a room lacks beside its lane's: lanes.tsv has only dine-atl's, and the note describes code its author must not know.
+ABSENT = {'Z': ['dine-art/bionic_translation/linker/dlfcn.h', 'notes/ART-merge-14-12-26.md']}
 # Conscrypt's boot jar has classes of the names that lane T deletes.
 NOT_OLD = {'T': ('/conscrypt-hostdex.jar', '/conscrypt_classes.jar', '/conscrypt-hostdex_intermediates/')}
 DISALLOWED = ['WebSearch', 'mcp__*', 'ListMcpResourcesTool', 'ReadMcpResourceTool', 'ReadMcpResourceDirTool']
@@ -329,6 +332,8 @@ def create(lane, rev, accept=(), trees=None, linux_prefix=REAL / 'out/linux/pref
         else:
             roomtool.extract(REAL / repo, sha, room / repo)
     (room / '.gitmodules').unlink(missing_ok=True)
+    for rel in ABSENT.get(lane, ()):
+        (room / rel).unlink()
     for rel, old, new in ROOM_EDITS:
         roomtool.replace(room / rel, old, new)
 
@@ -371,7 +376,8 @@ def create(lane, rev, accept=(), trees=None, linux_prefix=REAL / 'out/linux/pref
     exclude.write_text(exclude.read_text() + ''.join(f'/{d}\n' for d in ('dine-atl', 'dine-art', '.claude')))
     for repo in REPOS:
         git(room / repo, 'add', '-A')
-        git(room / repo, 'commit', '-q', '-m', 'Room')
+        # its detached maintenance would write to the .git that is copied below
+        git(room / repo, '-c', 'maintenance.auto=false', '-c', 'gc.auto=0', 'commit', '-q', '-m', 'Room')
         (room / repo / '.git/commondir').write_text('.\n')
         shutil.copytree(room / repo / '.git', state / 'git' / (repo or 'dine'))
     leaks = shown(room, {r: state / 'git' / (r or 'dine') for r in REPOS}, targets, home.name,

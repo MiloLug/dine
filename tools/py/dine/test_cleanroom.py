@@ -431,7 +431,7 @@ class LaneAudit(unittest.TestCase):
         subprocess.run([*git, 'init', '-q'], check=True)
         (atl / 'old.c').write_text('int kept_by_the_room;\n')
         subprocess.run([*git, 'add', 'old.c'], check=True)
-        subprocess.run([*git, 'commit', '-q', '-m', 'Room'], check=True)
+        subprocess.run([*git, '-c', 'maintenance.auto=false', '-c', 'gc.auto=0', 'commit', '-q', '-m', 'Room'], check=True)
         shutil.copytree(atl / '.git', self.state / 'git/dine-atl')
         (atl / 'new.c').write_text(self.MINE + '\n')
         both = ''.join(cleanroom.digest(x) + '\n' for x in (OLD, self.MINE))
@@ -822,6 +822,12 @@ class Lanes(unittest.TestCase):
             self.assertEqual(words[words.index(path) - 1], '--tmpfs')
         with self.assertRaises(SystemExit):
             lanes.create('T', 'HEAD')
+
+    def test_lane_z_lacks_the_header_and_its_copy(self):
+        for rel in lanes.ABSENT['Z']:
+            self.assertTrue((lanes.REAL / rel).is_file(), rel)
+        words = lanes.namespace('Z')
+        self.assertEqual(words[words.index(str(lanes.REAL / 'third_party/bionic_translation/linker')) - 1], '--tmpfs')
 
     def test_names_that_are_no_lane(self):
         for lane in ('', '..', '../dine', '.state', 'a/b'):
