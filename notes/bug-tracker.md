@@ -2614,12 +2614,3 @@ before and after equalled a good run's, so the app had not skipped them.
   `media:extractor-interrupted-ios`, while Linux suites ran on the PC (:=GPL-parallel::P7=:). Suspected: the stream
   from the phone's log drops lines when the PC reads it too slowly.
 - Where: `tools/py/dine` (the ios target's log reader).
-
-### TOOL-50
-
-**`settings:notifications` (gtk) loses the last `desktop: close 4` now and then.** The fake desktop is a child of the
-app's process and gets SIGTERM when that ends (`PR_SET_PDEATHSIG`), so it can die before it reads the message that the
-app flushed to the bus just before its exit.
-- State: open; 2 of 5 runs on 2026-12-25. By reading; the app's side flushes (`remove_ongoing_notifications`).
-- Where: `dine-atl/tests/interpreter/desktop/fake_notifications.c`.
-- Fix: on SIGTERM, handle what is left in the bus connection, then exit.

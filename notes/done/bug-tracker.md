@@ -487,3 +487,8 @@ a French layout.
 
 **The unit test `test_run_row_fails_when_atl_ends_itself` can fail under load.**
 - State: discarded (2026-12-25): the same defect as :=bug-tracker::TOOL-34=:, whose entry has its facts.
+
+### TOOL-50
+
+**`settings:notifications` (gtk) lost the last `desktop: close 4` now and then: the fake desktop died with the app.** Fixed
+2026-12-25, dine-atl c3943c30: it is the app's parent now and ends after the bus has passed on everything.
