@@ -2158,6 +2158,8 @@ broken (found 2026-11-14 to 2026-11-21: the instruments audit, the A9 review, th
   `RegistryTest#testStaleRows`' last assertion can only see null; no update changes a package's
   components, so no check reads the index tables after one.
 - `PackageContextTest` loads no class or resource through a package context.
+- A foreground service whose last client unbinds: nothing checks that its notification goes (`ATLLoadedApp`, the second
+  `atlDestroyed()`; the end through `stopService` has `settings:notifications`).
 - No run reaches a commit that throws: `ATLInstaller.end`'s `landed` reads for an install and an
   uninstall are code-path proof only (no failure can be planted there without a product hook).
 - `AppStateTest` (`--one-vm`) checks receivers, preferences and installer sessions per app; jobs and

@@ -1,12 +1,11 @@
 # The parallel clean-room run
 
 The plan for the rest of the GPL purge (:=general-todo::DINE-20=:): about 600 dine-atl files, wolfSSL,
-the docs, and a review of our own files. :=GPL-parallel::P2=: to :=GPL-parallel::P7=: are done; next is
-:=GPL-parallel::P8=:, in a new session. What is GPL and how much is
+the docs, and a review of our own files. :=GPL-parallel::P2=: to :=GPL-parallel::P8=: are done; next is
+:=GPL-parallel::P9=:, in a new session. What is GPL and how much is
 in `README.md`. The finished serial run is in `../done/ATL-clean-18-12-26.md` and `clean-room-run.md`.
 
-Its tasks are :=GPL-parallel::P2=: to :=GPL-parallel::P12=:, namespace `GPL-parallel`. Run them in that order, except where :=GPL-parallel::P8=: says
-otherwise. Each session that commits asks the user first: the git hook reads only that session's words.
+Its tasks are :=GPL-parallel::P2=: to :=GPL-parallel::P12=:, namespace `GPL-parallel`. Run them in that order. Each session that commits asks the user first: the git hook reads only that session's words.
 Nothing is pushed.
 
 ## Approach
@@ -84,7 +83,7 @@ upstream's own edits state no license. They ship in the app.
 ### What is left
 
 `lanes.tsv` names the lane of each file; `lanes.py` cuts it from `dine-atl-files.tsv` and fails on a file no rule
-matches. 600 files, 17,306 upstream lines not found in AOSP, 3,655 of them docs. Left out: tests, generated and
+matches. How much is left after :=GPL-parallel::P8=: is in `README.md`. Then: 600 files, 17,306 upstream lines not found in AOSP, 3,655 of them docs. Left out: tests, generated and
 license files, and the 34 files with matches that the finished run wrote (`rewritten.txt`).
 
 | Lane | Contents | Files | Lines |
@@ -400,24 +399,39 @@ The integrator then, per lane:
 
 ### P8: The other lanes
 
-6 rooms, unless the pilot says otherwise. Order: L2, L3, L5, L6, L7, L12, then L8, L9, L10, L11. A, T (:=GPL-parallel::P9=:) and Z (:=GPL-parallel::P10=:)
-take rooms as they free up. A new room starts from the latest integrated commit.
-- For the seam lists: `ATLLoadedApp` offers no way to stop a service from inside, which `Service.stopSelf` needs
-  (:=general-todo::ATL-360=:); `MemoryFile.c` could move to `src/shared` (:=general-todo::ATL-105=:).
-- Finished lanes merge in batches: the Linux gate for the stack, one phone pass, bisect when red. The failing lane's
-  author fixes it. Rerun a flaky test alone before blaming a lane.
-- Open questions go to the user in batches; the author goes on with other files.
-- Lane A is in dine-art, so its room needs a tree without these files there, and a spec by hand: `androidfw_c_api.h` is what
-  dine-atl's C and ART's build use, so its function names, types and struct layouts stay. `LambdaProxy.java` is upstream's
-  own file under OpenJDK's license (GPL-2.0 with the Classpath exception); its replacement also closes
-  :=bug-tracker::ART-28=:. The files are not in `lanes.tsv`, which covers dine-atl only.
-- `lanes.py create` stops when the tree shows a lane's private name of 9 letters or more, or an old line of it in the
-  superproject. It can't find a leak in prose (a comment in `LambdaMetafactory.java` told how the old `LambdaProxy` worked).
-  So read, before each room, every comment outside the lane that mentions one of its classes or C files. A reworded
-  comment stays reworded in the repo: an edit made only for the room would quote the old text in `tools/cleanroom/`.
-- L11 and L12 also document each non-Android class nothing in our repos uses, in `dine-atl/doc/`: what it is, who made
-  it, which apps expect it. They are `com/htc/*`, `com/google/android/vending/*` (Play's license check and
-  expansion-file downloader; use Google's published source if its license allows) and `ATLKeyboardViewer`.
+Done 2026-12-25: every lane is rewritten; none had to keep its old files. Commits: the lanes' rows in `README.md`, "Done in the clean room".
+
+| | L2 | L3 | L5 | L6 | L7 | L8 | L9 | L10 | L11 | L12 | A |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Upstream lines | 1,241 | 717 | 651 | 1,079 | 1,265 | 1,431 | 1,377 | 1,300 | 1,087 | 1,168 | 1,438 |
+| Files | 20 | 42 | 13 | 46 | 53 | 56 | 82 | 75 | 74 | 70 | 5 |
+| Author turns | 3 | 2 | 2 | 2 | 2 | 2 | 3 | 2 | 2 | 3 | 2 |
+| Author minutes | 126 | 145 | 138 | 182 | 156 | 121 | 239 | 133 | 113 | 212 | 110 |
+| Usage at API prices, $ | 27.50 | 39.35 | 14.96 | 29.33 | 21.53 | 29.36 | 48.87 | 41.92 | 34.48 | 48.01 | 14.54 |
+| Upstream-equal lines kept | 138 | 34 | 4 | 98 | 22 | 100 | 99 | 18 | 8 | 120 | 33 |
+
+Together: 12,754 lines in 28 hours of author time and $350. No leak: the audits found only AOSP's lines, common calls, and web
+fetches that the room refused.
+
+- **ATL-413** came first (dine-atl `6a26e77e`): widgets measure through one read, so that no lane's `View` depends on another's.
+- **Lane A** is in dine-art: `lanes.py` builds a room without its files there. `.gitlab-ci.yml` (upstream's, 12 lines) is still there; its deletion waits for
+  the user.
+- **The old/new review found faults that no suite saw** and gave the second turn its message.
+- **Joins:** what two lanes changed at both ends (a scripted dialog answer, the installer's callbacks, the end of a service) was written by a fresh agent in
+  a bare directory with only clean files, since the integrator has seen the old ones. A `reviewer` read them afterwards.
+- **A test counts after it failed:** batch 4's 13 review fixes were broken at once in one build, and each was caught by its own test.
+
+- **The runs that count for P8** are the last ones, on the final code after a full rebuild: the whole Linux gate (`gate-g2`: no regression; one known unit
+  flake, gone on a rerun) and the whole phone pass (`phone-g2`: interpreter 48 of 48, only :=bug-tracker::ART-37=: fails). The batches' own gates may have run on
+  jars that were stale in part (first trap).
+
+**Traps**
+- Copy a room's files with a new mtime. `place.py` kept the room's, and after a build made in between ninja took `hax.jar` for current: a whole gate ran on
+  old code. It uses `shutil.copy` now.
+- A second turn's files: merge with the first placing as the base. `place.py --apply` stops at them, and copying whole files undoes joins.
+- A lane that leaves a file of another lane as it found it still "changes" it by the base of its room. Name the files to leave out before placing.
+- The two sides of a contract that both changed show only in the merged tree: batch 4 had four failing tests that no room had.
+- `bash`, not zsh, for loops over file lists; one debug server for gtk pictures and the phone.
 
 ### P9: Conscrypt over BoringSSL
 
@@ -462,7 +476,7 @@ Room Z.
 
 ### P11: Our own files, generated files, docs
 
-- The 178 `ours_review_*` files (:=general-todo::DINE-10=:): dirty reviewers compare each with upstream's history and
+- The 210 `ours_review_*` files (:=general-todo::DINE-10=:), without those a lane's author wrote (its commit added them): dirty reviewers compare each with upstream's history and
   mark derived functions. Those are cut out, specified and written by a clean author, with the cut file as skeleton.
   A file found clean is listed with its evidence.
 - `R.java`, `Manifest.java` (both pairs) and `framework-res.apk`: one build step makes them together with `aapt` from
@@ -473,8 +487,9 @@ Room Z.
   and two commented-out `<enum name="default" value="0" />` (2498, 2562). With AOSP's text `aapt` stops with
   `invalid symbol: 'default'`; with only line 10123 changed it writes the invalid name `multi-select` into `R.java`. It
   needs a tool that takes both names; whether `aapt2` does is not checked.
-- Lane D, in a room with a fresh author: write each doc new from the tree, or delete it where nothing is lost. The user
-  sees the deletions first.
+- Lane D, in a room with a fresh author: write each doc new from the tree, dine-art's `README.md` (35 upstream lines) too, or delete
+  it where nothing is lost: the logo, the diagram, screenshots, a doc whose content is elsewhere. Each deletion is listed for the
+  user with its reason (decided 2026-12-25).
 
 ### P12: Seams and the end
 
