@@ -48,6 +48,7 @@ shows the file timestamp category (`stat`, `fstat`, `lstat`) and the disk space 
 | `libgraphene-1.0.a` | graphene | MIT | notice |
 | `stb_vorbis.c`, compiled into `libtranslation_layer_main.a` (dine-atl's `subprojects/stb.wrap`) | stb_vorbis | MIT or public domain (the Unlicense), the user's choice | nothing (public domain) |
 | `libfdlibm.a` | fdlibm | Sun notice (`dine-art/external/fdlibm/NOTICE`) | notice |
+| ICU4J 58.2 in `core-libart-hostdex.jar`, with zone data of `icu-data` | ICU | ICU License (`dine-art/external/icu/NOTICE`); the zone data Unicode License v3 (`LICENSE.icu-data`) | notice |
 | `libicu*.a` | ICU | Unicode License v3, plus the third-party licenses appended to its `LICENSE` | notice |
 | `liblz4.a` | lz4 (`lib/` only) | BSD 2-Clause | notice |
 | `liblzma.a` | xz | 0BSD | nothing |

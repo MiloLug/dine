@@ -710,6 +710,8 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - iOS checks the host in SecTrust whenever it is known (:=bug-tracker::ART-47=:).
 - Provider order: Conscrypt's two, Bouncy Castle, `CertPathProvider`. Harmony's `Crypto` provider is gone, as in
   Android 9.
+- ICU4J's time zone data is newer than ICU4J itself: version, source and the steps for an update are in
+  `external/icu/README.dine.md`.
 - `SIGPIPE` is ignored on Apple, where a write to a closed socket can deliver it to a thread that isn't ART's
   (`runtime_linux.cc`). `AsynchronousCloseMonitor` uses `SIGIO` there: Darwin has no realtime signals.
 
