@@ -82,8 +82,8 @@ FORBIDDEN_DIRS = {'T': ['third_party/wolfssl', '/usr/include/wolfssl', '/usr/lib
 FORBIDDEN_FILES = {'T': ['/usr/bin/wolfssl-config', '/usr/lib/libwolfssl.so.46.0.0', '/usr/lib/pkgconfig/wolfssl.pc']}
 # Files that a room lacks beside its lane's: lanes.tsv has only dine-atl's, and the note describes code its author must not know.
 ABSENT = {'D': ['dine-art/README.md'],
-          # they tell in words how the old sensor and share code worked
-          'W': ['notes/done/M7a.md', 'notes/done/M7b.md', 'notes/done/platform-features.md'],
+          # they tell in words how the old code of the lane's gaps worked
+          'W': [f'notes/done/{n}.md' for n in ('M7a', 'M7b', 'M7c', 'atl-port', 'platform-features')],
           'Z': ['dine-art/bionic_translation/linker/dlfcn.h', 'notes/ART-merge-14-12-26.md']}
 # Conscrypt's boot jar has classes of the names that lane T deletes.
 NOT_OLD = {'T': ('/conscrypt-hostdex.jar', '/conscrypt_classes.jar', '/conscrypt-hostdex_intermediates/')}
@@ -351,7 +351,8 @@ def create(lane, rev, accept=(), trees=None, linux_prefix=REAL / 'out/linux/pref
     for name in headers:
         (room / 'dine-atl' / HEADERS / name).unlink(missing_ok=True)
     given = '\n'.join(p.read_text(errors='replace') for p in sorted(overlay.rglob('*')) if p.is_file()) if overlay else ''
-    names = set(private_names.names(targets, home)) - set(WORD.findall(given)) if targets else set()
+    parts = [p.read_text(errors='replace') for t in targets if overlay and (p := overlay / home.name / t).is_file()]
+    names = set(private_names.names(targets, home)) - set(WORD.findall('\n'.join(parts))) if targets else set()
     old = set().union(*lane_lines(targets, home != ATL)) - set(map(norm, given.split('\n'))) if targets else set()
     if targets:
         lines = old_lines(targets, home) - {' '.join(line.split()) for line in given.split('\n')}

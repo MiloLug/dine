@@ -102,8 +102,8 @@ New code we write is ours, under any license, as long as it copies no ATL code.
   declaring code fair use on those facts.)
 - Code moved out of ATL files stays theirs: `src/shared` and the `gtk`, `glib` and `gsk`
   backends. The backends written for Dine (`uikit`, `cfrunloop`, `embedded`, `headless`, `cli`,
-  `poll`, `record`, `records`) have only our commits and none on upstream `master`; whether any
-  of them carries code moved from ATL files wasn't checked (:=general-todo::DINE-10=:).
+  `poll`, `record`, `records`) have only our commits and none on upstream `master`; the review of
+  :=GPL-parallel::P11=: found the functions that came from ATL files, and they were written new.
 
 Size of ATL. An **AOSP header** here means an AOSP or Apache license notice in a file's first
 20 lines:

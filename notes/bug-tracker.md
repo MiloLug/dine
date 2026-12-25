@@ -321,6 +321,14 @@ checked.** `ConscryptEngine` chooses the session to resume in `beginHandshake()`
 - Fix: at the handshake's end, refuse when `HTTPS` is asked for and a resumed session has `endpointIdentified` false.
 - Where: `dine-art/external/conscrypt/common/src/main/java/org/conscrypt/ConscryptEngine.java`.
 
+### ART-52
+
+**liblog reads a digit priority in `ANDROID_LOG_TAGS` 48 too high** (`*tags - '\0'`), so `tag:3` hides everything of the tag. The letters
+(`tag:d`) work. AOSP's own mistake, still in `android-security-10.0.0_r75`.
+- State: open, read from the code 2026-12-25.
+- Where: `dine-art/system/core/liblog/fake_log_device.c:231`.
+- Fix: subtract `'0'`.
+
 ## ATL
 
 ### ATL-2
@@ -1415,7 +1423,8 @@ holds other values than AOSP's `core/res/res/values/config.xml` at android-secur
 - State: open (code-checked against the tag's file).
 - Where: `dine-atl/res/framework-res/res/values/config.xml`;
   `dine-atl/src/api-impl/android/os/SystemVibrator.java` (the calendar-date constant).
-- Fix: AOSP's four arrays in framework-res (and `R.java`), and the constant goes.
+- Fix: AOSP's four arrays in framework-res, the new one with its lines in `symbols.xml` and `ids.txt`, and the
+  constant goes.
 - Found 2026-11-30 (:=M7a::T4=:).
 
 ### ATL-208
@@ -1580,8 +1589,8 @@ prompt on the calling thread (the app's main thread for the by-hand button).
 - State: open, seen on gnome-keyring 51.1 in a private D-Bus session (:=M7c::T10=:): with no display
   for the prompt, "decrypt" logged nothing in 20 s; a fresh-prefix install went through, and its
   key was still there after the unlock.
-- Unchecked (:=M7c::T3=:'s review): a put whose clear skipped a locked item leaves two items with one
-  alias, and a get returns either; with no Secret Service, `generateKey` throws `ProviderException`
+- A put with a locked old item fails since ba614ecd and stores nothing.
+- Unchecked (:=M7c::T3=:'s review): with no Secret Service, `generateKey` throws `ProviderException`
   and `getKey` throws, where the code before :=atl-port::M7c=: handed back an in-session key.
 - Where: `dine-atl/src/backends/system/desktop-linux/keystore.c`.
 
@@ -2280,6 +2289,27 @@ program with a `GtkDropDown` does the same (seen by the user 2026-12-25; microso
 - Not bugs, though both looked so by hand in `widgets.apk`'s `PickersActivity`: the test switches off "Venus" (no hover, no pick), and the slider
   once it is past 8.
 
+### ATL-456
+
+**The desktop accelerometer may point the wrong way: the backend negates every axis.** Android's still device reads +9.81 on the axis that points
+up. The kernel's `Documentation/devicetree/bindings/iio/mount-matrix.txt` describes the same sign for an accelerometer, which would make the
+negation wrong; drivers may differ.
+- State: open, read from the code 2026-12-25; no device with an IIO accelerometer was tried.
+- Where: `dine-atl/src/backends/device/desktop-linux/sensors.c` `tick`; the native test `device-iio` expects the negated values.
+
+### ATL-457
+
+**A font's `leading` is 0 in the gsk and record backends, and Core Text's in coregraphics,** so `TextView.getLineHeight` can differ between
+Linux and the phone.
+- State: open, read from the code 2026-12-25; the value on the phone isn't checked.
+- Where: `gfx_text_font_metrics` in `dine-atl/src/backends/gfx/{gsk,record,coregraphics}/`.
+
+### ATL-458
+
+**Intents over D-Bus ignore `android:exported`:** any program of the user's session starts any activity or service of a running app.
+- State: open, seen on gtk 2026-12-25 (an activity with `exported="false"` started). `dine-atl/doc/DBusIntentApi.md` says so.
+- Where: `dine-atl/src/main-executable/actions.c`.
+
 ## DINE
 
 ### DINE-1
@@ -2630,3 +2660,12 @@ before and after equalled a good run's, so the app had not skipped them.
   `media:extractor-interrupted-ios`, while Linux suites ran on the PC (:=GPL-parallel::P7=:). Suspected: the stream
   from the phone's log drops lines when the PC reads it too slowly.
 - Where: `tools/py/dine` (the ios target's log reader).
+
+### TOOL-51
+
+**`env.sh` doesn't add the Linux prefix's `share` to `XDG_DATA_DIRS`, so bionic_translation never reads its table of library names** and an
+app's `libc.so` and `libstdc++.so` are looked up among the host's libraries.
+- State: open, seen 2026-12-25 with `LD_DEBUG=files` and an app with native code; the app started both ways.
+- Workaround: `XDG_DATA_DIRS="$DINE_LINUX_PREFIX/share:/usr/local/share:/usr/share"` for the run.
+- Where: `env.sh`; the reader is `third_party/bionic_translation/linker/dlfcn.c`. With the fix, change "An app's native libraries" in
+  `dine-atl/doc/Architecture.md`.

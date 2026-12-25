@@ -506,6 +506,20 @@ Room Z.
   it where nothing is lost: the logo, the diagram, screenshots, a doc whose content is elsewhere. Each deletion is listed for the
   user with its reason (decided 2026-12-25).
 
+**Done 2026-12-25.** dine-atl `8b442604` (resources), `ba614ecd` (derived files), `bbd18a2f` (curves), `d270865f` (docs), `6dd71112` (notices), dine-art `7759d3fb`.
+
+- **The review read 270 files** (195 of the 210 and 75 `ours_no_signal`): 224 clean, 27 with parts of AOSP or Skia, 9 with
+  derived functions, 10 unsure. Four of the unsure went to lane W too, six stayed after a third reader. The `ours_no_signal`
+  files came in because one of them, `sensors.c`, was derived.
+- **Lane W** (`rewrite/W.md`): three author turns. `shell_portal` (`open.c`) came out the same as before, so the commit doesn't
+  show it. The lane also ended two defects: a bitmap drawn with its source partly outside it
+  erased the rest of its target in modes such as SRC, and the accelerometer's numbers were read in the user's locale.
+- **Resources:** `dine-atl/build-aux/framework_res.py` makes the package and the classes with `aapt2`; no id differs. `attrs.xml` is AOSP's:
+  `aapt2` takes both `multi-select` and `default`. `android.Manifest` lost six permissions and 26 groups that
+  no AOSP manifest from 10 to 17 has.
+- **`lanes.py create --overlay DIR`** gives an author files of ours in place of skeletons; the archive of a room keeps the overlay, the
+  messages, the settings and the list of what the room lacked.
+
 ### P12: Seams and the end
 
 - In 2 rooms with fresh authors: rewrite what the lanes left on their seam lists, that is shared declarations with

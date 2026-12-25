@@ -28,7 +28,8 @@ inside a gap are yours to choose. Seams are the declarations in `src/slots/`, `s
   - The destination may be the clip.
   - A path may reach far outside an `int`'s range, or hold infinities and NaN: no undefined cast. What lies inside the
     clip still counts.
-  - The work must be in proportion to the part of the path that the clip can show, not to the path's extent.
+  - The work must be in proportion to the part of the path that the clip can show, not to the path's extent. A tall
+    path with many edges must not cost rows times edges; the static functions above the gap do cost that.
   - `path.h` reads a path. The static functions above the gap are free to use or change.
 - **Tests.** framework `graphics` (Region).
 
@@ -38,17 +39,19 @@ The accelerometer of a Linux host through the kernel's Industrial I/O sysfs. Gap
 sample, `MIN_PERIOD_US`.
 
 - **The kernel's ABI** (`Documentation/ABI/testing/sysfs-bus-iio`; the room can't open it). Per device under
-  `/sys/bus/iio/devices`: `in_accel_{x,y,z}_raw`, integers; `in_accel_offset`, optional, added to the raw value first;
-  `in_accel_scale`: "Units after application of scale and offset are m/s^2"; the mount matrix, optional, in
-  `in_accel_mount_matrix`, `in_mount_matrix` or `mount_matrix`, as `0, 1, 0; 1, 0, 0; 0, 0, -1`.
+  `/sys/bus/iio/devices`: `in_accel_{x,y,z}_raw`, integers; `in_accel_offset` or, per axis, `in_accel_{x,y,z}_offset`,
+  optional, added to the raw value first; `in_accel_scale`: "Units after application of scale and offset are m/s^2";
+  the mount matrix, optional, in `in_accel_mount_matrix`, `in_mount_matrix` or `mount_matrix`, as `0, 1, 0; 1, 0, 0;
+  0, 0, -1`.
 - **Which device.** One that has the three channels and the scale; without a matrix its axes are the screen's. The
   choice doesn't depend on the directory's order.
 - **When one is found**, `device` is its directory (NULL: none) and `accelerometer` gets its `name` from the device's
   sysfs `name` without the newline, a fixed one when there is none; `resolution`, the scale; `max_range` from
   `max_range()`.
 - **Values.** `tests/device/iio_test.c` fixes sign and matrix order: each axis in m/s², negated, then turned by the
-  matrix. An event goes out through `atl_upcall_sensor_event` with index 0, the time of `atl_elapsed_ns()`,
-  `SENSOR_STATUS_ACCURACY_HIGH` and three values. A sample that can't be read is left out; the stream goes on.
+  matrix (as a row vector times the matrix). An event goes out through `atl_upcall_sensor_event` with index 0, the
+  time of `atl_elapsed_ns()`, `SENSOR_STATUS_ACCURACY_HIGH` and three values. A sample that can't be read is left out;
+  the stream goes on.
 - **Period.** `MIN_PERIOD_US` is 10000: `iio_test.c` checks `min_delay_us`. The callers never ask for less.
 - **Tests.** native `device-iio` (gtk). Add a device without a mount matrix.
 
@@ -69,8 +72,9 @@ Gap: `ninepatch_slices` and its helpers. The header holds the contract; parsing 
   - Divs come from an app's file: out of order or outside the bitmap must not give a rectangle outside the bitmap or
     an overflow of `*slices`.
   - Neighbours share an edge exactly, so no seam shows. The callers draw in floats.
-- **Tests.** native `gfx-ninepatch`, framework `graphics` (NinePatchTest). Add a native test of `ninepatch_slices`: an
-  empty and a transparent section, an axis without a stretched one, too little room, divs out of order.
+- **Tests.** native `gfx-gsk-ninepatch` (gtk), framework `graphics` (NinePatchTest). Add a native test of
+  `ninepatch_slices`: an empty and a transparent section, an axis without a stretched one, too little room, divs out
+  of order.
 
 ## `src/api-impl-jni/graphics/android_atl_ATLCanvas.c`
 
@@ -88,8 +92,8 @@ caller has a local frame.
 ## `src/shared/keys.h`
 
 Android's key codes and meta state bits for C, from AOSP's `KeyEvent.java`: `ATL_KEYCODE_<NAME>` and
-`ATL_META_<NAME>`, those that C code here uses, and no others (`grep -rn 'ATL_KEYCODE_\|ATL_META_' src native`). Runs
-of codes (digits, letters, function keys, the number pad) have the first one only, and the maps add to it.
+`ATL_META_<NAME>`, those that C code here uses, and no others (`grep -rn 'ATL_KEYCODE_\|ATL_META_' src`). Runs of
+codes (digits, letters, function keys, the number pad) have the first one only, and the maps add to it.
 
 ## `src/backends/shell/desktop-linux/share.c`
 
@@ -109,8 +113,8 @@ the real dialog; the user checks it by hand.
 
 ## `src/backends/shell/desktop-linux/open.c`
 
-Gap: `shell_portal` (`portal.h`): the process's one `XdpPortal`, made on first use, on the GTK main thread, never
-freed.
+Gap: `shell_portal` (`portal.h`): as `portal.h` says: every call returns the same object, which the callers don't
+free.
 
 ## `src/backends/shell/desktop-linux/pick.c`
 
@@ -120,8 +124,8 @@ Gaps: `struct pick`, which goes to the callbacks (`answer` reads `pick->request`
 
 - Shows a `GtkFileDialog` over the app's window (`ui_window_host_view`) that blocks it. Three kinds: open one file,
   open several, save. The callbacks `opened_one`, `opened` and `saved` finish them.
-- The title says which it is. A suggested name is shown. MIME types limit an open dialog to files of any of them; no
-  types, or one that means any file, sets no limit.
+- The dialog has a title of your choice. A suggested name is shown. MIME types limit an open dialog to files of any of
+  them; no types, or one that means any file, sets no limit.
 - `shell: pick shown` on stdout (`log_line`).
 
 ## `src/backends/system/desktop-linux/keystore.c`
@@ -133,10 +137,13 @@ Secrets in the desktop's Secret Service through libsecret. Gaps: the schema and 
   `alias` and `created` (ms since 1970, decimal). Older items lack `created` and still count. The name must match on a
   lookup.
 - libsecret replaces an item only when all its attributes are equal; after a put the alias has one item, the new one.
+  In a locked collection libsecret's clear may skip items and still report success: the rule holds there too, or put
+  returns false.
 - The secret is binary. False when the service fails, after a line on stderr (`failed`).
 - **Tests.** `test interpreter --gtk -f system` and framework `system` (KeyStoreTest) with `--gtk` run this file on
-  libsecret's file backend (`keyring_env` in `tools/py/dine/gtkdrive.py`), where a clear empties the whole file. A
-  real Secret Service is checked by hand.
+  libsecret's file backend (`keyring_env` in `tools/py/dine/gtkdrive.py`), which ignores the schema's name: packages
+  share their aliases there, and a clear without attributes empties the whole file. A real Secret Service is checked
+  by hand.
 
 ## Bitmaps: `src/backends/gfx/cairo/painter.c`, `src/backends/gfx/coregraphics/draw.c`
 
@@ -150,7 +157,7 @@ paints nothing. The comments at the gaps say what the code after them expects.
   with `src` partly outside.
 - CoreGraphics: the context is y down; `CGContextDrawImage` puts an image's top at the rectangle's larger y. Checked
   on the phone by the integrator.
-- **Tests.** framework `graphics` headless (cairo); the interpreter's `views` and `render` on the phone.
+- **Tests.** framework `graphics` headless (cairo); the interpreter's `views` and `draw` on the phone.
 
 ## `src/backends/ui/uikit/view.m`
 

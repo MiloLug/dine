@@ -98,3 +98,7 @@ dine-atl c0805798. What is left: :=general-todo::ATL-273=:.
 ### ATL-65
 
 **`Dialog.create`.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 1525b197 (`DialogTest#testCreateMakesTheContentBeforeShow`).
+
+### ATL-126
+
+**`Region.setPath` walked every pixel row and every edge on each row.** 2026-12-25, :=GPL-parallel::P11=:, dine-atl ba614ecd (`RegionTest`).

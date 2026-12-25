@@ -324,18 +324,9 @@ draw large FILL_AND_STROKE text into a bitmap and compare where the stroke's mid
 glyphs' edges fall.
 - Where: `dine-atl/src/backends/gfx/gsk/canvas.c` `draw_text`.
 
-### ATL-126
-
-**`Region.setPath` walks every pixel row of its area and every edge on each row.** With no clip the
-area is the path's bounds (`Path.op` passes none), so a tall path costs rows times edges
-(`region_set_path`, `rasterize` in `dine-atl/src/shared/region.c`). An edge table sorted by its top
-row would visit only the edges a row crosses.
-
 ### ATL-127
 
 **Graphics behaviour no test would see break** (overhaul A1, 2026-11-14; A4 and A11 added to it):
-- a nine-patch with an empty patch, a transparent patch or an axis without a stretch section
-  (`ninepatch_slices`; the golden's one nine-patch reaches none);
 - `RGBA_F16` conversions (`bitmap_pack`, `bitmap_unpack`);
 - the frees of paints, paths, shaders and a display list's refs: only drawables, dialogs and views
   print a line a script greps;
@@ -1964,9 +1955,6 @@ again. It should be disabled with a footer that says why. :=atl-port::M8a=: buil
 
 **Licensing checks for a packaged app** (`notes/licensing-future.md`):
 - ATL's `uikit` backend, for private APIs;
-- whether the backends written for Dine (`uikit`, `cfrunloop`, `embedded`, `headless`, `cli`,
-  `poll`, `record`, `records`) carry code moved from ATL files
-  (owner: :=GPL-parallel::P11=:);
 - the last ~14k characters of the App Store Review Guidelines page, which shows no update date;
 - a private-API scan of the linked binary beyond the grep and the required-reason symbols;
 - how many of the 505 dine-atl Java files without an AOSP header are AOSP copies with the headers

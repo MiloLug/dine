@@ -17,7 +17,7 @@ BEFORE_SWAPS = '06389e3f'
 ART_LANE = 'A'
 OJLUNI = 'libcore/ojluni/src/main/java'
 ART_FILES = ['libandroidfw/androidfw_c_api.cpp', 'libandroidfw/include/androidfw/androidfw_c_api.h',
-             f'{OJLUNI}/java/lang/invoke/LambdaProxy.java', 'Makefile', 'art-standalone.pc.in', '.gitlab-ci.yml']
+             f'{OJLUNI}/java/lang/invoke/LambdaProxy.java', 'Makefile', 'art-standalone.pc.in']
 
 # Lane W, in dine-atl: files of ours that hold upstream's code in part (rewrite/W.md); lanes.tsv lists only upstream's.
 OWN_LANE = 'W'

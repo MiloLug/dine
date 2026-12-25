@@ -5,6 +5,10 @@ Entries of `notes/bug-tracker.md` that are fixed or discarded, in its namespace 
 
 ## Fixed
 
+### ATL-460
+
+**Curves came out about 5% too large in region fills and point tests (`Path.op`, `Region.setPath`, `path_contains`).** 2026-12-25, dine-atl bbd18a2f (`path`).
+
 ### ATL-454
 
 **gtk: a widget of GTK's inside a view that draws through Java could miss its redraw: a slider in a list stood still until a click elsewhere.** 2026-12-25, dine-atl e1ce0027 (`ui-redraw`).

@@ -110,6 +110,16 @@ class BuilderTest(TemporaryFolderTest):
         self.build(source=copy, jar=self.out / 'b.jar', env={'TZ': 'Asia/Tokyo'})
         self.assertEqual(self.jar.read_bytes(), (self.out / 'b.jar').read_bytes())
 
+    def test_two_sources(self):
+        write(self.source / 'A.java', 'class A { p.R r; }')
+        generated = self.root / 'generated'
+        write(generated / 'p/R.java', 'package p; public class R {}')
+        self.build('--source', generated)
+        self.assertEqual(names(self.jar), {'META-INF/MANIFEST.MF', 'A.class', 'p/R.class'})
+        _, inputs = read_depfile(self.depfile)
+        self.assertEqual(set(inputs), {str(path) for path in (
+            self.source, self.source / 'A.java', generated, generated / 'p', generated / 'p/R.java', BOOT)})
+
     def test_class_path(self):
         library = self.root / 'library'
         write(library / 'p/L.java', 'package p; public class L { public static int f() { return 7; } }')
@@ -196,6 +206,7 @@ class MesonTest(TemporaryFolderTest):
         write(self.root / 'meson.build', f'''project('test')
 java_jar = [find_program('{BUILDER}'), '--javac', '{JAVAC}', '--boot-class-path', '{BOOT}']
 jni_headers = meson.current_source_dir() / 'headers'
+framework_java = meson.current_source_dir() / 'generated'
 subdir('api-impl')
 subdir('ghax')
 ''')
@@ -206,6 +217,7 @@ subdir('ghax')
         ghax = self.root / 'build/ghax/ghax.jar'
         base = 'package p; public class Base { public static final int VALUE = %d; native void f(); }'
         write(self.root / 'api-impl/p/Base.java', base % 1)
+        (self.root / 'generated').mkdir()
         write(self.root / 'ghax/User.java', '''class User {
             public static void main(String[] a) { System.out.println(p.Base.VALUE); }
         }''')
@@ -221,6 +233,19 @@ subdir('ghax')
         write(self.root / 'api-impl/p/Base.java', base % 2)
         self.rebuild()
         self.assertEqual(java(f'{ghax}:{hax}', 'User'), '2')
+
+        generated = self.root / 'generated/q/R.java'
+        write(generated, 'package q; class R { static final int VALUE = 2; }')
+        self.rebuild()
+        with zipfile.ZipFile(hax) as archive:
+            before = archive.read('q/R.class')
+        write(generated, 'package q; class R { static final int VALUE = 3; }')
+        self.rebuild()
+        with zipfile.ZipFile(hax) as archive:
+            self.assertNotEqual(archive.read('q/R.class'), before)
+        generated.unlink()
+        self.rebuild()
+        self.assertNotIn('q/R.class', names(hax))
 
         added = self.root / 'ghax/Added.java'
         write(added, 'class Added {}')

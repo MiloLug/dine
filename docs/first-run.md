@@ -13,7 +13,7 @@ go to gitignored dirs **inside the repo** (`out/`), never to `~/.local` or other
 | Source | Tools |
 |---|---|
 | **pacman** | `base-devel` (gcc, make, binutils, pkgconf), `git`, `curl`, `clang`, `lld`, `llvm` (llvm-ar/ranlib/otool/nm, dsymutil), `cmake`, `ninja`, `socat`, `libimobiledevice`, `fuse2`, `uv`, `rustup` (cargo for accord), `jdk8-openjdk`, `jdk21-openjdk` (runs d8), `patchelf`, ATL build libraries (below); for runtime tests: `smali`; for gtk runs on a hidden display: `sway`, `grim`, `dbus` (`dbus-run-session`); for the gtk build's sound on WSL: `pulseaudio-alsa`, `gst-plugins-base`, `gst-plugins-good`, `gst-libav`; for the media test files: `fdkaac`; for the gtk build's speech: `libspeechd`, `speech-dispatcher`, `espeak-ng` |
-| **AUR (paru)** | `swift-bin` (Swift 6.4 + its lldb), `ipsw-bin` (splits the phone's dyld shared cache), `bsd-compat-headers`, `android-sdk-build-tools` (d8 for the ART/ATL dex build, zipalign; aapt2 for test APKs); for runtime tests: `jasmin` |
+| **AUR (paru)** | `swift-bin` (Swift 6.4 + its lldb), `ipsw-bin` (splits the phone's dyld shared cache), `bsd-compat-headers`, `android-sdk-build-tools` (d8 for the ART/ATL dex build, zipalign; aapt2 for ATL's framework resources and the test APKs); for runtime tests: `jasmin` |
 | **uv → `.venv`** (`pyproject.toml`, `uv.lock`) | CPython 3.12, `pymobiledevice3`, `meson`, `uidrive` (from `github.com/MiloLug/dine-uidrive`, pinned to a commit) |
 | **cargo** | `accord` (`cargo install --git https://github.com/MiloLug/dine-accord`, into `~/.cargo/bin`, which must be on `PATH`): the `actool` that `ios run` calls |
 | **Manual, in repo** | xtool AppImage → `out/tools/bin/xtool`; `Xcode_27.xip` → `out/downloads/` (deleted after use) |
@@ -86,7 +86,8 @@ paru -S --needed swift-bin ipsw-bin bsd-compat-headers android-sdk-build-tools j
   runtime tests. It needs Java 11+, so everything calls it through `tools/bin/d8` (on `PATH` via
   `env.sh`), which runs it on JDK 21. JDK 8 must stay the default for the ATL build
   (`archlinux-java status`; `sudo archlinux-java set java-8-openjdk` if a JDK install changed it).
-  The package also puts `aapt` on `PATH`; ATL ignores it (see step 8).
+  The package also puts `aapt2` on `PATH`: ATL's build makes `framework-res.apk` and the `R` classes with it
+  (see step 8), and the test APKs are linked with it.
 - `smali` and `jasmin` only build the runtime tests (`tools/dine test runtime`).
 - `sway` and `grim` give the gtk build a hidden display: `test interpreter|framework|apps --gtk` and
   `dbg start-server --target gtk` run ATL in a headless sway, and `grim` takes the debug server's
@@ -325,10 +326,10 @@ Dev builds of Dine bundle these APKs and their redistribution terms are unchecke
   (`../notes/decisions.md`); to read the commits to port:
   `git -C dine-art remote add upstream https://gitlab.com/android_translation_layer/art_standalone.git`,
   `git -C dine-atl remote add upstream https://gitlab.com/android_translation_layer/android_translation_layer.git`.
-- dine-atl dexes with `d8` (dine-art no longer installs `dx`) and only rebuilds
-  `framework-res.apk` with `-Dregenerate_framework_res=true`. Upstream ATL regenerates whenever
-  any `aapt` is on `PATH`, rewriting `src/api-impl/com/android/internal/{R,Manifest}.java` with
-  different resource IDs, and android-sdk-build-tools puts one there.
+- dine-atl dexes with `d8` (dine-art no longer installs `dx`) and makes `framework-res.apk`, `android.R`,
+  `android.Manifest` and `com.android.internal.R` from `dine-atl/res/framework-res/` with `aapt2`; none of them is
+  tracked. Every resource keeps the id that `ids.txt` there lists: the build stops when the two differ and prints
+  the command that writes the list anew.
 - `third_party/` is gitignored; each clone is its own git repo.
 - dine-art builds with **gcc** using art_standalone's own make-based build (not clang), in-tree
   (`dine-art/out`, ~2 GB, gitignored by the fork). Its makefile links

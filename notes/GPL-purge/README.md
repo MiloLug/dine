@@ -28,9 +28,9 @@ Whose the 1,801 are (`doc/` and `res/` are not in them):
 | the finished run, done | 32 | 415 | the same |
 | :=GPL-parallel::P9=: (T), done after this count | 6 | 16 | conscrypt's stand-ins and `SSLSockets` are deleted, `X509TrustManagerExtensions` is AOSP's (dine-atl `8bd4072b`) |
 | :=GPL-parallel::P10=: (Z) | 2 | 40 | the two `org.unifiedpush.*.xml` |
-| :=GPL-parallel::P11=: (D) | 3 | 106 | `README.md`, `.gitignore`, `src/.clang-format` |
+| :=GPL-parallel::P11=: (D), done after this count | 3 | 106 | `README.md` and `.gitignore` written new, `src/.clang-format` deleted |
 
-Beside them, for :=GPL-parallel::P11=:: 3,549 lines in the 9 files of `doc/`, 46 in `res/framework-res` (`meson.build`, `remove_unused_resources.py`, `attrs.xml`),
+Beside them, replaced or deleted by :=GPL-parallel::P11=: after this count: 3,549 lines in the 9 files of `doc/`, 46 in `res/framework-res` (`meson.build`, `remove_unused_resources.py`, `attrs.xml`),
 `framework-res.apk`, two screenshots, and dine-art's `README.md` with 35 lines of upstream's text. dine-art's `.gitlab-ci.yml` (12) is deleted since (dine-art `e00a155f`).
 
 - Before the run: `src/api-impl` files replaced by AOSP's own (`dine-atl/doc/AOSP.md`), the
@@ -193,7 +193,7 @@ Upstream lines in `src/`, generated JNI headers left out. Builds are read from e
 - Of the 200 `ours_review_cut` files, iOS compiles 76 (14,655 lines), only Linux builds compile 53
   (10,550), and 71 (5,302) are headers or Java, which no `compile_commands.json` lists.
 - Neither screen sees renamed or translated code. `../decisions.md` records ports of upstream
-  commits, and code moved from ATL into the backends is unchecked (:=general-todo::DINE-10=:).
+  commits; :=GPL-parallel::P11=: reviewed 270 of our files by reading, the backends too.
 
 ### Mixed files
 
