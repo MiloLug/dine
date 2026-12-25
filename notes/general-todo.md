@@ -1700,10 +1700,9 @@ later". What :=atl-port::M7e=: leaves out by its plan (`notes/done/M7e.md`, "Que
 
 ### ATL-386
 
-**No `VideoView`, and `widget/MediaController` is an empty class** with an empty `MediaPlayerControl`: no
-transport controls. A picture in a VideoView needs :=atl-port::M9=:'s SurfaceView.
+**No `VideoView`.** `MediaController` has its transport controls since dine-atl d415a88d; on iOS and headless its slider has no native. A picture in a VideoView needs :=atl-port::M9=:'s SurfaceView.
 - Found 2026-12-24 (:=M7e::T1=:); out of :=atl-port::M7e=:'s scope by the user's answer.
-- Where: `dine-atl/src/api-impl/android/widget/MediaController.java`.
+- Where: `dine-atl/src/api-impl/android/widget/`.
 
 ### ATL-387
 
@@ -1921,6 +1920,14 @@ ranges without that header; only a range request would tell. Android's extractor
 hour setting (the phone's switch, a desktop's clock format).
 - State: open; found 2026-12-25, :=GPL-parallel::P8=:.
 - Fix: a call of the `device` or `system` slot that says it.
+
+### ATL-438
+
+**`LinearLayout`'s dividers take their space but aren't drawn.** AOSP draws them in `onDraw`; here that override would give every
+`LinearLayout` a canvas.
+- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
+- Fix: a canvas only for one that shows dividers.
+- Where: `dine-atl/src/api-impl/android/widget/LinearLayout.java`.
 
 ## DINE
 

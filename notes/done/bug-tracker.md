@@ -315,6 +315,59 @@ dine-atl 239b25b3 (`CanvasTest#testFillAndStrokeCoversOnce`).
 
 **Keyframes in XML animators were ignored.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 7888acf0: AOSP's `AnimatorInflater`.
 
+### ART-28
+
+**A lambda whose interface has a default method could keep its class loader alive from a boot class.** 2026-12-25, :=GPL-parallel::P8=:,
+dine-art c4bfcb67: `LambdaProxy` written anew, no static names a loader (`dine-0012-lambda`).
+
+### ATL-308
+
+**`AssetManager.getLocales` leaked the array androidfw's C API returns.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl a42af2a9.
+
+### ATL-62
+
+**`tools/dine dbg attach` couldn't attach to a gtk ATL that hung before its window had a width.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 64374330: the
+`prctl` comes at startup when `ATL_DBG_AGENT` is set; read, not run.
+
+### ATL-174
+
+**`ACTION_INSTALL_PACKAGE` returned its result whether or not the app asked.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 64374330; read, not run.
+
+### ATL-180
+
+**A package named `..` or `.staging` was installed outside its own folder; such names are refused.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 64374330;
+read, not run.
+
+### ATL-212
+
+**A SENDTO link to the host lost its extras.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 64374330 (`ResolutionTest#testASendToLinkCarriesTheExtras`).
+
+### ATL-219
+
+**A file copied for the host was replaced while the host might hold it; each share and open has a folder of its own.** 2026-12-25, :=GPL-parallel::P8=:,
+dine-atl 64374330.
+
+### ATL-220
+
+**`intent_serialize` and `intent_deserialize` left local references.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 64374330.
+
+### ATL-349
+
+**Closing a gtk window ran no app end.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl 64374330.
+
+### ATL-71
+
+**`ScrollView.setFillViewport` did nothing, and `HorizontalScrollView` skipped its default style.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl d415a88d
+(`ContainersTest#testScrollViewFillsItsViewport`).
+
+### ATL-317
+
+**`AutoCompleteTextView.setFrame` called `layout()`.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl d415a88d: AOSP's.
+
+### ATL-357
+
+**A gtk Spinner's drop-down row could stay drawn as disabled.** 2026-12-25, :=GPL-parallel::P8=:, dine-atl d415a88d: binding a row clears it. Never reproduced.
+
 ## Discarded
 
 ### ATL-87

@@ -178,16 +178,6 @@ left `phys_footprint` where it was; `MADV_FREE_REUSABLE` lowers it.
 - Owner: :=multi-app::MA4=: (a dropped app's heap must leave the footprint).
 - Also in: `notes/multi-app-support/findings-runtime.md` "Memory".
 
-### ART-28
-
-**A lambda whose interface has a default method can keep the interface's class loader alive from a
-boot class**, so a dropped app's loader stays.
-- State: open, unchecked. Reached only by undesugared dex calling a default method on a lambda;
-  d8 desugars by default, and no dex we ship or test holds an `invoke-custom`.
-- Where: `dine-art/libcore/ojluni/src/main/java/java/lang/invoke/LambdaProxy.java`.
-- Fix: lane A of :=GPL-parallel::P8=: writes the class anew.
-- Owner: :=multi-app::MA4=: (dropping an app needs its loader unloaded).
-
 ### ART-29
 
 **On Apple `MilliTime`, `MicroTime` and `NanoTime` read the wall clock (`gettimeofday`), not a
@@ -273,9 +263,32 @@ test checks still print the expected lines.
 
 **A serializable lambda from an `invoke-custom` can't be written to a stream.** The object is an instance of
 `Serializable`, but nothing gives it a `SerializedLambda`: `LambdaMetafactory.altMetafactory` passes no
-`samMethodType` and no `instantiatedMethodType` on.
+`samMethodType` and no `instantiatedMethodType` on. Every lambda from an `invoke-custom` is an instance of `Serializable`, marked or not,
+because `java.lang.reflect.Proxy` is.
 - State: open, from a code read (2026-12-25). Reached only by dex that d8 didn't desugar.
 - Where: `dine-art/libcore/ojluni/src/lambda/java/java/lang/invoke/LambdaMetafactory.java`.
+
+### ART-40
+
+**A `MethodType` that the runtime makes itself has no `form`**, so `asType`, `asSpreader`, `erase` or `hasPrimitives` on the type of a
+call site or of a constant method handle throws NullPointerException. Seen in a run.
+- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
+- Where: `dine-art/libcore/ojluni/src/main/java/java/lang/invoke/MethodType.java`. A `form()` that makes it when it is needed mended it
+  in a trial.
+
+### ART-41
+
+**A constructor's method handle breaks after `asType`:** it allocates the wanted return type (`Object`) in place of the class. Seen in a
+run. By the code, primitive arguments are copied without a conversion too.
+- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
+- Where: `dine-art/libcore/ojluni/src/main/java/java/lang/invoke/Transformers.java` (`Construct`).
+
+### ART-42
+
+**A method handle that unboxes an object of a wrong class throws WrongMethodTypeException**; the documentation of `asType` says
+ClassCastException. Seen in a run.
+- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
+- Where: `dine-art/art/runtime/method_handles.cc`.
 
 ## ATL
 
@@ -540,18 +553,6 @@ never filled: `screenWidthDp`/`screenHeightDp` hold garbage until the monitor en
 - Where: `dine-atl/src/backends/ui/gtk/display.c` `update_config_for_window`, `monitor_size`.
 - Fix: skip the upcall for a NULL monitor; `enter-monitor` sets the size.
 
-### ATL-62
-
-**`tools/dine dbg attach` can't attach to a gtk-target ATL that hangs before its window has a
-width.** The `prctl(PR_SET_PTRACER, PR_SET_PTRACER_ANY)` that lets the server's lldb attach under
-Yama `ptrace_scope=1` runs in `agent_start()`, which `hacky_on_window_focus_changed_callback`
-calls only once the window is non-zero wide.
-- State: open, low priority; found 2026-11-05 (Flower Finder's first frame hung in Mesa d3d12).
-- Where: `dine-atl/src/backends/ui/gtk/agent.c` `agent_start`,
-  `dine-atl/src/main-executable/main.c` `hacky_on_window_focus_changed_callback`.
-- Workaround: start ATL as a child of the debugging process, or `ptrace_scope=0` (sudo).
-- Fix: the prctl at startup when `ATL_DBG_AGENT` is set.
-
 ### ATL-66
 
 **Native-look buttons treat an app's padding differently per backend.** A Button with no app
@@ -561,11 +562,10 @@ stay inside it). On gtk it is space inside the button (CSS padding), and a butto
 padding gets none at all, because the View constructor always sends its padding, zeros included.
 ATL's Button takes no theme style, so it has none of Android's default button padding; on uikit a
 push or toggle button with an app background keeps UIKit's insets until that background (or the app)
-gives it padding. Also: gtk's Spinner gets its padding on the dropdown while its background goes on
-the inner toggle.
+gives it padding.
 - State: open; found 2026-11-08 (:=bug-tracker::ATL-64=:'s fix, code read only).
 - Where: `dine-atl/src/backends/ui/uikit/view.m` `ATLButton`, `src/backends/ui/gtk/view.c`
-  `ui_view_set_padding`, `src/api-impl-jni/widgets/android_widget_Spinner.c`.
+  `ui_view_set_padding`.
 
 ### ATL-67
 
@@ -574,15 +574,6 @@ keyboard, is a static of `view.m`, not per app: with two apps running, a window 
 its activity (a dialog, a popup) can give the keys back to the other app's field.
 - State: unchecked; found 2026-11-08 (:=atl-port::M6b3b=:'s planning, code read only).
 - Where: `dine-atl/src/backends/ui/uikit/view.m` (`keyboard_field`, `root_take_responder`).
-
-### ATL-71
-
-**`ScrollView.setFillViewport` does nothing, and HorizontalScrollView skips its default style.**
-A form in a fill-viewport ScrollView that is shorter than the screen keeps its own height, so
-content meant to sit at the bottom sits under the rest. `HorizontalScrollView(Context)` and
-`(Context, AttributeSet)` pass no `horizontalScrollViewStyle` (ScrollView's pass `scrollViewStyle`).
-- State: open; found 2026-11-08 (:=atl-port::M6b3c=:'s keyboard tests, code read only).
-- Where: `dine-atl/src/api-impl/android/widget/ScrollView.java`, `HorizontalScrollView.java`.
 
 ### ATL-72
 
@@ -734,9 +725,7 @@ GtkSettings:gtk-interface-color-scheme instead`.
 (headless, uikit) have an empty body. :=atl-port::M4b=: in `notes/done/atl-port.md` says they are drawn from :=atl-port::M5b=:, whose
 section doesn't list them. On headless and uikit a compound drawable takes no space, so
 `getLineCount` counts for a narrower width than the label has (it subtracts the drawables' bounds).
-A CompoundButton's `android:button` and `android:buttonTint` are ignored on every build (the
-constructor reads `checked` alone), `setButtonTintList` is an empty body and `getButtonTintList`
-and `getButtonTintMode` return null: gtk draws no button drawable either.
+A CompoundButton keeps `android:button` and its tint for the getters, but no build draws them.
 - State: open; found 2026-11-09 (sweep of the notes for ignored features); the empty body is
   code-checked.
 - Where: `dine-atl/src/backends/ui/records/ui.c` `ui_text_set_drawables`,
@@ -1078,9 +1067,7 @@ from its frame clock, whose timer is no waiting source for `g_main_context_pendi
 **Activity starts and results, the rest** (from the overhaul's A3 review, 2026-11-15; read
 from the code, not checked by a run):
 - `startActivityForResult` ignores `FLAG_ACTIVITY_CLEAR_TOP`, which `Context.startActivity` honours
-  (`ContextImpl.atlStartActivity`; read again 2026-12-23);
-- `recreate()` focuses the activity underneath (restart, start, resume) and unfocuses it again
-  before the new instance starts (:=ATL-clean-18-12-26::C9=: kept this).
+  (`ContextImpl.atlStartActivity`; read again 2026-12-23).
 - State: open.
 - Where: `dine-atl/src/api-impl/android/app/Activity.java`, `src/shared/activity.c`.
 
@@ -1389,30 +1376,6 @@ loader and paths. Android kills that app's process.
 - Where: `dine-atl/src/api-impl/android/atl/ATLInstallerUi.java` (`announce`),
   `ATLLoadedAppManager.java`, `ATLInstaller.java` (`commit`, `uninstall`).
 
-### ATL-174
-
-**`ACTION_INSTALL_PACKAGE` returns its result whether or not the app asked.** `ATLInstallerUi.install`
-sends RESULT_OK or RESULT_FIRST_USER with `EXTRA_INSTALL_RESULT` to `startActivityForResult`
-without reading `EXTRA_RETURN_RESULT`. AOSP's installer sets that result only with the extra
-(`packages/PackageInstaller/.../InstallSuccess.java`, `InstallFailed.java`); without it, it shows its
-own done or failure screen, and what the caller then gets back is unchecked. The package suite's
-driver always sets the extra.
-- State: open; found 2026-11-21 (overhaul A9 review), from the code.
-- Where: `dine-atl/src/api-impl/android/atl/ATLInstallerUi.java` (`install`, `result`).
-
-### ATL-180
-
-**A package name of dots becomes an install path: `..`, `.` or `.staging` land outside the package's
-own dir.** `PackageParser.validateName` takes any name with a dot and no bad character, and
-`ATLInstaller` builds `apps/<name>` and `ATLRegistry.dataDir` `data/<name>` from it. So `..` installs
-into the prefix itself, and `.staging` into the staging dir, whose sweep deletes what is a day old,
-the installed APKs with it.
-- State: open, from a code read; no run installs such an APK. Found by the overhaul's A9 audit
-  (A9-7), which left it to :=general-todo::ATL-32=:, whose entry is file isolation.
-- Where: `dine-atl/src/api-impl/android/content/pm/PackageParser.java` `validateName`,
-  `src/api-impl/android/atl/ATLInstaller.java`, `ATLRegistry.java`.
-- Fix: the install refuses a name that isn't one path component of its own (a leading dot, `..`).
-
 ### ATL-181
 
 **`Instrumentation.startActivitySync` resolves less strictly than AOSP's.** It resolves with
@@ -1558,17 +1521,6 @@ without action, host, path or type.
   `createMainActivity`.
 - Found 2026-12-06 (:=M7b::T3=:).
 
-### ATL-212
-
-**A SENDTO link to the host loses its extras.** `atl.browser` takes `SENDTO` of `mailto:` and
-`sms:`, but `ATLShell.start` hands the host only `getData()`: `EXTRA_SUBJECT`, `EXTRA_TEXT`,
-`EXTRA_EMAIL`, `EXTRA_CC` and `sms_body` never reach the mail or messages app. Android's mail apps
-read them from the intent; the host's take a `mailto:` URI's `subject` and `body` fields.
-- State: open, read from the code; the old `nativeOpenURI` dropped them too.
-- Where: `dine-atl/src/api-impl/android/atl/ATLShell.java` `start`.
-- Fix: fold the extras into the URI (`mailto:` `?subject=&body=&cc=`, `sms:` `?body=`).
-- Found 2026-12-06 (:=M7b::T4=: review).
-
 ### ATL-213
 
 **A `content://media` query on the app's main thread never returns.** `ATLMediaContentProvider`'s
@@ -1604,26 +1556,6 @@ package's activity; implicit starts skip other packages until then.
 - Owner: multi-app :=multi-app::MA7=: (starts into another
   package).
 - Found 2026-12-06 (:=M7b::T4=:).
-
-### ATL-219
-
-**A copy for the host in `<cache dir>/atl-shell/<display name>` is replaced while the host may hold
-it.** Open-file and share copy a stream with no file behind it (a pipe) under its display name; a
-later share or open of another stream with the same name replaces the file while the gtk
-clipboard's file list or an open iOS sheet may still name the old one.
-- State: open, read from the code.
-- Where: `dine-atl/src/api-impl/android/atl/ATLShell.java` (`hostFiles`, the copy).
-- Fix: a directory per share or open.
-- Found 2026-12-06 (:=M7b::T6=: review).
-
-### ATL-220
-
-**`intent_serialize` and `intent_deserialize` leave local refs.** Inside a native call they go with
-the call's frame; run from the gtk executable's actions (`actions.c`) or a notification's action,
-which run in the main thread's base JNI frame, they leak for the process's life.
-- State: open, read from the code; the helpers predate :=atl-port::M7b=:, which moved them unchanged.
-- Where: `dine-atl/src/backends/host/gtk/intents.c`.
-- Found 2026-12-06 (:=M7b::T5=: review).
 
 ### ATL-221
 
@@ -1963,14 +1895,6 @@ first; Java's `open()` prefers the app's, as AOSP does. framework-res has `image
 - Where: `dine-atl/src/api-impl/android/content/res/AssetManager.java`,
   `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java`, `dine-atl/src/libandroid/asset_manager.c`.
 
-### ATL-308
-
-**`AssetManager.getLocales` leaks the array androidfw's C API returns.** It is made with C++ `new[]`, and
-the API has no call that frees it.
-- State: open, read from the code. Found 2026-12-20 (:=ATL-clean-18-12-26::C5=:).
-- Where: `dine-atl/src/api-impl-jni/android_content_res_AssetManager.c`,
-  `dine-art/libandroidfw/androidfw_c_api.cpp`.
-
 ### ATL-309
 
 **`Bitmap.reconfigure` gives the bitmap a new native bitmap.** A Canvas, BitmapShader or drawable made
@@ -1985,15 +1909,6 @@ that window and gave the cause as the VM having no tzdata.
 - State: unchecked here: seen once in the clean room. Found 2026-12-21.
 - Where: `dine-atl/tests/framework/text/src/dev/dine/framework/text/DateUtilsTest.java`
   (`isToday` asserts), placed with :=ATL-clean-18-12-26::C4=:.
-
-### ATL-317
-
-**`AutoCompleteTextView.setFrame` calls `layout()` instead of `super.setFrame`.** `View.layout` therefore
-only sets the frame when it is called from inside `setFrame`.
-- State: open, read from the code. Found 2026-12-21 (:=ATL-clean-18-12-26::C7=:).
-- Where: `dine-atl/src/api-impl/android/widget/AutoCompleteTextView.java`,
-  `dine-atl/src/api-impl/android/view/View.java` (`layout`).
-- Fix: AOSP's `AutoCompleteTextView.setFrame`.
 
 ### ATL-318
 
@@ -2031,13 +1946,6 @@ and iOS's back gesture pop the entry.
 **SharedPreferences change listeners are never called.** The body of `notifyListeners` is commented out.
 - State: open, read from the code. Found 2026-12-22 (:=ATL-clean-18-12-26::C10=:).
 - Where: `dine-atl/src/api-impl/android/app/SharedPreferencesImpl.java`.
-
-### ATL-349
-
-**Closing a gtk window runs no app end**, so an app's speech stops only with the process, if at all.
-- State: open, read from the code. Found 2026-12-22 (:=ATL-clean-18-12-26::C12=:).
-- Where: `dine-atl/src/main-executable/main.c` (`app_exit`), `dine-atl/src/backends/ui/gtk/window.c`
-  (`ui_window_close`): neither calls `atl_app_end` (`dine-atl/src/shared/app.c`). Also in: :=bug-tracker::ATL-229=:.
 
 ### ATL-350
 
@@ -2096,16 +2004,6 @@ text from its start. Android doesn't cut an app's own speech there.
   GTK 4 app there, and ATL with `XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir`.
 - Where: unknown; the window is made in `dine-atl/src/main-executable/main.c`.
 
-### ATL-357
-
-**On gtk a Spinner's drop-down row may stay drawn as disabled.** A row view unbound while the Spinner is
-hidden doesn't go through `view.c`'s `detach`, which clears the insensitivity a hidden parent gives, so a
-cached row may keep it when it is bound again.
-- State: unchecked: read from the code, not reproduced. Found 2026-12-23
-  (the fix of the grey text after :=ATL-clean-18-12-26::C13=:).
-- Where: `dine-atl/src/api-impl-jni/widgets/android_widget_Spinner.c`,
-  `dine-atl/src/backends/ui/gtk/view.c` (`detach`).
-
 ### ATL-361
 
 **`PackageManager.getApplicationIcon(ApplicationInfo)` throws for an app without an icon.** It looks up
@@ -2153,19 +2051,10 @@ TextView sends the paint's flags to its node with the text.
 
 ### ATL-367
 
-**On gtk a SeekBar's or Spinner's listener and a Spinner's last adapter are never released.** Their natives take global
-references that nothing deletes, to whatever the listener or adapter reaches, often the activity and so the view. SurfaceView's
-reference to itself is weak since dine-atl d4441af0.
-The last shown InputConnection is held the same way until the next one replaces it.
+**On gtk the last shown `InputConnection` is never released until the next one replaces it.** Its global reference reaches the field and so
+the activity. The same fault in SurfaceView, SeekBar and Spinner is gone (dine-atl d4441af0, d415a88d).
 - State: open, read from the code, no leak measured. Found 2026-12-23 (review of the whole clean run).
-- Where: `dine-atl/src/api-impl-jni/widgets/`: `android_view_SurfaceView.c` (`native_constructor`,
-  `callback_data->this`), `android_widget_SeekBar.c` (`setOnSeekBarChangeListener`),
-  `android_widget_Spinner.c` (`setOnItemSelectedListener`, `native_setAdapter`); and
-  `dine-atl/src/api-impl-jni/views/android_view_inputmethod_InputMethodManager.c` (`connection`).
-- Fix: a weak reference alone is not enough for SurfaceView. The codec and each scheduled frame hold the
-  widget since :=M7e::T8=: (2026-12-24), but `native_configure_video` still reads the raw `Surface.widget`,
-  which is safe only while a SurfaceView is never collected. A listener's reference is released when the listener
-  is replaced and when the widget goes. Spinner also connects each new listener beside the old one.
+- Where: `dine-atl/src/api-impl-jni/views/android_view_inputmethod_InputMethodManager.c` (`connection`).
 
 ### ATL-370
 
@@ -2444,6 +2333,28 @@ whose bitmap was recycled after the drawable was made still draws; what Android 
 **gtk: an MP4 with raw PCM over http can't seek**, even when the server announces ranges: GStreamer's `qtdemux` can't in push mode.
 - State: open; found 2026-12-25, :=GPL-parallel::P8=:.
 - Where: `dine-atl/src/backends/media/desktop-linux/player.c`.
+
+### ATL-436
+
+**gtk: a `startService` over D-Bus that names a service class the app doesn't have ends the app.** `ATLLoadedApp.startOrBind` doesn't
+look in the manifest, and the exception comes in its posted message, where nobody catches it. On Android `startService` answers null.
+Seen by hand.
+- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
+- Where: `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` (`startOrBind`).
+
+### ATL-437
+
+**gtk: a text taller than its lines starts at the top**, so list rows of 48 dp and Buttons aren't centred
+(`gtk_label_set_yalign(0)`). Seen on the test APKs' lists, controls and a Spinner's list.
+- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
+- Where: `dine-atl/src/backends/ui/gtk/text.c`.
+
+### ATL-439
+
+**gtk: a Button with no background of its own shows the Android theme's text colour on GTK's button**, so an app's dark theme on a light
+desktop theme is close to unreadable. Seen on the controls and media test APKs.
+- State: open; found 2026-12-25, :=GPL-parallel::P8=:.
+- Where: `dine-atl/src/backends/ui/gtk/`.
 
 ## DINE
 
