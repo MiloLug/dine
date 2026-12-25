@@ -31,7 +31,7 @@ Whose the 1,801 are (`doc/` and `res/` are not in them):
 | :=GPL-parallel::P11=: (D) | 3 | 106 | `README.md`, `.gitignore`, `src/.clang-format` |
 
 Beside them, for :=GPL-parallel::P11=:: 3,549 lines in the 9 files of `doc/`, 46 in `res/framework-res` (`meson.build`, `remove_unused_resources.py`, `attrs.xml`),
-`framework-res.apk`, two screenshots, and dine-art's `README.md` with 35 lines of upstream's text. dine-art's `.gitlab-ci.yml` (12) waits for the user.
+`framework-res.apk`, two screenshots, and dine-art's `README.md` with 35 lines of upstream's text. dine-art's `.gitlab-ci.yml` (12) is deleted since (dine-art `e00a155f`).
 
 - Before the run: `src/api-impl` files replaced by AOSP's own (`dine-atl/doc/AOSP.md`), the
   clean-room files of 2026-12-17 ("Clean room", below), and dead code deleted. dine-art lost
@@ -223,8 +223,8 @@ Counted by header (`dine-art-gpl.tsv`); the folders include test sources.
 | `system/core/include` | Apache-2.0 or GPL-2 | 2 | 126 | Apache applies |
 
 - art_standalone has no top-level `LICENSE`, and its edits to AOSP files state no terms of their own; they are
-  not sized. Its own files are written anew (lane A), but for
-  `.gitlab-ci.yml`.
+  not sized. Its own files are written anew (lane A);
+  `.gitlab-ci.yml` is deleted (`e00a155f`).
 
 ## TLS
 
@@ -272,7 +272,7 @@ Done in the clean room:
 | Parallel run L10: `android.app` (`Dialog`, `AlertDialog`, `Notification`, `PendingIntent`, `Service`, alarms, jobs, `Instrumentation`) and `android.os` (`Handler`, `Looper`, `MessageQueue`, `Bundle`, `ParcelFileDescriptor`, `StrictMode`) with their C, 75 files (dine-atl) | `rewrite/L10.md` | the old files, 1300 upstream lines | 2026-12-25, dine-atl 1525b197; nearly all ported from AOSP; lines equal old ones: `android_app_NotificationManager.c` 9, and 9 in 7 other files: `GNotification` calls, permission names in a switch, empty methods; kept by the rule the user agreed to |
 | Parallel run L11: `android.content` with `Intent`, `PackageManager`, `PackageParser`, the installer's API, `android.net`, telephony, Bluetooth, NFC, the keystore, TagSoup's parser, 74 files (dine-atl) | `rewrite/L11.md` | the old files, 1087 upstream lines | 2026-12-25, dine-atl cd90e535; ported from AOSP 10 and 4.4.4, `PackageCodec` and Google's licensing and expansion stand-ins written anew; lines equal old ones: 8 in 5 files: AOSP's defaults and one assignment; kept by the rule the user agreed to |
 | Parallel run L12: the executable, activity starts and the back stack, `android.atl`, the desktop host, stand-ins for Google's and HTC's classes, `android.test`, 70 files (dine-atl) | `rewrite/L12.md` | the old files, 1168 upstream lines | 2026-12-25, dine-atl 64374330; `Process`, `LongArray`, `AtomicFile`, `TypedValue`, `DisplayMetrics`, `LineBreakBufferedWriter` and five `android.test` classes ported from AOSP 17; lines equal old ones: `main.c` 24, `intents.c` 16, `ATLMediaContentProvider.java` 11, `host.c` 9, `AndroidTestRunner.java` 9, `push.c` 7, `GVariantIterParcel.java` 4, `wallpaper.c` 4, `activity.c` 4, `startup.c` 4, and 28 in 19 other files: GLib, GTK and JNI calls, column names, strings of AOSP's runner; kept by the rule the user agreed to |
-| Parallel run A: `androidfw_c_api.{h,cpp}`, `LambdaProxy.java`, `Makefile`, `art-standalone.pc.in` (dine-art) | `rewrite/A.md` | the old files; `.gitlab-ci.yml` (upstream's, 12 lines) is still there: its deletion waits for the user | 2026-12-25, dine-art c4bfcb67, with `AssetManager.c`'s side in dine-atl a42af2a9; lines equal old ones: `LambdaProxy.java` 23, `Makefile` 4, `androidfw_c_api.cpp` 4, `art-standalone.pc.in` 2: `InvocationHandler`'s cases, field assignments, target names; the header keeps AOSP's declarations; kept by the rule the user agreed to |
+| Parallel run A: `androidfw_c_api.{h,cpp}`, `LambdaProxy.java`, `Makefile`, `art-standalone.pc.in` (dine-art) | `rewrite/A.md` | the old files; `.gitlab-ci.yml` (upstream's, 12 lines) is deleted (`e00a155f`) | 2026-12-25, dine-art c4bfcb67, with `AssetManager.c`'s side in dine-atl a42af2a9; lines equal old ones: `LambdaProxy.java` 23, `Makefile` 4, `androidfw_c_api.cpp` 4, `art-standalone.pc.in` 2: `InvocationHandler`'s cases, field assignments, target names; the header keeps AOSP's declarations; kept by the rule the user agreed to |
 
 ATL-clean-18-12-26: all 12 areas, 88 files, 26311 upstream lines replaced. Two later fixes were made in
 the room too: grey text of reparented gtk views (dine-atl 41fc15b3), and preference constructors and

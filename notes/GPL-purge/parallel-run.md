@@ -414,8 +414,8 @@ Together: 12,754 lines in 28 hours of author time and $350. No leak: the audits 
 fetches that the room refused.
 
 - **ATL-413** came first (dine-atl `6a26e77e`): widgets measure through one read, so that no lane's `View` depends on another's.
-- **Lane A** is in dine-art: `lanes.py` builds a room without its files there. `.gitlab-ci.yml` (upstream's, 12 lines) is still there; its deletion waits for
-  the user.
+- **Lane A** is in dine-art: `lanes.py` builds a room without its files there. `.gitlab-ci.yml` (upstream's, 12 lines) was deleted later,
+  with the user's OK (dine-art `e00a155f`).
 - **The old/new review found faults that no suite saw** and gave the second turn its message.
 - **Joins:** what two lanes changed at both ends (a scripted dialog answer, the installer's callbacks, the end of a service) was written by a fresh agent in
   a bare directory with only clean files, since the integrator has seen the old ones. A `reviewer` read them afterwards.
