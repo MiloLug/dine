@@ -1,0 +1,41 @@
+<!-- SPDX-License-Identifier: MIT -->
+# Speed probe
+
+What a change to ART, libcore or ATL costs: interpreter loops, locks, a few libcore calls, global
+references, garbage collection, and app starts. Measure before the change and after it, then compare
+the two result files.
+
+```sh
+source env.sh
+tools/dine ios run                               # the phone runs the bundled jar: install first
+python tests/probes/speed/speed.py phone         # 5 min; the phone alone, nothing else on it
+python tests/probes/speed/speed.py starts        # 3 min; timed by the phone's own log times
+python tests/probes/speed/speed.py counts        # Linux, under callgrind; 2.5 min at DINE_JOBS=10
+python tests/probes/speed/speed.py linux         # Linux times, a hint unless the PC is idle
+python tests/probes/speed/speed.py compare out/probes/speed/results/{before,after}.json
+```
+
+Each measure prints the median, least and greatest of five runs and writes them to
+`out/probes/speed/results/`. Each run is a fresh VM (a fresh Dine on the phone). `compare` exits with
+1 when a median moved by more than the wider of the two spreads (greatest minus least), or when a row
+is in one file only.
+
+| Row | Per |
+|---|---|
+| `while`, `do-if` | loop turn: a backward `goto`, a backward `if-ne` with no `goto` |
+| `synchronized`, `reentrant-lock` | enter and leave, no contention |
+| `get-property`, `get-locale` | `System.getProperty`, `Locale.getDefault` |
+| `global-ref` | `NewGlobalRef` and `DeleteGlobalRef` at the table's end, 1000 live before it |
+| `global-ref-1000` | the same, but the oldest of the 1000 goes and the new one fills its hole |
+| `allocate` | a node and its 128-byte array, 32768 nodes in a ring, each keeping the one it replaced |
+| `gc …` | the collections under `allocate`; the pauses are ART's own figures for 20 explicit GCs while another thread allocates |
+
+- On the phone, `instructions` and `cycles` are those of the thread that runs the load
+  (`thread_selfcounts`), without the GC thread's: judge a change by them. The times also hold the
+  phone's lower clock speed once it is warm and any time off the CPU, so loads are short and each VM
+  waits 30 s first. `gc longest pause us` is one value of 20 and jumps.
+- WSL2 has no CPU counters, so `counts` takes the difference of two callgrind runs. `allocate` there
+  includes the GC thread, whose work depends on timing: read its allocations, not its instructions.
+- Dine's VM and `counts` run with CheckJNI, except the rows that say `(no CheckJNI)`.
+- `starts` runs the apps that the apps suite expects to pass, from Dine's `atl start` line to
+  `onResume` and to the first layout.

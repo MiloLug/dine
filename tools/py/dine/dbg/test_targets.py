@@ -2,6 +2,7 @@
 """The ios target's shutdown, LldbHost's kill and AgentUi's verdicts, without a phone or lldb."""
 
 import importlib
+import json
 import sys
 import unittest
 from unittest import mock
@@ -23,6 +24,19 @@ class StubHost:
 
     def close(self):
         self.closed = True
+
+
+class SyslogEntryTest(unittest.TestCase):
+    def test_an_entry_keeps_its_pid_and_the_phones_time(self):
+        first, second = (ios.syslog_entry(json.dumps({
+            "pid": 7, "timestamp": f"2026-12-26T01:00:00.{us}", "level": "NOTICE", "message": "hi",
+            "label": {"subsystem": "dev.dine.Dine", "category": "art"}})) for us in ("250000", "500000"))
+        self.assertEqual((first[0], first[1]["pid"]), ("NOTICE dev.dine.Dine/art: hi", 7))
+        self.assertAlmostEqual(second[1]["device_ts"] - first[1]["device_ts"], 0.25)
+
+    def test_a_line_that_is_no_entry_stays_as_it_is(self):
+        self.assertEqual(ios.syslog_entry("not json\n"), ("not json", {}))
+        self.assertEqual(ios.syslog_entry("\n"), (None, {}))
 
 
 class IosShutdownTest(unittest.TestCase):

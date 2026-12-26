@@ -7,6 +7,7 @@ import json
 import subprocess
 import sys
 import threading
+from datetime import datetime
 from pathlib import Path
 
 import uidrive.client
@@ -129,9 +130,9 @@ class IosTarget(AgentUi, LldbCommands, Target):
 
     def _read_syslog(self, proc: subprocess.Popen) -> None:
         for line in proc.stdout:
-            text, pid = syslog_entry(line)
+            text, data = syslog_entry(line)
             if text:
-                self.store.append("syslog", "line", text, **({"pid": pid} if pid else {}))
+                self.store.append("syslog", "line", text, **data)
         err = proc.stderr.read().strip()
         self.store.append("event", "syslog-ended", f"syslog capture ended (exit {proc.wait()})"
                           + (f": {err[-500:]}" if err else ""))
@@ -257,18 +258,22 @@ def parked_in_kernel(queue: str | None, module: str | None) -> bool:
     return queue != "com.apple.main-thread" and module == "libsystem_kernel.dylib"
 
 
-def syslog_entry(line: str) -> tuple[str | None, int | None]:
-    """One `syslog live --format json` entry as `LEVEL subsystem/category: message`, and its pid."""
+def syslog_entry(line: str) -> tuple[str | None, dict]:
+    """One `syslog live --format json` entry as `LEVEL subsystem/category: message`, and its pid and the
+    phone's own time for it (`device_ts`)."""
     line = line.strip()
     if not line:
-        return None, None
+        return None, {}
     try:
         e = json.loads(line)
     except json.JSONDecodeError:
-        return line, None
+        return line, {}
     if not isinstance(e, dict) or "message" not in e:
-        return line, None
+        return line, {}
     label = e.get("label") or {}
     where = "/".join(filter(None, [label.get("subsystem"), label.get("category")]))
     text = f"{e.get('level', '')} {where}: {e['message']}" if where else f"{e.get('level', '')}: {e['message']}"
-    return text, e.get("pid")
+    data = {"pid": e["pid"]} if e.get("pid") else {}
+    if e.get("timestamp"):
+        data["device_ts"] = datetime.fromisoformat(e["timestamp"]).timestamp()
+    return text, data

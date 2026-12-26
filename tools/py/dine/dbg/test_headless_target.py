@@ -270,7 +270,7 @@ class CliTest(unittest.TestCase):
         self.assertEqual(fresh.call_args.args[1], "tools/dine linux build atl-headless")
 
     def test_smoke_refuses_a_linux_server(self):
-        with mock.patch.object(cli, "_on_phone"), \
+        with mock.patch.object(cli, "on_phone"), \
                 mock.patch.object(cli.iosdrive.client, "call", return_value={"target": "headless", "app": "x.apk", "text": ""}), \
                 mock.patch.object(cli.smoke, "run") as run:
             with self.assertRaisesRegex(DineError, "runs target headless"):

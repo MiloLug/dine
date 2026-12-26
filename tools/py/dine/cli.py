@@ -211,7 +211,7 @@ def _test_harness(script, a):
             return _harness(cmd, d.env())
 
 
-def _on_phone(what: str, atl: bool) -> None:
+def on_phone(what: str, atl: bool) -> None:
     """A phone suite's checks: Dine's dev build, installed from this checkout."""
     if ios.release():
         raise DineError(f"{what} drives Dine's dev build: drop --release and unset DINE_RELEASE, tools/dine ios run")
@@ -224,21 +224,21 @@ def _test_phone(script, a):
     """A suite on an ATL build, or with --ios in Dine on the phone."""
     if "--ios" not in a.extra or "-h" in a.extra or "--help" in a.extra:
         return _test_harness(script, a)
-    _on_phone(f"tools/dine test {script.removesuffix('.py')} --ios", atl=True)
+    on_phone(f"tools/dine test {script.removesuffix('.py')} --ios", atl=True)
     return _harness([sys.executable, str(paths.ROOT / "tests/harness" / script), *a.extra])
 
 
 def _test_runtime(a):
     cmd = [sys.executable, str(paths.ROOT / "tests/harness"), *a.extra]
     if "--ios" in a.extra and not {"build", "-h", "--help"} & set(a.extra):
-        _on_phone("tools/dine test runtime --ios", atl=False)
+        on_phone("tools/dine test runtime --ios", atl=False)
     return _harness(cmd)
 
 
 def _test_toolchain(a):
     cmd = [sys.executable, str(paths.ROOT / "tests/harness/toolchain.py"), *a.extra]
     if not {"-h", "--help"} & set(a.extra):
-        _on_phone("tools/dine test toolchain", atl=False)
+        on_phone("tools/dine test toolchain", atl=False)
     return _harness(cmd)
 
 
@@ -246,7 +246,7 @@ def _test_smoke(a) -> int:
     if a.list:
         print(smoke.listing(iosdrive.APP))
         return 0
-    _on_phone("tools/dine test smoke", atl=True)
+    on_phone("tools/dine test smoke", atl=True)
     iosdrive.Phone()   # the debug server's ios session; refuses one that is stale, attached or another target's
     st = client.call("status", timeout=10)
     return smoke.run(st["app"], a.names, lambda: _relaunch(st))

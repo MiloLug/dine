@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: MIT
 # Build the dev build's bundle payload from its sources and stage it in out/ios/dev (bundled as
 # dev/): uidrive's agent dylib, ATL's test APKs, the third-party APKs AtlView has tiles for, the
-# runtime suite's authored jars, ART's junit boot jars, and the package suite's installer app with
-# the APK it installs (dev/package/). Needs the Linux builds, whose jars the APKs compile against.
+# runtime suite's authored jars, the speed probe's jar, ART's junit boot jars, and the package
+# suite's installer app with the APK it installs (dev/package/). Needs the Linux builds, whose jars
+# the APKs compile against.
 # DINE_RELEASE=1 leaves it empty.
 set -euo pipefail
 
@@ -48,6 +49,8 @@ for test in "${tests[@]}"; do
   grep -q '"status": "ok"' "$bundle" || { echo "$test didn't build: see ${bundle%/*}/build-output.txt" >&2; exit 1; }
   jars+=("${bundle%/*}/$test.jar")
 done
+"$ROOT/tests/probes/speed/build.sh"
+jars+=("$ROOT/out/probes/speed/speed.jar")
 python3 "$HARNESS/package.py" --build
 package=("$ROOT"/out/tests/package/apks/{driver,ext}.apk)
 install -m644 -t "$DEV" "${real[@]}" "${apks[@]}" "${jars[@]}"

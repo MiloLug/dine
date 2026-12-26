@@ -343,6 +343,7 @@ def install_fingerprint(app: str) -> str:
              atl_tests / "package/fixtures", atl_tests / "package/keys",
              paths.ROOT / "dine-art/tests/runtime/authored",
              paths.ROOT / "dine-art/tests/runtime/corpus.toml",   # its [ios] list: the bundled jars
+             *(paths.ROOT / "tests/probes/speed" / name for name in ("Speed.java", "natives.cc", "build.sh")),
              agent_src()]
     h = hashlib.sha1()
     for root in roots:
@@ -368,7 +369,7 @@ def check_installed(app: str) -> None:
 # log format, as Swift inlines shorter ones. A dev bundle has every one.
 DEV_MARKERS = {
     "{app}": ("(libc++ ok, ",           # native/dev/hello
-              "dinejniargs",            # native/dev/runtimetests
+              "dinejniargs", "JNI_OnLoad_dinespeed",   # native/dev/runtimetests
               "art probe ", "core-junit", "ma probe ",     # artbridge's dev*.cpp
               "Dine native: ", "probe done ", "dine-0002-jni-args", "atl: can't create ",  # Sources/Dine/Dev
               "control: listening on 127.0.0.1:",   # Sources/Dine/Dev/DevControl.swift

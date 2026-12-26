@@ -104,10 +104,11 @@ class InstalledTest(unittest.TestCase):
     def test_install_covers_resources_and_the_payloads_sources(self):
         for name in ("apps/App/Resources/Assets.xcassets/Contents.json", "dine-atl/tests/interpreter/apks/nav/src/A.java",
                      "dine-atl/tests/package/fixtures/driver/src/Main.java", "dine-atl/tests/package/keys/a.p12",
-                     "dine-art/tests/runtime/authored/dine-0002-jni-args/src/Main.java"):
+                     "dine-art/tests/runtime/authored/dine-0002-jni-args/src/Main.java",
+                     "tests/probes/speed/Speed.java", "tests/probes/speed/natives.cc"):
             with self.subTest(name):
                 (self.tmp / "out/ios/App.installed").write_text(ios.install_fingerprint("App"))
-                (self.tmp / name).parent.mkdir(parents=True)
+                (self.tmp / name).parent.mkdir(parents=True, exist_ok=True)
                 (self.tmp / name).write_text("edited")
                 with self.assertRaisesRegex(DineError, "ios run"):
                     ios.check_installed("App")
