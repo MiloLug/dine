@@ -167,7 +167,9 @@ void *VmThread(void *arg) {
   std::unique_ptr<Run> run(static_cast<Run *>(arg));
   JNIEnv *env = nullptr;
   if (run->create_vm) {
-    env = CreateVm(run->resource_dir, run->data_dir, run->log_tags.c_str(), nullptr, 0);
+    // as atl_embedded_vm_options gives it to the VM that runs apps
+    const JavaVMOption one_process = {const_cast<char *>("-Xone-process"), nullptr};
+    env = CreateVm(run->resource_dir, run->data_dir, run->log_tags.c_str(), &one_process, 1);
     if (!env) ParkFailedVmThread();
   } else {
     gVm->AttachCurrentThread(&env, nullptr);
