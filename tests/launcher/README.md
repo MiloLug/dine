@@ -5,7 +5,12 @@
   strips, exclusion spans, axis, bindings, commit distances and speed). `tools/dine test unit`
   compiles both files with swiftc for this machine and runs the result
   (`tools/py/dine/test_edge_gesture.py`), so `EdgeGesture.swift` imports no UIKit.
+- `window_queue_test.swift`: which event shows a window of Dine's (an app has stopped, isn't
+  responding, Dine isn't responding) and in what order they open
+  (`apps/Dine/Sources/Dine/WindowQueue.swift`), built the same way
+  (`tools/py/dine/test_window_queue.py`). `CArtBridge/` gives it ATL's failure codes
+  (`dine-atl/src/shared/failure.h`).
 
-The launcher's UI on the phone (Add App's dialog, its swipes, the apps list) is `tools/dine test
+The launcher's UI on the phone (Add App's dialog, its swipes, the apps list, Dine's windows with given values) is `tools/dine test
 smoke`'s (`tools/py/dine/smoke.py`). Adding an app, the library database and the settings have no
 test yet (:=general-todo::DINE-15=:).

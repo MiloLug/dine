@@ -67,8 +67,8 @@ symbols, ATL build, and a verification checklist.
 | `tools/dine test interpreter [-f REGEX] [--gtk \| --one-process \| --ios] [--update-expectations] [--update-goldens]` | test APKs as scenarios on the headless ATL build through its `-c`, on the headless one for several apps in one process with `--one-process`, on the gtk one through its debug agent with `--gtk` (on a hidden display), or in Dine on the phone with `--ios` (its dev build, after `ios run`; the APK starts through Dine's dev control, input goes through the UI agent, output is the debug server's syslog): system verbs, input, lines checked in order, view-tree goldens (suite and format `dine-atl/tests/interpreter`, after `linux build`) |
 | `tools/dine test native [-f REGEX] [--gtk] [--update-expectations]` | the headless ATL build's meson tests (the loop slot, the pointer tracker, the device, system and shell slots' parts), the gtk one's with `--gtk` (suite `dine-atl/tests/native`, after `linux build`) |
 | `tools/dine test toolchain [-f REGEX] [--update-expectations]` | what Dine's iOS toolchain built, in Dine on the phone (its dev build, after `ios run`): the native C++ library and accord's asset catalog, started through Dine's dev control and graded from the syslog (suite `tests/toolchain`) |
-| `tools/dine test smoke [scenario…] [--list]` | Dine's own checks through its UI on the phone (its dev build, after `ios run`; the debug server starts when none runs): `touch`, `launcher`, `gestures`, `lldb`, pass/fail, one line per step (table `tools/py/dine/smoke.py`) |
-| `tools/dine test unit` | unit tests of `tests/harness` and `tools/py`, and the edge classifier's (`tests/launcher`, built with swiftc) |
+| `tools/dine test smoke [scenario…] [--list]` | Dine's own checks through its UI on the phone (its dev build, after `ios run`; the debug server starts when none runs): `touch`, `launcher`, `gestures`, `windows`, `lldb`, pass/fail, one line per step (table `tools/py/dine/smoke.py`) |
+| `tools/dine test unit` | unit tests of `tests/harness` and `tools/py`, and those of `tests/launcher` (the edge classifier, the queue of Dine's windows), built with swiftc |
 
 ## Device connection
 
@@ -129,7 +129,7 @@ is `stop-server`, then `start-server --target …`.
 ```sh
 tools/dine ios tunnel status
 tools/dine dbg start-server                       # fails if one already runs
-tools/dine test smoke                             # Dine's own UI checks (touch, launcher, gestures, lldb); --list
+tools/dine test smoke                             # Dine's own UI checks (touch, launcher, gestures, windows, lldb); --list
 tools/dine test interpreter --ios                 # the test APKs in Dine, graded (dine-atl/tests/interpreter)
 tools/dine test runtime --ios                     # also test apps --ios, test toolchain: graded, no UI step
 tools/dine dbg fresh                              # syslog on, relaunch, wait until the UI answers

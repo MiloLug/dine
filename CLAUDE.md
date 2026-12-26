@@ -56,7 +56,7 @@ tools/dine test package [-f REGEX] [--update-expectations]            # install,
 tools/dine test interpreter [-f REGEX] [--gtk | --one-process | --ios] [--update-expectations] [--update-goldens]   # test APKs as scenarios
 tools/dine test native [-f REGEX] [--gtk] [--update-expectations]    # an ATL build's meson tests (loop, pointers, device, system, shell, media)
 tools/dine test toolchain [-f REGEX] [--update-expectations]         # phone only: Dine's C++ library, asset catalog
-tools/dine test smoke [scenario…] [--list]   # phone only: Dine's own UI (launcher, gestures, apps list), lldb
+tools/dine test smoke [scenario…] [--list]   # phone only: Dine's own UI (launcher, gestures, apps list, windows), lldb
 tools/dine test unit                     # harness + tools/py unit tests
 tools/dine dbg start-server [--target gtk|headless --app <apk>] | stop-server
 ```
@@ -103,7 +103,7 @@ nothing while a regression stands, and the files change inside the fork that own
 `third_party/apks/` under the names in `docs/first-run.md` §8, and a new one gets a row there.
 
 Smoke tests: iOS `tools/dine test smoke` for Dine's own checks through its UI, `touch`, `launcher`,
-`gestures` and `lldb` (dev build; pass/fail, it stops at the first failed step; `--list` prints
+`gestures`, `windows` and `lldb` (dev build; pass/fail, it stops at the first failed step; `--list` prints
 every check; the table is `tools/py/dine/smoke.py`). It and the phone's graded suites start
 the debug server when none runs: `tools/dine test interpreter
 --ios` for the test APKs in Dine, `test runtime --ios` (`--network` adds https) and `test

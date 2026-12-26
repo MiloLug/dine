@@ -2,12 +2,13 @@
 """`tools/dine test smoke`: an app's smoke checks as one deterministic run through the debug server. These
 tables are what "smoke" means; docs point here instead of listing the steps."""
 
+import json
 import re
 import time
 from dataclasses import dataclass
 from typing import Callable
 
-from . import ios
+from . import ios, iosdrive
 from .dbg import client
 from .paths import DineError
 
@@ -21,7 +22,8 @@ class Step:
     back: bool = False
     action: str | None = None  # an accessibility custom action's name
     dbg: tuple[str, dict] | None = None  # a debug server command and its arguments
-    says: str | None = None     # a regex that command's reply must hold
+    control: str | None = None  # a request to Dine's dev control (Dev/DevControl.swift)
+    says: str | None = None     # a regex the reply of dbg or control must hold, control's as JSON
     ok: tuple[str, ...] = ()    # regexes that must all show up in the app's syslog
     ui: tuple[str, ...] = ()    # accessibility labels that must all show up, after ok
     gone: tuple[str, ...] = ()  # whole accessibility labels that must all leave the screen, after ui
@@ -61,6 +63,21 @@ RIGHT_DOWN = (f"@{RIGHT},300", f"@{RIGHT},420", 300)
 # the nav APK's B excludes 200-540 px of its window's right edge: 114-227 pt on the screen
 RIGHT_IN_EXCLUDED = (f"@{RIGHT},170", "@300,170", 300)
 SHEET_DOWN = ("@195,67", "@195,800", 300)  # the apps list's sheet, from just under its top (47 pt)
+
+RUN = time.time_ns()  # the pasteboard still holds the last run's copy
+REPORT = "code: A01\nsummary: java.lang.IllegalStateException: no ñandú\n\n" + "\n".join(
+    f"\tat dev.dine.Example.method(Example.java:{n}) at line {n}" for n in range(1, 61)) + f"\nrun {RUN}"
+
+
+def window(event: str, **values) -> str:
+    """The dev control's request for one event of Dine's windows."""
+    return "window " + json.dumps({"event": event, **values})
+
+
+def codes(*shown: str) -> str:
+    """A regex for the `windows` reply with exactly these windows, the open one first."""
+    return r"^\{[^{]*" + "".join(rf'\{{[^{{}}]*"code": "{code}"[^{{}}]*\}}[^{{}}]*' for code in shown) + r"\}$"
+
 
 SCENARIOS = {
     "Dine": [
@@ -139,6 +156,88 @@ SCENARIOS = {
             Step("Home with the alert up", action="Home", ok=("nav: container dismissed home", "nav: launcher root"),
                  ui=("Add App",), timeout=QUICK),
         ], needs_clean=True),
+        # Dine's own windows with given values, over the nav APK's B: its Back swipe is the touch that must not
+        # reach the app under them.
+        Scenario("windows", [
+            Step("atl", tap="atl", ui=("nav",), timeout=QUICK),
+            Step("nav", tap="nav", ok=("nav: container shown nav", "nav: B onResume"), timeout=QUICK),
+            Step("English", control=window("override", language="en")),
+            Step("a crash", control=window("failed", app="a", name="Notes", code="A01", report=REPORT),
+                 ok=("window: open A01 Notes has stopped",),
+                 ui=("Notes has stopped", "The app closed because of an error.", "A01", "Details", "Copy", "Close"),
+                 timeout=QUICK),
+            # under the black window that blanks the phone between tests (level 3000)
+            Step("above the app, key", dbg=("ui_windows", {}), says=r"level 2500 ctx \d+ key 0,0 390x844"),
+            Step("Back swipe on it", drag=RIGHT_IN, fail=("nav: swipe", "nav: B onDestroy"), ui=("Notes has stopped",),
+                 timeout=QUICK),
+            Step("tap beside it", tap="@195,100", fail=("window: (A01|open|none)",), ui=("Notes has stopped",), timeout=QUICK),
+            Step("a hung app waits", control=window("hung", app="b", name="Maps"), timeout=QUICK),
+            Step("out of memory in the back: none", control=window("failed", app="c", code="A02", front=False)),
+            Step("a hung app in the back: none", control=window("hung", app="c", front=False)),
+            Step("another crash waits", control=window("failed", app="d", name="Mail", code="A04", front=False)),
+            Step("the first app again: none", control=window("failed", app="a", code="A05")),
+            Step("the queue", control="windows", says=codes("A01", "A07", "A04")),
+            Step("Details", tap="Details", ui=("Close",), timeout=QUICK),
+            Step("the report", dbg=("ui_ls", {}), says=r"Details = code: A01\n(.*\n)*.*IllegalStateException: no ñandú"),
+            Step("Copy", tap="Copy", ui=("Close",), timeout=QUICK),
+            Step("the copy", control="clipboard", says=f"IllegalStateException: no ñandú.*run {RUN}"),
+            Step("Close", tap="Close", ok=("window: A01 answered Close", "window: open A07 Maps isn't responding"),
+                 ui=("You can wait for the app or close it.", "Wait", "Close"), gone=("Copy", "Details"), timeout=QUICK),
+            Step("Wait", tap="Wait", ok=("control: window wait b", "window: open A04 Mail has stopped"),
+                 fail=("control: window close",), timeout=QUICK),
+            Step("the VM stuck", control=window("stuck"), ok=("window: open D01 Dine isn't responding",),
+                 ui=("Quit Dine", "Wait"), timeout=QUICK),
+            Step("the crash waits", control="windows", says=codes("D01", "A04")),
+            Step("the VM answers", control=window("vm-answered"), ok=("window: open A04 Mail has stopped",),
+                 ui=("Mail has stopped",), gone=("Quit Dine",), timeout=QUICK),
+            Step("Close the last", tap="Close", ok=("window: A04 answered Close", "window: none open"),
+                 timeout=QUICK),
+            Step("Back swipe reaches the app again", drag=RIGHT_IN,
+                 ok=("nav: swipe right inward commits", "nav: B onDestroy", "nav: A onResume"), timeout=QUICK),
+            Step("a start that hangs", control=window("hung", app="b", name="Maps", starting=True),
+                 ok=("window: open A08 Maps isn't responding",), timeout=QUICK),
+            Step("Close it", tap="Close", ok=("control: window close b", "window: none open"),
+                 fail=("control: window wait",), timeout=QUICK),
+            Step("hung again", control=window("hung", app="b", name="Maps"), ok=("window: open A07 ",), timeout=QUICK),
+            Step("it answers", control=window("answered", app="b"), ok=("window: none open",),
+                 timeout=QUICK),
+            Step("hung, then closed from its question", control=window("hung", app="b", name="Maps"), ok=("window: open A07 ",),
+                 timeout=QUICK),
+            Step("which shows no window", control=window("failed", app="b", name="Maps", code="A07"), ok=("window: none open",),
+                 timeout=QUICK),
+            Step("hung once more", control=window("hung", app="b", name="Maps"), ok=("window: open A07 ",), timeout=QUICK),
+            Step("it crashes instead", control=window("failed", app="b", name="Maps", code="A01"),
+                 ok=("window: open A01 Maps has stopped",), timeout=QUICK),
+            Step("only its crash", control="windows", says=codes("A01")),
+            Step("Close the crash", tap="Close", ok=("window: none open",), timeout=QUICK),
+            Step("stuck again", control=window("stuck"), ok=("window: open D01 ",), timeout=QUICK),
+            Step("Quit", tap="Quit Dine", ok=("control: window quit", "window: none open"),
+                 fail=("control: window wait",), timeout=QUICK),
+            Step("a report that is gone", control=window("outside", path="/no/report.txt"),
+                 ok=("window: open D02 Error in Dine",), ui=("Details",), timeout=QUICK),
+            Step("says why", control="windows", says=r'"report": "[^"]+'),
+            Step("Close it too", tap="Close", ok=("window: none open",), timeout=QUICK),
+            Step("Spanish", control=window("override", language="es")),
+            Step("a crash in Spanish", control=window("failed", app="a", name="Notas", code="A01", report=REPORT),
+                 ok=("window: open A01 Notas se ha detenido",),
+                 ui=("La aplicación se ha cerrado debido a un error.", "Detalles", "Copiar", "Cerrar"), timeout=QUICK),
+            Step("Cerrar", tap="Cerrar", ok=("window: none open",), timeout=QUICK),
+            Step("stuck in Spanish", control=window("stuck"), ok=("window: open D01 Dine no responde",),
+                 ui=("Salir de Dine", "Esperar"), timeout=QUICK),
+            Step("Esperar", tap="Esperar", ok=("control: window wait", "window: none open"), timeout=QUICK),
+            Step("English again", control=window("override", language="en")),
+            Step("Home", action="Home", ok=("nav: container dismissed home", "nav: launcher root"), ui=("Add App",),
+                 timeout=QUICK),
+            Step("a crash over the launcher", control=window("failed", app="a", name="Notes", code="A01"),
+                 ok=("window: open A01 ",), timeout=QUICK),
+            # its container and its alert go on the window with the apps, not on the key one
+            Step("an app starts under it", control=iosdrive.start_line("dev/dialog.apk", "dev/dine/dialog/LateActivity", "dialog", {}),
+                 ok=("nav: container shown dialog", 'dialog: presented "Late test"'), ui=("Notes has stopped",)),
+            Step("Close: the app's alert", tap="Close", ok=("window: none open",), ui=("Late test", "Later"), timeout=QUICK),
+            Step("the phone's language", control=window("override")),
+            Step("the alert's button", tap="Later", ok=("nav: app ended dialog 0", "nav: container dismissed exit"), ui=("Add App",),
+                 timeout=QUICK),
+        ], needs_clean=True),
         # last, in a process of its own: the server's lldb on the running app
         Scenario("lldb", [
             Step("attach", dbg=("attach", {}), says="attached to pid", timeout=120),
@@ -164,7 +263,8 @@ def listing(app: str) -> str:
         flags = [f for f, on in (("fresh process", sc.needs_clean), ("app stays up", sc.alive)) if on]
         lines.append(f"{sc.name}" + (f" ({', '.join(flags)})" if flags else ""))
         for st in sc.steps:
-            what = " ".join((st.dbg[0], *map(str, st.dbg[1].values()))) if st.dbg else f"activate {st.activate!r}" if st.activate else \
+            what = " ".join((st.dbg[0], *map(str, st.dbg[1].values()))) if st.dbg else \
+                f"control {st.control}" if st.control else f"activate {st.activate!r}" if st.activate else \
                 f"tap {st.tap!r}" if st.tap else f"drag {st.drag[0]!r} to {st.drag[1]!r} in {st.drag[2]} ms" if st.drag else \
                 f"action {st.action!r}" if st.action else "back" if st.back else st.title
             lines.append(f"  {what}" + (f"; wait for {', '.join(st.ok)}" if st.ok else "")
@@ -266,6 +366,16 @@ def _run(app: str, names: list[str], relaunch: Callable[[], int], out, debugged:
                     debugged.append(("bp", {"op": "rm", "spec": set_at[1]}))
                 if st.dbg[0] == "detach":
                     debugged.clear()   # a one-shot breakpoint went at its stop
+            elif st.control:
+                client.call("note", {"kind": "smoke", "text": st.title, "mark": True})
+                try:
+                    reply = json.dumps(iosdrive.send(st.control, 10, iosdrive.control, out, lambda: None), ensure_ascii=False, sort_keys=True)
+                except (iosdrive.CmdError, iosdrive.Down) as e:
+                    out(f"{sc.name}: {st.title}: FAILED: {e}")
+                    return 1
+                if st.says and not re.search(st.says, reply):
+                    out(f"{sc.name}: {st.title}: FAILED: no {st.says!r} in\n{reply}")
+                    return 1
             elif st.activate or st.tap or st.drag or st.back or st.action:
                 resp = client.call("ui_activate", {"arg": st.activate}, timeout=30) if st.activate else \
                     client.call("ui_tap", {"arg": st.tap}, timeout=30) if st.tap else \

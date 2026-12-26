@@ -596,6 +596,8 @@ Repos: superproject (`D`, `native/artbridge` where a text or a type has to cross
    function with a table of its cases as its test.
 2. What :=MA3::T18=: will call is an interface of this task: one call per event, with the app, the failure's code and the report's path; the answers Wait and Close as callbacks. The stuck window makes no call into ATL or the VM: its texts are read before.
 3. English and Spanish from `failure.c`, as on gtk (:=MA3::T19=:), `CFBundleLocalizations`; VoiceOver labels; Dynamic Type; light and dark; portrait and landscape.
+   The look is the system alert's of iOS 27: a glass card, left-aligned title and text, two equally wide grey capsule buttons side by side, no accent colour; the expandable Details between text and buttons (the user, 2026-12-26). It holds for every window that Dine shows itself.
+   D02's window shows in release builds too, with the same Details and Copy as a crash (the user, 2026-12-26).
 4. Dine's dev control shows each window with given values, one after another and several at once, and reads what is shown. No other caller until :=MA3::T18=:.
 Done when: a `test smoke` scenario drives each window through the dev control (texts, Details, Copy, Wait, Close, the queue's order, touches that don't reach the app under it, the debug blank window above), with mutation runs; screenshots of each window in both languages, light and dark, are in the run's dir and were looked at;
 `smoke` and `interpreter --ios` pass; the release build is built and its bundle check passes.
@@ -636,11 +638,11 @@ Repos: superproject, constants in dine-atl, dine-art for 5. Holds the phone.
    not under Android's 5 s for input. The finalizer limit alike. The numbers go to `notes/decisions.md`.
 2. :=MA3::T1=:'s benchmark and start times again on the phone; on Linux its counts, without `-Xone-process`.
 3. "Checks for the whole stage", every suite on every build and the phone. The release build with its bundle check, once the forks' commits are pushed (a release links published source only): :=MA3::T24=:'s result names what to look for.
-4. The first app's start. The shared initializers run in the VM's start (:=MA3::T5=:; 142 to 163 ms on the phone before any change). Why `FtpClient`'s alone takes 41 to 49 ms, and the other slow ones of :=MA3::T5=:'s list. Whether Dine makes the VM right after its launcher is on screen, so that no first tap waits for it: done here if it is simple and safe, else given to :=atl-port::M8a=:.
+4. The first app's start. The shared initializers run in the VM's start (:=MA3::T5=:; 142 to 163 ms on the phone before any change). Why `FtpClient`'s alone takes 41 to 49 ms, and the other slow ones of :=MA3::T5=:'s list. Dine is to make the VM as soon as it opens, so that no first tap waits for it (the user, 2026-12-26), unless the memory speaks against it: measured here, Dine's memory with a VM and no app against none, and the time won. Built here if it is simple and safe, else in :=atl-port::M8a=:.
    An app's first start in a fresh Dine takes 88 ms longer up to onResume than in :=MA3::T1=: (median of 11 apps, 59 to 124; 2026-12-26 after :=MA3::T5=:): 56 ms are the shared initializers, measured on and off in one build; the other 32 are looked for before anything hides them (the start measured on the commits of :=MA3::T5=:, :=MA3::T10=: and :=MA3::T11=: one by one). GC: 10 % fewer rounds, each 17 % longer (3.4 to 4.0 ms), 5 % more time in all: why. Both end explained, neither is accepted yet.
 5. The stop's search for shared objects on the phone: 7.9 to 9.7 ms in the median, 12.4 ms at worst, at 27000 to 31000 objects (the search ends after 200000 references, about 60 ms by today's rate) (:=MA3::T5=:, 2026-12-26). Again with several apps running and with a large collection in a shared static; a cheaper table for the seen objects, if it is faster.
    The look for held monitors takes 7 us in the median, but 1.7 to 3.9 ms once in each round with Gravity Defied: why.
-6. Memory after an app's end: why an ended app's dex file can stay mapped (:=bug-tracker::ART-66=:); a record per app and package it uses.
+6. Memory after an app's end: the bytes that stay per end, measured; why an ended app's dex file can stay mapped, and its fix (:=bug-tracker::ART-66=:); a record per app and package it uses.
 Done when: counts per suite beside the baseline's, each difference explained; nothing slower on the phone beyond the spread, or the reason is agreed; the per-process counts as in :=MA3::T1=:.
 
 ### T21: Docs as built

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 #if DEBUG
+import CArtBridge
 import CArtDev
 import Darwin
 import Foundation
 import OSLog
+import UIKit
 
 private let log = Logger(subsystem: "dev.dine.Dine", category: "art")
 
@@ -135,6 +137,12 @@ enum DevControl {
             return rest.isEmpty ? restore() : restore(String(rest), prefix: prefix)
         case "settled":
             return ["ok": true, "settled": onMain { navigator in navigator.devSettled }]
+        case "window":
+            return window(rest)
+        case "windows":
+            return ["ok": true, "windows": onMain { navigator in navigator.windows.devWindows }]
+        case "clipboard":  // after Dine's own copy: iOS asks before another app's is read
+            return ["ok": true, "text": onMain { _ in UIPasteboard.general.string } ?? ""]
         case "hello":
             onMain { _ in HelloView.logNative() }
             return ["ok": true]
@@ -156,6 +164,55 @@ enum DevControl {
             return ["ok": true]
         default:
             return ["error": "unknown verb \"\(verb.prefix(32))\""]
+        }
+    }
+
+    /// One event of `DineWindows` with the request's values; its Wait, Close and Quit only log. `report` is a report's
+    /// text, `path` one's file. `override` sets the language and the text size (UIContentSizeCategory's raw value) of
+    /// the windows after it, or without them the phone's.
+    private static func window(_ rest: Substring) -> [String: Any] {
+        guard let request = try? JSONSerialization.jsonObject(with: Data(rest.utf8)) as? [String: Any],
+              let event = request["event"] as? String
+        else {
+            return ["error": "usage: window {\"event\": \"failed\", \"app\": …, \"name\": …, \"code\": \"A01\", \"report\": …, \"path\": …, \"front\": …}"]
+        }
+        let id = request["app"] as? String ?? ""
+        let front = request["front"] as? Bool ?? true
+        var path = request["path"] as? String
+        if let report = request["report"] as? String {
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent("window-report.txt")
+            do {
+                try report.write(to: file, atomically: true, encoding: .utf8)
+            } catch {
+                return ["error": "window: \(error)"]
+            }
+            path = file.path
+        }
+        let codes = (0..<ATL_FAILURE_CODES.rawValue).map { atl_failure_code(rawValue: $0) }
+        let code = codes.first { String(cString: atl_failure_id($0)) == request["code"] as? String }
+        let language = request["language"] as? String, textSize = request["textSize"] as? String
+        let starting = request["starting"] as? Bool ?? false
+        let app = DineWindows.App(id: id, name: request["name"] as? String ?? id)
+        func answer(_ what: String) -> @MainActor () -> Void {
+            { log.notice("control: window \(what, privacy: .public) \(id, privacy: .public)") }
+        }
+        let wait = answer("wait"), close = answer("close"), quit = answer("quit")
+        return onMain { navigator in
+            let windows = navigator.windows
+            switch event {
+            case "failed":
+                guard let code else { return ["error": "window: failed needs a code of failure.h"] }
+                windows.failed(app, code, report: path, inFront: front)
+            case "outside": windows.failedOutsideApps(report: path)
+            case "hung": windows.hung(app, starting: starting, inFront: front, wait: wait, close: close)
+            case "answered": windows.answered(id)
+            case "stuck": windows.vmStuck(wait: wait, quit: quit)
+            case "vm-answered": windows.vmAnswered()
+            case "override":
+                windows.devOverride(language: language, textSize: textSize.map { UIContentSizeCategory(rawValue: $0) })
+            default: return ["error": "window: unknown event \"\(event)\""]
+            }
+            return ["ok": true]
         }
     }
 

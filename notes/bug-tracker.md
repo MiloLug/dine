@@ -453,7 +453,7 @@ storm-stop probe, since it uses the pools, never without them. By reading, not p
 tried again.
 - State: open.
 - Repro: `tests/probes/multi-app/run.sh storm-stop`.
-- Owner: :=MA3::T20=:, which measures the memory after an app's end, else :=multi-app::MA4=:.
+- Owner: :=MA3::T20=:, with the bytes that stay per app end measured; :=multi-app::MA4=:'s memory work needs it.
 - Where: `dine-art/libcore/dalvik/src/main/java/dalvik/system/DexFile.java` `finalize`.
 
 ### ART-67
@@ -2722,7 +2722,7 @@ afterwards.
   unconfirmed.
 - A request that usbmux didn't deliver, to the UI agent (`IosSession._agent`) or to Dine's control (`iosdrive.send`:
   interpreter, apps, runtime, toolchain), goes out once more and is noted in the row's log; twice undelivered stops the
-  run ungraded, but a start relaunches Dine once first. A control request that was sent and got no reply fails the row
+  run ungraded, but a start relaunches Dine once first. A smoke scenario's control step repeats it too (seen there on 2026-12-26). A control request that was sent and got no reply fails the row
   (a start or a suite's first request relaunches once) and leaves every thread's stack in `stacks-<pid>` beside the log.
 - Seen on Dine's control too (2026-12-26, `interpreter --ios`, `keyboard:resize-ios`): `minimize` got no answer in 10 s,
   while Dine's UI thread worked on and never ran the request. The harness then gave an unopened connection and a missing
@@ -2939,7 +2939,8 @@ before and after equalled a good run's, so the app had not skipped them.
   `media:extractor-interrupted-ios`, while Linux suites ran on the PC (:=GPL-parallel::P7=:). On 2026-12-26 `media:codec-ios`
   failed twice in a row with no suite running on the PC, both times without the same lines (`m4a seeks off` to `mp3-file tracks`), while
   CoreMedia logged hundreds of lines. Suspected: the phone or the stream drops lines under that volume; a slow reader on the PC
-  doesn't explain the same place twice.
+  doesn't explain the same place twice. Again that evening in
+  `media:extractor-interrupted-ios` (:=MA3::T24=:), no suite running on the PC: six lines at four places; a rerun alone passed.
 - Where: `tools/py/dine` (the ios target's log reader).
 
 ### TOOL-51

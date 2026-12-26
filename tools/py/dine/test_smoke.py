@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: MIT
+import json
 import re
 import unittest
 from unittest import mock
@@ -80,6 +81,16 @@ class FakeServer:
         return {"code": 0, "text": "", "cursor": len(self.log)}
 
 
+class WindowRequestTest(unittest.TestCase):
+    def test_codes_are_all_and_in_order(self):
+        def reply(*shown):
+            return json.dumps({"ok": True, "windows": [{"buttons": ["Close"], "code": c, "title": "x"} for c in shown]},
+                              sort_keys=True)
+        self.assertRegex(reply("A01", "A07"), smoke.codes("A01", "A07"))
+        for other in ((), ("A01",), ("A07", "A01"), ("A01", "A07", "A04"), ("A04", "A01", "A07"), ("A01", "A04", "A07")):
+            self.assertNotRegex(reply(*other), smoke.codes("A01", "A07"))
+
+
 class SmokeRunTest(unittest.TestCase):
     STEPS = [smoke.Step("go", activate="go", ok=("done",), fail=("bad",)),
              smoke.Step("quiet", activate="quiet", fail=("bad",)),
@@ -117,6 +128,21 @@ class SmokeRunTest(unittest.TestCase):
                 mock.patch.dict(smoke.SCENARIOS, {"T": scenarios}), mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
             self.assertEqual(smoke.run("T", [], relaunch, out=lambda _: None), 0)
         self.assertEqual(len(launches), 2)   # before a (the first) and before c, not before b
+
+    def run_control(self, says, *replies) -> tuple[int, str]:
+        with mock.patch.object(smoke.iosdrive, "control", side_effect=replies) as sent:
+            result = self.run_smoke([smoke.Step("ask", control="windows", says=says)])
+        self.assertEqual(sent.call_args_list, [mock.call("windows", 10)] * len(replies))
+        return result
+
+    def test_a_control_request_and_its_reply(self):
+        self.assertEqual(self.run_control('"text": "ñ"', {"ok": True, "text": "ñ"})[0], 0)
+        self.assertEqual(self.run_control('"text": "n"', {"ok": True, "text": "ñ"})[0], 1)
+        rc, text = self.run_control(None, smoke.iosdrive.CmdError("no such event"))
+        self.assertEqual((rc, "s: ask: FAILED: no such event" in text), (1, True))
+        late = smoke.iosdrive.Unsent("no usbmux connection")
+        self.assertEqual(self.run_control(None, late, {"ok": True})[0], 0)   # the link stalls now and then: once more
+        self.assertEqual(self.run_control(None, late, late)[0], 1)
 
     def test_missing_ok_line_fails(self):
         self.assertEqual(self.run_smoke(go=["other"])[0], 1)

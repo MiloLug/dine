@@ -42,6 +42,7 @@ final class Navigator: ObservableObject {
     var exclusion: EdgeExclusion { currentIndex.map { apps[$0].exclusion } ?? EdgeExclusion() }
     private var launcherEdges: EdgeGestureRecognizer?
     private var watchesStyle = false
+    let windows = DineWindows()
 
     #if DEBUG
     // the dev control's (Dev/DevControl.swift)
@@ -106,20 +107,20 @@ final class Navigator: ObservableObject {
             front()
             return
         }
-        guard let keyWindow = rootController?.view.window else {
-            return log.error("atl: no key window to size the app's window from")
+        guard let appsWindow = rootController?.view.window else {
+            return log.error("atl: no window to size the app's window from")
         }
         // below the status bar to the screen's bottom: the app gets the home indicator as insets
-        let safeArea = keyWindow.safeAreaLayoutGuide.layoutFrame
-        let size = CGSize(width: safeArea.width, height: keyWindow.bounds.maxY - safeArea.minY)
-        let traits = keyWindow.traitCollection
+        let safeArea = appsWindow.safeAreaLayoutGuide.layoutFrame
+        let size = CGSize(width: safeArea.width, height: appsWindow.bounds.maxY - safeArea.minY)
+        let traits = appsWindow.traitCollection
         let scale = traits.displayScale
         let view = AppSurfaceView()
         let night = Self.night(traits)
         if !watchesStyle {
-            // the key window: the launcher's view leaves it under a full-screen container
+            // on the window: the launcher's view leaves it under a full-screen container
             watchesStyle = true
-            keyWindow.registerForTraitChanges([UITraitUserInterfaceStyle.self]) { [weak self] (window: UIWindow, _: UITraitCollection) in
+            appsWindow.registerForTraitChanges([UITraitUserInterfaceStyle.self]) { [weak self] (window: UIWindow, _: UITraitCollection) in
                 self?.styleChanged(window.traitCollection)
             }
         }
@@ -131,7 +132,7 @@ final class Navigator: ObservableObject {
         let previous = current
         apps.append(RunningApp(name: app, apk: apk, handle: handle, surface: (view, whole)))
         current = handle
-        sendInsets(safeArea: keyWindow.safeAreaInsets)
+        sendInsets(safeArea: appsWindow.safeAreaInsets)
         let started = withUnsafePointer(to: window) { window in
             withUnsafePointer(to: listener) { start(window, $0, handle) }
         }
@@ -216,7 +217,7 @@ final class Navigator: ObservableObject {
     }
 
     private var rootController: UIViewController? {
-        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.rootViewController
+        UIApplication.shared.appsWindow?.rootViewController
     }
 
     private func front() {
@@ -247,6 +248,7 @@ final class Navigator: ObservableObject {
         afterTransitions { [self] in
             guard container === controller else { return } // dismissed before it could show
             rootController?.present(controller, animated: true)
+            windows.appUnderChanged()
         }
     }
 
@@ -262,6 +264,7 @@ final class Navigator: ObservableObject {
             // once it is off the screen: until then it takes an escape meant for what is under it
             let gone = {
                 log.notice("nav: container dismissed \(reason, privacy: .public)")
+                self.windows.appUnderChanged()
                 then?()
             }
             // also takes down an alert ATL presented on it
@@ -579,6 +582,7 @@ final class AppContainerController: UIViewController {
             log.notice("nav: status dim \(Double(self.surface.dim), format: .fixed(precision: 2), privacy: .public)")
         }
         setNeedsStatusBarAppearanceUpdate()
+        navigator.windows.appUnderChanged()
         log.notice("nav: frame fullscreen \(self.surface.fullscreen) cover \(self.surface.coverTop) hide navigation \(self.surface.hideNavigation) immersive \(self.surface.immersive)")
     }
 }
