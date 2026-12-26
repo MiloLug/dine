@@ -796,8 +796,8 @@ the ios backend fills from its path's interfaces.
 ### ATL-205
 
 **`none` logs each call once per process, not once per app.** `device: none <feature> <call>` is
-printed at the first call in the process; when several apps share one VM (the headless build's cli
-host, a framework run under `--one-vm` for one), a later app's first call of the same feature prints
+printed at the first call in the process; when several apps share one VM (the one-process
+mode: iOS, the headless-one build), a later app's first call of the same feature prints
 nothing, so a triage of that app doesn't see what it asked for.
 - Found 2026-11-30 (:=M7a::T7=:; the base item's rule, :=platform-features::1=:).
 - Where: `dine-atl/src/backends/none_log.c` `none_log_once`; its callers in
@@ -1990,6 +1990,18 @@ divides the ligature's width among its letters, as our `Paint.getRunAdvance` doe
   a view has the focus from the start. `View.clearFocus` has its half of that rule.
 - State: open, read from the code 2026-12-25 (:=GPL-parallel::P12=:); told by the author of lane L9.
 - Where: `dine-atl/src/api-impl/android/view/Window.java` (`readTheme`, `sendFrame`), `View.java`.
+
+### ATL-479
+
+**gtk has no one-process mode.** dine-atl's `process_mode` lets a build run several apps in one process, but the `gtk` host declares per-process
+only, so the Linux desktop can't run several apps in one VM.
+- State: open; found 2026-12-26 (:=MA3::T2=:). The user: "let's then add a "property" to backends - some support one-process apps, some don't, some support
+  only one-process"; the desktop's part was left out of that run.
+- What is in the way: `host_app` is one pointer for the process (`gtk_ui.h`: `ui_window_app`, `ui_view_app`, the agent, D-Bus actions, the back button, the libc path
+  rewrite); GTK's main thread is the app's Android main thread, and GTK runs on one thread only, so a second app needs its calls marshalled; `atl_app_take_attaches`
+  is called at the start.
+- Fix: these per app, then `one-process` in the `gtk` row of the table in `dine-atl/meson.build`, with the VM options the cli host passes.
+- Where: `dine-atl/meson.build` (`process_modes`), `dine-atl/src/main-executable/main.c`, `dine-atl/src/backends/ui/gtk/`.
 
 ## DINE
 

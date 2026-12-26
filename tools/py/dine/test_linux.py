@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: MIT
+import argparse
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from dine import linux
+from dine import cli, linux, paths
 from dine.paths import DineError
 
 
@@ -47,3 +48,18 @@ class FreshTest(unittest.TestCase):
                 linux.require_fresh(Path(tmp), "the build")
             subprocess.run(["ninja", "-C", tmp], check=True, capture_output=True)
             linux.require_fresh(Path(tmp), "the build")
+
+
+class SuiteFreshnessTest(unittest.TestCase):
+    def test_one_vm_checks_its_build_and_what_it_takes_from_headless(self):
+        taken = {"api-impl.jar", "gstub.jar", "ghax.jar", "test_runner.jar", "jni_calls.h"}
+        for stale in (paths.ATL_HEADLESS_BUILD, paths.ATL_HEADLESS_ONE_BUILD):
+            def fresh(build_dir, rebuild, *targets, default=True):
+                if build_dir == stale:
+                    self.assertTrue(default or taken <= set(targets), targets)
+                    raise DineError(f"run {rebuild}")
+            with self.subTest(stale=stale.name), mock.patch.object(linux, "require_fresh", side_effect=fresh), \
+                    mock.patch.object(cli, "_harness") as harness:
+                with self.assertRaisesRegex(DineError, "run tools/dine linux build atl-headless-one"):
+                    cli._test_harness("framework.py", argparse.Namespace(extra=["--one-vm"]))
+                harness.assert_not_called()

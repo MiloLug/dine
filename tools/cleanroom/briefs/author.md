@@ -46,7 +46,7 @@ question. The notes for your lane stand at the end of this message; where they d
 
 | Your lane is in | Builds | Suites |
 |---|---|---|
-| dine-atl | `tools/dine linux build atl`, then `atl-headless`, never both at once; `tools/dine ios build-atl` | `framework` (also `--gtk` and `--one-vm`), `interpreter`, `native` and `apps` (each also `--gtk`), `package`, `unit` |
+| dine-atl | `tools/dine linux build atl`, then `atl-headless`, then `atl-headless-one`, never two at once; `tools/dine ios build-atl` | `framework` (also `--gtk` and `--one-vm`), `interpreter`, `native` and `apps` (each also `--gtk`), `package`, `unit` |
 | dine-art | first `tools/dine linux build art`, then the dine-atl builds; `tools/dine ios build-art` | `runtime`, then the dine-atl suites |
 | dine | what of it the room can build; the integrator builds the app | `unit` |
 

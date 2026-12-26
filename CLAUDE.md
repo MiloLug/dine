@@ -48,7 +48,7 @@ tools/dine ios tunnel start|status       # iOS 17+ developer services; start mou
 tools/dine ios build-art | build-atl     # dine-art, dine-atl for iOS (not run by ios run); build-atl after linux build atl
 tools/dine ios run [App]                 # native libs, dev payload (built from its sources), asset catalogs, xtool dev, launch
 tools/dine ios icons                     # Icons.xcassets from its sources.txt
-tools/dine linux build [bionic|art|opensles|atl|atl-headless ...]   # default: all, in that order
+tools/dine linux build [bionic|art|opensles|atl|atl-headless|atl-headless-one ...]   # default: all, in that order
 tools/dine test runtime [fetch|build|run|all] [-f REGEX] [--network] [--ios] [--update-expectations]   # --ios: the [ios] list in Dine
 tools/dine test framework [-f REGEX] [--gtk | --one-vm] [--update-expectations]
 tools/dine test apps [-f REGEX] [--gtk | --ios] [--update-expectations]   # real APKs to their log markers
@@ -132,9 +132,13 @@ graded suites stand in for a smoke: `test interpreter` and `test native`, each a
   a `jc_*` function by hand, and never edit the generated `jni_calls.{h,c}`. After changing that C,
   run `tools/dine test unit`: it fails on a raw lookup and on an unused list entry.
 - dine-atl builds: desktop (gtk, `out/linux/build/dine-atl`, installed), headless (cli, not
-  installed, `out/linux/build/dine-atl-headless`) and iOS (uikit, meson cross,
+  installed, `out/linux/build/dine-atl-headless`), headless-one (the same for several apps in one
+  process, `out/linux/build/dine-atl-headless-one`, with headless's jars) and iOS (uikit, meson cross,
   `out/ios/build/dine-atl`; it compiles no Java and uses the Linux build's jars and headers).
-  **Never build the two Linux ones at once:** both write `src/api-impl-jni/generated_headers`.
+  **Never build two Linux ones at once:** gtk and headless write `src/api-impl-jni/generated_headers`.
+- dine-atl's process mode, one app per process or several in one, is the meson option `process_mode`
+  (the table of what each `host` supports is in `meson.build`). Code asks for the mode
+  (`ATL_ONE_PROCESS` in C, `ATLLoadedAppManager.isOneProcess()` in Java), never for iOS.
 - In Dine, artbridge owns the one VM; each app's Android main thread is an 8 MiB pthread with its
   own CFRunLoop. uikit queues UIKit changes on it and sends them to UIKit's thread once per layout
   or draw pass; UIKit's thread must never wait for an Android one.

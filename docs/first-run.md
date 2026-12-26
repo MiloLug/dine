@@ -409,6 +409,7 @@ tools/dine test unit                                 # harness + tools unit test
 tools/dine test native                               # the ATL build's meson tests: exits 0 (no regressions)
 tools/dine test runtime                              # ART run-tests: exits 0 (no regressions)
 tools/dine test framework                            # android.* JUnit suites: exits 0 (no regressions)
+tools/dine test framework --one-vm                   # the same as apps of one process: exits 0 (no regressions)
 tools/dine test apps                                 # the real APKs of section 8's table: exits 0 (no regressions)
 tools/dine test package                              # install, query, removal: exits 0 (no regressions)
 tools/dine test interpreter                          # test APKs as scenarios on headless: exits 0 (no regressions)

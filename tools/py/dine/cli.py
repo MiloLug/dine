@@ -134,10 +134,11 @@ def _linux(sub):
     p = sub.add_parser("linux", help="Linux ATL/ART stack")
     s = p.add_subparsers(dest="action", required=True)
     t = s.add_parser("build", help="bionic → art → opensles → atl into out/linux/prefix, then the "
-                                   "headless atl-headless in its build dir (default: all); atl-java: "
-                                   "only the headless build's jars and JNI headers")
+                                   "headless builds in their build dirs: atl-headless (one app per process) "
+                                   "and atl-headless-one (several in one) (default: all); atl-java: only the "
+                                   "headless build's jars and JNI headers")
     t.add_argument("stages", nargs="*", choices=[[], "bionic", "art", "opensles", "atl", "atl-headless",
-                                                  "atl-java"],
+                                                  "atl-headless-one", "atl-java"],
                    metavar="stage")
     t.set_defaults(func=_linux_build)
 
@@ -149,7 +150,8 @@ def _test(sub):
                                      "(after ios run); args go to the harness (tools/dine test runtime -- --help)")
     t.set_defaults(func=_test_runtime, passthrough="all")
     t = s.add_parser("framework", help="android.* JUnit suites in-VM on the headless build, --gtk on the gtk one on a "
-                                       "hidden display (after linux build); args go to tests/harness/framework.py")
+                                       "hidden display, --one-vm side by side on the one-process one (after "
+                                       "linux build); args go to tests/harness/framework.py")
     t.set_defaults(func=lambda a: _test_harness("framework.py", a), passthrough="all")
     t = s.add_parser("apps", help="real APKs (tests/android-compat/apps) to their log markers on the headless build, "
                                   "--gtk on the gtk one on a hidden display (after linux build), --ios in Dine on the "
@@ -196,15 +198,20 @@ def _harness(cmd, env=None) -> int:
 
 
 def _test_harness(script, a):
-    """A suite on an ATL build: the headless one, or the gtk one on a hidden display."""
-    gtk = "--gtk" in a.extra
+    """A suite on an ATL build: a headless one, or the gtk one on a hidden display."""
+    gtk, one = "--gtk" in a.extra, "--one-vm" in a.extra
     build, stage = (paths.ATL_GTK_BUILD, "atl") if gtk else (paths.ATL_HEADLESS_BUILD, "atl-headless")
+    runner = ("test_runner.jar",) if script in ("framework.py", "package.py") else ()
     cmd = [sys.executable, str(paths.ROOT / "tests/harness" / script), *a.extra]
     if "-h" in a.extra or "--help" in a.extra:
         return subprocess.run(cmd).returncode
     with linux.builds(exclusive=False):
-        linux.require_fresh(build, f"tools/dine linux build {stage}",
-                            *(("test_runner.jar",) if script in ("framework.py", "package.py") else ()))
+        if one:
+            rebuild = "tools/dine linux build atl-headless-one"
+            linux.require_fresh(build, rebuild, "api-impl.jar", "gstub.jar", "ghax.jar", "jni_calls.h", *runner, default=False)
+            linux.require_fresh(paths.ATL_HEADLESS_ONE_BUILD, rebuild)
+        else:
+            linux.require_fresh(build, f"tools/dine linux build {stage}", *runner)
         if not gtk:
             return _harness(cmd)
         with display.headless() as d:

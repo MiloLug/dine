@@ -93,8 +93,8 @@ ROOM_EDITS = roomtool.ROOM_EDITS + [
      'fi\n'
      'exec "$py" -m dine "$@"\n'),
     # bionic's sources are HIDDEN; the prefix has it built.
-    ('tools/libexec/build-linux-stack.sh', 'stages=(bionic art opensles atl atl-headless)',
-     'stages=(art opensles atl atl-headless)'),
+    ('tools/libexec/build-linux-stack.sh', 'stages=(bionic art opensles atl atl-headless atl-headless-one)',
+     'stages=(art opensles atl atl-headless atl-headless-one)'),
 ]
 
 

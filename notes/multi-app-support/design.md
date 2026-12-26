@@ -58,14 +58,17 @@ that requires it, and they will work".
 
 | | One-VM backends | Process-per-app backends |
 |---|---|---|
-| Backends | iOS (uikit); headless in a test mode | Linux gtk and headless |
+| Backends | iOS (uikit); headless-one | headless; gtk today (:=general-todo::ATL-479=: adds one-process) |
 | An app is | an app record inside the shared VM | an OS process with its own VM |
 | An app fails | the layer contains it ([Containment](#containment)) | its process dies |
 | Low memory | freeze, then drop | the desktop's job, no freezing |
 | Reaching another app | `ipc` slot, `inproc` backend | `ipc` slot, `unix` backend |
 | Starting another app | load it into the VM | exec `android-translation-layer` |
 
-The headless test mode runs several apps in one VM on Linux, so the iOS model is graded in the
+The shape is dine-atl's build option `process_mode`, a property of the `host` backend: cli supports
+both modes, embedded one-process, gtk per-process today (:=general-todo::ATL-479=: adds
+one-process). No code asks for iOS where it means the mode. headless-one,
+the cli host's one-process build, runs several apps in one VM on Linux, so that model is graded in the
 fast loop (CLAUDE.md: Linux is the reference for the iOS port).
 
 ## App record (one-VM)
@@ -82,9 +85,9 @@ its native tag always agree; a signal handler can read the member (`art_embedder
   connection pool) runs on threads of whichever apps grew it. AsyncTask's executors are each
   app's own behind the static `THREAD_POOL_EXECUTOR` and `SERIAL_EXECUTOR`.
 - The host thread that runs the app joins the record's group before the main Looper exists.
-- Native threads that attach through JNI without a group: on gtk and headless, one app per process,
-  the host makes its app's group the default for them (decided; the user: "Host's app on PC"); on
-  iOS and in a headless VM of several apps they belong to no app. ATL's own attaching code names
+- Native threads that attach through JNI without a group: with one app per process
+  the host makes its app's group the default for them (decided; the user: "Host's app on PC"); in the
+  one-process mode they belong to no app. ATL's own attaching code names
   its app's group.
 - ART's daemons (finalizer, reference queue, watchdog, heap task) start before any app and belong
   to none; they run no app code. Each app has a cleanup thread in its group that runs the
@@ -141,7 +144,7 @@ primary app. These functions are app-runtime-timed, they are not some global mag
   rewrite, and the gtk ui backend (`host_app` in `gtk_ui.h`: `ui_window_app`, `ui_view_app`, the
   gtk agent, input's posted CANCEL), read that one handle.
 - A gtk process runs one record, and that record is no more primary than any other; the cli host's
-  test mode runs one record per `-l` or `--instrument` group.
+  one-process build runs one record per `-l` or `--instrument` group.
 
 Shared state that stays shared: interned strings, class metadata of boot classes, the okhttp
 connection pool (`Address.equals` already separates apps' TLS setups), the display configuration

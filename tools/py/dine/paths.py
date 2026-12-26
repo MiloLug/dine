@@ -11,6 +11,7 @@ VENV = ROOT / ".venv"
 PMD = VENV / "bin/pymobiledevice3"
 ATL_GTK_BUILD = OUT / "linux/build/dine-atl"
 ATL_HEADLESS_BUILD = OUT / "linux/build/dine-atl-headless"
+ATL_HEADLESS_ONE_BUILD = OUT / "linux/build/dine-atl-headless-one"   # its jars are links to the headless build's
 
 
 class DineError(Exception):

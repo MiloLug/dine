@@ -58,9 +58,9 @@ symbols, ATL build, and a verification checklist.
 | `tools/dine ios lldb [--suspended] [App] [-- lldb args]` | interactive: launch + attach Swift lldb through the tunnel |
 | `tools/dine ios lldb-offline [App] <bp> [-- lldb args]` | same lldb setup on a synthetic core, no phone |
 | `tools/dine dbg …` | the debug server: see [Debug server](#debug-server) |
-| `tools/dine linux build [stage…]` | bionic_translation → dine-art → libopensles → dine-atl → `out/linux/prefix`, then headless dine-atl in `out/linux/build/dine-atl-headless` |
+| `tools/dine linux build [stage…]` | bionic_translation → dine-art → libopensles → dine-atl → `out/linux/prefix`, then headless dine-atl in `out/linux/build/dine-atl-headless` and, for several apps in one process, `dine-atl-headless-one` beside it |
 | `tools/dine test runtime [fetch\|build\|run\|all] [-f REGEX] [--ios] [--update-expectations]` | ART run-tests on the local `dalvikvm -Xint` (suite `dine-art/tests/runtime`, engine `tests/harness`), or with `--ios` the suite's `[ios]` list in Dine on the phone (its dev build, after `ios run`; each test in a fresh Dine, started through Dine's dev control, graded from the VM's output in the syslog); `tools/dine test runtime -- --help` lists every option |
-| `tools/dine test framework [-f REGEX] [--gtk \| --one-vm] [--update-expectations]` | `android.*` JUnit suites in-VM on the headless ATL build, the gtk one with `--gtk`, or side by side as apps of one headless VM with `--one-vm` (suite `dine-atl/tests/framework`, after `linux build`) |
+| `tools/dine test framework [-f REGEX] [--gtk \| --one-vm] [--update-expectations]` | `android.*` JUnit suites in-VM on the headless ATL build, the gtk one with `--gtk`, or side by side as apps of one VM on the one-process headless build with `--one-vm` (suite `dine-atl/tests/framework`, after `linux build`) |
 | `tools/dine test apps [-f REGEX] [--gtk \| --ios] [--update-expectations]` | real APKs (`tests/android-compat/apps/apps.toml` lists them) to their log markers on the headless ATL build, the gtk one with `--gtk` (after `linux build`), or in Dine on the phone with `--ios` (its dev build, after `ios run`; each app in a fresh Dine, started through Dine's dev control) |
 | `tools/dine test package [-f REGEX] [--update-expectations]` | package install, query and removal on the headless ATL build: CLI installs graded on the registry's rows, a JUnit suite of `PackageManager` queries, and an installer app's sessions and intents with scripted dialog answers (suite `dine-atl/tests/package`, after `linux build`) |
 | `tools/dine test interpreter [-f REGEX] [--gtk \| --ios] [--update-expectations] [--update-goldens]` | test APKs as scenarios on the headless ATL build through its `-c`, on the gtk one through its debug agent with `--gtk` (on a hidden display), or in Dine on the phone with `--ios` (its dev build, after `ios run`; the APK starts through Dine's dev control, input goes through the UI agent, output is the debug server's syslog): system verbs, input, lines checked in order, view-tree goldens (suite and format `dine-atl/tests/interpreter`, after `linux build`) |
@@ -303,7 +303,7 @@ apps/<App>/xtool/<App>.app/<App>` (local Mach-O + debug info) → `target.sdk-pa
 ## Linux ATL / ART
 
 ```sh
-tools/dine linux build                  # all stages; or: bionic art opensles atl atl-headless
+tools/dine linux build                  # all stages; or: bionic art opensles atl atl-headless atl-headless-one
 tools/dine test native                  # the build's meson tests; --gtk for the gtk build
 source env.sh                           # PATH + LD_LIBRARY_PATH for out/linux/prefix
 DINE_PREFIX=$PWD/out/linux/appdata \

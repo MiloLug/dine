@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MIT
 """tools/dine test package: package install, query and removal on the headless ATL build.
 
-Rows: `cli:<check>` (installs and removals through the CLI, graded on exit codes, registry rows and
-files), `<Class>#<test>` (the JUnit suite in dine-atl/tests/package/suite, run in-VM after the
+Rows: `cli:<check>` (installs, removals and refused command lines, graded on exit codes, registry rows
+and files), `<Class>#<test>` (the JUnit suite in dine-atl/tests/package/suite, run in-VM after the
 fixtures are installed; its tests share one prefix and one VM), `suite:junit` (that run itself),
 `cli:reparse` (graded after it: a row set to an old parse version before the run was parsed again)
 and `scenario:<name>` (the driver app, one process per scenario, each with its own scripted dialog
@@ -194,6 +194,17 @@ def install(work: Path, prefix: Path) -> None:
     assert len({row["uid"] for row in r.values()}) == len(r), "uids not unique"
     run(work, prefix, "install-again", "--install", str(APKS / "ext.apk"))
     assert rows(prefix)["dev.dine.pkg.ext"]["generation"] == ext["generation"], "the same file was installed again"
+
+
+@check
+def second_app(work: Path, prefix: Path) -> None:
+    """One app per process: a second one is refused before the VM starts, by a message that names the other build."""
+    apps = ("-l", "a/Main", str(APKS / "app.apk"), "-l", "b/Main", str(APKS / "plain.apk"))
+    for name, args in (("two-apps", apps), ("two-apps-commands", ("-c", *apps))):
+        run(work, prefix, name, *args, status=1)
+        err = (work / f"{name}.stderr").read_text(errors="replace")
+        assert "one app per process" in err and "atl-headless-one" in err, err
+    assert not any(prefix.iterdir()), "the start went on"
 
 
 @check

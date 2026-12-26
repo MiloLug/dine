@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """tools/dine test framework: android.* JUnit3 suites run in-VM on the headless ATL build, or with
---gtk on the gtk build (needs a display); --one-vm runs them side by side in one headless VM.
+--gtk on the gtk build (needs a display); --one-vm runs them side by side in one VM of the one-process
+headless build.
 
 Each dine-atl/tests/framework/<suite>/ is a test APK; the runner finds its TestCases in the dex.
 Results are `<Class>#<test>` plus `suite:<name>` for the run itself (and `suite:one-vm` for the
@@ -40,14 +41,21 @@ class Build:
     dir: Path
     expectations: Path
     jobs: int
+    process_mode: str = "per-process"   # what ProcessModeTest has to find
+    java: Path | None = None   # the build dir of its jars; None: its own
+
+    @property
+    def java_dir(self) -> Path:
+        return self.java or self.dir
 
     def classpath(self) -> tuple[Path, ...]:
         # not dexed: the device copy is ./test_runner.jar
-        return (self.dir / "src/test-runner/test_runner.jar", *JUNIT)
+        return (self.java_dir / "src/test-runner/test_runner.jar", *JUNIT)
 
 
 HEADLESS = Build(ROOT / "out/linux/build/dine-atl-headless", SUITES / "expectations/linux-x86_64-headless.json",
                  JOBS)
+ONE_PROCESS = Build(ROOT / "out/linux/build/dine-atl-headless-one", HEADLESS.expectations, JOBS, "one-process", HEADLESS.dir)
 # one suite at a time: their windows share the display
 GTK = Build(ROOT / "out/linux/build/dine-atl", SUITES / "expectations/linux-x86_64-gtk.json", 1)
 
@@ -126,20 +134,23 @@ def cleared_problems(stderr: str) -> list[str]:
     return [f"{n} app exception{'s' if n > 1 else ''} printed and cleared by an upcall (stack in stderr)"] if n else []
 
 
+def test_env(work: Path, build: Build) -> dict[str, str]:
+    # MALLOC_PERTURB_ fills freed memory, so a use-after-free fails instead of reading intact data
+    return dict(os.environ, RUN_FROM_BUILDDIR="1", DINE_PREFIX=str(work / "data"), MALLOC_PERTURB_="85",
+                DINE_TEST_PROCESS_MODE=build.process_mode, **gtkdrive.keyring_env(work / "data"), **gtkdrive.speech_env())
+
+
 def run_suite(suite: Path, work: Path, build: Build) -> tuple[str, Run, str]:
     work.mkdir(parents=True)
     package = OUT / "apks" / f"{suite.name}.apk"
     try:
-        apk.build(suite, package, build.classpath(), atl=build.dir)
+        apk.build(suite, package, build.classpath(), atl=build.java_dir)
     except (subprocess.CalledProcessError, SystemExit) as e:
         return suite.name, Run(problems=[f"APK build failed: {e}"]), "fail"
     (work / "data").mkdir()
-    # MALLOC_PERTURB_ fills freed memory, so a use-after-free fails instead of reading intact data
-    env = dict(os.environ, RUN_FROM_BUILDDIR="1", DINE_PREFIX=str(work / "data"), MALLOC_PERTURB_="85",
-               **gtkdrive.keyring_env(work / "data"), **gtkdrive.speech_env())
     cmd = ["./android-translation-layer", "--instrument", RUNNER, str(package), "-X", "-Xint"]
     with open(work / "stdout", "w") as out, open(work / "stderr", "w") as err:
-        rc = run(cmd, TIMEOUT, cwd=build.dir, env=env, stdout=out, stderr=err)
+        rc = run(cmd, TIMEOUT, cwd=build.dir, env=test_env(work, build), stdout=out, stderr=err)
     result = parse((work / "stdout").read_text(errors="replace"))
     result.problems += cleared_problems((work / "stderr").read_text(errors="replace"))
     if rc is None:
@@ -157,20 +168,18 @@ def run_one_vm(suites: list[Path], work: Path, build: Build) -> tuple[dict[str, 
     """All suites as apps of one VM: each suite's run and status, and the shared run's."""
     work.mkdir(parents=True)
     shared = Run()
-    cmd = ["./android-translation-layer", "-X", "-Xint"]
+    cmd = ["./android-translation-layer"]
     for suite in suites:
         package = OUT / "apks" / f"{suite.name}.apk"
         try:
-            apk.build(suite, package, build.classpath(), atl=build.dir)
+            apk.build(suite, package, build.classpath(), atl=build.java_dir)
         except (subprocess.CalledProcessError, SystemExit) as e:
             shared.problems.append(f"{suite.name}: APK build failed: {e}")
             return {}, shared, "fail"
         cmd += ["--instrument", RUNNER, str(package)]
     (work / "data").mkdir()
-    env = dict(os.environ, RUN_FROM_BUILDDIR="1", DINE_PREFIX=str(work / "data"), MALLOC_PERTURB_="85",
-               **gtkdrive.keyring_env(work / "data"), **gtkdrive.speech_env())
     with open(work / "stdout", "w") as out, open(work / "stderr", "w") as err:
-        rc = run(cmd, TIMEOUT * len(suites), cwd=build.dir, env=env, stdout=out, stderr=err)
+        rc = run(cmd, TIMEOUT * len(suites), cwd=build.dir, env=test_env(work, build), stdout=out, stderr=err)
     status = "timeout" if rc is None else None
     if rc:
         shared.problems.append(f"exit {rc}")
@@ -188,15 +197,15 @@ def main() -> int:
     p.add_argument("-f", "--filter", help="regex on suite names")
     p.add_argument("--gtk", action="store_true", help="run on the gtk build (needs a display; tools/dine test "
                                                         "framework --gtk gives it a hidden one)")
-    p.add_argument("--one-vm", action="store_true", help="run the suites side by side in one headless VM")
+    p.add_argument("--one-vm", action="store_true", help="run the suites side by side in one VM of the one-process headless build")
     p.add_argument("--update-expectations", action="store_true",
                    help="drop the entries of tests that pass now and list the tests that ran; refused while "
                         "a regression stands")
     a = p.parse_args()
 
     if a.one_vm and a.gtk:
-        sys.exit("--one-vm runs on the headless build: gtk runs one app per process")
-    build = GTK if a.gtk else HEADLESS
+        sys.exit("--one-vm runs on the one-process headless build: gtk runs one app per process")
+    build = GTK if a.gtk else ONE_PROCESS if a.one_vm else HEADLESS
     if a.gtk and not (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
         sys.exit("--gtk needs a display: run it as tools/dine test framework --gtk")
     for f in (build.dir / "android-translation-layer", build.dir / "test_runner.jar"):

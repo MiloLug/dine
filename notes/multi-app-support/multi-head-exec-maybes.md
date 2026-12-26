@@ -44,8 +44,8 @@ second VM from bundled ART copies is rejected ("too complicated").
 ## Several apps in one VM
 
 A second app needs no second VM: apps share one VM, each in its own class loader and app record,
-with its own Android main thread and main loop (:=multi-app::MA2b=:: the cli and embedded hosts, the
-headless test mode). This is the model `notes/meta.md` assumes; `multi-app-support/design.md` "App
+with its own Android main thread and main loop (:=multi-app::MA2b=:: the embedded host, the
+cli host's headless-one build). This is the model `notes/meta.md` assumes; `multi-app-support/design.md` "App
 record" is the design.
 
 Upstream ATL has groundwork:

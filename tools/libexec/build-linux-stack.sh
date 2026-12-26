@@ -4,7 +4,8 @@
 # dine-art and dine-atl submodules), bionic_translation and libopensles from third_party/ clones.
 #
 # Usage: tools/dine linux build [stage...]   stages, in build order: bionic art opensles atl
-# atl-headless (default: all); atl-java, only by name: the headless build's jars and jni_calls
+# atl-headless atl-headless-one (default: all); atl-java, only by name: the headless build's jars and
+# jni_calls
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -40,10 +41,10 @@ meson_stage() {
 }
 
 atl_headless_setup() {
-  local dir="$BUILD/dine-atl-headless"
+  local name=$1 dir="$BUILD/$1"; shift
   # every run: an option added since the dir's setup would take its default, the desktop build's
-  local options=(-Dhost=cli -Dloop=poll -Dui=headless -Dgfx=record -Ddevice=none -Dsystem=none -Dshell=none -Dmedia=none)
-  echo "==> dine-atl-headless"
+  local options=(-Dhost=cli -Dloop=poll -Dui=headless -Dgfx=record -Ddevice=none -Dsystem=none -Dshell=none -Dmedia=none "$@")
+  echo "==> $name"
   if [[ ! -f "$dir/build.ninja" ]]; then
     meson setup "$dir" "$ROOT/dine-atl" --prefix="$PREFIX" --libdir=lib --buildtype=debugoptimized \
       "${options[@]}"
@@ -55,7 +56,7 @@ atl_headless_setup() {
 # Not installed: it runs from its build dir with RUN_FROM_BUILDDIR. Runs after `atl`, never beside
 # it: both builds write dine-atl/src/api-impl-jni/generated_headers.
 atl_headless_stage() {
-  atl_headless_setup
+  atl_headless_setup dine-atl-headless -Dprocess_mode=per-process
   meson compile -C "$BUILD/dine-atl-headless" -j "$JOBS"
   # not built by default: the framework tests' --instrument runner
   meson compile -C "$BUILD/dine-atl-headless" -j "$JOBS" test_runner.jar
@@ -63,8 +64,21 @@ atl_headless_stage() {
 
 # The jars, the JNI headers and jni_calls, without the C that needs them.
 atl_java_stage() {
-  atl_headless_setup
+  atl_headless_setup dine-atl-headless -Dprocess_mode=per-process
   meson compile -C "$BUILD/dine-atl-headless" -j "$JOBS" api-impl.jar gstub.jar ghax.jar test_runner.jar jni_calls
+}
+
+# The headless build for several apps in one process. It compiles no Java: the jars and jni_calls are
+# the headless build's, linked where RUN_FROM_BUILDDIR reads them.
+atl_headless_one_stage() {
+  local java="$BUILD/dine-atl-headless" dir="$BUILD/dine-atl-headless-one" f
+  atl_java_stage
+  atl_headless_setup dine-atl-headless-one -Dprocess_mode=one-process -Djni_calls_dir="$java"
+  mkdir -p "$dir/res/framework-res"
+  for f in {api-impl,gstub,ghax,test_runner}.jar res/framework-res/framework-res.apk; do
+    ln -sfr "$java/$f" "$dir/$f"
+  done
+  meson compile -C "$dir" -j "$JOBS"
 }
 
 art_stage() {
@@ -76,7 +90,7 @@ art_stage() {
 }
 
 stages=("$@")
-[[ ${#stages[@]} -eq 0 ]] && stages=(bionic art opensles atl atl-headless)
+[[ ${#stages[@]} -eq 0 ]] && stages=(bionic art opensles atl atl-headless atl-headless-one)
 
 for s in "${stages[@]}"; do
   case $s in
@@ -87,6 +101,7 @@ for s in "${stages[@]}"; do
               # not built by default: the --instrument runner of the framework tests' --gtk runs
               meson compile -C "$BUILD/dine-atl" -j "$JOBS" test_runner.jar ;;
     atl-headless) submodule dine-atl; atl_headless_stage ;;
+    atl-headless-one) submodule dine-atl; atl_headless_one_stage ;;
     atl-java) atl_java_stage ;;
     *) echo "unknown stage: $s" >&2; exit 1 ;;
   esac

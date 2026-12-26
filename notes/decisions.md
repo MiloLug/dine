@@ -24,6 +24,8 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   `ViewGroup.LayoutParams` and `ui.h`'s params have no gravity or weight; AOSP's subclasses keep them. A
   node's own content is drawn from `View.onDraw`. SDK members ATL doesn't use are left out
   (`licensing/AOSP.md`).
+- `process_mode`: each `host` declares in `meson.build` whether it runs one app per process, several in one, or
+  either; gtk is per-process today (:=general-todo::ATL-479=: adds one-process). A build with `jni_calls_dir` compiles no Java, cross or native (headless-one).
 - SQLite: `LOCALIZED` and `UNICODE` compare with ICU. `android_metadata` stores the locale and the collators' versions;
   a writable open that finds another value rebuilds the indexes of both. The default cursor window takes one row of any
   size. `android_id` is the file `android_id` in the prefix.

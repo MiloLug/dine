@@ -14,8 +14,8 @@ from .paths import DineError
 @contextmanager
 def builds(exclusive: bool):
     """The lock on the Linux builds: `linux build` holds it alone, runs that read them share it.
-    The two ATL builds write the same generated headers, and a run must not see a build change
-    under it."""
+    The gtk and headless ATL builds write the same generated headers, and a run must not see a build
+    change under it."""
     paths.OUT.mkdir(exist_ok=True)
     with open(paths.OUT / ".linux-builds.lock", "a") as lock:
         try:

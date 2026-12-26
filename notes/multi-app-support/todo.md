@@ -23,7 +23,7 @@ Task markers:
 | :=multi-app::MA0=: | finish the design, run the probes | all | done 2026-11-02 |
 | :=multi-app::MA1=: | registry and install | all | done 2026-11-02 |
 | :=multi-app::MA2a=: | app records, no primary app; one app per VM | all | done 2026-11-02 |
-| :=multi-app::MA2b=: | several apps in one VM | one-VM, headless test mode | done 2026-11-03 |
+| :=multi-app::MA2b=: | several apps in one VM | one-VM, headless | done 2026-11-03 |
 | :=multi-app::MA3=: | containment of every app failure | one-VM | planned |
 | :=multi-app::MA4=: | freeze, drop, memory ledger | one-VM | planned |
 | :=multi-app::MA5=: | saved instance state and memory callbacks | all | partly: activity state over `recreate()` |
@@ -78,7 +78,7 @@ found are in `findings-native-faults.md`.
   checked in ART's contended lock paths (problem 6).
 - `[ ]` `abort()` paths: libmalloc's on the app's own zone contained, on the shared zone ends Dine;
   `std::terminate` and assertions follow the rule for unknown locks (problem 13).
-- `[ ]` Linux fault-injection tests in the headless test mode: a fault in `kNative` on one app's
+- `[ ]` Linux fault-injection tests on headless-one: a fault in `kNative` on one app's
   thread inside a JNI call leaves the other app running; a fault with a shared lock held ends the
   process; a wild `Unsafe` access is rejected.
 - `[?]` Probe, phone: the handler gets SIGSEGV and SIGBUS on the faulting thread, parks it, and the
@@ -86,7 +86,7 @@ found are in `findings-native-faults.md`.
   iOS crash report (problem 11).
 - `[?]` Probe, phone: the cost of the checks on the iPhone 13 (Linux numbers in
   `findings-native-faults.md`).
-- Done when: on the phone and in the headless test mode, a fault injected into one app's JNI call
+- Done when: on the phone and on headless-one, a fault injected into one app's JNI call
   ends that app only, and a wild `Unsafe` access from one app doesn't reach another.
 
 ## MA3: containment
@@ -115,7 +115,7 @@ found are in `findings-native-faults.md`.
   `NetworkSecurityPolicy`, the provider list, and `javax.net.ssl.trustStore` and its siblings, from which the default
   context takes its roots when it is made. Conscrypt's own checks no longer depend on the verifier or the provider
   list (`notes/decisions.md`, dine-art).
-- Done when: in the headless test mode each failure kind in one app leaves the other app running
+- Done when: on headless-one each failure kind in one app leaves the other app running
   (a test per kind).
 
 ## MA4: freeze, drop, memory ledger
@@ -187,7 +187,7 @@ found are in `findings-native-faults.md`.
 - `[ ]` Configuration changes: recreation with saved state. A night change reaches
   `onConfigurationChanged` of the activities that cover uiMode (:=atl-port::M6b3c=:); the others keep their
   configuration.
-- Done when: a test APK's activity state survives a drop and a reload in the headless test mode,
+- Done when: a test APK's activity state survives a drop and a reload on headless-one,
   and a `kill -9` of its headless process and a restart.
 
 ## MA6: tasks and windows
@@ -233,8 +233,8 @@ found are in `findings-native-faults.md`.
   it does (`ATLInstallerUi.endOld`; what is left there: :=bug-tracker::ATL-169=:).
 - `[ ]` The gtk D-Bus intent API kept as the desktop's entry point into the same delivery
   (`design.md`).
-- Done when: a client APK binds a service APK and queries its provider in both the headless test
-  mode and two headless processes, with the same results.
+- Done when: a client APK binds a service APK and queries its provider on headless-one
+  and in two headless processes, with the same results.
 
 ## MA8: Dine policy and UI
 

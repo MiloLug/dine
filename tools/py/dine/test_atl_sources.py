@@ -2,6 +2,8 @@
 """Rules for dine-atl's C that no compiler checks (notes/decisions.md)."""
 
 import re
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -56,6 +58,25 @@ class ClearedExceptionLineTest(unittest.TestCase):
         self.assertIn(f'"{line}:\\n"', (SRC / "api-impl-jni/util.c").read_text())
         self.assertIn(f'CLEARED = "{line}:"', (paths.ROOT / "tests/harness/framework.py").read_text())
         self.assertIn(line, smoke.FATAL)
+
+
+class ProcessModeTest(unittest.TestCase):
+    """The table in meson.build of each host's process modes."""
+
+    def configure(self, *options: str) -> str:
+        with tempfile.TemporaryDirectory() as tmp:
+            r = subprocess.run(["meson", "setup", tmp, str(paths.ROOT / "dine-atl"), *options], capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+        return r.stdout
+
+    def test_gtk_runs_one_app_per_process(self):
+        self.assertIn("host=gtk has no process_mode=one-process, only per-process", self.configure("-Dprocess_mode=one-process"))
+
+    def test_an_embedded_host_runs_its_apps_in_one_process(self):
+        slots = ("device", "system", "shell", "media")
+        self.assertIn("host=embedded has no process_mode=per-process, only one-process", self.configure(
+            "-Dhost=embedded", "-Dloop=poll", "-Dui=headless", "-Dgfx=record", *(f"-D{s}=none" for s in slots),
+            "-Dprocess_mode=per-process"))
 
 
 if __name__ == "__main__":

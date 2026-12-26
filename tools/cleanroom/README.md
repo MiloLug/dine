@@ -129,7 +129,7 @@ Run from the checkout's root; `T` stands for `tools/cleanroom`, `O` for `out/cle
 4. **Audit.** `T/audit.py --lane LANE`, exit 0 when there is no leak. `--show` prints the lines behind a hit with the call that showed them. A line that stands in AOSP or that the author wrote first is no leak.
 5. **Equal lines.** `T/similarity.py --lane LANE`; see "Equal lines".
 6. **Place.** Read "Seams" and "Edits outside the lane" of the result file, then `T/place.py LANE`, which marks files of other lanes. `T/place.py LANE --apply` copies into the checkout.
-7. **Build.** `tools/dine linux build atl`, then `atl-headless`, then `tools/dine ios build-atl` (after `linux build art` and `ios build-art` for a lane of dine-art). `T/apidiff.py OLD.jar NEW.jar --lane LANE`
+7. **Build.** `tools/dine linux build atl`, then `atl-headless`, then `atl-headless-one`, then `tools/dine ios build-atl` (after `linux build art` and `ios build-art` for a lane of dine-art). `T/apidiff.py OLD.jar NEW.jar --lane LANE`
    names public members that are gone.
 8. **At the same time:** `bash T/gate.sh O/gate-LANE`, and the old/new review (`old-new-review.md`).
 9. **Second turn.** Findings go to the author as safe feedback: `T/fingerprints.py` on the message, save the author's files ("Second turns and conflicts"), then `T/lanes.py resume LANE MESSAGE_FILE`. Number the points, say which are a must, give the wanted behaviour and the new file's lines, ask for
@@ -239,7 +239,7 @@ the equal-lines case. `unguarded-input` and `foreign-message` mean that the guar
 
 **Builds**
 - Files copied with their old mtime aren't rebuilt, and a whole gate then runs on old code. Use `cp` without `-p`, and look for a changed method in the jar (extract the class, then `javap`).
-- Never both Linux ATL builds at once, and no Linux build during a phone pass. After any Linux ATL build run `tools/dine ios build-atl`; after `linux build art`, all three ATL builds.
+- Never two Linux ATL builds at once, and no Linux build during a phone pass. After any Linux ATL build run `tools/dine ios build-atl`; after `linux build art`, all ATL builds.
 - Two lanes add to the same `meson.build`, `jni_calls.list` and expectation lists. `merge.py` merges the lists by entry.
 
 **Suites**

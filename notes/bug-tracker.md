@@ -494,8 +494,8 @@ whose uid falls in that range would make them refuse again.
 Code that takes it as "am I on the main thread" then touches UI state from that thread.
 - State: unchecked: no app code is known to run there.
 - Where: `dine-atl/src/api-impl/android/os/Looper.java` `getMainLooper`. Threads of no app: ART's
-  daemons (they run no app code), native threads that attach without a group on iOS and in a
-  headless VM of several apps (`notes/multi-app-support/design.md` "App record").
+  daemons (they run no app code), native threads that attach without a group in the
+  one-process mode (`notes/multi-app-support/design.md` "App record").
 
 ### ATL-44
 
@@ -2691,7 +2691,7 @@ a child answers 0.3 s later; on a busy machine it isn't.
   in 2 of 5 reruns of the test alone. The whole suite passed on its rerun. Again 2026-12-24
   (:=M7e::T1=:), beside other suites; the rerun passed. The same day
   `test_run_row_fails_on_a_fault_after_the_last_step` failed once beside other suites (:=M7e::T7=:) and
-  passed twice alone.
+  passed twice alone. That one again 2026-12-26 (:=MA3::T2=:), beside other suites; 8 of 8 passed alone.
 - Where: `tests/harness/test_interpreter.py` (`RunnerTest`): its shell exits at once and its child
   prints the barrier line 0.3 s later. Cause unverified: a timing race in `run_row` is suspected.
 
