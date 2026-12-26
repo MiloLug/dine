@@ -8,7 +8,9 @@ import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.LockSupport;
@@ -260,6 +262,22 @@ public class App {
         AtomicInteger next = (AtomicInteger) a[1];
         ended = (AtomicBoolean) a[2];
         late = (AtomicInteger) a[3];
+        for (int i = 4; i < 6; i++) {
+            @SuppressWarnings("unchecked") BlockingQueue<Object> queue = (BlockingQueue<Object>) a[i];
+            for (int j = 0; j < 2; j++) {
+                start("b-queue-" + i + j, () -> {
+                    while (true) {
+                        try {
+                            queue.offer("b", 1, TimeUnit.MILLISECONDS);
+                            queue.remove("none"); // takes all of its locks, one after the other
+                            queue.poll(1, TimeUnit.MILLISECONDS);
+                        } catch (InterruptedException e) {
+                            // only the stop ends this
+                        }
+                    }
+                });
+            }
+        }
         // One thread only: two that begin a class and its subclass wait for each other forever.
         start("b-classes", () -> {
             while (true) {

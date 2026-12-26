@@ -10,16 +10,23 @@ set(tests ${CMAKE_CURRENT_SOURCE_DIR}/../../../dine-art/tests/runtime/authored)
 set(speed ${CMAKE_CURRENT_SOURCE_DIR}/../../../tests/probes/speed)
 add_library(runtimetests STATIC
             ${tests}/dine-0002-jni-args/jni_args.cc
-            ${tests}/dine-0022-app-stop/app_stop.cc
             ${tests}/dine-0023-same-code/same_code.cc
             ${speed}/natives.cc)
 set_source_files_properties(${tests}/dine-0002-jni-args/jni_args.cc
                             PROPERTIES COMPILE_DEFINITIONS JNI_OnLoad=JNI_OnLoad_dinejniargs)
 # app_stop_check.h and libbase aren't in the prefix
 set(art ${CMAKE_CURRENT_SOURCE_DIR}/../../../dine-art)
-set_source_files_properties(${tests}/dine-0022-app-stop/app_stop.cc
-                            PROPERTIES COMPILE_DEFINITIONS JNI_OnLoad=JNI_OnLoad_appstop
-                            INCLUDE_DIRECTORIES "${art}/art/runtime;${art}/libbase/include")
+# Each test of the stop has embedder.cc in its library, so its symbols get the library's name.
+function(stop_test lib source)
+  add_library(${lib} OBJECT ${tests}/dine-0022-app-stop/embedder.cc ${tests}/${source})
+  target_compile_definitions(${lib} PRIVATE JNI_OnLoad=JNI_OnLoad_${lib} gVm=gVm_${lib}
+                             RegisterCases=RegisterCases_${lib})
+  target_include_directories(${lib} PRIVATE ${tests}/dine-0022-app-stop ${art}/art/runtime
+                             ${art}/libbase/include ${CMAKE_INSTALL_PREFIX}/include)
+  target_sources(runtimetests PRIVATE $<TARGET_OBJECTS:${lib}>)
+endfunction()
+stop_test(appstop dine-0022-app-stop/app_stop.cc)
+stop_test(appstopjuc dine-0036-app-stop-juc/juc.cc)
 set_source_files_properties(${tests}/dine-0023-same-code/same_code.cc
                             PROPERTIES COMPILE_DEFINITIONS JNI_OnLoad=JNI_OnLoad_samecode
                             INCLUDE_DIRECTORIES ${art}/art/runtime)

@@ -385,6 +385,57 @@ the class waits for good.
 - Owner: :=multi-app::MA4=:.
 - Where: `dine-art/art/runtime/app_stop.cc`; the classes initialized ahead: `java.lang.SharedInitializers`.
 
+### ART-59
+
+**A lock that names no holder can stay with an ended app's left-over thread.** A read lock, a `Semaphore`
+permit, or a tree bin of a shared `ConcurrentHashMap` (a reader stuck in a key's `equals` or
+`compareTo`). An app that needs the lock waits for it, and nothing in the lock says which thread has it.
+- State: open, a limit of the stop as :=MA3::T6=: built it, named in `dine-art/art/runtime/art_embedder.h`.
+- Owner: :=multi-app::MA4=:; the watch over blocked apps has to look at the stacks of the left-over threads.
+- Where: `dine-art/art/runtime/app_stop.cc`.
+
+### ART-60
+
+**An ended app's thread can stay in shared code, with the shared locks it holds, while another thread has the
+lock it waits for.** Also while it takes a condition's lock back, and in a deadlock through something that
+records no owner.
+- State: open, a limit of the stop as :=MA3::T6=: built it. To break a deadlock that it can see, the stop
+  suspends all threads once, which waits for a thread that reaches no suspend point.
+- Owner: :=multi-app::MA4=:.
+- Where: `dine-art/art/runtime/app_stop.cc`, `DeadlockOf`, `BreakDeadlocks`.
+
+### ART-61
+
+**On a queue that two apps use, a thread that is being stopped can take the other app's element with it.** A
+thread told to leave a deadlock between inserting and signalling (`LinkedBlockingQueue.signalNotEmpty`) also
+lets a waiting `take` sleep until the next `put`.
+- State: open, a limit of the stop as :=MA3::T6=: built it. Queues of shared code that serve two apps:
+  `AbstractPreferences`' events until :=MA3::T15=:, the turns of `ATLTestHooks` until :=MA3::T12=:.
+- Owner: :=multi-app::MA4=:.
+- Where: `dine-art/libcore/ojluni/src/main/java/java/util/concurrent/`.
+
+### ART-62
+
+**One app's stack overflow can block every other app's serialization of the same class.** `ObjectStreamClass.lookup`
+and `getReflector` put an unset `EntryFuture` into a cache that all apps use and set it in a `catch`. When the
+stack is so full that the handler overflows too, it stays unset, and each thread that looks the class up waits
+in `EntryFuture.get`, which ignores interruptions, for good.
+- State: open, in both process modes; older than the stop.
+- Repro: seen 3 times in 617 overflows (:=MA3::T6=:, 2026-12-26).
+- Fix: a waiter must not depend on the failing thread's handler alone.
+- Owner: :=MA3::T15=:.
+- Where: `dine-art/libcore/ojluni/src/main/java/java/io/ObjectStreamClass.java`.
+
+### ART-63
+
+**ART drops an error that comes while it loads the class of an annotation.** With a full stack in an app's class
+loader the annotation looks missing for that call; for the nested default of an annotation's member a null goes
+into `AnnotationFactory`'s cache and stays. Only the app whose loader it is sees it: types of the boot jars load
+without Java code.
+- State: unchecked, found by reading; both process modes.
+- Where: `dine-art/art/runtime/dex/dex_file_annotations.cc` `ProcessEncodedAnnotation`,
+  `GetAnnotationItemFromAnnotationSet`.
+
 ## ATL
 
 ### ATL-2
@@ -2505,6 +2556,17 @@ queue item.
 - Fix, needed when one of them is built for a host with several apps in one process: the `descriptor` field, and -1 for NULL as
   AOSP's JNIHelp; a check of the address.
 - Where: `dine-atl/src/api-impl-jni/android_os_MemoryFile.c`, `gl_data.c` beside it.
+
+### ATL-484
+
+**The turns of `ATLTestHooks` stay taken when a run ends.** `takeNetwork`, `takeVibrator`, `takeClipboard`,
+`takeWallpaper`, `takeShell`, `takeAccess` and `takeMediaSink` take a permit of a static `Semaphore`, and the test
+app gives it back in a second call. A test app that ends between the two keeps the permit and its test backend in
+the slot, and the next test app that wants the turn waits for good. Test builds only.
+- State: open, found by reading. Until it is fixed no test row ends an app that has a turn.
+- Fix: the end of a run gives back the turns that the run holds, with the release's own steps.
+- Owner: :=MA3::T12=:.
+- Where: `dine-atl/src/api-impl/android/atl/ATLTestHooks.java`.
 
 ## DINE
 

@@ -18,11 +18,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Enumeration;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -70,6 +74,10 @@ public final class Driver {
     static void runCase(String kind) throws Exception {
         if (kind.startsWith("storm-stop")) {
             stormStop("case " + kind, kind.equals("storm-stop"));
+            return;
+        }
+        if (kind.endsWith("-sqlite")) {
+            Sqlite.run("case " + kind, kind.equals("stop-sqlite"));
             return;
         }
         App a = new App("a");
@@ -259,9 +267,9 @@ public final class Driver {
     }
 
     /**
-     * 100 runs of an app whose threads initialize shared classes, lock shared objects, start threads
-     * and attach, each ended (art_stop_app) after a random time. The control only initializes the
-     * classes: it writes down which ones fail without a stop.
+     * 100 runs of an app whose threads initialize shared classes, lock shared objects, use shared
+     * queues, start threads and attach, each ended (art_stop_app) after a random time. The control
+     * only initializes the classes: it writes down which ones fail without a stop.
      */
     static void stormStop(String tag, boolean stop) throws Exception {
         String[] classes = bootClasses();
@@ -277,16 +285,17 @@ public final class Driver {
         AtomicInteger next = new AtomicInteger();
         AtomicInteger late = new AtomicInteger();
         List<Long> tags = new ArrayList<>();
-        int leftOver = 0, ownerless = 0, propertiesLocked = 0;
+        List<BlockingQueue<Object>> queues = Arrays.asList(new LinkedBlockingQueue<>(3), new ArrayBlockingQueue<>(3));
+        int leftOver = 0, ownerless = 0, propertiesLocked = 0, queuesLocked = 0;
         long slowest = 0;
-        for (int round = 1; round <= 100; round++) {
+        for (int round = 1; round <= 100 && queuesLocked == 0; round++) {
             App b = new App("b");
             long run = 0xb000 + round;
             tags.add(run);
             new CleanupDomain(b.group);
             Native.setTag(b.group, run);
             AtomicBoolean ended = new AtomicBoolean();
-            call(b, "stormStop", classes, next, ended, late);
+            call(b, "stormStop", classes, next, ended, late, queues.get(0), queues.get(1));
             Class<?> app = Class.forName("app.App", true, b.loader);
             for (int i = 0; i < 2; i++) Native.startAttacher(b.group, app, "attached");
             Thread.sleep(random.nextInt(80));
@@ -301,6 +310,17 @@ public final class Driver {
             ended.set(true);
             ownerless += Native.ownerlessMonitors();
             if (Native.lockOwner(System.getProperties()) != 0) propertiesLocked++;
+            for (BlockingQueue<Object> queue : queues) {
+                Thread user = new Thread(() -> {
+                    queue.clear();
+                    queue.add("free");
+                    queue.remove();
+                });
+                user.setDaemon(true);
+                user.start();
+                user.join(5000);
+                if (user.isAlive()) queuesLocked++;
+            }
         }
         for (int i = 0; i < 5000 && Native.attachers() != 0; i++) Thread.sleep(1);
         int alive = 0;
@@ -309,12 +329,12 @@ public final class Driver {
         Thread.sleep(100);
         out(tag, "initialized=" + Math.min(next.get(), classes.length) + "/" + classes.length + " left-over=" + leftOver
                 + " slowest-ms=" + slowest / 1_000_000 + " ownerless-monitors=" + ownerless + " properties-locked="
-                + propertiesLocked + " late-calls=" + late + " late-threads=" + alive + " attachers=" + Native.attachers()
+                + propertiesLocked + " queues-locked=" + queuesLocked + " late-calls=" + late + " late-threads=" + alive + " attachers=" + Native.attachers()
                 + " heartbeat-advancing=" + (beats(a) > beats));
         List<String> broken = failing(classes);
         broken.removeAll(Files.readAllLines(failing));
         out(tag, "broken-classes=" + broken.size() + " " + broken);
-        out(tag, leftOver + ownerless + propertiesLocked + late.get() + alive + broken.size() == 0 ? "ok" : "FAILED");
+        out(tag, leftOver + ownerless + propertiesLocked + queuesLocked + late.get() + alive + broken.size() == 0 ? "ok" : "FAILED");
     }
 
     static List<String> failing(String[] classes) {

@@ -289,6 +289,11 @@ const JNINativeMethod kMethods[] = {
 
 }  // namespace
 
+// ATL's own is in a library that needs all of its backends.
+extern "C" JNIEXPORT jlong Java_android_os_SystemClock_uptimeMillis(JNIEnv *, jclass) {
+  return art::MilliTime();
+}
+
 extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *) {
   gVm = vm;
   uintptr_t *libart_base = LibartHeapReferenceBase();

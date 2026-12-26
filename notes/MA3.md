@@ -201,7 +201,7 @@ The gtk build ends its app on its GTK thread as today.
 
 `exit_on_exception`, one-process: clears the exception; dispatches to the app's uncaught handler; when that didn't end the run, ends it itself (A01, also when the handler returned or
 threw); returns with the thread marked stopping. On a Java thread whose own or default handler returns, the app goes on, as on Android. A handler that ends the run itself is A03.
-On a thread of no app (`atl-device`) the job names its run, and that ends. In the per-process mode the process ends with 10, as today.
+Each app has its own `atl-device` thread, in its thread group (:=MA3::T22=:): its jobs post to the app's `MessageQueue`, whose monitor the app can hold for good, so a hang or a failure there is that app's alone. In the per-process mode the process ends with 10, as today.
 
 C then goes on as if Java had returned:
 
@@ -230,7 +230,7 @@ C then goes on as if Java had returned:
 | D02 | an exception on a thread of no app; the apps go on |
 
   :=multi-app::B1=: adds its own. A code never changes its meaning.
-- D02 never ends an app, and no shared service dies of it silently: the loop of a thread that every app needs (ART's daemons, `atl-device`, the kick thread, a pool that stays shared) catches the failure and goes on, or the thread is made again. Where
+- D02 never ends an app, and no shared service dies of it silently: the loop of a thread that every app needs (ART's daemons, the kick thread, a pool that stays shared) catches the failure and goes on, or the thread is made again. Where
   neither works, Dine quits after the report, as with D01. The same D02 again within a short time only counts up in the log line, with no new report and no second window. The per-process mode ends the process, as today.
 - A report is a text file `<prefix>/reports/<time>-<code>-<package>.txt`: code, app, package, version, time, thread, the stack
   trace, the threads for A06 to A08 and D01. The newest 20 stay.
@@ -526,6 +526,7 @@ Repos: dine-atl, superproject (`native/artbridge`, `D`).
 3. The listener in `struct atl_app` by value, with `ending` and `ended` for `exited`; artbridge, `Navigator` and the cli host follow. The cli waits for `ended`, not for threads, so a main thread that never returns doesn't keep the process.
 4. `atl_app_close(app)`, the cli's command `close`, and `RunningApp`'s state in Dine (starting, running, stopped with its failure).
 5. The `exit(1)` calls an app can reach (`recon/atl-c-exceptions.md` section 4) become A10. The ticket on an app ending with its last activity (Facts).
+6. The turns of `ATLTestHooks` that a run holds are given back at its end (:=bug-tracker::ATL-484=:).
 Done when: on headless-one and the phone an app that crashes, exits, or is closed at each step of its start ends alone while a second one goes on; two that end at once do; so does one whose second thread crashes during the exit hooks, or whose hook calls `System.exit`; an app that calls `System.exit` with a slow hook inside `computeIfAbsent` of a shared map leaves the map free for the other at once; an app with a looping `Thread.interrupt()` override doesn't delay another's end; an exit hook whose `start()` never returns: `ended` still comes; a hung cleanup of one doesn't delay the other's window; an app with a thread in a native read: `ended` comes and the thread is logged as left over with what it holds; mutation runs, among them the hooks started on the worker and the `System.exit` caller kept waiting inside the shared map. The per-process suites and `framework --one-vm` at the baseline's counts.
 
 ### T13: One app fails, the other goes on: rows, and the changed tests
@@ -555,6 +556,7 @@ Repos: dine-art, dine-atl (tests). Handlers and hooks are :=MA3::T8=:'s.
    `DriverManager`'s drivers and `Preferences`' factory (with `AbstractPreferences`' event queue and thread, today the first listening app's for all), each loaded through the app's loader (`META-INF/services`) at the app's first use: :=MA3::T5=: initializes both classes before any app, which no longer finds an app's own.
 2. The target SDK, package name and data dir per run: `art_set_app_info(...)`, `VMRuntime`'s setters and getters.
 3. A framework suite `statics` and `statics-other`, two apps under `--one-vm`: each sets every value and finds its own; a thread of no app finds the VM's.
+4. `ObjectStreamClass`'s two caches: a waiting thread no longer depends on the handler of the thread that failed (:=bug-tracker::ART-62=:), with a case that hangs before.
 Done when: the suite passes with a mutation run per group; `test runtime` at the baseline's counts on Linux and iOS; without the option every value is the VM's; :=MA3::T1=:'s `getProperty` and `getDefault` numbers on the phone, with any change explained.
 
 ### T16: libcore's defaults per app, part 2: TLS and providers
@@ -612,7 +614,7 @@ Repos: dine-atl. After :=MA3::T5=:, :=MA3::T8=:, :=MA3::T9=:, :=MA3::T11=: and :
 1. `exit_on_exception` as in the Approach, for every failure and not only the test hook's: it dispatches to the app's uncaught handler through :=MA3::T8=:'s hook, and ends the run itself when that didn't.
 2. The wrappers against :=MA3::T5=:'s answer to `art_thread_is_stopping`: a thread that rule 1 or 2 holds still enters Java. :=MA3::T9=:'s failures (JNI misuse, too many references) reach C the same way.
 3. gtk: when an app fails on any thread, :=MA3::T8=:'s hook writes the report and starts :=MA3::T19=:'s window; the app's process ends with 10 as today. Rows: a crash on the main thread and on another, of an app started by its `.desktop` entry.
-4. A failure on `atl-device` ends the job's app through `art_stop_app`: the row that :=MA3::T11=:'s result describes; the thread goes on and serves a second app.
+4. The device delivery thread (`S/shared/device_delivery.c`) is made per app, attached to the app's group, at its first job; one stays for jobs of no app. A failure on it is a failure on any thread of the app (item 1), and its jobs are still freed after the app's end, late ones by the thread of no app. Rows: the one that :=MA3::T11=:'s result describes, and a job that never returns; a second app gets its events in both.
 5. D02 from :=MA3::T8=:'s and :=MA3::T9=:'s hooks: the report, the count of repeats, and the end of the process where the hook says that the VM can't go on. A row: a service that fails at every event gives one report, a counted line, and both apps go on.
 6. `atl_vm_init` checks for an exception after each of its two early classes (`S/shared/startup.c`; :=MA3::T5=:'s reviewer).
 7. gtk: the call of `atl_crash_window` comes from the host (shared code has no gtk header), through a function of the `host` slot, after the report is written. The window's process takes over the calling thread's nice value: call it from a thread of normal priority where there is one. A report that can't be written passes NULL.
@@ -633,7 +635,7 @@ Repos: superproject, constants in dine-atl, dine-art for 5. Holds the phone.
 1. The watchdog only logging: starts of the bundled apps, first and later; `apps --ios` and `interpreter --ios`: the longest unanswered input and start. Limits: at least three times the longest seen and
    not under Android's 5 s for input. The finalizer limit alike. The numbers go to `notes/decisions.md`.
 2. :=MA3::T1=:'s benchmark and start times again on the phone; on Linux its counts, without `-Xone-process`.
-3. "Checks for the whole stage", every suite on every build and the phone.
+3. "Checks for the whole stage", every suite on every build and the phone. The release build with its bundle check, once the forks' commits are pushed (a release links published source only): :=MA3::T24=:'s result names what to look for.
 4. The first app's start. The shared initializers run in the VM's start (:=MA3::T5=:; 142 to 163 ms on the phone before any change). Why `FtpClient`'s alone takes 41 to 49 ms, and the other slow ones of :=MA3::T5=:'s list. Whether Dine makes the VM right after its launcher is on screen, so that no first tap waits for it: done here if it is simple and safe, else given to :=atl-port::M8a=:.
    An app's first start in a fresh Dine takes 88 ms longer up to onResume than in :=MA3::T1=: (median of 11 apps, 59 to 124; 2026-12-26 after :=MA3::T5=:): 56 ms are the shared initializers, measured on and off in one build; the other 32 are looked for before anything hides them (the start measured on the commits of :=MA3::T5=:, :=MA3::T10=: and :=MA3::T11=: one by one). GC: 10 % fewer rounds, each 17 % longer (3.4 to 4.0 ms), 5 % more time in all: why. Both end explained, neither is accepted yet.
 5. The stop's search for shared objects on the phone: 7.9 to 9.7 ms in the median, 12.4 ms at worst, at 27000 to 31000 objects (the search ends after 200000 references, about 60 ms by today's rate) (:=MA3::T5=:, 2026-12-26). Again with several apps running and with a large collection in a shared static; a cheaper table for the seen objects, if it is faster.
