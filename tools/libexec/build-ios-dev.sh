@@ -48,6 +48,8 @@ for test in "${tests[@]}"; do
   # it keeps its exit status 0 over a test whose build failed
   grep -q '"status": "ok"' "$bundle" || { echo "$test didn't build: see ${bundle%/*}/build-output.txt" >&2; exit 1; }
   jars+=("${bundle%/*}/$test.jar")
+  ex="${bundle%/*}/$test-ex.jar"
+  if [[ -f $ex ]]; then jars+=("$ex"); fi
 done
 "$ROOT/tests/probes/speed/build.sh"
 jars+=("$ROOT/out/probes/speed/speed.jar")

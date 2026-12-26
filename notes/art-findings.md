@@ -210,8 +210,8 @@ From the installed Linux libraries' `NEEDED` entries:
   `HOST_ARCH=arm64`, combo `build/core/combo/HOST_darwin-arm64.mk`), shared-library modules
   archived instead of linked. `tools/dine ios build-art` → `out/ios/lib/*.a` (21 ART, libcore, androidfw and
   Conscrypt archives plus ICU 78.3, lz4, liblzma and BoringSSL built from `third_party/` clones).
-  `tools/dine test runtime --ios` runs seven of the suite's authored tests (`corpus.toml`'s
-  `[ios]` list) in Dine on the phone, graded.
+  `tools/dine test runtime --ios` runs those of the suite's authored tests that are on `corpus.toml`'s
+  `[ios]` list in Dine on the phone, graded.
 - Verified by two scratch links of a `main` calling `JNI_CreateJavaVM` and the libcore
   `JNI_OnLoad_*`s: `-all_load` over every archive and `-dead_strip`, 0 undefined, 0 duplicate,
   with `-lz -lexpat -framework CoreFoundation`. ELF output of the edited arm64 `.S` files is

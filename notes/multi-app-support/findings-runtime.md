@@ -85,8 +85,6 @@ phone. The one-runtime rule and the second-VM options are in
 - After a GC, `UnloadNativeLibraries` drops the entries of collected loaders and calls
   `JNI_OnUnload_<lib>` (`java_vm_ext.cc:378`). There is no `dlclose` (`:993`), and boot
   libraries are never unloaded (`:271`). C
-- artbridge's `gLoaders` (`native/artbridge/dev.cpp:124-139`) is dev-only, on the art screen's
-  path, and holds its loaders for the VM's lifetime. C
 
 ## Stopping one app's threads
 

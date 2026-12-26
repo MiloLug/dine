@@ -17,7 +17,8 @@ second VM from bundled ART copies is rejected ("too complicated").
   whichever thread calls it. There is no VM per thread.
 - On Linux each ATL launch is its own process, so the limit never shows. iOS apps can't spawn
   processes (`notes/meta.md`); the phone probe's `fork()` returns `EPERM`.
-- The art screen's runs have no such limit: a second run reuses the one VM on an attached thread.
+- The art screen runs the same jar again in its VM, on an attached thread; another jar needs a relaunch, since the VM is
+  created with the jar as its class path.
 
 ## A second VM
 

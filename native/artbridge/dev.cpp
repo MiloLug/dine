@@ -18,7 +18,6 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -124,30 +123,18 @@ struct Run {
 
 bool gRunning = false;
 
-// One loader per jar for the VM's lifetime, so a rerun sees the first run's classes and their
-// statics. A second loader for a jar whose JNI library is linked into Dine is untried.
-std::map<std::string, jobject> gLoaders;
-
-jobject LoaderFor(JNIEnv *env, const std::string &class_path) {
-  auto it = gLoaders.find(class_path);
-  if (it != gLoaders.end()) return it->second;
-  jclass loader_class = env->FindClass("java/lang/ClassLoader");
-  jobject system = env->CallStaticObjectMethod(
-      loader_class, env->GetStaticMethodID(loader_class, "getSystemClassLoader", "()Ljava/lang/ClassLoader;"));
-  jclass path_class = env->FindClass("dalvik/system/PathClassLoader");
-  jmethodID init = env->GetMethodID(path_class, "<init>", "(Ljava/lang/String;Ljava/lang/ClassLoader;)V");
-  jobject loader = env->NewObject(path_class, init, env->NewStringUTF(class_path.c_str()), system);
-  if (env->ExceptionCheck()) return nullptr;
-  return gLoaders[class_path] = env->NewGlobalRef(loader);
-}
+// java.class.path of the VM a run created; empty when an app's start created it. As with dalvikvm,
+// a test's classes are the system loader's, which ART counts as shared by all apps.
+std::string gClassPath;
 
 // true when main threw
-bool RunMain(JNIEnv *env, const std::string &class_path, const std::string &main_class) {
-  jobject loader = LoaderFor(env, class_path);
+bool RunMain(JNIEnv *env, const std::string &main_class) {
+  jclass loader_class = env->FindClass("java/lang/ClassLoader");
+  jobject loader = env->CallStaticObjectMethod(
+      loader_class, env->GetStaticMethodID(loader_class, "getSystemClassLoader", "()Ljava/lang/ClassLoader;"));
   jclass cls = nullptr;
   if (loader) {
-    jmethodID load = env->GetMethodID(env->FindClass("java/lang/ClassLoader"), "loadClass",
-                                      "(Ljava/lang/String;)Ljava/lang/Class;");
+    jmethodID load = env->GetMethodID(loader_class, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;");
     cls = static_cast<jclass>(env->CallObjectMethod(loader, load, env->NewStringUTF(main_class.c_str())));
   }
   jmethodID main = cls ? env->GetStaticMethodID(cls, "main", "([Ljava/lang/String;)V") : nullptr;
@@ -167,16 +154,18 @@ void *VmThread(void *arg) {
   std::unique_ptr<Run> run(static_cast<Run *>(arg));
   JNIEnv *env = nullptr;
   if (run->create_vm) {
-    // as atl_embedded_vm_options gives it to the VM that runs apps
-    const JavaVMOption one_process = {const_cast<char *>("-Xone-process"), nullptr};
-    env = CreateVm(run->resource_dir, run->data_dir, run->log_tags.c_str(), &one_process, 1);
+    std::string class_path = "-Djava.class.path=" + run->class_path;
+    // -Xone-process as atl_embedded_vm_options gives it to the VM that runs apps
+    const JavaVMOption options[] = {{const_cast<char *>("-Xone-process"), nullptr},
+                                    {const_cast<char *>(class_path.c_str()), nullptr}};
+    env = CreateVm(run->resource_dir, run->data_dir, run->log_tags.c_str(), options, 2);
     if (!env) ParkFailedVmThread();
   } else {
     gVm->AttachCurrentThread(&env, nullptr);
   }
   bool threw = false;
   if (env) {
-    threw = RunMain(env, run->class_path, run->main_class);
+    threw = RunMain(env, run->main_class);
     gVm->DetachCurrentThread();
   }
   {
@@ -288,14 +277,21 @@ int dine_art_run(const char *resource_dir, const char *data_dir, const char *cla
     os_log_error(Log(), "art: a run is still active");
     return -1;
   }
-  if (gOutput < 0) RedirectOutput();
   bool create = gVmState == VmState::kNone;
+  if (!create && gClassPath != class_path) {
+    os_log_error(Log(), "art: this process's VM wasn't created for %{public}s: relaunch Dine", class_path);
+    return -1;
+  }
+  if (gOutput < 0) RedirectOutput();
   auto *run = new Run{resource_dir, data_dir, class_path, main_class, log_tags, create};
   if (!StartVmThread(VmThread, run)) {
     delete run;
     return -1;
   }
-  if (create) gVmState = VmState::kCreating;
+  if (create) {
+    gVmState = VmState::kCreating;
+    gClassPath = class_path;
+  }
   gRunning = true;
   return 0;
 }

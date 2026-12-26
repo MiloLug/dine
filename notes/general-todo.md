@@ -2003,6 +2003,14 @@ only, so the Linux desktop can't run several apps in one VM.
 - Fix: these per app, then `one-process` in the `gtk` row of the table in `dine-atl/meson.build`, with the VM options the cli host passes.
 - Where: `dine-atl/meson.build` (`process_modes`), `dine-atl/src/main-executable/main.c`, `dine-atl/src/backends/ui/gtk/`.
 
+### ATL-483
+
+**The crash window in a Flatpak.** A Flatpak's sandbox ends with the app's main process, and the crash window's process most likely with it, so an app run
+from a Flatpak would close without a word.
+- State: open, not checked; found 2026-12-26 (:=MA3::T19=:). Dine has no Flatpak package, only `FLATPAK_ID` in `main.c`.
+- Fix: start the window through the portal's `org.freedesktop.portal.Flatpak.Spawn`.
+- Where: `dine-atl/src/backends/host/gtk/crash_window.c`.
+
 ## DINE
 
 ### DINE-6
@@ -2185,13 +2193,12 @@ doesn't list it and a screenshot may not show it (`notes/dev-reference.md` "UI a
 
 ### TOOL-14
 
-**The runtime suite on the phone is eight authored tests.** `tools/dine test runtime --ios` runs
+**The runtime suite on the phone is a list of authored tests only.** `tools/dine test runtime --ios` runs
 `corpus.toml`'s `[ios]` list graded, each test in a fresh Dine. The phone runner of
 `notes/atl-port.md` "Tests" (a test mode in Dine, tests pushed and pulled, batches in one VM) has
-no stage. Until it exists the AOSP run-tests never run on arm64, and of the authored ones
-`dine-0005-embedder-tag`, `dine-0007-native-libs` (their JNI code isn't linked into
-`native/dev/runtimetests`) and `dine-0009-no-dex2oat` (a `run` script) stay Linux-only: the Apple
-rule that a library outside the embedder's symbol lists doesn't load has no test.
+no stage. Until it exists the AOSP run-tests never run on arm64, and some authored ones stay
+Linux-only (`dine-art/tests/runtime/README.md`, "On the phone", has each with its reason).
+`dine-0007-native-libs` is one, so the Apple rule that a library outside the embedder's symbol lists doesn't load has no test.
 - Measured 2026-11-29: `pymobiledevice3 apps push`, `pull` and `rm` work on the
   development-signed Dine on iOS 27.2, about 1.8 s per command; the installed bundle id has xtool's
   `XTL-<team>.` prefix.

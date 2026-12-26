@@ -14,12 +14,12 @@ extern "C" {
 const char *dine_art_probe(void);
 
 /// Runs `main(String[])` of `main_class` (a binary name, `a.b.Main`) from the dex jar `class_path`
-/// on a new thread, through one class loader per jar. The first call creates the process's only
-/// VM, with the boot jars and ANDROID_ROOT in `resource_dir`, a writable `data_dir` and ART's
-/// `log_tags` (ANDROID_LOG_TAGS); from then on the VM's stdout and stderr go to os_log, category
-/// `output`, and each run ends there with `art main returned` or `art main threw`. Returns 0, or
-/// -1 after logging why not: a previous run is still active, VM creation failed in this process,
-/// or the run's thread didn't start.
+/// on a new thread, as dalvikvm does. The first call creates the process's only VM, with that jar
+/// as `java.class.path`, the boot jars and ANDROID_ROOT in `resource_dir`, a writable `data_dir`
+/// and ART's `log_tags` (ANDROID_LOG_TAGS); from then on the VM's stdout and stderr go to os_log,
+/// category `output`, and each run ends there with `art main returned` or `art main threw`. Returns
+/// 0, or -1 after logging why not: the VM was created for another jar or by an app, a previous run
+/// is still active, VM creation failed in this process, or the run's thread didn't start.
 int dine_art_run(const char *resource_dir, const char *data_dir, const char *class_path,
                  const char *main_class, const char *log_tags);
 

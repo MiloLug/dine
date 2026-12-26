@@ -29,7 +29,7 @@ def unsupported(bundle: dict) -> str | None:
     if bundle["check"]:
         return "a check script runs on the host only"
     if bundle["secondary"] and bundle["ex_jar"]:
-        return "a secondary dex isn't bundled"
+        return "the class path holds the test's jar only"
     return None
 
 

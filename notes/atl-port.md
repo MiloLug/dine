@@ -405,7 +405,7 @@ MediaCodec into any Surface: :=general-todo::ATL-301=:. A clip's rotation in its
 
 | Suite | Home | Builds | Oracle | From |
 |---|---|---|---|---|
-| runtime | `dine-art/tests/runtime` | Linux; on the phone `corpus.toml`'s `[ios]` list, eight authored tests, each in a fresh Dine (`test runtime --ios`) | expected output and per-platform expectations | now |
+| runtime | `dine-art/tests/runtime` | Linux; on the phone `corpus.toml`'s `[ios]` list of authored tests, each in a fresh Dine (`test runtime --ios`) | expected output and per-platform expectations | now |
 | framework | `dine-atl/tests/framework` | headless, gtk; not on iOS: Dine's embedded ATL host has no instrumentation (:=general-todo::TOOL-31=:) | JUnit through `--instrument` and `test_runner.jar`; later CTS subsets at Android 10 (graphics, text, content, view) | :=atl-port::M2=: |
 | package | `dine-atl/tests/package` | headless; not on iOS: its CLI rows check host-side files and Dine has no install path before :=atl-port::M8a=: (the interpreter suite's `installer:app-context` runs an in-app install on the phone) | expected parse results | :=multi-app::MA1=: |
 | apps | `tests/android-compat/apps` | headless, gtk; on the phone all five, each in a fresh Dine (`test apps --ios`) | reaches `onResume`, no crash, log markers | :=atl-port::M5d=: |
