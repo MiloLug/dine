@@ -2799,8 +2799,10 @@ count`. It failed once on headless while other suites ran beside it (2026-12-24,
 `flac-file: no "seeks off 0" line` (2026-12-24, :=GPL-parallel::P5=:): three lines in a row were missing, and the ones
 before and after equalled a good run's, so the app had not skipped them.
 - State: open; once in 4 runs, while the PC was busy with `inventory.py`; 3 reruns passed. Again on 2026-12-25 in
-  `media:extractor-interrupted-ios`, while Linux suites ran on the PC (:=GPL-parallel::P7=:). Suspected: the stream
-  from the phone's log drops lines when the PC reads it too slowly.
+  `media:extractor-interrupted-ios`, while Linux suites ran on the PC (:=GPL-parallel::P7=:). On 2026-12-26 `media:codec-ios`
+  failed twice in a row with no suite running on the PC, both times without the same lines (`m4a seeks off` to `mp3-file tracks`), while
+  CoreMedia logged hundreds of lines. Suspected: the phone or the stream drops lines under that volume; a slow reader on the PC
+  doesn't explain the same place twice.
 - Where: `tools/py/dine` (the ios target's log reader).
 
 ### TOOL-51
