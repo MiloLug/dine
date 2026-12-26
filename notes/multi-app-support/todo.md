@@ -110,8 +110,7 @@ found are in `findings-native-faults.md`.
   `VMRuntime`).
 - `[ ]` The TLS state that apps share through ordinary API: `SSLContext.setDefault` and the default context with its
   trust manager and session cache, `HttpsURLConnection`'s default socket factory (its default verifier is per app since
-  2026-12-25, but for the threads of the pools that apps share: the common pool, the default asynchronous channel group
-  and `CompletableFuture.Delayer`, the last two read, not run; :=bug-tracker::ART-30=:), libcore's
+  2026-12-25; :=bug-tracker::ART-30=:), libcore's
   `NetworkSecurityPolicy`, the provider list, and `javax.net.ssl.trustStore` and its siblings, from which the default
   context takes its roots when it is made. Conscrypt's own checks no longer depend on the verifier or the provider
   list (`notes/decisions.md`, dine-art).
@@ -214,13 +213,12 @@ found are in `findings-native-faults.md`.
   to running apps; an explicit one starts its target).
 - `[ ]` `ParcelFileDescriptor` in Parcels: descriptors passed with `SCM_RIGHTS` on `unix`.
 - `[?]` A service of another package runs in its caller's app, but its `getApplication()` is that
-  package's Application, which no host started (no `onCreate`, no main Looper; its
-  `getApplicationContext()` is null). Options: that never-started object (today), null, or that
+  package's Application, which no host started (no `onCreate`, no providers). Options: that never-started object (today), null, or that
   package's start path (Application, providers, `onCreate`) run once on the caller's main thread
   before the service's `onCreate`, as Android starts a package's Application before its services.
-  Today that Application's context belongs to a record no host runs (`native_app` 0), so its device
-  managers answer for no app: the connectivity watch and its `ConnectivityThread` never end, sensor
-  queues have no app, vibrations play under no owner (traced in the code, not run).
+  Since :=MA3::T7=: that Application belongs to the calling app: its device managers and main Looper are that app's.
+- `[ ]` A service of another package has one instance per calling app, made with that app's own loader, so two apps that
+  bind it don't meet in one object. On Android there is one instance, in the service's own process.
 - `[ ]` A bound service app that dies is started again with a backoff for `BIND_AUTO_CREATE`
   clients, which reconnect.
 - `[ ]` `unix`: a second launch of a running app forwards its intent to it and exits.

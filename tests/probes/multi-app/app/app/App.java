@@ -1,19 +1,31 @@
 // SPDX-License-Identifier: MIT
 package app;
 
+import java.io.Closeable;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.nio.ByteBuffer;
+import java.nio.channels.AsynchronousFileChannel;
+import java.nio.channels.AsynchronousServerSocketChannel;
+import java.nio.channels.AsynchronousSocketChannel;
+import java.nio.channels.CompletionHandler;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.LockSupport;
+import java.util.stream.IntStream;
 
 /**
  * The probes' app, loaded twice (app-a.jar, app-b.jar). Every blocking loop swallows interrupts and
@@ -306,7 +318,54 @@ public class App {
                 while (true) start("b-started", App::attached);
             });
         }
+        start("b-pools", () -> {
+            while (true) {
+                try {
+                    usePools(App::attached);
+                    Thread.sleep(1);
+                } catch (Exception e) {
+                    // only the stop ends this
+                }
+            }
+        });
         return null;
+    }
+
+    /** a: a task, to run once in each of the pools that the VM has for the calling thread's run. */
+    public static Object pools(Object[] a) throws Exception {
+        usePools((Runnable) a[0]);
+        return null;
+    }
+
+    /** task runs seven times: once in each service, twice in a parallel stream. */
+    static void usePools(Runnable task) throws Exception {
+        ForkJoinPool.commonPool().execute(task);
+        IntStream.range(0, 2).parallel().forEach(n -> task.run());
+        CompletableFuture.runAsync(task);
+        CompletableFuture.delayedExecutor(1, TimeUnit.MILLISECONDS, Runnable::run).execute(task);
+        AsynchronousFileChannel file = AsynchronousFileChannel.open(Paths.get("/dev/null"));
+        file.read(ByteBuffer.allocate(1), 0, null, handler(task, file));
+        AsynchronousServerSocketChannel server =
+                AsynchronousServerSocketChannel.open().bind(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
+        AsynchronousSocketChannel client = AsynchronousSocketChannel.open();
+        client.connect(server.getLocalAddress(), null, handler(task, client, server));
+    }
+
+    static <T> CompletionHandler<T, Object> handler(Runnable task, Closeable... then) {
+        return new CompletionHandler<T, Object>() {
+            @Override public void completed(T result, Object attachment) {
+                try {
+                    task.run();
+                    for (Closeable channel : then) channel.close();
+                } catch (IOException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+
+            @Override public void failed(Throwable e, Object attachment) {
+                throw new IllegalStateException(e);
+            }
+        };
     }
 
     /** The body of a short thread. */

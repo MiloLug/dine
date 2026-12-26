@@ -81,9 +81,9 @@ thread starts or attaches, from the group it starts in or attaches to, so a thre
 its native tag always agree; a signal handler can read the member (`art_embedder.h`:
 `art_thread_embedder_tag`, `art_join_thread_group`, `art_set_default_attach_group`).
 - A thread joins the group of the thread that constructs it (Java's rule). A pool's worker takes the
-  group of the thread that creates it, so a shared pool (ForkJoin's common pool, okhttp's
-  connection pool) runs on threads of whichever apps grew it. AsyncTask's executors are each
-  app's own behind the static `THREAD_POOL_EXECUTOR` and `SERIAL_EXECUTOR`.
+  group of the thread that creates it, so pools of shared code are each app's own (`java.lang.ref.PerApp`: ForkJoin's
+  common pool, `CompletableFuture`'s delayer, the default channel group, okhttp's connection pools, okio's
+  timeouts), as AsyncTask's executors are behind the static `THREAD_POOL_EXECUTOR` and `SERIAL_EXECUTOR`.
 - The host thread that runs the app joins the record's group before the main Looper exists.
 - Native threads that attach through JNI without a group: with one app per process
   the host makes its app's group the default for them (decided; the user: "Host's app on PC"); in the

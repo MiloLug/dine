@@ -564,7 +564,7 @@ Done when: the suite passes with a mutation run per group; `test runtime` at the
 Repos: dine-art, dine-atl (tests). Closes the rest of :=bug-tracker::ART-30=:.
 1. `SSLContext`'s default, the two socket factories, `HttpsURLConnection`'s, okhttp's copy, Conscrypt's caches (`DefaultSSLContextImpl`, `SSLParametersImpl`, `TrustManagerImpl`), the trust store properties, `NetworkSecurityPolicy`, the provider list.
    With nothing set, an app gets the VM's; nothing one app sets weakens another's checks.
-2. The connection pool of `HttpURLConnection` per app, so an app's trust can't reuse another's connection.
+2. The connection pool of `HttpURLConnection` is per app since :=MA3::T7=:; here the case that an app's trust can't reuse another's connection.
 3. Tests as in :=MA3::T15=:: a lax trust manager set as default in one app doesn't let the other's connection to a self-signed server through, also from the common pool; a provider one app adds isn't in the other's list.
 Done when: these pass with mutation runs; `runtime --network` on Linux and the phone.
 
@@ -640,6 +640,7 @@ Repos: superproject, constants in dine-atl, dine-art for 5. Holds the phone.
    An app's first start in a fresh Dine takes 88 ms longer up to onResume than in :=MA3::T1=: (median of 11 apps, 59 to 124; 2026-12-26 after :=MA3::T5=:): 56 ms are the shared initializers, measured on and off in one build; the other 32 are looked for before anything hides them (the start measured on the commits of :=MA3::T5=:, :=MA3::T10=: and :=MA3::T11=: one by one). GC: 10 % fewer rounds, each 17 % longer (3.4 to 4.0 ms), 5 % more time in all: why. Both end explained, neither is accepted yet.
 5. The stop's search for shared objects on the phone: 7.9 to 9.7 ms in the median, 12.4 ms at worst, at 27000 to 31000 objects (the search ends after 200000 references, about 60 ms by today's rate) (:=MA3::T5=:, 2026-12-26). Again with several apps running and with a large collection in a shared static; a cheaper table for the seen objects, if it is faster.
    The look for held monitors takes 7 us in the median, but 1.7 to 3.9 ms once in each round with Gravity Defied: why.
+6. Memory after an app's end: why an ended app's dex file can stay mapped (:=bug-tracker::ART-66=:); a record per app and package it uses.
 Done when: counts per suite beside the baseline's, each difference explained; nothing slower on the phone beyond the spread, or the reason is agreed; the per-process counts as in :=MA3::T1=:.
 
 ### T21: Docs as built

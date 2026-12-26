@@ -175,22 +175,12 @@ monotonic one.**
 
 ### ART-30
 
-**With two apps in one VM, a task in ForkJoinPool's common pool runs on a worker of whichever app
-grew the pool.** The worker keeps that app's thread group and embedder tag, so inside the task
-`Looper.getMainLooper()` and `ActivityThread.currentApplication()` answer for the other app
-(`atl_app_current`), and boot-class objects the task makes go to its cleanup domain. An `HttpsURLConnection` made there
-takes that app's default `HostnameVerifier`, so a lax one of its serves the other app, and a default set there is that
-app's. Two more pools keep the group of the app that grew them (read, not run): the default asynchronous channel group
-(`ThreadPool.defaultThreadFactory`) and the one thread of `CompletableFuture.Delayer`.
-`CompletableFuture`'s async calls and parallel streams use the pool.
-- State: open, from a code read (overhaul A2, 2026-11-14): `ForkJoinPool.common` is one static of
-  a boot class; a worker is constructed with no group, so it takes the group of the thread that
-  grows the pool (`ForkJoinWorkerThread`); a worker idles 2 s.
-  `notes/multi-app-support/design.md` records the sharing as decided, not this consequence.
-- Where: `dine-art/libcore/ojluni/src/main/java/java/util/concurrent/ForkJoinPool.java`, `CompletableFuture.java`
-  beside it, and `sun/nio/ch/LinuxAsynchronousChannelProvider.java`.
-- Fix: the common pool per app, as AsyncTask's executors are (the calling thread's group picks it).
-- Owner: :=multi-app::MA3=:.
+**With two apps in one VM, one app's TLS defaults serve the other.** The entry's pool half is closed: since
+:=MA3::T7=: each app has its own common pool, `CompletableFuture.Delayer` and default channel group, so their
+threads belong to the app that uses them. What is left is state that ordinary API sets for the whole VM
+(`notes/multi-app-support/todo.md`, "The TLS state that apps share").
+- State: open.
+- Owner: :=MA3::T16=:.
 
 ### ART-32
 
@@ -435,6 +425,42 @@ without Java code.
 - State: unchecked, found by reading; both process modes.
 - Where: `dine-art/art/runtime/dex/dex_file_annotations.cc` `ProcessEncodedAnnotation`,
   `GetAnnotationItemFromAnnotationSet`.
+
+### ART-64
+
+**Two class loaders that load one native library share its C globals.** `JNI_OnLoad` runs once per loader, and what it
+stores (a cached `jclass`, `jmethodID`) belongs to the last one; the first loader's natives then use the other's classes.
+Android gives each process its own copy. Needs an app that loads a package's code with libraries while that package runs;
+no APK in `third_party/apks` does. It can happen only on Linux today: on iOS no library of an APK loads.
+- State: open, a present limit, by reading (:=MA3::T7=:); dine-art's loader takes a library once per class loader.
+- Owner: :=multi-app::MA4=:.
+- Where: `dine-art/art/runtime/java_vm_ext.cc` `LoadNativeLibrary`.
+
+### ART-65
+
+**An app's override of `Thread.interrupt()` that never returns keeps a lock of shared code.** `lock()` restores an
+interruption after it has the lock, and that runs the override. No exception leaves it since :=MA3::T7=:, but an endless one
+keeps the lock until the app ends, and after that as a left-over thread.
+- State: open, a present limit, by reading.
+- Owner: :=multi-app::MA4=:.
+- Where: `dine-art/libcore/ojluni/src/main/java/java/util/concurrent/locks/AbstractQueuedSynchronizer.java` `selfInterrupt`.
+
+### ART-66
+
+**An ended app's dex file can stay mapped: "Failed to close dex file in finalizer".** About 14 times in 100 stops of the
+storm-stop probe, since it uses the pools, never without them. By reading, not proven: a finalizable object of the app
+(a channel) still refers to the app's handler, so the app's `DexCache` lives when `DexFile.finalize` runs, which isn't
+tried again.
+- State: open.
+- Repro: `tests/probes/multi-app/run.sh storm-stop`.
+- Owner: :=MA3::T20=:, which measures the memory after an app's end, else :=multi-app::MA4=:.
+- Where: `dine-art/libcore/dalvik/src/main/java/dalvik/system/DexFile.java` `finalize`.
+
+### ART-67
+
+**The finalizer of a closed watch service throws `ClosedWatchServiceException`, logged as uncaught.**
+- State: open, older than :=MA3::T7=:.
+- Where: `dine-art/libcore/ojluni/src/main/java/sun/nio/fs/`.
 
 ## ATL
 
@@ -1438,16 +1464,16 @@ of the gtk window `windows_area` (adjustResize's room, `get_insets`' clip) reads
 
 ### ATL-169
 
-**A package that is loaded but not running keeps its old record after an update or uninstall.** Loading an icon or a package context loads
-it, and `ATLLoadedAppManager` drops nothing: `createPackageContext`, `startService`, `bindService` and `ATLInstaller.prepareApp` get the
-old version. `PackageManager` answers from the registry (dine-atl cd90e535). A **running** app of the VM ends, as on Android
+**An app that has loaded another package keeps that package's old version after an update or uninstall.** Each running app
+has its own record of every other package it uses (an icon, a package context, a service), made at its first use, and nothing
+drops it: `createPackageContext`, `startService` and `bindService` get the old version until the app ends. `PackageManager`
+answers from the registry (dine-atl cd90e535). A **running** app whose own package is replaced ends, as on Android
 (`ATLInstallerUi.endOld`, dine-atl 64374330); only an app that replaced or removed itself was seen doing it.
-- State: open; found 2026-11-21 (overhaul A9), from the code; no `--one-vm` run installs over a
+- State: open; found 2026-11-21 (overhaul A9), from the code; narrowed by :=MA3::T7=:. No `--one-vm` run installs over a
   running app.
 - Owner: :=multi-app::MA7=: (`notes/multi-app-support/todo.md`), for apps of other processes too.
-- Fix: replace a record that never ran when its APK path is no longer the row's.
-- Where: `dine-atl/src/api-impl/android/atl/ATLLoadedAppManager.java`, `ATLInstaller.java` (`prepareApp`).
-
+- Fix: replace a record whose APK path is no longer the row's when no code of it runs.
+- Where: `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` `other`.
 
 ### ATL-181
 

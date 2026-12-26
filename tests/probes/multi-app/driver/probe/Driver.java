@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package probe;
 
+import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
 import dalvik.system.DexFile;
@@ -11,6 +12,7 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileDescriptor;
 import java.io.FileReader;
+import java.io.IOException;
 import java.lang.ref.CleanupDomain;
 import java.lang.ref.WeakReference;
 import java.net.Socket;
@@ -42,6 +44,7 @@ public final class Driver {
         final String name;
         final PathClassLoader loader;
         final AppGroup group;
+        CleanupDomain domain;
 
         App(String name) {
             this.name = name;
@@ -280,7 +283,10 @@ public final class Driver {
             return;
         }
         App a = new App("a");
+        a.domain = new CleanupDomain(a.group);
+        Native.setTag(a.group, 0xa000);
         call(a, "heartbeat");
+        int epolls = epolls();
         Random random = new Random(1);
         AtomicInteger next = new AtomicInteger();
         AtomicInteger late = new AtomicInteger();
@@ -292,7 +298,7 @@ public final class Driver {
             App b = new App("b");
             long run = 0xb000 + round;
             tags.add(run);
-            new CleanupDomain(b.group);
+            CleanupDomain domain = new CleanupDomain(b.group);
             Native.setTag(b.group, run);
             AtomicBoolean ended = new AtomicBoolean();
             call(b, "stormStop", classes, next, ended, late, queues.get(0), queues.get(1));
@@ -301,6 +307,7 @@ public final class Driver {
             Thread.sleep(random.nextInt(80));
             long t0 = System.nanoTime();
             Native.stopApp(b.group);
+            domain.closeServices();
             while (Native.appThreads(run) != 0 && System.nanoTime() - t0 < 20_000_000_000L) Thread.sleep(1);
             slowest = Math.max(slowest, System.nanoTime() - t0);
             if (Native.appThreads(run) != 0) {
@@ -325,16 +332,51 @@ public final class Driver {
         for (int i = 0; i < 5000 && Native.attachers() != 0; i++) Thread.sleep(1);
         int alive = 0;
         for (long run : tags) alive += Native.appThreads(run);
+        // app a and the VM have their own pools, which no round used
+        int poolCalls = 0;
+        for (ThreadGroup group : new ThreadGroup[] {a.group, Thread.currentThread().getThreadGroup()}) {
+            AtomicInteger calls = new AtomicInteger(), wrong = new AtomicInteger();
+            Runnable task = () -> {
+                if (Thread.currentCleanupDomain() != (group == a.group ? a.domain : null)) wrong.incrementAndGet();
+                calls.incrementAndGet();
+            };
+            Thread user = new Thread(group, () -> {
+                try {
+                    Class.forName("app.App", true, a.loader).getMethod("pools", Object[].class)
+                            .invoke(null, (Object) new Object[] {task});
+                } catch (Exception e) {
+                    out(tag, "pools: " + e);
+                }
+            });
+            user.start();
+            user.join();
+            for (int i = 0; i < 5000 && calls.get() != 7; i++) Thread.sleep(1);
+            poolCalls += calls.get() - wrong.get();
+        }
+        int epollsLeft = epolls() - epolls - 2; // app a's and the VM's
         long beats = beats(a);
         Thread.sleep(100);
         out(tag, "initialized=" + Math.min(next.get(), classes.length) + "/" + classes.length + " left-over=" + leftOver
                 + " slowest-ms=" + slowest / 1_000_000 + " ownerless-monitors=" + ownerless + " properties-locked="
                 + propertiesLocked + " queues-locked=" + queuesLocked + " late-calls=" + late + " late-threads=" + alive + " attachers=" + Native.attachers()
+                + " pool-calls=" + poolCalls + "/14 epolls-left=" + epollsLeft
                 + " heartbeat-advancing=" + (beats(a) > beats));
         List<String> broken = failing(classes);
         broken.removeAll(Files.readAllLines(failing));
         out(tag, "broken-classes=" + broken.size() + " " + broken);
-        out(tag, leftOver + ownerless + propertiesLocked + queuesLocked + late.get() + alive + broken.size() == 0 ? "ok" : "FAILED");
+        out(tag, leftOver + ownerless + propertiesLocked + queuesLocked + late.get() + alive + broken.size() + epollsLeft == 0 && poolCalls == 14 ? "ok" : "FAILED");
+    }
+
+    static int epolls() throws IOException {
+        int epolls = 0;
+        for (File fd : new File("/proc/self/fd").listFiles()) {
+            try {
+                if (Os.readlink(fd.getPath()).equals("anon_inode:[eventpoll]")) epolls++;
+            } catch (ErrnoException e) {
+                // the listing's own
+            }
+        }
+        return epolls;
     }
 
     static List<String> failing(String[] classes) {
