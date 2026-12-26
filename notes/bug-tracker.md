@@ -1054,12 +1054,12 @@ and `Instrumentation.waitForIdleSync`, can see a view just added with no size ye
 backends run that layout as a loop post, which the Looper yields to between messages; GTK lays out
 from its frame clock, whose timer is no waiting source for `g_main_context_pending`.
 - State: open; found 2026-11-14 (overhaul A3). `LooperTest#testIdleHandlersRunAfterThePendingLayout`
-  is expected to fail on gtk.
+  fails on gtk in nearly every run.
 - Where: `dine-atl/src/backends/loop/glib/loop.c` (`loop_main_yield`).
-- The test passed once (run 20261222-205302-758338) and failed again on the same build. After such a
-  pass `--update-expectations` drops its entry, which then has to go back. By elimination it was this
+- The test passed once (run 20261222-205302-758338) and failed again on the same build. By elimination it was this
   test that passed once more on 2026-12-24 (:=M7e::T8=:), in a whole run beside other suites; in 12 more
-  runs of its suite it failed each time (:=M7e::T14=:). If it recurs, the entry becomes "flaky".
+  runs of its suite it failed each time (:=M7e::T14=:). It passed again in a whole run on 2026-12-26 (:=MA3::T10=:) and
+  failed in 6 of 6 runs of its suite after it; the entry is "flaky" since then.
 - Fix: let the ui backend say that its window has a layout or frame queued.
 
 ### ATL-130
@@ -2460,6 +2460,14 @@ queue item.
   `ActivityInfo.activityInfoConfigNativeToJava`, as AOSP's does; `TypedArray` does this already.
 - The same lookup lacks `density`: :=bug-tracker::ATL-24=:.
 - Where: `dine-atl/src/api-impl/android/content/res/AssetManager.java` `getResourceValue` and its native.
+
+### ATL-480
+
+**all: `ApplicationErrorReport.CrashInfo(Throwable)` never returns for an exception whose causes go in a circle.** It follows
+`getCause` until null, and an app's own exceptions can point at each other.
+- State: open, read in the code 2026-12-26 (:=MA3::T10=:), not run. Nothing in ATL makes a `CrashInfo` from a `Throwable`; an app can.
+- Fix: end the walk at a cause already seen, or after a fixed number.
+- Where: `dine-atl/src/api-impl/android/app/ApplicationErrorReport.java`.
 
 ## DINE
 

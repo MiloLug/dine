@@ -143,6 +143,8 @@ enum DevControl {
             return ["ok": true]
         case "art":
             return art(rest)
+        case "reports":
+            return ["ok": true, "reports": reports(in: [dinePrefix(), prefix].compactMap { $0 })]
         case "dump":
             let running = onMain { navigator in
                 rest.isEmpty ? navigator.devCurrentApp : navigator.devApps.first { bundled($0.apk) == rest }?.handle
@@ -154,6 +156,18 @@ enum DevControl {
             return ["ok": true]
         default:
             return ["error": "unknown verb \"\(verb.prefix(32))\""]
+        }
+    }
+
+    /// The failure reports ATL wrote there (`atl_failure_report`), the oldest first: their names begin with the time.
+    private static func reports(in prefixes: [URL]) -> [[String: String]] {
+        prefixes.flatMap { prefix in
+            (try? FileManager.default.contentsOfDirectory(at: prefix.appendingPathComponent("reports"),
+                                                          includingPropertiesForKeys: nil)) ?? []
+        }
+        .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        .compactMap { file in
+            (try? Data(contentsOf: file)).map { ["name": file.lastPathComponent, "text": String(decoding: $0, as: UTF8.self)] }
         }
     }
 

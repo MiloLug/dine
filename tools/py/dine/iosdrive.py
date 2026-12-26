@@ -52,6 +52,16 @@ def control(line: str, timeout: float = 10, connect: Callable[[float], socket.so
         raise Down(f"Dine's control didn't answer `{line.split(' ', 1)[0]}` ({type(e).__name__})") from None
 
 
+def reports(control: Callable[..., dict] = control) -> str:
+    """The failure reports of the apps Dine ran, the oldest first: those of its launcher's prefix, and those the
+    dev control's starts made since this launch."""
+    try:
+        found = control("reports")["reports"]
+    except Down as e:
+        raise DineError(f"{e}: a dev build has to run, tools/dine ios launch") from None
+    return "\n".join(f"== {r['name']}\n{r['text']}" for r in found) or "no reports"
+
+
 def start_line(bundled: str, activity: str | None, title: str, env: dict[str, str]) -> str:
     return "start " + json.dumps({"apk": bundled, "activity": activity, "title": title, "env": env})
 

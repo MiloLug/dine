@@ -69,6 +69,10 @@ def _ios(sub):
     t.add_argument("app", nargs="?", default="Dine")
     t.set_defaults(func=lambda a: os.execv(str(paths.PMD), [str(paths.PMD), "syslog", "live", "-pn", a.app]))
 
+    t = s.add_parser("reports", help="the reports of the apps that failed in Dine, the oldest first (the newest 20 stay); "
+                                     "Dine's dev build has to run")
+    t.set_defaults(func=lambda a: print(iosdrive.reports()))
+
     t = s.add_parser("symbols", help="phone's dyld shared cache → out/ios-symbols (Swift po); per iOS build")
     t.set_defaults(func=lambda a: ios.cmd_symbols())
 

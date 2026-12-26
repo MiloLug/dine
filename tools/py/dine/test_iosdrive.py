@@ -35,6 +35,18 @@ class ControlTest(unittest.TestCase):
         with mock.patch.object(uidrive.client, "request", side_effect=raised):
             return iosdrive.control("ping", connect=lambda t: None)
 
+    def test_reports(self):
+        found = [{"name": "1-A01-a.txt", "text": "code: A01\n"}, {"name": "2-A02-b.txt", "text": "code: A02\n"}]
+        self.assertEqual(iosdrive.reports(lambda line: {"ok": True, "reports": found} if line == "reports" else {}),
+                         "== 1-A01-a.txt\ncode: A01\n\n== 2-A02-b.txt\ncode: A02\n")
+        self.assertEqual(iosdrive.reports(lambda line: {"ok": True, "reports": []}), "no reports")
+
+    def test_reports_without_a_running_dine(self):
+        def down(line):
+            raise iosdrive.Down("no answer")
+        with self.assertRaisesRegex(iosdrive.DineError, "tools/dine ios launch"):
+            iosdrive.reports(down)
+
     def test_an_error_reply_is_a_command_error(self):
         with self.assertRaisesRegex(CmdError, "no app runs"):
             self.ask(uidrive.client.AgentError("no app runs"))

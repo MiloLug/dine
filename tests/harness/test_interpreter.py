@@ -329,6 +329,12 @@ class FormatTest(unittest.TestCase):
         self.assertIsNone(faults(lines[:2], allow=(r"^\tat ",)))
         self.assertEqual(faults(lines, allow=(r"^\tat ",), forbid=("Exception",)), "boom Exception")
 
+    def test_an_app_that_failed_is_a_fault(self):
+        lines = ["ok", "atl: app failed: A01 a.b: java.lang.Error"]
+        self.assertEqual(faults(lines), lines[1])
+        self.assertIsNone(faults(lines, allow=("^atl: app failed: A01 ",)))
+        self.assertEqual(faults(lines, allow=("^atl: app failed: A02 ",)), lines[1])
+
     def test_new_verbs_are_headless(self):
         sc = Scenario("s", SC, [key("down", 61), text("commit", "x"), night(True), answer("OK"), dump()])
         self.assertIsNone(unsupported(sc, HEADLESS))

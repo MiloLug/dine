@@ -52,6 +52,7 @@ symbols, ATL build, and a verification checklist.
 | `tools/dine ios run [App]` | kill a running instance → native libs → dev payload, built from its sources (ATL's test APKs → `out/tests/apks`, the runtime suite's authored jars, the speed probe's jar, the package suite's installer app; all bundled from `out/ios/dev`) → asset catalog (accord → `out/ios/assets/<App>`; `Resources/Info.plist`'s keys merged into its partial plist) → `xtool dev` (build/sign/install) → launch via DVT. `DINE_RELEASE=1` or `tools/dine --release` (after `tools/dine --release ios build-atl`): a release build without dev or test code (CLAUDE.md); its last step reads the bundle and fails on a dev or test part |
 | `tools/dine ios icons` | `apps/Dine/Resources/Icons.xcassets` from its `sources.txt`: copies the listed icons from the pack's clone |
 | `tools/dine ios launch [--suspended] [App]` | (re)launch via DVT, print the pid |
+| `tools/dine ios reports` | the reports of the apps that failed in Dine, the newest 20 (Dine's dev build has to run) |
 | `tools/dine ios ps [App] [--all]`, `tools/dine ios kill <App\|pid>` | device processes |
 | `tools/dine ios logs [App]` | live syslog to the terminal |
 | `tools/dine ios symbols` | phone's dyld shared cache → per-dylib files in `out/ios-symbols/` (lldb `--sysroot`) |
