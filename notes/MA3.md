@@ -108,8 +108,8 @@ A thread takes its tag under ART's thread list lock and then reads the flag: a n
 Attaches without a group have an app only in the per-process mode: in one-process that default would outlive its app and refuse the next one's threads.
 
 **The stop.** `art_stop_app` marks the domain ended, then gives each live thread of the tag a stopping flag and a `ThreadDeath` (preallocated, no
-suppression, no writable stack trace) as its async exception, in a checkpoint. The caller repeats it in kicks:
-every 100 ms up to the deadline (5 s), every 100 ms for 2 s more, since some rules let a thread go only after the deadline, then once a second, from one thread for all ended runs, while any of their threads is left.
+suppression, no writable stack trace) as its async exception, in a checkpoint. ART's own thread repeats it in kicks; callers ask `art_app_threads`:
+every 100 ms up to the deadline (5 s), every 100 ms for 2 s more, since some rules let a thread go only after the deadline, then once a second, from one thread for all ended runs, while any of their threads is left. A thread that can't be suspended in time stays unmarked and is tried again at later kicks: it holds up neither the rest of its run nor another run's stop.
 
 **Held or not.** Rules 1 and 2 hold a thread back, and a thread that sleeps or waits can't work that out itself. So the checkpoint that sets the stopping flag also looks for held monitors of shared objects and for a shared initializer, before anything interrupts the
 thread; for a suspended thread the caller runs it (`R/monitor.cc:1423` reads another thread's locks the same way). The answer is kept on the thread. It is worked out again only when the frame that holds the monitor releases it or ends, when an app frame enters another monitor, or when the
@@ -147,8 +147,8 @@ On a stopping thread the async exception stays set. The decision below is made i
    interruptible variants do. An idle worker of an app's own `ForkJoinPool` leaves through the pool's deregistration.
 
 **Breaking a deadlock.** Only after the deadline, and only by the kick, with all threads suspended and the thread list lock held, so that every owner it reads is alive and the picture is one moment's. It suspends only when a stopping thread is blocked in a wait without a time limit. A thread
-waits for the object of `GetMonitorEnterObject` (marked first during concurrent marking, as `R/monitor.cc:1387-1393` does), or, when `acquireQueued` or `doAcquireShared` is parked on top of its stack, for the synchronizer in its `parkBlocker`; the
-timed and interruptible acquires are other methods and don't count. A closed cycle can't end by itself,
+waits for the object of `GetMonitorEnterObject` (marked first during concurrent marking, as `R/monitor.cc:1387-1393` does), or, when `acquireQueued` or `doAcquireShared` is parked on top of its stack, for the synchronizer in its `parkBlocker`;
+a timed acquire doesn't count, and an interruptible one without a time limit counts only when its thread isn't stopping (`LinkedBlockingQueue.put`). A closed cycle can't end by itself,
 whoever is in it: another app's thread too waits there for good. One stopping thread of the cycle that isn't held by rule 2, in a wait that may give up (rule 6 or 7), is told to leave. The order holds for that one wait: it is gone when the wait ends in any way, and nobody else in the cycle gets one while it
 is open. The next kick looks again. A cycle without such a thread is left alone, and so is an open chain: its last owner may still go on.
 
@@ -227,9 +227,11 @@ C then goes on as if Java had returned:
 | A09 | needs native code that isn't there or can't run here |
 | A10 | couldn't be started (its package can't be loaded) |
 | D01 | the whole VM is stuck |
-| D02 | an exception on a thread of no app |
+| D02 | an exception on a thread of no app; the apps go on |
 
   :=multi-app::B1=: adds its own. A code never changes its meaning.
+- D02 never ends an app, and no shared service dies of it silently: the loop of a thread that every app needs (ART's daemons, `atl-device`, the kick thread, a pool that stays shared) catches the failure and goes on, or the thread is made again. Where
+  neither works, Dine quits after the report, as with D01. The same D02 again within a short time only counts up in the log line, with no new report and no second window. The per-process mode ends the process, as today.
 - A report is a text file `<prefix>/reports/<time>-<code>-<package>.txt`: code, app, package, version, time, thread, the stack
   trace, the threads for A06 to A08 and D01. The newest 20 stay.
 - Both modes make reports: ATL sets libcore's hook (:=MA3::T8=:) in both, so a crash on any thread of a per-process build is seen too. Only a bare `dalvikvm` has no hook.
@@ -244,14 +246,14 @@ embedder hook that only queues the report for the end above.
 
 - Global and weak references (only with `-Xone-process`): every entry has an owner; a run may hold 51200 of each kind, Android's limit per process. The shared tables get 1048576 entries (16 MB of address space each; only
   touched pages cost memory). At the limit the hook is called once per run, after the table's lock is released, and the offending thread is marked stopping at once; the reference is
-  still handed out, so no caller sees a null it doesn't expect. Holes are used before the table counts as full. Entries of no app have no limit. An ended run's entries stay until :=multi-app::MA4=: frees them:
+  still handed out, so no caller sees a null it doesn't expect. (Past twice the limit JNI's own functions give NULL to a thread that is already unwinding: a native loop must not fill the shared table.) Holes are used before the table counts as full. Entries of no app have no limit. An ended run's entries stay until :=multi-app::MA4=: frees them:
   a limit of this stage, room for about 20 leaking runs in one process.
-- CheckJNI: the abort hook ends the app of the failing thread; on a thread of no app it aborts as today. The few callers that carry
+- CheckJNI: the abort hook ends the app of the failing thread; on a thread of no app the error is reported (D02), the failed call gives 0 and the VM goes on. The few callers that carry
   on with bad data after the hook returns get a return. Without CheckJNI (release builds) `DecodeJObject`'s and `AbortIfNoCheckJNI`'s errors go to the same hook.
 - `SuspendThreadByPeer`: its timeout is no longer fatal. Suspend-all on Apple waits on an address with a timeout instead of
   spinning, and logs who isn't suspended, as Linux does. `NanoTime`, `MicroTime` and `MilliTime` become monotonic on Apple; `InitTimeSpec`'s absolute wall time stays, `TimedWait` needs it.
 - Finalizers (only with `-Xone-process`): a watchdog per `CleanupDomain`; over the limit the app ends with A06.
-- A zip with a broken dex no longer writes through a null pointer; a negative thread stack size is refused.
+- A zip with a broken dex no longer writes through a null pointer; a negative thread stack size counts as 0, the default.
 
 ### Watching for hangs
 
@@ -273,8 +275,8 @@ With `-Xone-process`, an app's own values live in `CleanupDomain`, beside the ho
 readers and writers in `recon/libcore-statics.md`: uncaught handlers; Locale and TimeZone with ICU's copies; system
 properties (each app starts with a copy, its `java.io.tmpdir` is its cache dir); URL, socket, cookie, proxy, response
 cache and authenticator defaults; SSL context, factories and Conscrypt's caches of them; the network security policy; shutdown hooks and
-`DeleteOnExitHook`; the common pool, `CompletableFuture`'s delayer and the default channel group. Internal okhttp and okio threads run no app
-code: they are made in the system group. The security provider list: an app's changes are its own, on top of the VM's list, to which ATL adds its provider. Native ICU's default locale stays the VM's:
+`DeleteOnExitHook`; the common pool, `CompletableFuture`'s delayer and the default channel group; HttpURLConnection's connection pool and okio's timeout thread, since both close sockets that an app's own `SocketFactory` may have made;
+`java.util.prefs`' event queue and thread. The security provider list: an app's changes are its own, on top of the VM's list, to which ATL adds its provider. Native ICU's default locale stays the VM's:
 an app's `Locale.setDefault` doesn't touch it, and its native readers get a locale passed. ART's target SDK, package name and data dir are looked up by the thread's tag.
 
 ### Windows in Dine
@@ -380,8 +382,8 @@ an app's `Locale.setDefault` doesn't touch it, and its native readers get a loca
 
 ## Tasks
 
-Order: :=MA3::T1=: first, alone. Then two lanes: :=MA3::T2=:, :=MA3::T3=:, :=MA3::T10=: (dine-atl, harness) and :=MA3::T4=:, :=MA3::T5=:, :=MA3::T6=:, :=MA3::T7=:, :=MA3::T8=:, :=MA3::T9=: (dine-art). :=MA3::T11=: after :=MA3::T2=:, :=MA3::T8=:, :=MA3::T9=: and :=MA3::T10=:. :=MA3::T12=: after :=MA3::T3=:, :=MA3::T7=: and :=MA3::T11=:. :=MA3::T13=: after :=MA3::T12=:.
-:=MA3::T14=:, :=MA3::T17=: and :=MA3::T19=: after :=MA3::T13=:; :=MA3::T15=:, then :=MA3::T16=:, after :=MA3::T13=:; :=MA3::T18=: after :=MA3::T17=:. :=MA3::T20=: after all of them; :=MA3::T21=: last. :=MA3::T8=: also comes after :=MA3::T3=: and :=MA3::T10=:: it edits harness files of the other lane. The locks come before the lanes: a task that needs one another task holds waits for it. A new ART is installed only while no suite of the other lane runs.
+Order: :=MA3::T1=: first, alone. Then two lanes: :=MA3::T2=:, :=MA3::T3=:, :=MA3::T10=: (dine-atl, harness) and :=MA3::T4=:, :=MA3::T5=:, :=MA3::T6=:, :=MA3::T7=:, :=MA3::T8=:, :=MA3::T9=: (dine-art). :=MA3::T11=: after :=MA3::T4=: and :=MA3::T10=:, beside the dine-art lane. :=MA3::T23=:, then :=MA3::T19=:, after :=MA3::T11=:, beside the dine-art lane. :=MA3::T22=: after :=MA3::T8=:, :=MA3::T9=:, :=MA3::T11=: and :=MA3::T19=:. :=MA3::T12=: after :=MA3::T3=:, :=MA3::T7=: and :=MA3::T22=:. :=MA3::T13=: after :=MA3::T12=:.
+:=MA3::T14=: and :=MA3::T17=: after :=MA3::T13=:; :=MA3::T15=:, then :=MA3::T16=:, after :=MA3::T13=:; :=MA3::T18=: after :=MA3::T17=:. :=MA3::T20=: after all of them; :=MA3::T21=: last. :=MA3::T8=: also comes after :=MA3::T3=: and :=MA3::T10=:: it edits harness files of the other lane. The locks come before the lanes: a task that needs one another task holds waits for it. A new ART is installed only while no suite of the other lane runs.
 
 ### T1: Speed before the first edit
 
@@ -467,9 +469,9 @@ apps wait for: that decides the lock part of answer 27 in :=multi-app::MA4=:, an
 ### T7: Pools and loaded code per app
 
 Repos: dine-art, dine-atl (api-impl, tests). Closes the pool half of :=bug-tracker::ART-30=:. Holds the ART lock, and the Linux ATL build lock for api-impl.
-1. Per app, in its `CleanupDomain`: the common pool, `CompletableFuture`'s pool and delayer, the default channel group, `SimpleAsynchronousFileChannelImpl`'s executor (its completion handlers are app code). A thread of no app uses the VM's. A call shuts a run's pools down.
-2. Pools that stay shared run no app code and make their threads in the system group: okhttp's and okio's, `UNIXProcess`' reaper, Conscrypt's log thread. Each entry of `recon/libcore-statics.md` section 9 is read and put in one of the two groups, api-impl's own static executors too.
-3. A class loader per run and package for `CONTEXT_INCLUDE_CODE`, kept in the run that asked, with that run's domain; the package's own run keeps its own. The own package answers with its context as before. Native libraries: one that is already
+1. Per app, in its `CleanupDomain`: the common pool, `CompletableFuture`'s pool and delayer, the default channel group, `SimpleAsynchronousFileChannelImpl`'s executor (its completion handlers are app code), okhttp's connection pool (`ConfigAwareConnectionPool.getInstance`, with its cleaner thread) and okio's timeout queue with its thread (`AsyncTimeout.head`): both close sockets of an app's own factory. A thread of no app uses the VM's. A call shuts a run's pools down.
+2. Pools that stay shared run no app code and make their threads in the system group: `UNIXProcess`' reaper, Conscrypt's log thread. Each entry of `recon/libcore-statics.md` section 9 is read and put in one of the two groups, api-impl's own static executors too. The result says whether a queue in shared code still serves two apps after that; one that does is fixed here.
+3. A class loader per run and package for `CONTEXT_INCLUDE_CODE`, kept in the run that asked, with that run's domain; the package's own run keeps its own. The own package answers with its context as before. The same for gstub.jar: `ATLGStub.Loader.SHARED` is one loader for all apps, whose classes the stop takes for an app's though two apps can share their statics and locks. Native libraries: one that is already
    loaded by another loader is refused by ART's rule; what then happens is written down, with a ticket if an app needs it.
 4. Tests, two runs in one VM: a package runs while another app loads its code: statics and locks are separate, and the end of either leaves the other working; each run's tasks run on threads with its tag, for each pool, whoever used it first; a stop of one run leaves the other's tasks in every pool running; without the option everybody gets the VM's pools; the storm of :=MA3::T5=: with pools.
 Done when: these pass with a mutation run per pool and for the loader; `test runtime`, `package`, `framework` and `interpreter` at the baseline's counts.
@@ -509,11 +511,11 @@ Done when: these pass with mutation runs.
 
 ### T11: C after a failure
 
-Repos: dine-atl. "C after a failure" of the Approach, with one app.
-1. The check in `build-aux/jni_calls.py`'s output; `exit_on_exception`, `clear_app_exception`; `atl_app_of`; the guards of each listed site and of the `ui` slot; `atl-device` jobs with their run; the unchecked call at `S/shared/upcall.c:113`.
-2. A test hook that makes the n-th upcall of an activity's start, stop, back, layout and input paths fail, run over every n.
-Done when: that sweep passes on headless-one under CheckJNI and, for `create`, `start`, `resume`, `layout` and the paths with a NULL root view, on the phone (headless can't show those: its `records_root_*` are empty); a mutation run per kind of guard;
-the per-process suites at the baseline's counts.
+Repos: dine-atl. "C after a failure" of the Approach, with one app. Needs only :=MA3::T4=:'s marking and :=MA3::T10=:; what needs the stop itself and :=MA3::T8=:'s hook is :=MA3::T22=:.
+1. The check in `build-aux/jni_calls.py`'s output; `clear_app_exception`; `atl_app_of`; the guards of each listed site and of the `ui` slot; `atl-device` jobs with their run; the unchecked call at `S/shared/upcall.c:113`.
+2. `exit_on_exception`, one-process: clears the exception, reports it with :=MA3::T10=:'s module, marks the thread stopping and returns. Until :=MA3::T22=: it is used only when the test hook of 3 is on; otherwise the process ends with 10 as today. It is one function: :=MA3::T22=: takes the condition away and adds the dispatch.
+3. A test hook that makes the n-th upcall of an activity's start, stop, back, layout and input paths fail, run over every n; after the path the process ends in order.
+Done when: that sweep passes on headless-one under CheckJNI, with the ART that is installed; a mutation run per kind of guard; the per-process suites and `framework --one-vm` at the baseline's counts.
 
 ### T12: The end of a run
 
@@ -549,6 +551,7 @@ Done when: rows pass on headless, headless-one and gtk; `apps`, `apps --gtk` and
 Repos: dine-art, dine-atl (tests). Handlers and hooks are :=MA3::T8=:'s.
 1. Locale (with display and format), TimeZone, ICU's Java copies and the native readers of ICU's default; system properties as in the Approach (`user.dir` too: the default NIO file system fixes it when it is made, a limit with a ticket), `TempFileHelper`'s cached dir;
    `-Djava.io.tmpdir` leaves artbridge; URL, `URLConnection`, socket factories and defaults; `CookieHandler`, `ProxySelector`, `ResponseCache`, `Authenticator`, `followRedirects`; `System.setOut`, `setErr`, `setIn`.
+   `DriverManager`'s drivers and `Preferences`' factory (with `AbstractPreferences`' event queue and thread, today the first listening app's for all), each loaded through the app's loader (`META-INF/services`) at the app's first use: :=MA3::T5=: initializes both classes before any app, which no longer finds an app's own.
 2. The target SDK, package name and data dir per run: `art_set_app_info(...)`, `VMRuntime`'s setters and getters.
 3. A framework suite `statics` and `statics-other`, two apps under `--one-vm`: each sets every value and finds its own; a thread of no app finds the VM's.
 Done when: the suite passes with a mutation run per group; `test runtime` at the baseline's counts on Linux and iOS; without the option every value is the VM's; :=MA3::T1=:'s `getProperty` and `getDefault` numbers on the phone, with any change explained.
@@ -586,20 +589,42 @@ Done when: the scenario passes; screenshots of each window in both languages, li
 
 ### T19: The crash window on the Linux desktop
 
-Repos: dine-atl.
-1. When an app of the gtk build fails on any thread, the hook of :=MA3::T8=: writes the report and starts `/proc/self/exe` again with the report's path (`posix_spawn`); `main` branches to the window before GtkApplication and the VM, with no application id of its own. The app's
-   process ends with 10 as today.
-2. The same texts as Dine's; the language from the environment.
-3. An environment switch, set by the harness, keeps the window away, except in the rows that test it: a crash on the main thread and on another, of an app started by its `.desktop` entry.
-Done when: the rows pass on the hidden display with a mutation run; `test interpreter --gtk` and `apps --gtk` pass.
+Repos: dine-atl. The window itself; :=MA3::T22=: connects it to a real crash.
+1. `atl_crash_window(report)`: starts `/proc/self/exe` again with the report's path (`posix_spawn`); `main` branches to the window before GtkApplication and the VM, with no application id of its own. Until :=MA3::T22=: only a test hook calls it.
+2. The same texts as Dine's, from `failure.c`; the report's details, scrollable, with Copy; the language from the environment.
+3. An environment switch, set by the harness, keeps the window away, except in the rows that test it.
+Done when: the rows pass on the hidden display with a mutation run: the window in both languages, a report that can't be read, the app's process gone before the window opens; `test interpreter --gtk` and `apps --gtk` pass.
+
+### T22: C after a failure, with the stop
+
+Repos: dine-atl. After :=MA3::T5=:, :=MA3::T8=:, :=MA3::T9=:, :=MA3::T11=: and :=MA3::T19=:; before :=MA3::T12=:.
+1. `exit_on_exception` as in the Approach, for every failure and not only the test hook's: it dispatches to the app's uncaught handler through :=MA3::T8=:'s hook, and ends the run itself when that didn't.
+2. The wrappers against :=MA3::T5=:'s answer to `art_thread_is_stopping`: a thread that rule 1 or 2 holds still enters Java. :=MA3::T9=:'s failures (JNI misuse, too many references) reach C the same way.
+3. gtk: when an app fails on any thread, :=MA3::T8=:'s hook writes the report and starts :=MA3::T19=:'s window; the app's process ends with 10 as today. Rows: a crash on the main thread and on another, of an app started by its `.desktop` entry.
+4. A failure on `atl-device` ends the job's app through `art_stop_app`: the row that :=MA3::T11=:'s result describes; the thread goes on and serves a second app.
+5. D02 from :=MA3::T8=:'s and :=MA3::T9=:'s hooks: the report, the count of repeats, and the end of the process where the hook says that the VM can't go on. A row: a service that fails at every event gives one report, a counted line, and both apps go on.
+Done when: :=MA3::T11=:'s sweep passes on headless-one with the stop and, for `create`, `start`, `resume`, `layout` and the paths with a NULL root view, on the phone (headless can't show those: its `records_root_*` are empty); a mutation run for each of 1 and 2;
+the per-process suites at the baseline's counts.
+
+### T23: Leftovers of T11, and api-impl's initializers
+
+Repos: superproject (harness), dine-atl. After :=MA3::T11=:.
+1. Harness: a request that never reached Dine's control gets its own error, is noted in the row's log and sent once more, as an agent's request is (:=bug-tracker::TOOL-13=:); one that was sent and got no answer leaves every thread's stack beside the row's log.
+2. :=bug-tracker::ATL-482=:: `media:main`'s APK holds its AudioTrack until the marker.
+3. api-impl's initializers, as :=MA3::T5=: did libcore's: its scan over api-impl.jar (69 classes may call an app), each class read and put on `initialized_early` in `S/shared/startup.c` or on a judged list, a test in dine-atl that fails on a new class, and an app with a trap everywhere that initializes all of them.
+Done when: unit tests with mutation runs for 1; 2 hangs before and passes after with a forced collection; 3's test fails with a class taken off either list and with a trap that is reached; the suites at the baseline's counts.
 
 ### T20: Limits, speed and whole-stage runs on the phone
 
-Repos: superproject, constants in dine-atl. Holds the phone.
+Repos: superproject, constants in dine-atl, dine-art for 5. Holds the phone.
 1. The watchdog only logging: starts of the bundled apps, first and later; `apps --ios` and `interpreter --ios`: the longest unanswered input and start. Limits: at least three times the longest seen and
    not under Android's 5 s for input. The finalizer limit alike. The numbers go to `notes/decisions.md`.
 2. :=MA3::T1=:'s benchmark and start times again on the phone; on Linux its counts, without `-Xone-process`.
 3. "Checks for the whole stage", every suite on every build and the phone.
+4. The first app's start. The shared initializers run in the VM's start (:=MA3::T5=:; 142 to 163 ms on the phone before any change). Why `FtpClient`'s alone takes 41 to 49 ms, and the other slow ones of :=MA3::T5=:'s list. Whether Dine makes the VM right after its launcher is on screen, so that no first tap waits for it: done here if it is simple and safe, else given to :=atl-port::M8a=:.
+   An app's first start in a fresh Dine takes 88 ms longer up to onResume than in :=MA3::T1=: (median of 11 apps, 59 to 124; 2026-12-26 after :=MA3::T5=:): 56 ms are the shared initializers, measured on and off in one build; the other 32 are looked for before anything hides them (the start measured on the commits of :=MA3::T5=:, :=MA3::T10=: and :=MA3::T11=: one by one). GC: 10 % fewer rounds, each 17 % longer (3.4 to 4.0 ms), 5 % more time in all: why. Both end explained, neither is accepted yet.
+5. The stop's search for shared objects on the phone: 7.9 to 9.7 ms in the median, 12.4 ms at worst, at 27000 to 31000 objects (:=MA3::T5=:, 2026-12-26). Again with several apps running and with a large collection in a shared static; a cheaper table for the seen objects, if it is faster.
+   The look for held monitors takes 7 us in the median, but 1.7 to 3.9 ms once in each round with Gravity Defied: why.
 Done when: counts per suite beside the baseline's, each difference explained; nothing slower on the phone beyond the spread, or the reason is agreed; the per-process counts as in :=MA3::T1=:.
 
 ### T21: Docs as built

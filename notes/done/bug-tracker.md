@@ -6,6 +6,14 @@ Entries of `notes/bug-tracker.md` that are fixed or discarded, in its namespace 
 
 ## Fixed
 
+### ATL-482
+
+**The interpreter row `media:main` could hang: its APK let a collection free the playing AudioTrack.** 2026-12-26, dine-atl c15191df.
+
+### ATL-191
+
+**A headless view-tree dump came with a node whose parent line was missing: a log line of another thread went out in two pieces around it.** 2026-12-26, dine-art a6cb8c8f (one `writev` a message).
+
 ### ART-3
 
 **Every time zone was GMT: no tzdata.** 2026-12-25, :=GPL-parallel::P10=:, dine-art `7bb5034c`: zones come from ICU4J's data, the default from the

@@ -343,6 +343,48 @@ compile. dine-atl does: meson finds the JDK's `jni.h`.
 - Where: `dine-art/Makefile` (`android_headers` and the Linux `install`; `install-ios` installs the header).
 - Fix: install `libnativehelper/include/nativehelper/jni.h` there too.
 
+### ART-54
+
+**Stopping an app misses a locked shared object that lies more than four references away from a static field of a shared class, or
+that only a weak reference reaches.** A thread of the ended app then leaves its block in the middle, and other apps find the
+object half changed.
+- State: open, a limit of the stop as :=MA3::T5=: built it, named in `dine-art/art/runtime/art_embedder.h`.
+- Owner: :=multi-app::MA4=:.
+- Where: `dine-art/art/runtime/app_stop.cc` (`kMaxReferences`: the search's price sets it).
+
+### ART-55
+
+**An ended app's thread that stays in native code (a read without `Thread.blocker`, a loop) inside a block on a shared object keeps the
+object locked.** An app that needs the lock waits for it. The log names the thread, the object and the method
+(`stop: ... is left over`).
+- State: open, a limit of the stop as :=MA3::T5=: built it, named in `dine-art/art/runtime/art_embedder.h`.
+- Owner: :=multi-app::MA4=:.
+- Where: `dine-art/art/runtime/app_stop.cc`.
+
+### ART-56
+
+**Shared code that calls an app's native method in a loop goes on calling it after the app's end.** Only Java methods have a poll at
+their entry. Linux only: an iOS app has no native code of its own.
+- State: open, a limit of the stop as :=MA3::T5=: built it, named in `dine-art/art/runtime/art_embedder.h`.
+- Owner: :=multi-app::MA4=:.
+- Where: `dine-art/art/runtime/interpreter/interpreter.cc`.
+
+### ART-57
+
+**After a shared method returns, a method of an ended app runs on to its next call, backward branch or caught exception.** Until then
+it can write its own state and, through fields alone, shared objects.
+- State: open, a limit of the stop as :=MA3::T5=: built it, named in `dine-art/art/runtime/art_embedder.h`.
+- Owner: :=multi-app::MA4=:.
+- Where: `dine-art/art/runtime/interpreter/interpreter_switch_impl-inl.h`.
+
+### ART-58
+
+**An initializer of a shared class that never ends keeps its thread and the class after the app's end.** Every other app that needs
+the class waits for good.
+- State: open, a limit of the stop as :=MA3::T5=: built it, named in `dine-art/art/runtime/art_embedder.h`.
+- Owner: :=multi-app::MA4=:.
+- Where: `dine-art/art/runtime/app_stop.cc`; the classes initialized ahead: `java.lang.SharedInitializers`.
+
 ## ATL
 
 ### ATL-2
@@ -1384,21 +1426,6 @@ the field; whether it reaches the view's `pressesBegan:` is unmeasured. Keys tag
 `UITextEffectsWindow` type nothing either. With the keyboard shown, the same keys type.
 - State: open; found 2026-11-25 with uidrive's `key` on the widgets APK's text activity (iOS 27.2).
 - Where: `dine-atl/src/backends/ui/uikit/` (the first responder once the keyboard hides).
-
-### ATL-191
-
-**A headless view-tree dump came with a node whose parent line was missing.** One plain
-`tools/dine test interpreter` run of about 30 in :=new-test-suite::TS2a=: (2026-11-29) stopped in `Tree.parse`; the row
-and its log were pruned before they were read. Now such a dump fails its row (`a node at depth N
-under no parent in the dump: '<line>'`) and the `dbg` command (`dump is broken`), quoting the line.
-- State: open; found 2026-11-29 (:=new-test-suite::TS2a=:). Seen again 2026-12-17: `views:removed`, 1 of 3 full
-  headless runs, then 6 of 6 runs of the row alone passed.
-- Cause, from that log (run dir `out/tests/interpreter/runs/20261217-142626-458566`): a log line of
-  another thread goes out in two pieces, and the dump landed between them. `W/AssetManager(462145): `
-  stands before the dump's first line, and its message, `AssetManager.destroy(): STUB`, after
-  `viewtree: end`. The root's line then no longer starts with `viewtree:`.
-- Where: the log writer of the host build (liblog, not read), `dine-atl/src/backends/ui/records/dump.c`
-  (`ui_window_dump`).
 
 ### ATL-199
 
@@ -2469,6 +2496,16 @@ queue item.
 - Fix: end the walk at a cause already seen, or after a fixed number.
 - Where: `dine-atl/src/api-impl/android/app/ApplicationErrorReport.java`.
 
+### ATL-481
+
+**Natives that only ui=gtk builds have no guards for a stopping thread.** `android_os_MemoryFile.c` reads a descriptor with
+`FileDescriptor.getInt$`, which gives 0 there: `native_close` would close descriptor 0, `mmap` and `get_size` would use it, and
+`native_open` leaks its descriptor when `setInt$` isn't entered. `gl_open_buffer` in `gl_data.c` returns true with a NULL address.
+- State: open, read in the code 2026-12-26 (:=MA3::T11=:); not reached today: gtk has no one-process mode (:=general-todo::ATL-479=:).
+- Fix, needed when one of them is built for a host with several apps in one process: the `descriptor` field, and -1 for NULL as
+  AOSP's JNIHelp; a check of the address.
+- Where: `dine-atl/src/api-impl-jni/android_os_MemoryFile.c`, `gl_data.c` beside it.
+
 ## DINE
 
 ### DINE-1
@@ -2595,9 +2632,13 @@ afterwards.
   none in the about 390 ios rows before. Each time the capture got no syslog line from any process
   for 10-12 s around the failed connect (the debug server's events.jsonl): a device-link stall,
   unconfirmed.
-- The interpreter suite's ios target sends an agent request usbmux didn't deliver once more, then
-  stops the run ungraded (`IosSession._agent`); a control request (`tools/py/dine/iosdrive.py`
-  `control`) that times out still fails its row, since a reply timeout looks the same there.
+- A request that usbmux didn't deliver, to the UI agent (`IosSession._agent`) or to Dine's control (`iosdrive.send`:
+  interpreter, apps, runtime, toolchain), goes out once more and is noted in the row's log; twice undelivered stops the
+  run ungraded, but a start relaunches Dine once first. A control request that was sent and got no reply fails the row
+  (a start or a suite's first request relaunches once) and leaves every thread's stack in `stacks-<pid>` beside the log.
+- Seen on Dine's control too (2026-12-26, `interpreter --ios`, `keyboard:resize-ios`): `minimize` got no answer in 10 s,
+  while Dine's UI thread worked on and never ran the request. The harness then gave an unopened connection and a missing
+  reply the same text, so that case isn't proven to be the link; the next one tells them apart by the note or the stacks.
 - Where: the saved lines are in `out/handoff/overhaul/a0/phone/art-fail-syslog.txt` (gitignored).
 
 ### TOOL-20
@@ -2853,3 +2894,12 @@ threads spin with `sched_yield`; beside 60 busy processes on 16 cores that takes
 - State: open, reproduced 2026-12-25 (:=GPL-parallel::P12=:).
 - Fix: fewer events, or a time limit in place of the count.
 - Where: `dine-atl/tests/libandroid/sensor_test.c` `feed`, `test_feeder`.
+
+### TOOL-56
+
+**`tools/dine ios build-art` installs the boot jars of the last Linux build of dine-art and doesn't notice when a Java source is newer.**
+The phone then gets a new libart with old jars.
+- State: open, happened 2026-12-26 (:=MA3::T5=:).
+- Workaround: build dine-art for Linux after a Java change, then `tools/dine ios build-art`.
+- Fix: build the jars, or stop with a message, as `ios run` does for dine-atl (`tools/py/dine/linux.py`).
+- Where: `tools/libexec/build-ios-art.sh`.
