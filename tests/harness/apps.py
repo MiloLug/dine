@@ -28,10 +28,9 @@ APKS = ROOT / "third_party/apks"
 OUT = ROOT / "out/tests/apps"
 TIMEOUT = 60
 SETTLE = 3   # s the app must stay up after its last marker
-# libcore's default uncaught handler, which exits; the exception is on the line after its own
-UNCAUGHT = b"hacky_uncaught_exception_handler"
-FATAL = re.compile(rb"UnsatisfiedLinkError|JNI DETECTED ERROR|Runtime aborting|FATAL EXCEPTION|"
-                   rb"atl: app failed: |" + UNCAUGHT)
+# libcore's default uncaught handler; the exception is on the line after its own
+UNCAUGHT = b"FATAL EXCEPTION"
+FATAL = re.compile(rb"UnsatisfiedLinkError|JNI DETECTED ERROR|Runtime aborting|atl: app failed: |" + UNCAUGHT)
 
 
 @dataclass(frozen=True)

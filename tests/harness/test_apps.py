@@ -25,7 +25,7 @@ class VerdictTest(unittest.TestCase):
                          verdict(log, WANTED, running=True))
 
     def test_uncaught_handler_line_fails(self):
-        log = RESUMED + b"hacky_uncaught_exception_handler: Thread: main, Exception: \njava.lang.IllegalStateException: x\n"
+        log = RESUMED + b"FATAL EXCEPTION: main\njava.lang.IllegalStateException: x\n"
         self.assertEqual("fatal: java.lang.IllegalStateException: x", verdict(log, WANTED, running=False))
 
     def test_exit_fails(self):

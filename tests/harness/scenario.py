@@ -18,7 +18,7 @@ APKS = ROOT / "dine-atl/tests/interpreter/apks"         # the test APKs' sources
 GOLDENS = ROOT / "dine-atl/tests/interpreter/goldens"   # the files scenarios compare against
 TIMEOUT = 60        # s a row may take
 LINE_TIMEOUT = 30   # s of quiet before a wanted line fails
-FAULTS = re.compile(r"^\tat |UnsatisfiedLinkError|JNI DETECTED ERROR|Runtime aborting|hacky_uncaught_exception_handler"
+FAULTS = re.compile(r"^\tat |UnsatisfiedLinkError|JNI DETECTED ERROR|Runtime aborting|FATAL EXCEPTION"
                     r"|^atl: app failed: |^atl: fail: busy|^dump: (busy|timed out|not posted|no window)")
 LOG_PREFIX = re.compile(r"^[VDIWEFA]/[^(]*\(\s*\d+\): ")   # ANDROID_PRINTF_LOG=brief
 LOG_TAG = re.compile(r"^[VDIWEFA]/([^(]*?) *\(\s*\d+\): ")
@@ -634,7 +634,7 @@ GTK = Target("gtk", "linux-x86_64-gtk",
              options=frozenset({"vm_args", "jit", "wrap"}))
 # Dine on the phone: its start's failures and Java's fatal lines, beside FAULTS
 IOS_FAULTS = (r"atl is still starting", r"atl needs a process without a VM", r"atl: can't attach the app's thread",
-              r"or a library dir missing", r"atl (app )?main returned (?!0\b)", r"FATAL EXCEPTION",
+              r"or a library dir missing", r"atl (app )?main returned (?!0\b)",
               r"atl: app exception cleared", r"nav: surface \d+x\d+ size constraints (?!2\b)",
               r"the navigation stack will not be updated", r"atl: no key window")
 # one phone, one Dine, a relaunch per row (one VM per process)

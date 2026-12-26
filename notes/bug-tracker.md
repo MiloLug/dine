@@ -353,11 +353,12 @@ object locked.** An app that needs the lock waits for it. The log names the thre
 
 ### ART-56
 
-**Shared code that calls an app's native method in a loop goes on calling it after the app's end.** Only Java methods have a poll at
-their entry. Linux only: an iOS app has no native code of its own.
-- State: open, a limit of the stop as :=MA3::T5=: built it, named in `dine-art/art/runtime/art_embedder.h`.
+**An app's native method annotated `@FastNative` or `@CriticalNative` still runs on a thread that is being stopped, when a shared
+method calls it.** These calls test no flags, and ART honours both annotations in any dex. Every other native method of an app ends
+before its first instruction since :=MA3::T8=:. Linux only: an iOS app has no native code of its own.
+- State: open, a present limit of the stop, named in `dine-art/art/runtime/art_embedder.h`.
 - Owner: :=multi-app::MA4=:.
-- Where: `dine-art/art/runtime/interpreter/interpreter.cc`.
+- Where: `dine-art/art/runtime/entrypoints/quick/quick_trampoline_entrypoints.cc` (`artQuickGenericJniTrampoline`).
 
 ### ART-57
 
@@ -461,6 +462,25 @@ tried again.
 **The finalizer of a closed watch service throws `ClosedWatchServiceException`, logged as uncaught.**
 - State: open, older than :=MA3::T7=:.
 - Where: `dine-art/libcore/ojluni/src/main/java/sun/nio/fs/`.
+
+### ART-70
+
+**In a per-process build nothing notices a finalizer of an app's object that hangs.** Objects with a `CleanupDomain` are finalized on
+the app's own thread, and only `FinalizerDaemon`'s are watched; Android ends the app after 10 s.
+- State: open, by reading (:=MA3::T8=:), which keeps its watch over a run's cleanup thread to `-Xone-process`.
+- Fix: that watch in the per-process mode too.
+- Where: `dine-art/libcore/luni/src/main/java/java/lang/ref/CleanupDomain.java`.
+
+### ART-71
+
+**A daemon thread whose timed wait ends while `Runtime::~Runtime` runs crashes the process** (SIGSEGV at 0x8): it goes to wait in
+`Thread::resume_cond_`, which `Thread::Shutdown` has deleted; the monitors are freed by then too. Only a host that calls
+`DestroyJavaVM` meets it, in our repos `dalvikvm` alone: a run-test on Linux that ends with waiting daemons can fail by it. Dine and
+ATL's hosts never destroy the VM.
+- State: open, older than :=MA3::T8=:: 26 of 240 exits of the VM before it.
+- Repro: a `main` that starts 40 daemon threads, each in `Object.wait(150)` to `wait(345)`, and returns at once, run by `dalvikvm`
+  some hundred times, eight at once. The VMs that `dine-0035` starts end by `Runtime.haltVm(0)` until this is fixed.
+- Where: `dine-art/art/runtime/runtime.cc` `~Runtime`, `thread.cc` `Thread::Shutdown`.
 
 ## ATL
 

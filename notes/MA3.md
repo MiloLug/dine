@@ -192,6 +192,7 @@ has no record, group or loop yet: an `ending` flag in `struct atl_app` under `in
 3. The stop with its kicks. Beside it the C services end (`end_services`: some of them hold threads the stop wants), and the run's pools and channel groups (`CleanupDomain.closeServices()`, :=MA3::T7=:: a handler in `epoll_wait` leaves only through it). It can hang on a lock that a left-over thread holds: a thread of its own, with a deadline.
    Steps 4 to 6 start when the run's threads are gone, after 7 s at the latest; the slow kicks go on beside them.
 4. Java cleanup (`ATLShell.appEnded`, codecs, tracks, audio focus, Loopers) with a deadline, after the stop, since the app's threads may hold the locks it takes. One that doesn't end is logged and left; it blocks nobody else.
+   Once the run's threads are gone, `CleanupDomain.cleanUpEnded()`, which has a thread of no app run the finalizers left, and `ThreadGroup.destroy()`; without them the run stays in memory (:=MA3::T8=:).
 5. The records window is closed by the app's main thread as its last act. When that thread never returns, the surface is detached under a lock that every reader takes, and queued UIKit blocks keep it alive.
 6. The host hears `ended(app, failure or NULL, status)`. The listener is copied into `struct atl_app` (today it points into memory that the main thread's return frees). Threads left over are logged with what they hold.
 
@@ -277,7 +278,8 @@ properties (each app starts with a copy, its `java.io.tmpdir` is its cache dir);
 cache and authenticator defaults; SSL context, factories and Conscrypt's caches of them; the network security policy; shutdown hooks and
 `DeleteOnExitHook`; the common pool, `CompletableFuture`'s delayer and the default channel group; HttpURLConnection's connection pool and okio's timeout thread, since both close sockets that an app's own `SocketFactory` may have made;
 `java.util.prefs`' event queue and thread. The security provider list: an app's changes are its own, on top of the VM's list, to which ATL adds its provider. Native ICU's default locale stays the VM's:
-an app's `Locale.setDefault` doesn't touch it, and its native readers get a locale passed. ART's target SDK, package name and data dir are looked up by the thread's tag.
+an app's `Locale.setDefault` doesn't touch it, and its native readers get a locale passed. ART's target SDK, package name and data dir are looked up through the thread's group.
+A value that is one static reference is marked with `@AppStatic` (:=MA3::T15=:): ART gives each run its own; a table is a `PerApp` (:=MA3::T7=:).
 
 ### Windows in Dine
 
@@ -550,8 +552,9 @@ Done when: rows pass on headless, headless-one and gtk; `apps`, `apps --gtk` and
 
 ### T15: libcore's defaults per app, part 1
 
-Repos: dine-art, dine-atl (tests). Handlers and hooks are :=MA3::T8=:'s.
+Repos: dine-art, dine-atl, dine (artbridge). Handlers and hooks are :=MA3::T8=:'s.
 1. Locale (with display and format), TimeZone, ICU's Java copies and the native readers of ICU's default; system properties as in the Approach (`user.dir` too: the default NIO file system fixes it when it is made, a limit with a ticket), `TempFileHelper`'s cached dir;
+   ATL's `Log.setWtfHandler`, `Bitmap.setDefaultDensity`, `ValueAnimator.setDurationScale` and `setFrameDelay`, `LocaleList`;
    `-Djava.io.tmpdir` leaves artbridge; URL, `URLConnection`, socket factories and defaults; `CookieHandler`, `ProxySelector`, `ResponseCache`, `Authenticator`, `followRedirects`; `System.setOut`, `setErr`, `setIn`.
    `DriverManager`'s drivers and `Preferences`' factory (with `AbstractPreferences`' event queue and thread, today the first listening app's for all), each loaded through the app's loader (`META-INF/services`) at the app's first use: :=MA3::T5=: initializes both classes before any app, which no longer finds an app's own.
 2. The target SDK, package name and data dir per run: `art_set_app_info(...)`, `VMRuntime`'s setters and getters.
@@ -562,7 +565,7 @@ Done when: the suite passes with a mutation run per group; `test runtime` at the
 ### T16: libcore's defaults per app, part 2: TLS and providers
 
 Repos: dine-art, dine-atl (tests). Closes the rest of :=bug-tracker::ART-30=:.
-1. `SSLContext`'s default, the two socket factories, `HttpsURLConnection`'s, okhttp's copy, Conscrypt's caches (`DefaultSSLContextImpl`, `SSLParametersImpl`, `TrustManagerImpl`), the trust store properties, `NetworkSecurityPolicy`, the provider list.
+1. `SSLContext`'s default, the two socket factories, `HttpsURLConnection`'s, okhttp's copy, Conscrypt's caches (`DefaultSSLContextImpl`, `SSLParametersImpl`, `TrustManagerImpl`), the trust store properties, `NetworkSecurityPolicy`, the provider list, `Security.setProperty`.
    With nothing set, an app gets the VM's; nothing one app sets weakens another's checks.
 2. The connection pool of `HttpURLConnection` is per app since :=MA3::T7=:; here the case that an app's trust can't reuse another's connection.
 3. Tests as in :=MA3::T15=:: a lax trust manager set as default in one app doesn't let the other's connection to a self-signed server through, also from the common pool; a provider one app adds isn't in the other's list.
@@ -642,7 +645,7 @@ Repos: superproject, constants in dine-atl, dine-art for 5. Holds the phone.
    An app's first start in a fresh Dine takes 88 ms longer up to onResume than in :=MA3::T1=: (median of 11 apps, 59 to 124; 2026-12-26 after :=MA3::T5=:): 56 ms are the shared initializers, measured on and off in one build; the other 32 are looked for before anything hides them (the start measured on the commits of :=MA3::T5=:, :=MA3::T10=: and :=MA3::T11=: one by one). GC: 10 % fewer rounds, each 17 % longer (3.4 to 4.0 ms), 5 % more time in all: why. Both end explained, neither is accepted yet.
 5. The stop's search for shared objects on the phone: 7.9 to 9.7 ms in the median, 12.4 ms at worst, at 27000 to 31000 objects (the search ends after 200000 references, about 60 ms by today's rate) (:=MA3::T5=:, 2026-12-26). Again with several apps running and with a large collection in a shared static; a cheaper table for the seen objects, if it is faster.
    The look for held monitors takes 7 us in the median, but 1.7 to 3.9 ms once in each round with Gravity Defied: why.
-6. Memory after an app's end: the bytes that stay per end, measured; why an ended app's dex file can stay mapped, and its fix (:=bug-tracker::ART-66=:); a record per app and package it uses.
+6. Memory after an app's end: the bytes that stay per end, measured; why an ended app's dex file can stay mapped, and its fix (:=bug-tracker::ART-66=:); what still holds an ended run after :=MA3::T12=:'s `cleanUpEnded()` and `destroy()` (by reading: the `ATLLoadedApp` record); a record per app and package it uses.
 Done when: counts per suite beside the baseline's, each difference explained; nothing slower on the phone beyond the spread, or the reason is agreed; the per-process counts as in :=MA3::T1=:.
 
 ### T21: Docs as built
