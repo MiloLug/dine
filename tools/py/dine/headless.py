@@ -6,7 +6,7 @@ import subprocess
 import threading
 import time
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Sequence
 
 BINARY = "./android-translation-layer"
 # set by the caller's shell, they would change or hide the lines a run reads
@@ -26,11 +26,13 @@ class Gone(Exception):
 
 
 def command(apk: Path, activity: str | None, dpi: int | None = None, back: bool = False,
-            vm_args: tuple[str, ...] = (), jit: bool = False) -> list[str]:
-    """argv, run from the build dir. back: `-b`, minimized before the start; jit: without `-Xint`."""
+            vm_args: tuple[str, ...] = (), jit: bool = False, more: Sequence[tuple[Path, str]] = ()) -> list[str]:
+    """argv, run from the build dir. back: `-b`, minimized before the start; jit: without `-Xint`; more: the
+    APK and activity of each further app, for the one-process build."""
     vm_args = vm_args if jit else ("-Xint", *vm_args)
     return [BINARY, "-c", *(["-d", str(dpi)] if dpi else []), *(["-b"] if back else []), str(apk),
-            *(["-l", activity] if activity else []), *(a for arg in vm_args for a in ("-X", arg))]
+            *(["-l", activity] if activity else []),
+            *(a for file, act in more for a in ("-l", act, str(file))), *(a for arg in vm_args for a in ("-X", arg))]
 
 
 def env(base: dict[str, str], data: Path, extra: dict[str, str] | None = None) -> dict[str, str]:
@@ -40,11 +42,12 @@ def env(base: dict[str, str], data: Path, extra: dict[str, str] | None = None) -
     return e
 
 
-def wire(verb: str, args: tuple) -> str:
-    """The `-c` line for a verb; `text commit|compose` escape what the cli host unescapes."""
+def wire(verb: str, args: tuple, app: int | None = None) -> str:
+    """The `-c` line for a verb, for app `app` of the one-process build; `text commit|compose` escape what the
+    cli host unescapes."""
     if verb == "text" and args and args[0] in ("commit", "compose"):
         args = (args[0], *(str(a).replace("\\", "\\\\").replace("\n", "\\n") for a in args[1:]))
-    return " ".join([verb, *map(str, args)])
+    return " ".join([*([f"@{app}"] if app else []), verb, *map(str, args)])
 
 
 def decode(raw: bytes) -> str:

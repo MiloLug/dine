@@ -161,7 +161,7 @@ def _test(sub):
                                      "build); args go to tests/harness/package.py")
     t.set_defaults(func=lambda a: _test_harness("package.py", a), passthrough="all")
     t = s.add_parser("interpreter", help="the interpreter suite: dine-atl's test APKs as scenarios on the headless "
-                                         "build, --gtk on the gtk one on a hidden display (after linux build), --ios "
+                                         "build, --one-process on the one for several apps in a process, --gtk on the gtk one on a hidden display (after linux build), --ios "
                                          "in Dine on the phone (after ios run); args go to tests/harness/interpreter.py")
     t.set_defaults(func=lambda a: _test_phone("interpreter.py", a), passthrough="all")
     t = s.add_parser("native", help="an ATL build's meson tests (the loop slot, the pointer tracker) on the headless "

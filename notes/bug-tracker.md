@@ -2826,7 +2826,9 @@ app's `libc.so` and `libstdc++.so` are looked up among the host's libraries.
 
 **Interpreter `dialog:choice` fails now and then on gtk.** It failed once each for the authors of the rooms P11 and Z and
 passed on the rerun. In room P11 the log had `choice single 2` and no `choice single shown 0`.
-- State: open, the cause not looked for. Found 2026-12-25 (:=GPL-parallel::P12=:).
+- State: open, the cause not looked for. Found 2026-12-25 (:=GPL-parallel::P12=:). Again 2026-12-26 (:=MA3::T3=:), once in the
+  whole `--gtk` run, then 6 of 6 runs of `-f '^dialog:'` passed; that log ends with `no scripted answer for "Pick one"` after
+  `choice single 2`.
 - Where: `dine-atl/tests/interpreter/dialog.py`.
 
 ### TOOL-54

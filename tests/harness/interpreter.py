@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """tools/dine test interpreter: dine-atl's test APKs as scenarios on the headless ATL build over its -c,
-with --gtk on the gtk build through its agent, or with --ios in Dine on the phone.
+with --one-process on the headless build for several apps in one process, with --gtk on the gtk build
+through its agent, or with --ios in Dine on the phone.
 
 The scenarios are the modules in dine-atl/tests/interpreter/ (its README has the format); each runs
 as one ATL process, a row `<module>:<scenario>` graded pass, fail or timeout against the suite's
@@ -33,13 +34,13 @@ import uidrive.client
 from dine import gtkdrive, headless, iosdrive
 from dine.dbg import agent
 from dine.dbg.targets.base import CmdError
-from dine.paths import DineError
-from scenario import (GOLDENS, GTK, HEADLESS, IOS, TARGETS, Apk, At, Command, Ctx, Failed, Scenario, Start, Stream,
+from dine.paths import ATL_GTK_BUILD, ATL_HEADLESS_BUILD, ATL_HEADLESS_ONE_BUILD, DineError
+from scenario import (GOLDENS, GTK, HEADLESS, HEADLESS_ONE, IOS, TARGETS, Apk, At, Command, Ctx, Failed, Scenario, Start, Stream,
                       Target, TimedOut)
 
 SUITE = ROOT / "dine-atl/tests/interpreter"
 OUT = ROOT / "out/tests/interpreter"
-BUILDS = {"headless": ROOT / "out/linux/build/dine-atl-headless", "gtk": ROOT / "out/linux/build/dine-atl",
+BUILDS = {"headless": ATL_HEADLESS_BUILD, "headless-one": ATL_HEADLESS_ONE_BUILD, "gtk": ATL_GTK_BUILD,
           "ios": ROOT / "out/ios/build/dine-atl"}
 
 
@@ -60,13 +61,18 @@ def load(suite: Path) -> dict[str, Scenario]:
     return rows
 
 
-def command(start: Start, apk_file: Path) -> list[str]:
-    return [*start.wrap, *headless.command(apk_file, start.activity, start.dpi, start.back, start.vm_args,
-                                          start.jit)]
+def apk_file(a: Apk, apks: Path) -> Path:
+    return a.file or apks / f"{a.name}.apk"
 
 
-def gtk_command(start: Start, apk_file: Path) -> list[str]:
-    return [*start.wrap, *gtkdrive.command(apk_file, start.activity, start.vm_args, start.jit)]
+def command(starts: tuple[Start, ...], apks: Path) -> list[str]:
+    first, *later = starts
+    return [*first.wrap, *headless.command(apk_file(first.apk, apks), first.activity, first.dpi, first.back, first.vm_args,
+                                          first.jit, [(apk_file(s.apk, apks), s.activity) for s in later])]
+
+
+def gtk_command(start: Start, apks: Path) -> list[str]:
+    return [*start.wrap, *gtkdrive.command(apk_file(start.apk, apks), start.activity, start.vm_args, start.jit)]
 
 
 class Process:
@@ -111,28 +117,32 @@ class Process:
 class HeadlessSession(Process):
     """A row's ATL under the cli host's -c."""
 
-    def __init__(self, sc: Scenario, work: Path, apk_file: Path, build: Path):
-        super().__init__(command(sc.start, apk_file), work, build, headless.env(os.environ, work / "data", sc.start.env))
+    def __init__(self, sc: Scenario, work: Path, apks: Path, build: Path):
+        super().__init__(command(sc.starts, apks), work, build,
+                         headless.env(os.environ, work / "data", sc.starts[0].env))
 
     centre = staticmethod(scenario.tree_centre)
 
     def send(self, cmd: Command) -> None:
-        line = headless.wire(cmd.verb, cmd.args)
+        line = headless.wire(cmd.verb, cmd.args, cmd.app)
         self.note(f"> {line}")
         try:
             self.atl.send(line)
         except headless.Gone as e:
             raise Failed(str(e)) from None
 
+    def ended(self, app: int) -> str:
+        return rf"^atl: app {app} ended: \S+ (-?\d+)$"
+
 
 class GtkSession(Process):
     """A row's ATL gtk build on the run's display, driven through its agent."""
 
-    def __init__(self, sc: Scenario, work: Path, apk_file: Path, build: Path):
+    def __init__(self, sc: Scenario, work: Path, apks: Path, build: Path):
         self.dir = Path(tempfile.mkdtemp(prefix="dine-gtk-"))   # a run dir is too long for sun_path's 107 bytes
         sock = self.dir / "agent.sock"
         try:
-            super().__init__(gtk_command(sc.start, apk_file), work, build,
+            super().__init__(gtk_command(sc.start, apks), work, build,
                              gtkdrive.env(os.environ, work / "data", sock, sc.start.env))
         except BaseException:
             shutil.rmtree(self.dir, ignore_errors=True)
@@ -190,7 +200,7 @@ class IosSession:
     request = staticmethod(agent.request)   # uidrive's agent
     control = staticmethod(iosdrive.control)
 
-    def __init__(self, sc: Scenario, work: Path, apk_file: Path, build: Path):
+    def __init__(self, sc: Scenario, work: Path, apks: Path, build: Path):
         self.stream = Stream()
         self.lines: list[str] = []
         self._lock = threading.Lock()
@@ -263,7 +273,7 @@ class IosSession:
         if m := _RETURNED.match(text):
             self._returned.append(int(m[1]))
             if self._started and len(self._returned) >= len(self._started):
-                self._status = int(m[1])
+                self._status = next((s for s in self._returned if s), 0)   # the cli host's rule
                 self._ended_at = time.monotonic()
                 self._close_at = self._ended_at + 2
         elif self._status is not None and text == _EXIT:
@@ -337,16 +347,31 @@ class IosSession:
         except (CmdError, IndexError) as e:
             raise Failed(str(e) or f"no frame for {label!r}") from None
 
+    def _app(self, app: int) -> str:
+        """The bundle path of the row's app `app`."""
+        if app > len(self._started):
+            raise Failed(f"app {app} hasn't started")
+        return list(self._started)[app - 1]
+
+    def _in_front(self, app: int, verb: str) -> None:
+        """Input goes to the screen: the app has to be on it."""
+        apk = self._app(app)
+        front = next((a["apk"] for a in self._control("apps")["apps"] if a["front"]), None)
+        if front != apk:
+            raise Failed(f"{verb} for app {app}, {apk}, but {front or 'no app'} is in front")
+
+    def ended(self, app: int) -> str:
+        return rf"^nav: app ended {re.escape(self._started[self._app(app)])} (-?\d+)$"
+
     def send(self, cmd: Command) -> dict:
         verb, args = cmd.verb, cmd.args
         if verb == "start":
             return self._start(args[0], args[1], args[2], {})
-        if verb == "restore" and args:
-            return self._start(args[0], None, None, {})   # a running APK's start brings it back (the tile's path)
-        if verb == "dump":
-            return self._dump()
-        if verb in ("back", "minimize", "restore"):
-            return self._control(verb)
+        if verb in ("back", "minimize", "restore", "dump"):
+            line = f"{verb} {self._app(cmd.app)}" if cmd.app else verb
+            return self._dump(line) if verb == "dump" else self._control(line)
+        if cmd.app:
+            self._in_front(cmd.app, verb)
         if verb == "away":
             self.note(f"> away {args[0]:g} s")
             try:
@@ -402,11 +427,11 @@ class IosSession:
                 raise Failed(f"a present or dismiss still ran on Dine's screen after {SETTLES} s")
             time.sleep(0.05)
 
-    def _dump(self) -> dict:
+    def _dump(self, line: str) -> dict:
         """The control's dump, once its lines reached `lines`: the barrier faults() reads to. A first layout's
         dump ends with the same line, so the wait is for artbridge's line behind the sent one."""
         before = self._dumps
-        reply = self._control("dump")
+        reply = self._control(line)
         until = time.monotonic() + DUMP_ARRIVES
         while self._dumps == before and not self._lost:
             if time.monotonic() >= until:
@@ -444,20 +469,20 @@ class IosSession:
                 self._log.close()
 
 
-SESSIONS = {HEADLESS.name: HeadlessSession, GTK.name: GtkSession, IOS.name: IosSession}
+SESSIONS = {HEADLESS.name: HeadlessSession, HEADLESS_ONE.name: HeadlessSession, GTK.name: GtkSession, IOS.name: IosSession}
 
 
-def run_row(name: str, sc: Scenario, target: Target, work: Path, apk_file: Path, build: Path,
+def run_row(name: str, sc: Scenario, target: Target, work: Path, apks: Path, build: Path,
             update_goldens: bool) -> tuple[str, str, str | None]:
     """(name, status, problem)"""
     reason = scenario.unsupported(sc, target)
     if reason:
         return name, "fail", reason
-    sc = sc.on(target.name)
+    sc = sc.for_target(target)
     work.mkdir(parents=True)
     (work / "data").mkdir()
     try:
-        session = SESSIONS[target.name](sc, work, apk_file, build)
+        session = SESSIONS[target.name](sc, work, apks, build)
     except Failed as e:
         return name, "fail", f"{e} (log: {work / 'log'})"
     status, problem = "pass", None
@@ -493,28 +518,26 @@ def run_rows(rows: dict[str, Scenario], run: Callable[[str], tuple], jobs: int) 
 class Setup:
     target: Target
     build: Path
-    apks: Path   # where the runner builds the test APKs, against the target's build
+    java: Path   # the build whose jars it runs with; the test APKs compile against them
+    apks: Path   # where the runner builds the test APKs
     jobs: int
 
 
 def setup(target: Target) -> Setup:
-    apks = {GTK.name: "apks-gtk", IOS.name: "apks-ios"}.get(target.name, "apks")   # ios: none built
-    return Setup(target, BUILDS[target.name], OUT / apks, target.jobs or JOBS)
-
-
-def apk_file(a: Apk, apks: Path) -> Path:
-    return a.file or apks / f"{a.name}.apk"
+    build = BUILDS[target.name]
+    apks = "apks" if target is HEADLESS else f"apks-{target.name}"   # ios: none built
+    return Setup(target, build, ATL_HEADLESS_BUILD if target is HEADLESS_ONE else build, OUT / apks, target.jobs or JOBS)
 
 
 def build_apks(rows: dict[str, Scenario], s: Setup) -> None:
     """The rows' APKs: built against the target's build; on ios Dine's bundle has them (tools/dine ios run)."""
-    for a_ in {sc.start.apk for sc in rows.values()}:
+    for a_ in {a for sc in rows.values() for a in sc.apks}:
         if s.target is IOS:
             if not a_.bundled:
                 sys.exit(f"{a_.name} isn't in Dine's bundle (tools/libexec/build-ios-dev.sh)")
         elif a_.src:
             try:
-                apk.build(a_.src, apk_file(a_, s.apks), atl=s.build)
+                apk.build(a_.src, apk_file(a_, s.apks), atl=s.java)
             except subprocess.CalledProcessError as e:
                 sys.exit(f"building {a_.src} failed: {e}")
         elif not a_.file or not a_.file.exists():
@@ -524,6 +547,8 @@ def build_apks(rows: dict[str, Scenario], s: Setup) -> None:
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0], allow_abbrev=False)
     which = p.add_mutually_exclusive_group()
+    which.add_argument("--one-process", action="store_true", help="run on the headless build for several apps in one "
+                                                                    "process (atl-headless-one)")
     which.add_argument("--gtk", action="store_true", help="run on the gtk build (needs a display; tools/dine test "
                                                             "interpreter --gtk gives it a hidden one)")
     which.add_argument("--ios", action="store_true", help="run in Dine on the phone: its dev build (tools/dine ios "
@@ -536,12 +561,12 @@ def main() -> int:
                    help="write each golden a scenario compares against from this run's dump")
     a = p.parse_args()
 
-    s = setup(GTK if a.gtk else IOS if a.ios else HEADLESS)
+    s = setup(GTK if a.gtk else IOS if a.ios else HEADLESS_ONE if a.one_process else HEADLESS)
     if not a.ios and not (s.build / "android-translation-layer").exists():
         sys.exit(f"missing {s.build / 'android-translation-layer'}: run tools/dine linux build")
     if a.gtk and not os.environ.get("WAYLAND_DISPLAY"):
         sys.exit("--gtk needs a display: run it as tools/dine test interpreter --gtk")
-    rows = {n: sc for n, sc in load(SUITE).items() if s.target.name in sc.targets}
+    rows = {n: sc for n, sc in load(SUITE).items() if sc.runs_on(s.target)}
     if a.filter:
         rows = {n: sc for n, sc in rows.items() if re.search(a.filter, n)}
     if not rows:
@@ -553,7 +578,7 @@ def main() -> int:
         if a.ios:
             IosSession.phone = iosdrive.Phone()
         done = run_rows(rows, lambda n: run_row(n, rows[n], s.target, runs / n.replace(":", "-"),
-                                                apk_file(rows[n].start.apk, s.apks), s.build, a.update_goldens), s.jobs)
+                                                s.apks, s.build, a.update_goldens), s.jobs)
     except iosdrive.Abort as e:
         print(f"interpreter (ios): stopped, nothing graded: {e}", file=sys.stderr)
         return 2

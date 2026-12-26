@@ -46,6 +46,9 @@ final class Navigator: ObservableObject {
     #if DEBUG
     // the dev control's (Dev/DevControl.swift)
     var devCurrentApp: OpaquePointer? { handle }
+    var devApps: [(apk: String, name: String, handle: OpaquePointer, front: Bool)] {
+        apps.map { ($0.apk, $0.name, $0.handle, $0.handle == current && container != nil) }
+    }
     var devAppsListShown: Bool {
         appsList.map { $0.viewIfLoaded?.window != nil && $0.transitionCoordinator == nil } ?? false
     }
@@ -68,9 +71,9 @@ final class Navigator: ObservableObject {
             let navigator = Unmanaged<Navigator>.fromOpaque(context!).takeUnretainedValue()
             DispatchQueue.main.async { MainActor.assumeIsolated { navigator.taskMoved(app, front: front, byHost: byHost) } }
         }
-        listener.exited = { context, app, _ in
+        listener.exited = { context, app, status in
             let navigator = Unmanaged<Navigator>.fromOpaque(context!).takeUnretainedValue()
-            DispatchQueue.main.async { MainActor.assumeIsolated { navigator.exited(app) } }
+            DispatchQueue.main.async { MainActor.assumeIsolated { navigator.exited(app, status: status) } }
         }
         listener.exclusion_changed = { context, app, exclusion in
             let navigator = Unmanaged<Navigator>.fromOpaque(context!).takeUnretainedValue()
@@ -316,7 +319,10 @@ final class Navigator: ObservableObject {
         dismissToRoot("back")
     }
 
-    private func exited(_ app: OpaquePointer?) {
+    private func exited(_ app: OpaquePointer?, status: Int32) {
+        if let ended = apps.first(where: { $0.handle == app }) {
+            log.notice("nav: app ended \(ended.name, privacy: .public) \(status)")
+        }
         apps.removeAll { $0.handle == app }
         guard app == current else { return }
         current = nil

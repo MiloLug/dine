@@ -134,6 +134,7 @@ def at(text: str | None = None, cls: str | None = None, nth: int | None = None, 
 class Command:
     verb: str
     args: tuple = ()
+    app: int | None = None   # on()'s
 
 
 @dataclass(frozen=True)
@@ -172,11 +173,13 @@ class Dump:
     name: str | None = None
     golden: str | None = None
     check: Callable[[Ctx], str | None] | None = None
+    app: int | None = None
 
 
 @dataclass(frozen=True)
 class Ends:
     status: int
+    app: int | None = None   # None: the process
 
 
 @dataclass(frozen=True)
@@ -231,13 +234,24 @@ def minimize() -> Command:
     return Command("minimize")
 
 
-def restore(apk: Apk | None = None) -> Command:
-    """The return from minimize; on ios, `apk` names which of the apps comes back."""
-    return Command("restore", (apk,) if apk else ())
+def restore() -> Command:
+    """The return from minimize."""
+    return Command("restore")
+
+
+def on(app: int, item):
+    """A command, poll, dump or end of app `app`: from 1, in the order the row starts them."""
+    if isinstance(item, Only):
+        return dataclasses.replace(item, item=on(app, item.item))
+    if isinstance(item, Poll):
+        return dataclasses.replace(item, cmd=on(app, item.cmd))
+    if isinstance(item, (Command, Ends)) or isinstance(item, Dump) and item.send:
+        return dataclasses.replace(item, app=app)
+    raise TypeError(f"on() takes a command, a poll, a dump or ends, not {item!r}")
 
 
 def start(apk: Apk, activity: str | None = None, title: str | None = None) -> Command:
-    """Another app beside the first, in its VM: ios."""
+    """The row's next app, started amid its steps while no other is in front: ios."""
     return Command("start", (apk, activity, title))
 
 
@@ -437,7 +451,8 @@ def check(fn: Callable[[Ctx], str | None]) -> Check:
 def ends(status: int) -> Ends:
     """ATL ends by itself with this exit status: read to the end of its output, then wait for it; a line
     of the classes read after the steps fails. No closing barrier; only logged, absent, check and golden
-    may follow."""
+    may follow. As on(n, ends(status)) app n ends with it and the others go on: reads on to its end
+    unless that was read already; a line of the classes before it fails."""
     return Ends(status)
 
 
@@ -449,24 +464,46 @@ def pause(seconds: float) -> Pause:
 @dataclass(frozen=True)
 class Scenario:
     name: str
-    start: Start
+    start: Start | tuple[Start, ...]   # several: one app each, in one process
     steps: Sequence
     lines: tuple = ()   # the classes `expect` sees: prefixes, or compiled regexes searched; `viewtree: end` always
     targets: tuple[str, ...] = ("headless",)
     forbid: tuple[str, ...] = ()   # patterns the whole log must not match, besides FAULTS
     allow: tuple[str, ...] = ()    # lines of FAULTS' kinds that this row's checks need
     serial: bool = False   # timing-bound: runs alone, after the other rows
+    one_process: bool = True   # False: a headless row that doesn't hold on headless-one
+
+    @property
+    def starts(self) -> tuple[Start, ...]:
+        return self.start if isinstance(self.start, tuple) else (self.start,)
+
+    @property
+    def apks(self) -> list[Apk]:
+        """Its apps' APKs, in the order they start."""
+        return [s.apk for s in self.starts] + [s.args[0] for s in self.steps
+                                               if isinstance(s, Command) and s.verb == "start"]
+
+    def runs_on(self, target: "Target") -> bool:
+        return target.name in self.targets or self.one_process and target.like in self.targets
 
     def of_class(self, raw: str) -> bool:
         text = strip(raw)
         return text == DUMP_END or any(_is_of(c, raw, text) for c in self.lines)
 
-    def on(self, target: str) -> "Scenario":
-        """The scenario as it runs on the target: its only() items kept or dropped."""
+    def for_target(self, target: "Target") -> "Scenario":
+        """The scenario as it runs on the target: its only() items kept or dropped, and, where apps start
+        one at a time, each app sent Home before the next one's start."""
         def keep(items):
             return tuple(i.item if isinstance(i, Only) else i
-                         for i in items if not isinstance(i, Only) or target in i.targets)
+                         for i in items if not isinstance(i, Only) or {target.name, target.like} & {*i.targets})
         steps = [Expect(keep(s.lines)) if isinstance(s, Expect) else s for s in keep(self.steps)]
+        first, *later = self.starts
+        if later and "start" in target.verbs:
+            for i in range(len(later), 0, -1):
+                steps[:0] = [Wait(("- onResume - yay!",)), on(i, minimize()),
+                             Wait(("nav: container dismissed home", "- onStop - yay!")),
+                             start(later[i - 1].apk, later[i - 1].activity)]
+            return dataclasses.replace(self, start=first, steps=steps, lines=keep(self.lines))
         return dataclasses.replace(self, steps=steps, lines=keep(self.lines))
 
 
@@ -484,7 +521,7 @@ def _onlys(sc: Scenario):
 
 
 def ends_by_itself(sc: Scenario) -> bool:
-    return any(isinstance(s, Ends) for s in sc.steps)
+    return any(isinstance(s, Ends) and s.app is None for s in sc.steps)
 
 
 @dataclass(frozen=True)
@@ -497,12 +534,18 @@ class Target:
     timeout: float | None = None   # s a row may take; None: TIMEOUT
     line_timeout: float | None = None   # None: LINE_TIMEOUT
     faults: tuple[str, ...] = ()   # lines of FAULTS' kind on this target
+    several: bool = False   # it runs several apps in one process
+    like: str | None = None   # that target's rows and only() items hold here too
 
 
 START_OPTIONS = ("dpi", "back", "vm_args", "jit", "wrap")   # Start fields a target may not take
+NO_APP = frozenset({"start", "away", "appearance"})   # verbs about Dine or the phone, not one app
 HEADLESS = Target("headless", "linux-x86_64-headless",
                   frozenset({"back", "minimize", "restore", "insets", "size", "tap", "touch", "key", "text", "night",
                              "answer", "dump"}), options=frozenset(START_OPTIONS))
+# the same host built for several apps in one process
+HEADLESS_ONE = dataclasses.replace(HEADLESS, name="headless-one", expectations="linux-x86_64-headless-one",
+                                   options=HEADLESS.options - {"jit"}, several=True, like="headless")
 # one at a time: the rows' windows share a display, and a new window takes its focus
 GTK = Target("gtk", "linux-x86_64-gtk",
              frozenset({"back", "touch", "activate", "insert", "gdkkey", "state", "settle", "ls", "dump"}), jobs=1,
@@ -515,8 +558,9 @@ IOS_FAULTS = (r"atl is still starting", r"atl needs a process without a VM", r"a
 # one phone, one Dine, a relaunch per row (one VM per process)
 IOS = Target("ios", "ios-arm64-uikit",
              frozenset({"back", "minimize", "restore", "start", "away", "activate", "declined", "insert", "tap", "drag", "press",
-                        "appearance", "ls", "dump"}), jobs=1, timeout=120, line_timeout=60, faults=IOS_FAULTS)
-TARGETS = {t.name: t for t in (HEADLESS, GTK, IOS)}
+                        "appearance", "ls", "dump"}), jobs=1, timeout=120, line_timeout=60, faults=IOS_FAULTS,
+             several=True)
+TARGETS = {t.name: t for t in (HEADLESS, HEADLESS_ONE, GTK, IOS)}
 
 
 class Session(Protocol):
@@ -527,30 +571,56 @@ class Session(Protocol):
 
     def centre(self, at: At, ctx: Ctx) -> tuple[int, int]: ...
 
+    def ended(self, app: int) -> str: ...   # the line of that app's end, its status in group 1
+
     def wait(self, timeout: float) -> int | None: ...
 
 
 def unsupported(sc: Scenario, target: Target) -> str | None:
     """Why the scenario can't load on the target, or None."""
+    listed = {*sc.targets, *(name for name, t in TARGETS.items() if sc.runs_on(t))}
     for item in _onlys(sc):
-        if missing := next((t for t in item.targets if t not in sc.targets), None):
+        if missing := next((t for t in item.targets if t not in listed), None):
             return f"only() names target {missing}, which the scenario doesn't list"
+    if len(sc.starts) > 1 and not target.several:
+        return f"several apps aren't on target {target.name}"
     for option in START_OPTIONS:
-        if getattr(sc.start, option) and option not in target.options:
+        if getattr(sc.starts[0], option) and option not in target.options:
             return f"Start({option}=…) isn't on target {target.name}"
-    sc = sc.on(target.name)
+    for option in ("env", *START_OPTIONS):
+        if any(getattr(s, option) for s in sc.starts[1:]):
+            return f"Start({option}=…) is the process's: only the first Start takes it"
+    sc = sc.for_target(target)
+    apps = len(sc.apks)
+    over: set[int] = set()   # apps that ended
     ended = False
+    if "start" in target.verbs and len(set(sc.apks)) < apps:
+        return f"two apps of one APK: target {target.name} tells them apart by it"
     for step in sc.steps:
         verb = (step.verb if isinstance(step, Command) else step.cmd.verb if isinstance(step, Poll)
                 else "dump" if isinstance(step, Dump) and step.send else None)
         if verb and verb not in target.verbs:
             return f"{verb} isn't on target {target.name}"
-        if verb == "restore" and step.args and "start" not in target.verbs:
-            return f"restore(apk) isn't on target {target.name}"
+        app = step.cmd.app if isinstance(step, Poll) else getattr(step, "app", None)
+        if app is not None:
+            if not target.several:
+                return f"on() isn't on target {target.name}"
+            if verb in NO_APP:
+                return f"{verb} is no one app's: without on()"
+            if not 1 <= app <= apps:
+                return f"on({app}, …): the scenario starts {apps} app{'s' if apps > 1 else ''}"
+        if (verb and verb not in NO_APP or isinstance(step, Ends) and app) and (app or 1) in over:
+            return f"{verb or 'ends'} for app {app or 1}, which has ended"
         if ended and not isinstance(step, CHECKS):
             return (f"{verb or type(step).__name__.lower()} after ends: only logged, absent, check and golden may "
                     f"follow it")
-        ended = ended or isinstance(step, Ends)
+        if isinstance(step, Ends):
+            if app:
+                over.add(app)
+            else:
+                ended = True
+    if not ended and len(over) == apps:
+        return "every app ends: ends(status) has to say how the process does"
     if not ended and "dump" not in target.verbs:
         return f"the closing dump isn't on target {target.name}"
     return None
@@ -629,12 +699,13 @@ class Stream:
 
 def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: float, update_goldens: bool,
          line_timeout: float | None = None) -> None:
-    """Runs the steps, then, unless the scenario ends by itself, the closing barrier: a dump, whose end
-    must be the next line of the classes. Raises Failed or TimedOut."""
+    """Runs the steps, then, unless the scenario ends by itself, the closing barrier: a dump of each app that
+    goes on, whose end must be the next line of the classes. Raises Failed or TimedOut."""
     stream = session.stream
     ctx = Ctx(stream, session)
     quiet = LINE_TIMEOUT if line_timeout is None else line_timeout
     row_s = round(deadline - time.monotonic())
+    several = len(sc.apks) > 1
 
     def take(wait_s: float) -> str | None:
         """The next line, or None: none came in wait_s, the stream ended, or the deadline passed."""
@@ -697,7 +768,18 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
                 args.extend(v)
             else:
                 args.append(v)
-        ctx.reply = session.send(Command(cmd.verb, tuple(args)))
+        app = cmd.app or (1 if several and cmd.verb not in NO_APP else None)
+        ctx.reply = session.send(Command(cmd.verb, tuple(args), app))
+
+    def app_ends(step: Ends) -> None:
+        pattern = session.ended(step.app)
+        if not (hits := ctx.matches(pattern)):
+            while not (hit := re.search(pattern, got := read(f"the end of app {step.app}"))):
+                if sc.of_class(stream.last):
+                    raise Failed(f'got "{got}", want the end of app {step.app}')
+            hits = [hit]
+        if int(hits[0][1]) != step.status:
+            raise Failed(f"app {step.app} ended with status {hits[0][1]}, want {step.status}")
 
     for step in sc.steps:
         if isinstance(step, Command):
@@ -758,7 +840,7 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
                 raise Failed(f"{path} differs from the run's lines:\n{diff}")
         elif isinstance(step, Dump):
             if step.send:
-                send(Command("dump"))
+                send(Command("dump", app=step.app))
             read_dump(step)
         elif isinstance(step, Keep):
             ctx.kept[step.name] = resolve(step.value, ctx)
@@ -770,6 +852,8 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
                         raise TimedOut(f"the {step.seconds} s pause ran past the row's {row_s} s")
                     if stream.ended:
                         raise Failed(f"ATL ended during the {step.seconds} s pause")
+        elif isinstance(step, Ends) and step.app:
+            app_ends(step)
         elif isinstance(step, Ends):
             while True:
                 if (text := take(quiet)) is not None:
@@ -791,7 +875,11 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
 
     if ends_by_itself(sc):
         return
-    send(Command("dump"))
-    got = next_of_class(f'"{DUMP_END}"')
-    if got != DUMP_END:
-        raise Failed(f'got "{got}" after the last step, want "{DUMP_END}"')
+    over = {step.app for step in sc.steps if isinstance(step, Ends)}
+    for app in range(1, len(sc.apks) + 1):
+        if app in over:
+            continue
+        send(Command("dump", app=app if several else None))
+        got = next_of_class(f'"{DUMP_END}"')
+        if got != DUMP_END:
+            raise Failed(f'got "{got}" after the last step, want "{DUMP_END}"')

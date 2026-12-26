@@ -32,7 +32,7 @@ touches. Commands and setup live in `tools/dine <group> --help`, `README.md` and
   `-l <Activity>` or `--instrument <Class>` starts the next app, whose APKs follow it
   (`-l a/Main a.apk -l b/Main b.apk`; APKs before the first one belong to the first app); the
   process exits after the last app ends. Groupless JNI
-  attaches have no app, and `-c` (commands on stdin) takes one app only (:=MA3::T3=: lifts that).
+  attaches have no app.
 - Test hooks (meson `test_hooks`, default on; off in the iOS release build):
   `ATL_DUMP_VIEWTREE=1` prints the view tree on stdout at first layout;
   `ATL_DUMP_DISPLAYLIST=1` prints a drawing view's display list after each of its draws (records
@@ -42,7 +42,11 @@ touches. Commands and setup live in `tools/dine <group> --help`, `README.md` and
   `ATL_DBG_ATTACH=1` (the cli host, set by `dbg --target headless`) lets a non-ancestor attach
   under Yama's `ptrace_scope` 1.
 - The test APKs' checks are scenarios of the interpreter suite (`dine-atl/tests/interpreter/`, the
-  APK sources in its `apks/`): `tools/dine test interpreter` on headless, `--gtk` on gtk.
+  APK sources in its `apks/`): `tools/dine test interpreter` on headless, `--one-process` on headless-one, `--gtk` on gtk.
+- headless-one's `-c` takes `@<n> <command>` for app n, from 1 in the command line's order; without `@` the
+  command goes to app 1. It prints `atl: app <n> started: <package>` and `atl: app <n> ended: <package> <status>`
+  (an APK that can't be loaded: its path, status 1), and exits with the first status that wasn't 0. An uncaught exception
+  still ends the process with 10, until :=MA3::T12=:.
 - The cli host's `-b` sends Home before the apps start: each starts with its task in the back.
 - The cli host's `-d DPI` sets the screen's density (default 160, where a dp is a px).
 - The cli host's `-c` reads commands on stdin: `back`, `minimize`, `restore`, `insets` (12 or 20 dp

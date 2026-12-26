@@ -10,7 +10,9 @@ private let log = Logger(subsystem: "dev.dine.Dine", category: "art")
 /// The phone suites' control of Dine (tests/harness: interpreter, apps, runtime, toolchain): one
 /// request line, one JSON reply per connection on 127.0.0.1:$DINE_CONTROL_PORT (usbmux). Its verbs
 /// run Dine's own paths: the tiles' start, the gestures' Back and Home, the apps list's return, the
-/// dev screens' runs. `start`, `hello`, `probe` and `art` leave their results to the log.
+/// dev screens' runs. `start`, `hello`, `probe` and `art` leave their results to the log. `back`,
+/// `minimize`, `restore` and `dump` take an app, its APK's path in the bundle, else mean the current
+/// one; what a person can't do on Dine's screen, as Back in an app that isn't in front, is an error.
 enum DevControl {
     @MainActor private static var navigator: Navigator?
 
@@ -109,23 +111,28 @@ enum DevControl {
             let title = request["title"] as? String ?? (apk as NSString).lastPathComponent
             let env = request["env"] as? [String: String] ?? [:]
             return onMain { navigator in
+                if let front = navigator.devApps.first(where: { $0.front }), bundled(front.apk) != apk {
+                    return ["error": "\(bundled(front.apk)) is in front: minimize it first"]
+                }
                 guard startBundledApk(navigator, apk, activity: activity, title: title, env: env, prefix: prefix) else {
                     return ["error": "\(apk) didn't start: see Dine's atl: line"]
                 }
                 return ["ok": true]
             }
-        case "back":
+        case "apps":
+            return ["ok": true, "apps": onMain { navigator in
+                navigator.devApps.map { ["apk": bundled($0.apk), "name": $0.name, "front": $0.front] as [String: Any] }
+            }]
+        case "back", "minimize":
             return onMain { navigator in
-                navigator.perform(.back)
-                return ["ok": true]
-            }
-        case "minimize":
-            return onMain { navigator in
-                navigator.perform(.home)
+                if !rest.isEmpty, !navigator.devApps.contains(where: { $0.front && bundled($0.apk) == rest }) {
+                    return ["error": "\(rest) isn't in front"]
+                }
+                navigator.perform(verb == "back" ? .back : .home)
                 return ["ok": true]
             }
         case "restore":
-            return restore()
+            return rest.isEmpty ? restore() : restore(String(rest), prefix: prefix)
         case "settled":
             return ["ok": true, "settled": onMain { navigator in navigator.devSettled }]
         case "hello":
@@ -137,7 +144,10 @@ enum DevControl {
         case "art":
             return art(rest)
         case "dump":
-            guard let app = onMain({ navigator in navigator.devCurrentApp }) else { return ["error": "no app runs"] }
+            let running = onMain { navigator in
+                rest.isEmpty ? navigator.devCurrentApp : navigator.devApps.first { bundled($0.apk) == rest }?.handle
+            }
+            guard let app = running else { return ["error": rest.isEmpty ? "no app runs" : "\(rest) doesn't run"] }
             if let problem = dine_atl_dump(app) {
                 return ["error": "dump: \(String(cString: problem))"]
             }
@@ -166,6 +176,24 @@ enum DevControl {
             return ["error": "\(jar) didn't start: see Dine's art: line"]
         }
         return ["ok": true]
+    }
+
+    /// An APK's path in the bundle, as `start` takes it.
+    private static func bundled(_ path: String) -> String {
+        let root = Bundle.main.bundleURL.path + "/"
+        return path.hasPrefix(root) ? String(path.dropFirst(root.count)) : path
+    }
+
+    /// A running app's own tile brings it back.
+    private static func restore(_ apk: String, prefix: URL) -> [String: Any] {
+        onMain { navigator in
+            guard let app = navigator.devApps.first(where: { bundled($0.apk) == apk }) else { return ["error": "\(apk) doesn't run"] }
+            if let front = navigator.devApps.first(where: { $0.front }), front.apk != app.apk {
+                return ["error": "\(bundled(front.apk)) is in front: minimize it first"]
+            }
+            startBundledApk(navigator, apk, activity: nil, title: app.name, prefix: prefix)
+            return ["ok": true]
+        }
     }
 
     /// The apps list's "back to app", once the list shows as a person would see it.

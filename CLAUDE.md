@@ -53,7 +53,7 @@ tools/dine test runtime [fetch|build|run|all] [-f REGEX] [--network] [--ios] [--
 tools/dine test framework [-f REGEX] [--gtk | --one-vm] [--update-expectations]
 tools/dine test apps [-f REGEX] [--gtk | --ios] [--update-expectations]   # real APKs to their log markers
 tools/dine test package [-f REGEX] [--update-expectations]            # install, query, removal on headless
-tools/dine test interpreter [-f REGEX] [--gtk | --ios] [--update-expectations] [--update-goldens]   # test APKs as scenarios
+tools/dine test interpreter [-f REGEX] [--gtk | --one-process | --ios] [--update-expectations] [--update-goldens]   # test APKs as scenarios
 tools/dine test native [-f REGEX] [--gtk] [--update-expectations]    # an ATL build's meson tests (loop, pointers, device, system, shell, media)
 tools/dine test toolchain [-f REGEX] [--update-expectations]         # phone only: Dine's C++ library, asset catalog
 tools/dine test smoke [scenario…] [--list]   # phone only: Dine's own UI (launcher, gestures, apps list), lldb
@@ -108,8 +108,8 @@ every check; the table is `tools/py/dine/smoke.py`). It and the phone's graded s
 the debug server when none runs: `tools/dine test interpreter
 --ios` for the test APKs in Dine, `test runtime --ios` (`--network` adds https) and `test
 toolchain` for the tests with no UI, `test apps --ios` for Gravity Defied. On Linux the
-graded suites stand in for a smoke: `test interpreter` and `test native`, each also `--gtk`
-(on a hidden display), and `test apps --gtk` for Gravity Defied.
+graded suites stand in for a smoke: `test interpreter` (`--one-process`: several apps in one process) and
+`test native`, each also `--gtk` (on a hidden display), and `test apps --gtk` for Gravity Defied.
 
 ## Forks and builds
 

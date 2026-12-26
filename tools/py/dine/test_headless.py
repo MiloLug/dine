@@ -14,6 +14,11 @@ class GrammarTest(unittest.TestCase):
         self.assertEqual(headless.command(Path("/a.apk"), None), ["./android-translation-layer", "-c", "/a.apk",
                                                                   "-X", "-Xint"])
 
+    def test_several_apps(self):
+        self.assertEqual(headless.command(Path("/a.apk"), "x/Y", more=[(Path("/b.apk"), "z/W")]),
+                         ["./android-translation-layer", "-c", "/a.apk", "-l", "x/Y", "-l", "z/W", "/b.apk", "-X", "-Xint"])
+        self.assertEqual(headless.wire("tap", ("a b",), 2), "@2 tap a b")
+
     def test_wire(self):
         self.assertEqual(headless.wire("minimize", ()), "minimize")
         self.assertEqual(headless.wire("touch", ("down", 0, 12, 34)), "touch down 0 12 34")

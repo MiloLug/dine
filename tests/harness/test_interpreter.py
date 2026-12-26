@@ -15,13 +15,14 @@ import interpreter
 import scenario
 from dine.dbg.targets.base import CmdError
 from dine.paths import DineError
-from scenario import (GTK, HEADLESS, IOS, Failed, Scenario, Start, Stream, Target, absent, activate, answer, appearance,
+from scenario import (GTK, HEADLESS, HEADLESS_ONE, IOS, Failed, Scenario, Start, Stream, Target, absent, activate, answer, appearance,
                       at, away, back, check, declined, drag, dump, ends, expect, faults, field, gdkkey, golden, gone, insert,
-                      insets, keep, kept, key, logged, minimize, night, only, package_fixture, pause, press, replied,
+                      insets, keep, kept, key, logged, minimize, night, on, only, package_fixture, pause, press, replied,
                       restore, seek, settle, shows, source, start, state, strip, tag, tap, text, third_party, touch,
                       tree, unsupported, wait)
 
 SC = Start(source("nav"), "dev/dine/nav/MainActivity")
+SC2 = Start(source("widgets"), "dev/dine/widgets/TextActivity")
 
 
 class Fake:
@@ -31,8 +32,11 @@ class Fake:
         self.stream, self.sent, self.replies = stream, sent, replies
 
     def send(self, cmd):
-        self.sent.append(" ".join([cmd.verb, *map(str, cmd.args)]))
+        self.sent.append(" ".join([*([f"@{cmd.app}"] if cmd.app else []), cmd.verb, *map(str, cmd.args)]))
         return self.replies(cmd)
+
+    def ended(self, app):
+        return rf"^app {app} ended (\d+)$"
 
 
 def play(steps, lines, out=("viewtree: end",), sent=None, goldens=Path("/nonexistent"), update=False,
@@ -173,7 +177,8 @@ class RunnerTest(unittest.TestCase):
         self.assertIn("ATL ended by itself, exit status 0", problem)
 
     def test_run_row_fails_on_a_fault_after_the_last_step(self):
-        name, status, problem = self.row(r'read line; printf "viewtree: end\n\tat x.y(Z.java:1)\n"; sleep 5')
+        # env: one write; bash's own printf writes line by line, and the runner may kill it in between
+        name, status, problem = self.row(r'read line; env printf "viewtree: end\n\tat x.y(Z.java:1)\n"; sleep 5')
         self.assertEqual(status, "fail")
         self.assertIn("in the log: \tat x.y(Z.java:1)", problem)
 
@@ -336,7 +341,7 @@ class TargetsTest(unittest.TestCase):
         sc = Scenario("s", SC, [only("gtk", back()), expect("nav: a", only("headless", "nav: h")),
                                 only("headless", minimize())],
                       lines=("nav: ", only("headless", "dialog: ")), targets=("headless", "gtk"))
-        h, g = sc.on("headless"), sc.on("gtk")
+        h, g = sc.for_target(HEADLESS), sc.for_target(GTK)
         self.assertEqual(h.steps, [expect("nav: a", "nav: h"), minimize()])
         self.assertEqual(g.steps, [back(), expect("nav: a")])
         self.assertEqual((h.lines, g.lines), (("nav: ", "dialog: "), ("nav: ",)))
@@ -442,20 +447,99 @@ class TargetsTest(unittest.TestCase):
 
     def test_wrap(self):
         start = Start(source("windows"), "dev/dine/windows/KeyboardDialogActivity", wrap=("dbus-run-session", "--"))
-        self.assertEqual(interpreter.command(start, Path("w.apk"))[:3],
+        self.assertEqual(interpreter.command((start,), Path("apks"))[:3],
                          ["dbus-run-session", "--", "./android-translation-layer"])
+
+
+class SeveralAppsTest(unittest.TestCase):
+    def go(self, steps, lines, status=None, start=(SC, SC2), classes=("nav: ",)):
+        sent = []
+        fake = Fake(Stream.of(lines), sent)
+        fake.wait = lambda timeout: status
+        sc = Scenario("s", start, steps, lines=classes, targets=("headless-one",))
+        self.assertIsNone(unsupported(sc, HEADLESS_ONE))
+        scenario.play(sc.for_target(HEADLESS_ONE), fake, Path("/x"), Path("/x"), time.monotonic() + 5, False)
+        return sent
+
+    def test_steps_go_to_their_app_and_every_app_closes(self):
+        end = "viewtree: end"
+        self.assertEqual(self.go([back(), on(2, tap("x")), on(2, dump(name="d")), on(1, minimize())], [end, end, end]),
+                         ["@1 back", "@2 tap x", "@2 dump", "@1 minimize", "@1 dump", "@2 dump"])
+
+    def test_an_end_leaves_the_others(self):
+        lines = ["app 2 ended 0", "nav: a", "viewtree: end"]
+        self.assertEqual(self.go([on(2, ends(0)), expect("nav: a")], lines), ["@1 dump"])
+        self.assertEqual(self.go([expect("nav: a"), on(2, ends(0))], lines), ["@1 dump"])   # read already
+        with self.assertRaisesRegex(Failed, "app 2 ended with status 0, want 1"):
+            self.go([on(2, ends(1))], lines)
+        with self.assertRaisesRegex(Failed, 'got "nav: a", want the end of app 1'):
+            self.go([on(1, ends(0))], lines)
+        with self.assertRaisesRegex(Failed, "before the end of app 1"):
+            self.go([on(1, ends(0))], ["app 2 ended 0"])
+
+    def test_every_app_ends(self):
+        steps = [on(2, ends(0)), on(1, ends(3)), ends(3)]
+        self.assertEqual(self.go(steps, ["app 1 ended 3", "app 2 ended 0"], status=3), [])
+        with self.assertRaisesRegex(Failed, "exit status 0, want 3"):
+            self.go(steps, ["app 1 ended 3", "app 2 ended 0"], status=0)
+
+    def test_what_a_target_refuses(self):
+        def problem(steps, target=HEADLESS_ONE, start=(SC, SC2), targets=("headless-one", "gtk", "headless", "ios")):
+            return unsupported(Scenario("s", start, steps, targets=targets), target)
+        self.assertEqual(problem([], HEADLESS), "several apps aren't on target headless")
+        self.assertEqual(problem([], IOS, start=(SC, SC)), "two apps of one APK: target ios tells them apart by it")
+        self.assertIsNone(problem([], start=(SC, SC)))
+        self.assertEqual(problem([], GTK), "several apps aren't on target gtk")
+        self.assertEqual(problem([on(1, back())], GTK, start=SC), "on() isn't on target gtk")
+        self.assertEqual(problem([on(3, back())]), "on(3, …): the scenario starts 2 apps")
+        self.assertEqual(problem([on(1, back())], start=SC), None)
+        self.assertEqual(problem([on(2, back())], start=SC), "on(2, …): the scenario starts 1 app")
+        self.assertEqual(problem([on(2, away(1))], IOS), "away is no one app's: without on()")
+        self.assertEqual(problem([on(2, ends(0)), on(2, back())]), "back for app 2, which has ended")
+        self.assertEqual(problem([on(1, ends(0)), back()]), "back for app 1, which has ended")
+        self.assertEqual(problem([on(1, ends(0)), on(1, ends(0))]), "ends for app 1, which has ended")
+        self.assertEqual(problem([on(1, ends(0)), on(2, ends(0))]),
+                         "every app ends: ends(status) has to say how the process does")
+        self.assertEqual(problem([], start=(SC, dataclasses.replace(SC2, env={"A": "1"}))),
+                         "Start(env=…) is the process's: only the first Start takes it")
+        with self.assertRaisesRegex(TypeError, "on\\(\\) takes"):
+            on(1, wait("x"))
+        self.assertEqual(on(2, only("ios", shows("x"))).item.cmd.app, 2)
+
+    def test_headless_rows_run_on_the_one_process_build_too(self):
+        sc = Scenario("s", SC, [only("headless", back()), only("headless-one", minimize())], lines=(only("headless", "a"),))
+        self.assertTrue(sc.runs_on(HEADLESS_ONE))
+        self.assertIsNone(unsupported(sc, HEADLESS_ONE))
+        self.assertEqual(sc.for_target(HEADLESS_ONE).steps, [back(), minimize()])
+        self.assertEqual(sc.for_target(HEADLESS_ONE).lines, ("a",))
+        self.assertEqual(sc.for_target(HEADLESS).steps, [back()])
+        self.assertFalse(dataclasses.replace(sc, one_process=False).runs_on(HEADLESS_ONE))
+        self.assertFalse(Scenario("s", SC, [], targets=("gtk", "ios")).runs_on(HEADLESS_ONE))
+        self.assertFalse(Scenario("s", SC, [], targets=("headless-one",)).runs_on(HEADLESS))
+
+    def test_command_line(self):
+        self.assertEqual(interpreter.command((dataclasses.replace(SC, back=True), SC2), Path("apks")),
+                         ["./android-translation-layer", "-c", "-b", "apks/nav.apk", "-l", SC.activity,
+                          "-l", SC2.activity, "apks/widgets.apk", "-X", "-Xint"])
+
+    def test_the_one_process_run_compiles_against_the_headless_jars(self):
+        s = interpreter.setup(HEADLESS_ONE)
+        self.assertEqual((s.build.name, s.java.name), ("dine-atl-headless-one", "dine-atl-headless"))
+        self.assertNotEqual(s.apks, interpreter.setup(HEADLESS).apks)
+        rows = {"a:s": Scenario("s", (SC, SC2), [], targets=("headless-one",))}
+        with mock.patch.object(interpreter.apk, "build") as build:
+            interpreter.build_apks(rows, s)
+        self.assertEqual({(c.args[0].name, c.kwargs["atl"]) for c in build.call_args_list},
+                         {("nav", s.java), ("widgets", s.java)})
 
 
 class IosFormatTest(unittest.TestCase):
     def test_ios_verbs(self):
-        steps = [start(source("widgets"), "dev/dine/widgets/TextActivity", "text"), restore(source("dialog")), restore(),
+        steps = [start(source("widgets"), "dev/dine/widgets/TextActivity", "text"), on(1, restore()), restore(),
                  declined("Yes"), tap("enter"), drag((195, 650), (195, 250), 300), press("return"), appearance("dark"),
                  activate("PUSH"), insert("name", "hi"), shows("PUSH"), gone("move"), back(), minimize()]
         self.assertIsNone(unsupported(Scenario("s", SC, steps, targets=("ios",)), IOS))
         self.assertEqual(unsupported(Scenario("s", SC, steps[:1]), HEADLESS), "start isn't on target headless")
-        self.assertEqual(unsupported(Scenario("s", SC, [restore(source("dialog"))]), HEADLESS),
-                         "restore(apk) isn't on target headless")
-        self.assertIsNone(unsupported(Scenario("s", SC, [restore()]), HEADLESS))
         sent = []
 
         class Rec(Fake):
@@ -463,11 +547,11 @@ class IosFormatTest(unittest.TestCase):
                 sent.append(cmd)
                 return {"labels": [[True, "PUSH"]], "values": [None]} if cmd.verb == "ls" else None
         sc = Scenario("s", SC, steps[:8] + steps[11:12], targets=("ios",))
-        scenario.play(sc, Rec(Stream.of(["viewtree: end"]), []), Path("/x"), Path("/x"), time.monotonic() + 5, False)
+        scenario.play(sc, Rec(Stream.of(["viewtree: end"] * 2), []), Path("/x"), Path("/x"), time.monotonic() + 5, False)
         self.assertEqual([(c.verb, c.args) for c in sent], [
-            ("start", (source("widgets"), "dev/dine/widgets/TextActivity", "text")), ("restore", (source("dialog"),)),
+            ("start", (source("widgets"), "dev/dine/widgets/TextActivity", "text")), ("restore", ()),
             ("restore", ()), ("declined", ("Yes",)), ("tap", ("enter",)), ("drag", (195, 650, 195, 250, 300)),
-            ("press", ("return",)), ("appearance", ("dark",)), ("ls", ()), ("dump", ())])
+            ("press", ("return",)), ("appearance", ("dark",)), ("ls", ()), ("dump", ()), ("dump", ())])
 
     def test_a_start_option_ios_lacks_fails_load(self):
         for start_, option in ((Start(SC.apk, SC.activity, dpi=480), "dpi"), (Start(SC.apk, SC.activity, back=True), "back"),
@@ -607,13 +691,17 @@ class IosSessionTest(unittest.TestCase):
                    "frames": [[0, 0, 10, 10], [10, 20, 100, 40], [0, 100, 50, 20]]}
         self.result = True
         self.settles, self.settled_at = iter(()), []
+        self.front = "dev/nav.apk"
 
         def control(line, timeout=10):
             self.sent.append(line)
             if line == "settled":
                 self.settled_at.append(len(self.asked))
                 return {"ok": True, "settled": next(self.settles, True)}
-            if line == "dump":
+            if line == "apps":
+                return {"ok": True, "apps": [{"apk": a, "name": a, "front": a == self.front}
+                                             for a in ("dev/nav.apk", "dev/widgets.apk")]}
+            if line.startswith("dump"):
                 self.phone.app("viewtree: end")
                 self.phone.app("artbridge: dump done")
             return {"ok": True}
@@ -661,13 +749,61 @@ class IosSessionTest(unittest.TestCase):
             self.assertEqual(status, "fail", line)
 
     def test_system_verbs_and_restore(self):
-        self.row([back(), minimize(), restore(), restore(source("dialog")), start(source("widgets"), "a/B", "t"),
-                  restore(source("widgets"))])
-        self.assertEqual(self.sent[1:4], ["back", "minimize", "restore"])
-        self.assertEqual([json.loads(l.removeprefix("start ")) for l in self.sent[4:7]],
-                         [{"apk": "dev/dialog.apk", "activity": None, "title": "dialog", "env": {}},
-                          {"apk": "dev/widgets.apk", "activity": "a/B", "title": "t", "env": {}},
-                          {"apk": "dev/widgets.apk", "activity": None, "title": "t", "env": {}}])
+        self.row([back(), minimize(), restore()])
+        self.assertEqual(self.sent[1:], ["back", "minimize", "restore", "dump"])
+
+    def test_verbs_name_their_app(self):
+        self.assertEqual(self.row([minimize(), start(source("widgets"), "a/B", "t"), on(2, minimize()), on(1, restore()),
+                                   on(2, dump())])[1], "pass")
+        self.assertEqual(self.sent[1], "minimize dev/nav.apk")
+        self.assertEqual(json.loads(self.sent[2].removeprefix("start ")),
+                         {"apk": "dev/widgets.apk", "activity": "a/B", "title": "t", "env": {}})
+        self.assertEqual(self.sent[3:], ["minimize dev/widgets.apk", "restore dev/nav.apk", "dump dev/widgets.apk",
+                                         "dump dev/nav.apk", "dump dev/widgets.apk"])
+
+    def test_input_for_an_app_that_isnt_in_front_fails_the_row(self):
+        self.front = "dev/widgets.apk"
+        steps = [minimize(), start(source("widgets"))]
+        self.assertEqual(self.row([*steps, on(2, activate("PUSH"))])[1], "pass")
+        self.asked.clear()
+        name, status, problem = self.row([*steps, on(1, activate("PUSH"))], work="w2")
+        self.assertIn("activate for app 1, dev/nav.apk, but dev/widgets.apk is in front", problem)
+        self.assertEqual(self.asked, [])
+        name, status, problem = self.row([on(2, minimize()), start(source("widgets"))], work="w3")
+        self.assertIn("app 2 hasn't started", problem)
+
+    def test_several_starts_go_home_one_after_another(self):
+        def control(line, timeout=10):
+            self.sent.append(line)
+            if line.startswith("start"):
+                self.phone.app("I/Activity(1): - onResume - yay!")
+            if line.startswith("minimize"):
+                self.phone.app("nav: container dismissed home")
+                self.phone.app("I/Activity(1): - onStop - yay!")
+            if line.startswith("dump"):
+                self.phone.app("viewtree: end")
+                self.phone.app("artbridge: dump done")
+            return {"ok": True}
+        with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
+            self.assertEqual(self.row([], start=(SC, SC2)), ("a:s", "pass", None))
+        self.assertEqual([l.split(" {")[0] for l in self.sent],
+                         ["start", "minimize dev/nav.apk", "start", "dump dev/nav.apk", "dump dev/widgets.apk"])
+
+    def test_an_apps_end_is_read_by_its_name(self):
+        steps = [minimize(), start(source("widgets"), None, "t"), on(1, ends(0))]
+        for line, problem in (("nav: app ended nav 0", None), ("nav: app ended nav 10", "app 1 ended with status 10, want 0"),
+                              ("nav: app ended t 0", "before the end of app 1")):
+            def control(sent, timeout=10):
+                if sent.startswith("start"):
+                    self.phone.app(line)
+                if sent.startswith("dump"):
+                    self.phone.app("viewtree: end")
+                    self.phone.app("artbridge: dump done")
+                return {"ok": True}
+            with self.subTest(line), mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
+                got = self.row(steps, work=f"w-{line}")
+                self.assertEqual(got[1], "fail" if problem else "pass", got)
+                self.assertIn(problem or "", got[2] or "")
 
     def test_away(self):
         self.assertEqual(self.row([away(12)]), ("a:s", "pass", None))
@@ -887,9 +1023,9 @@ class SuiteTest(unittest.TestCase):
     def test_every_row_loads_on_each_of_its_targets(self):
         rows = interpreter.load(interpreter.SUITE)
         for name, sc in rows.items():
-            for t in sc.targets:
-                with self.subTest(name, target=t):
-                    self.assertIsNone(unsupported(sc, scenario.TARGETS[t]))
+            for t in filter(sc.runs_on, scenario.TARGETS.values()):
+                with self.subTest(name, target=t.name):
+                    self.assertIsNone(unsupported(sc, t))
         self.assertTrue(any("ios" in sc.targets for sc in rows.values()))
 
     def test_each_ios_system_verb_waits_for_what_it_did(self):
@@ -897,7 +1033,7 @@ class SuiteTest(unittest.TestCase):
         for name, sc in interpreter.load(interpreter.SUITE).items():
             if "ios" not in sc.targets:
                 continue
-            steps = list(sc.on("ios").steps)
+            steps = list(sc.for_target(IOS).steps)
             for i, st in enumerate(steps):
                 if isinstance(st, scenario.Command) and st.verb in ("back", "minimize", "restore", "start", "away"):
                     until = next((j for j in range(i + 1, len(steps)) if isinstance(steps[j], scenario.Command)), len(steps))

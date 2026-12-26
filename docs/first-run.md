@@ -413,6 +413,7 @@ tools/dine test framework --one-vm                   # the same as apps of one p
 tools/dine test apps                                 # the real APKs of section 8's table: exits 0 (no regressions)
 tools/dine test package                              # install, query, removal: exits 0 (no regressions)
 tools/dine test interpreter                          # test APKs as scenarios on headless: exits 0 (no regressions)
+tools/dine test interpreter --one-process            # the same, and several apps, in one process: exits 0 (no regressions)
 tools/dine test interpreter --gtk                    # no window opens on Windows: exits 0 (no regressions)
 tools/dine test interpreter --ios                    # the test APKs in Dine on the phone: exits 0 (no regressions)
 tools/dine ios build-art                             # ART as arm64-apple-ios archives in out/ios/lib
