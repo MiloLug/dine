@@ -19,7 +19,7 @@ GOLDENS = ROOT / "dine-atl/tests/interpreter/goldens"   # the files scenarios co
 TIMEOUT = 60        # s a row may take
 LINE_TIMEOUT = 30   # s of quiet before a wanted line fails
 FAULTS = re.compile(r"^\tat |UnsatisfiedLinkError|JNI DETECTED ERROR|Runtime aborting|hacky_uncaught_exception_handler"
-                    r"|^atl: app failed: |^dump: (busy|timed out|not posted|no window)")
+                    r"|^atl: app failed: |^atl: fail: busy|^dump: (busy|timed out|not posted|no window)")
 LOG_PREFIX = re.compile(r"^[VDIWEFA]/[^(]*\(\s*\d+\): ")   # ANDROID_PRINTF_LOG=brief
 LOG_TAG = re.compile(r"^[VDIWEFA]/([^(]*?) *\(\s*\d+\): ")
 POLL_EVERY = 0.2    # s between a poll's queries
@@ -294,6 +294,12 @@ def answer(label: str) -> Command:
     return Command("answer", (label,))
 
 
+def fail(*args: Value) -> Command:
+    """headless-one: ATL's failure hook, `fail(n, kind)`, `fail("settle")`, `fail("end")` (dine-atl
+    src/shared/test_fail.h)."""
+    return Command("fail", args)
+
+
 def activate(label: str) -> Command:
     """The agent's act on the element with that label: a view's tap, an EditText's focus, a dialog
     button's activation."""
@@ -507,6 +513,81 @@ class Scenario:
         return dataclasses.replace(self, steps=steps, lines=keep(self.lines))
 
 
+FAILS = ("throw", "stop")   # what a sweep's failing call does (dine-atl src/shared/test_fail.h)
+
+
+@dataclass(frozen=True)
+class Sweep:
+    """A row of many runs, a process each: a run that counts the methods C calls on the path, then one per call
+    in which that one fails."""
+    name: str
+    start: Start
+    kind: str   # of FAILS
+    before: Sequence | None   # the steps to where the path begins; None: it is the app's start
+    path: Sequence
+    at_least: int   # calls the counting run has to find
+    targets: tuple[str, ...] = ("headless-one",)
+
+    @property
+    def apks(self) -> list[Apk]:
+        return [self.start.apk]
+
+    def runs_on(self, target: "Target") -> bool:
+        return target.name in self.targets
+
+    def run(self, n: int) -> Scenario:
+        """n 0: the counting run."""
+        start, armed = self.start, [fail("settle"), fail(n, self.kind)]
+        if self.before is None:
+            start, armed = dataclasses.replace(start, env={**start.env, "ATL_FAIL": f"{n} {self.kind}"}), []
+        steps = [*(self.before or ()), *armed]
+        for i, step in enumerate(self.path):
+            steps += [fail("settle"), step] if i else [step]
+        return Scenario(self.name, start, [*steps, fail("end"), Ends(0)], targets=self.targets,
+                        allow=(r"^\tat ", "^atl: app failed: A01 ") if n and self.kind == "throw" else ())
+
+
+@dataclass(frozen=True)
+class FailRun:
+    """What a run of a sweep printed."""
+    calls: int
+    members: tuple[str, ...]   # the counting run's calls, in order
+    hit: str | None            # the call that failed
+    stopping: bool
+    reports: int               # of an app that failed
+    ended: str                 # what became of the failure: reported, cleared, stopped, or left to Java
+
+
+_FAILED = re.compile(r"^atl: fail: (\d+) calls, (?:not hit|hit (\S+?))(, stopping)?$")
+
+
+def fail_run(lines: list[str]) -> FailRun | None:
+    """None: ATL ended before it printed its count."""
+    found = [m for m in map(_FAILED.match, lines) if m]
+    if not found:
+        return None
+    members = tuple(m[1] for m in (re.match(r"^atl: fail: call \d+ (\S+)$", line) for line in lines) if m)
+    reports = sum(line.startswith("atl: app failed: ") for line in lines)
+    ended = ("reported" if reports else
+             "cleared" if "atl: app exception cleared:" in lines else "stopped" if found[-1][3] else "left to Java")
+    return FailRun(int(found[-1][1]), members, found[-1][2], bool(found[-1][3]), reports, ended)
+
+
+def fail_run_problem(sweep: Sweep, member: str, run: FailRun | None) -> str | None:
+    """member: the call the counting run made where this run's failed."""
+    if not run:
+        return "no count: ATL ended early"
+    if run.hit != member:
+        return f"{run.hit or 'no call'} failed, not {member}"
+    if sweep.kind == "stop" and not run.stopping:
+        return "the thread didn't stop"
+    if sweep.kind == "stop" and run.reports:
+        return f"{run.reports} reports of an app that had ended"
+    if sweep.kind == "throw" and run.reports != run.stopping:   # the thread stops with one report, or goes on with none
+        return f"{run.reports} reports, the thread {'stopped' if run.stopping else 'goes on'}"
+    return None
+
+
 def _is_of(c, raw: str, text: str) -> bool:
     if isinstance(c, Tag):
         m = LOG_TAG.match(raw)
@@ -545,7 +626,8 @@ HEADLESS = Target("headless", "linux-x86_64-headless",
                              "answer", "dump"}), options=frozenset(START_OPTIONS))
 # the same host built for several apps in one process
 HEADLESS_ONE = dataclasses.replace(HEADLESS, name="headless-one", expectations="linux-x86_64-headless-one",
-                                   options=HEADLESS.options - {"jit"}, several=True, like="headless")
+                                   options=HEADLESS.options - {"jit"}, verbs=HEADLESS.verbs | {"fail"},
+                                   several=True, like="headless")
 # one at a time: the rows' windows share a display, and a new window takes its focus
 GTK = Target("gtk", "linux-x86_64-gtk",
              frozenset({"back", "touch", "activate", "insert", "gdkkey", "state", "settle", "ls", "dump"}), jobs=1,

@@ -14,6 +14,7 @@ from dine import paths
 
 GENERATOR = paths.ROOT / "dine-atl/build-aux/jni_calls.py"
 RUNTIME = paths.ROOT / "dine-atl/src/jni_calls"
+EMBEDDER = paths.ROOT / "dine-art/art/runtime"
 AOSP_JNI = paths.ROOT / "dine-art/libnativehelper/include/nativehelper/jni.h"
 JDK = Path("/usr/lib/jvm/java-8-openjdk")
 
@@ -722,6 +723,124 @@ int main(int argc, char **argv)
 }
 """
 
+STOP_LIST = """\
+java.lang.IllegalStateException
+  getMessage
+p.Animal
+  new(int, String)
+  speak
+  twice
+  fail
+  failStatic
+  field legs
+  field name
+  field count
+p.Dog
+  new
+p.Racy
+  bump
+"""
+
+# An app's end as ART gives it: the flag, and an exception out of the call the end came in.
+STOP_DRIVER = r"""
+#include "jni_calls.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define CHECK(x) do { if (!(x)) { printf("line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
+
+static bool stopping, stops_in_calls;
+static int entered, hooked;
+static struct JNINativeInterface_ real, table;
+
+bool art_thread_is_stopping(void) { return stopping; }
+
+static jint JNICALL call_int(JNIEnv *env, jobject object, jmethodID method, ...)
+{
+    entered++;
+    if (stops_in_calls) {
+        stopping = true;
+        real.ThrowNew(env, jc_class(env, JC_CLASS_IllegalStateException), "the end");
+        return 77; /* undefined with an exception pending */
+    }
+    return real.CallIntMethod(env, object, method);
+}
+static jmethodID JNICALL get_static_method(JNIEnv *env, jclass cls, const char *name, const char *descriptor)
+{
+    if (!stops_in_calls)
+        return real.GetStaticMethodID(env, cls, name, descriptor);
+    stopping = true; /* in the class' initializer, say */
+    real.ThrowNew(env, jc_class(env, JC_CLASS_IllegalStateException), "the end");
+    return NULL;
+}
+
+static bool refuse(JNIEnv *env, const char *class_name, const char *name)
+{
+    hooked++;
+    CHECK(!strcmp(class_name, "p/Animal") && !strcmp(name, "speak"));
+    real.ThrowNew(env, jc_class(env, JC_CLASS_IllegalStateException), "hooked");
+    return false;
+}
+
+int main(int argc, char **argv)
+{
+    JavaVM *vm;
+    JNIEnv *env;
+    JavaVMOption option = { argv[argc - 1], NULL };
+    JavaVMInitArgs args = { JNI_VERSION_1_8, 1, &option, JNI_FALSE };
+    CHECK(JNI_CreateJavaVM(&vm, (void **)&env, &args) == JNI_OK);
+    table = real = **env;
+    table.CallIntMethod = call_int;
+    table.GetStaticMethodID = get_static_method;
+    *env = &table;
+
+    jcrt_find_classes(env);
+    for (int i = 0; i < jcrt_class_count; i++)
+        CHECK(jcrt_classes[i].ref);
+
+    jobject animal = jc_Animal_new(env, 3, NULL);
+    jobject dog = jc_Dog_new(env);
+    CHECK(jc_Animal_speak(env, animal) == 1 && entered == 1);
+    CHECK(jc_overrides(env, dog, JC_Animal_speak));
+
+    jcrt_call_hook = refuse;
+    CHECK(jc_Animal_speak(env, animal) == 0 && entered == 1 && hooked == 1);
+    CHECK((*env)->ExceptionCheck(env)); /* not stopping: the call's exception stays */
+    (*env)->ExceptionClear(env);
+    jcrt_call_hook = NULL;
+
+    stops_in_calls = true;
+    CHECK(jc_Animal_speak(env, animal) == 0 && entered == 2);
+    CHECK(!(*env)->ExceptionCheck(env));
+
+    stopping = stops_in_calls = false;
+    jc_Animal_fail(env, animal); /* an ordinary exception stays */
+    CHECK((*env)->ExceptionCheck(env));
+    stopping = true; /* the end comes before the next call */
+    CHECK(jc_Animal_speak(env, animal) == 0 && entered == 2);
+    CHECK(!(*env)->ExceptionCheck(env));
+
+    CHECK(!jc_Animal_new(env, 3, NULL) && !jc_Animal_twice(env, 4));
+    jc_Animal_fail(env, animal);
+    jc_Animal_failStatic(env);
+    CHECK(!(*env)->ExceptionCheck(env));
+
+    CHECK(jc_get_Animal_legs(env, animal) == 3); /* fields work on */
+    jc_set_Animal_count(env, 8);
+    CHECK(jc_get_Animal_count(env) == 8);
+    CHECK(jc_get_Animal_legs(env, NULL) == 0 && !jc_get_Animal_name(env, NULL));
+    jc_set_Animal_name(env, NULL, NULL);
+    CHECK(!jc_overrides(env, dog, JC_Animal_speak) && !jc_overrides(env, NULL, JC_Animal_speak));
+
+    stopping = false;
+    stops_in_calls = true; /* the end comes in a lookup */
+    CHECK(jc_Racy_bump(env) == 0 && stopping && !(*env)->ExceptionCheck(env));
+    puts("done");
+    return 0;
+}
+"""
+
 DRIVER_LIST = """\
 java.util.ArrayList
   new()
@@ -805,6 +924,24 @@ class RunTest(Case):
                 result = build([program, "no memory"])
                 self.assertEqual(result.returncode, 3)
                 self.assertRegex(result.stdout, r"^described\n.*p/Types.*s_int.*I\n$")
+
+    def test_calls_of_a_thread_whose_app_has_ended(self):
+        self.generate(STOP_LIST)
+        program = self.build_program(STOP_DRIVER, "-DATL_ONE_PROCESS=1", "-DATL_TEST_HOOKS", f"-I{EMBEDDER}",
+                                     *JDK_INCLUDES, f"-L{JVM_DIR}", f"-Wl,-rpath,{JVM_DIR}", "-ljvm")
+        result = build([program, f"-Djava.class.path={work}/main"])
+        self.assertEqual((result.returncode, result.stdout), (0, "done\n"), result.stderr)
+
+    def test_one_app_per_process_has_no_check_for_an_ended_app(self):
+        self.generate(STOP_LIST)
+        unit = self.dir / "runtime.o"
+        for flags, stops in ([], False), (["-DATL_ONE_PROCESS=0"], False), (["-DATL_ONE_PROCESS=1"], True):
+            result = build(["gcc", "-O2", "-c", *flags, f"-I{EMBEDDER}", *JDK_INCLUDES,
+                            RUNTIME / "jni_calls_rt.c", "-o", unit])
+            self.assertEqual(result.returncode, 0, result.stderr)
+            symbols = build(["nm", unit]).stdout
+            for name in "art_thread_is_stopping", "jcrt_enter", "jcrt_leave", "jcrt_find_classes":
+                self.assertEqual(f" {name}\n" in symbols, stops, name)
 
     def test_end_to_end(self):
         self.generate(DRIVER_LIST, [main_jar, first_jar, RT_JAR])

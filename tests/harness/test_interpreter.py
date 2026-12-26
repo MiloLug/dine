@@ -15,7 +15,7 @@ import interpreter
 import scenario
 from dine.dbg.targets.base import CmdError
 from dine.paths import DineError
-from scenario import (GTK, HEADLESS, HEADLESS_ONE, IOS, Failed, Scenario, Start, Stream, Target, absent, activate, answer, appearance,
+from scenario import (GTK, HEADLESS, HEADLESS_ONE, IOS, Failed, Scenario, Start, Stream, Sweep, Target, absent, activate, answer, appearance,
                       at, away, back, check, declined, drag, dump, ends, expect, faults, field, gdkkey, golden, gone, insert,
                       insets, keep, kept, key, logged, minimize, night, on, only, package_fixture, pause, press, replied,
                       restore, seek, settle, shows, source, start, state, strip, tag, tap, text, third_party, touch,
@@ -127,7 +127,7 @@ class MatcherTest(unittest.TestCase):
         self.assertIsNone(faults(["ok", "nav: at x"]))
         self.assertEqual(faults(["dump: busy: a Java message stayed due for 1000 ms"]),
                          "dump: busy: a Java message stayed due for 1000 ms")
-        for line in ("dump: timed out", "dump: not posted"):   # the cli reads on while the dump is posted
+        for line in ("atl: fail: busy", "dump: timed out", "dump: not posted"):   # the cli reads on while the dump is posted
             self.assertEqual(faults([line]), line)
         self.assertIsNone(faults(["artbridge: dump done"]))
 
@@ -1031,7 +1031,7 @@ class SuiteTest(unittest.TestCase):
         for name, sc in rows.items():
             for t in filter(sc.runs_on, scenario.TARGETS.values()):
                 with self.subTest(name, target=t.name):
-                    self.assertIsNone(unsupported(sc, t))
+                    self.assertIsNone(unsupported(sc.run(1) if isinstance(sc, Sweep) else sc, t))
         self.assertTrue(any("ios" in sc.targets for sc in rows.values()))
 
     def test_each_ios_system_verb_waits_for_what_it_did(self):
@@ -1045,6 +1045,101 @@ class SuiteTest(unittest.TestCase):
                     until = next((j for j in range(i + 1, len(steps)) if isinstance(steps[j], scenario.Command)), len(steps))
                     with self.subTest(name, step=i):
                         self.assertTrue(any(isinstance(s, scenario.Wait) for s in steps[i + 1:until]), st)
+
+
+class SweepTest(unittest.TestCase):
+    CALLS = ("a/A.one", "a/A.two", "b/B.<init>")
+
+    def sweep(self, kind="throw", at_least=3, runs=None, problems=None):
+        """run_sweeps over a path of CALLS. runs: {n: the lines of its tries, the last one again}; the others go well."""
+        played: list[str] = []
+
+        def play(name, sc):
+            n = int(name.split("/")[1])
+            tries = (runs or {}).get(n)
+            lines = tries[min(played.count(name), len(tries) - 1)] if tries else self.lines(kind, n)
+            played.append(name)
+            work = self.dir / name.replace(":", "-")
+            work.mkdir(parents=True)
+            (work / "log").write_text("\n".join(lines))
+            return name, "pass", (problems or {}).get(n)
+
+        with tempfile.TemporaryDirectory() as d, mock.patch("builtins.print") as printed:
+            self.dir = Path(d)
+            sweep = Sweep("s", SC, kind, (), [back()], at_least)
+            [row] = interpreter.run_sweeps({"m:s": sweep}, play, self.dir, 2)
+            self.left = sorted(p.name for p in (self.dir / "m-s").iterdir())
+        self.tally = printed.call_args.args[0]
+        return row, played
+
+    def lines(self, kind, n, hit=None):
+        if not n:
+            return [*(f"atl: fail: call {i} {c}" for i, c in enumerate(self.CALLS, 1)), "atl: fail: 3 calls, not hit"]
+        end = {"stop": [], "throw": ["atl: app exception cleared:"] if n == 1 else ["atl: app failed: A01 p: x"]}[kind]
+        stopping = ", stopping" if kind == "stop" or n > 1 else ""
+        return [*end, f"atl: fail: {n} calls, hit {hit or self.CALLS[n - 1]}{stopping}"]
+
+    def test_each_call_fails_once_and_the_runs_are_one_row(self):
+        row, played = self.sweep()
+        self.assertEqual(row, ("m:s", "pass", None))
+        self.assertEqual(sorted(played), ["m:s/0", "m:s/1", "m:s/2", "m:s/3"])
+        self.assertEqual(self.tally, "m:s: 3 calls: 1 cleared, 2 reported")
+        self.assertEqual(self.left, ["0"])   # what passed leaves no directory
+
+    def test_a_failed_run_is_named_by_its_number_and_call(self):
+        row, _ = self.sweep(problems={2: "exit 134"})
+        self.assertEqual(row, ("m:s", "fail", "2 (a/A.two): exit 134"))
+        self.assertEqual(self.left, ["0", "2"])
+
+    def test_too_few_calls_fail_the_row_unplayed(self):
+        row, played = self.sweep(at_least=4)
+        self.assertEqual(row, ("m:s", "fail", "0: 3 calls, want at least 4"))
+        self.assertEqual(played, ["m:s/0"])
+
+    def test_another_call_is_tried_again(self):
+        moved = self.lines("throw", 2, "b/B.<init>")
+        row, played = self.sweep(runs={2: [moved, moved, self.lines("throw", 2)]})
+        self.assertEqual((row[1], played.count("m:s/2")), ("pass", 3))
+        self.assertEqual(self.tally, "m:s: 3 calls: 1 cleared, 2 reported; 1 tried again")
+        row, played = self.sweep(runs={2: [moved]})
+        self.assertEqual(row[2], "2 (a/A.two): b/B.<init> failed, not a/A.two")
+        self.assertEqual(played.count("m:s/2"), interpreter.SWEEP_TRIES)
+
+    def test_a_call_that_never_came(self):
+        row, _ = self.sweep(runs={3: [["atl: fail: 2 calls, not hit"]]})
+        self.assertEqual(row[2], "3 (b/B.<init>): no call failed, not b/B.<init>")
+
+    def test_a_run_without_its_count(self):
+        row, _ = self.sweep(runs={3: [["Fatal signal 6"]]})
+        self.assertEqual(row[2], "3 (b/B.<init>): no count: ATL ended early")
+
+    def test_a_stop_has_to_stop_the_thread(self):
+        self.assertEqual(self.sweep("stop")[0], ("m:s", "pass", None))
+        self.assertEqual(self.tally, "m:s: 3 calls: 3 stopped")
+        row, _ = self.sweep("stop", runs={2: [["atl: fail: 2 calls, hit a/A.two"]]})
+        self.assertEqual(row[2], "2 (a/A.two): the thread didn't stop")
+        row, _ = self.sweep("stop", runs={2: [["atl: app failed: A01 p: x", "atl: fail: 2 calls, hit a/A.two, stopping"]]})
+        self.assertEqual(row[2], "2 (a/A.two): 1 reports of an app that had ended")
+
+    def test_a_throw_stops_the_thread_with_one_report_or_not_at_all(self):
+        report, count = "atl: app failed: A01 p: x", "atl: fail: 2 calls, hit a/A.two"
+        for lines, problem in (([count + ", stopping"], "0 reports, the thread stopped"),
+                               ([report, count], "1 reports, the thread goes on"),
+                               ([report, report, count + ", stopping"], "2 reports, the thread stopped")):
+            row, _ = self.sweep(runs={2: [lines]})
+            self.assertEqual(row[2], f"2 (a/A.two): {problem}")
+
+    def test_a_throw_has_to_end_the_app_somewhere(self):
+        cleared = {n: [["atl: app exception cleared:", f"atl: fail: {n} calls, hit {self.CALLS[n - 1]}"]] for n in (1, 2, 3)}
+        row, _ = self.sweep(runs=cleared)
+        self.assertEqual(row, ("m:s", "fail", "no failure ended the app"))
+
+    def test_a_run_arms_the_path_after_its_start(self):
+        before = Sweep("s", SC, "stop", [wait("^ready$")], [back(), tap("x")], 1).run(4)
+        self.assertEqual([(s.verb, *s.args) for s in before.steps if isinstance(s, scenario.Command)],
+                         [("fail", "settle"), ("fail", 4, "stop"), ("back",), ("fail", "settle"), ("tap", "x"), ("fail", "end")])
+        at_start = Sweep("s", SC, "throw", None, [], 1).run(4)
+        self.assertEqual(at_start.starts[0].env["ATL_FAIL"], "4 throw")
 
 
 class SerialTest(unittest.TestCase):

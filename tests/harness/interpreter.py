@@ -36,7 +36,7 @@ from dine.dbg import agent
 from dine.dbg.targets.base import CmdError
 from dine.paths import ATL_GTK_BUILD, ATL_HEADLESS_BUILD, ATL_HEADLESS_ONE_BUILD, DineError
 from scenario import (GOLDENS, GTK, HEADLESS, HEADLESS_ONE, IOS, TARGETS, Apk, At, Command, Ctx, Failed, Scenario, Start, Stream,
-                      Target, TimedOut)
+                      Sweep, Target, TimedOut)
 
 SUITE = ROOT / "dine-atl/tests/interpreter"
 OUT = ROOT / "out/tests/interpreter"
@@ -44,7 +44,7 @@ BUILDS = {"headless": ATL_HEADLESS_BUILD, "headless-one": ATL_HEADLESS_ONE_BUILD
           "ios": ROOT / "out/ios/build/dine-atl"}
 
 
-def load(suite: Path) -> dict[str, Scenario]:
+def load(suite: Path) -> dict[str, Scenario | Sweep]:
     rows = {}
     for path in sorted(suite.glob("*.py")):
         spec = importlib.util.spec_from_file_location(f"interpreter_{path.stem}", path)
@@ -469,6 +469,8 @@ class IosSession:
                 self._log.close()
 
 
+SWEEP_TRIES = 3   # of a sweep's run in which another call than the counted one came at its n
+
 SESSIONS = {HEADLESS.name: HeadlessSession, HEADLESS_ONE.name: HeadlessSession, GTK.name: GtkSession, IOS.name: IosSession}
 
 
@@ -512,6 +514,55 @@ def run_rows(rows: dict[str, Scenario], run: Callable[[str], tuple], jobs: int) 
     together, alone = [n for n in names if not rows[n].serial], [n for n in names if rows[n].serial]
     return ((parallel(run, together, jobs, "interpreter") if together else [])
             + (parallel(run, alone, 1, "interpreter (serial)") if alone else []))
+
+
+def run_sweeps(sweeps: dict[str, Sweep], run: Callable[[str, Scenario], tuple], runs: Path, jobs: int) -> list[tuple]:
+    """run(name, scenario) plays one into runs/<name>. A run that passed leaves no directory."""
+    def play(name: str, n: int) -> tuple[scenario.FailRun | None, str | None]:
+        work = runs / name.replace(":", "-") / str(n)
+        shutil.rmtree(work, ignore_errors=True)   # an earlier try's
+        _, status, problem = run(f"{name}/{n}", sweeps[name].run(n))
+        lines = (work / "log").read_text(errors="replace").splitlines() if (work / "log").exists() else []
+        return scenario.fail_run(lines), problem
+
+    counted = {}
+    problems: dict[str, list[str]] = {name: [] for name in sweeps}
+    for name, (found, problem) in parallel(lambda name: (name, play(name, 0)), sorted(sweeps), jobs, "sweeps, counting"):
+        counted[name] = found.members if found else ()
+        if problem or not found:
+            problems[name].append(f"0: {problem or 'no count'}")
+        elif found.calls < sweeps[name].at_least:
+            problems[name].append(f"0: {found.calls} calls, want at least {sweeps[name].at_least}")
+
+    def fail_one(item: tuple[str, int, str]) -> tuple[str, int, int, str | None, str | None]:
+        name, n, member = item
+        for tries in range(1, SWEEP_TRIES + 1):
+            found, problem = play(name, n)
+            other = scenario.fail_run_problem(sweeps[name], member, found)
+            if problem or not found or found.hit == member:   # else a call moved: the loop's own come as messages do
+                break
+        problem = problem or other
+        if not problem:
+            shutil.rmtree(runs / name.replace(":", "-") / str(n))
+        return name, n, tries, found and found.ended, problem and f"{n} ({member}): {problem}"
+
+    items = [(name, n, member) for name, members in sorted(counted.items()) if not problems[name]
+             for n, member in enumerate(members, 1)]
+    ended: dict[str, list[str]] = {name: [] for name in sweeps}
+    again = dict.fromkeys(sweeps, 0)
+    for name, _, tries, end, problem in sorted(parallel(fail_one, items, jobs, "sweeps") if items else [], key=lambda r: r[:2]):
+        ended[name].append(end or "gone")
+        again[name] += tries > 1
+        if problem:
+            problems[name].append(problem)
+    done = []
+    for name, sweep in sweeps.items():
+        if sweep.kind == "throw" and not problems[name] and "reported" not in ended[name]:
+            problems[name].append("no failure ended the app")
+        tally = ", ".join(f"{ended[name].count(e)} {e}" for e in sorted(set(ended[name])))
+        print(f"{name}: {len(ended[name])} calls: {tally}{f'; {again[name]} tried again' if again[name] else ''}")
+        done.append((name, "fail" if problems[name] else "pass", "\n  ".join(problems[name]) or None))
+    return done
 
 
 @dataclass(frozen=True)
@@ -577,8 +628,14 @@ def main() -> int:
     try:
         if a.ios:
             IosSession.phone = iosdrive.Phone()
-        done = run_rows(rows, lambda n: run_row(n, rows[n], s.target, runs / n.replace(":", "-"),
-                                                s.apks, s.build, a.update_goldens), s.jobs)
+        def play(name: str, sc: Scenario) -> tuple:
+            return run_row(name, sc, s.target, runs / name.replace(":", "-"), s.apks, s.build, a.update_goldens)
+
+        sweeps = {n: sc for n, sc in rows.items() if isinstance(sc, Sweep)}
+        rows = {n: sc for n, sc in rows.items() if n not in sweeps}
+        done = run_rows(rows, lambda n: play(n, rows[n]), s.jobs)
+        if sweeps:
+            done += run_sweeps(sweeps, play, runs, s.jobs)
     except iosdrive.Abort as e:
         print(f"interpreter (ios): stopped, nothing graded: {e}", file=sys.stderr)
         return 2
