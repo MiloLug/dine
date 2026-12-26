@@ -153,3 +153,14 @@ class Agent:
 
     def dump(self) -> dict:
         return self.ask("dump")
+
+    def wait_end(self, timeout: float) -> bool:
+        """Whether nobody listens on the socket any more within `timeout` s: the agent's process has ended."""
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            try:
+                _connect(self.path)(0).close()
+            except (ConnectionRefusedError, FileNotFoundError):
+                return True
+            time.sleep(0.1)
+        return False

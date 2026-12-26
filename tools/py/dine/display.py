@@ -81,7 +81,8 @@ class Display:
         pulse live there."""
         # GDK falls back to X11, WSLg's :0, when it can't reach the Wayland socket
         env = {k: v for k, v in (os.environ if base is None else base).items() if k != "DISPLAY"}
-        env.update(WAYLAND_DISPLAY=str(self.socket), GDK_BACKEND="wayland")
+        # a crash window outlives its app: a run that wants one turns it on
+        env.update(WAYLAND_DISPLAY=str(self.socket), GDK_BACKEND="wayland", ATL_CRASH_WINDOW="0")
         return env
 
     def windows(self, pid: int) -> list[dict]:

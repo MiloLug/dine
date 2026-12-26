@@ -19,7 +19,7 @@ class EnvTest(unittest.TestCase):
         d.socket = Path("/tmp/dine-wl-x/wayland-1")
         env = d.env({"DISPLAY": ":0", "WAYLAND_DISPLAY": "wayland-0", "XDG_RUNTIME_DIR": "/run/user/1000", "A": "b"})
         self.assertEqual(env, {"WAYLAND_DISPLAY": "/tmp/dine-wl-x/wayland-1", "GDK_BACKEND": "wayland",
-                               "XDG_RUNTIME_DIR": "/run/user/1000", "A": "b"})
+                               "ATL_CRASH_WINDOW": "0", "XDG_RUNTIME_DIR": "/run/user/1000", "A": "b"})
 
     def test_config_has_no_includes_or_execs(self):
         self.assertNotRegex(display.CONFIG, r"(?m)^\s*(include|exec)\b")

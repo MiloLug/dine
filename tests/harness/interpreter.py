@@ -176,6 +176,25 @@ class GtkSession(Process):
         except gtkdrive.AgentError as e:
             raise Failed(str(e)) from None
 
+    @property
+    def crash_agent(self) -> Path:
+        """The agent's socket of the crash window's process: there once the window is shown."""
+        return self.agent.path.with_name(self.agent.path.name + ".crash-window")
+
+    def close_crash_window(self, *shown: str, close: str) -> None:
+        """Waits for the crash window with these labels, clicks `close`, waits for its process to end."""
+        window = gtkdrive.Agent(self.crash_agent, lambda: None)
+        try:
+            labels = [label for _, label in window.wait_label(shown[0])]
+            self.note(f"# crash window: {labels}")
+            if missing := [label for label in shown if label not in labels]:
+                raise Failed(f"the crash window shows no {missing}, but {labels}")
+            window.activate(close)
+        except gtkdrive.AgentError as e:
+            raise Failed(f"the crash window: {e}") from None
+        if not window.wait_end(20):
+            raise Failed("the crash window's process still runs after its close")
+
     def stop(self) -> int | None:
         status = super().stop()
         shutil.rmtree(self.dir, ignore_errors=True)
