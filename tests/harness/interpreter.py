@@ -204,6 +204,7 @@ class IosSession:
         self.stream = Stream()
         self.lines: list[str] = []
         self._lock = threading.Lock()
+        self._work = work
         self._log = open(work / "log", "wb")
         self._stopped = threading.Event()
         self._started: dict[str, str] = {}   # the row's apps' titles, by bundle path
@@ -294,16 +295,27 @@ class IosSession:
     def _control(self, line: str, timeout: float = 10, quiet: bool = False) -> dict:
         """quiet: no answer raises Down, for the caller to relaunch."""
         self.note(f"> control {line}")
+        reply = self._ask(line, timeout, quiet)
+        self.note(f"< {json.dumps(reply)}")
+        return reply
+
+    def _ask(self, line: str, timeout: float = 10, quiet: bool = False) -> dict:
+        verb = line.split(" ", 1)[0]
         try:
-            reply = self.control(line, timeout)
+            return iosdrive.send(line, timeout, self.control, self.note, self._stacks)
         except iosdrive.Down as e:
             if quiet:
                 raise
-            raise Failed(f"`{line.split(' ', 1)[0]}`: {e}") from None
+            if isinstance(e, iosdrive.Unsent):
+                raise iosdrive.Abort(f"`{verb}`: {e}, twice: the phone's link is down") from None
+            raise Failed(f"`{verb}`: {e}") from None
         except CmdError as e:
-            raise Failed(f"`{line.split(' ', 1)[0]}`: {e}") from None
-        self.note(f"< {json.dumps(reply)}")
-        return reply
+            raise Failed(f"`{verb}`: {e}") from None
+
+    def _stacks(self) -> None:
+        path = self._work / f"stacks-{self.pid}"
+        self.note(f"# no reply: every thread's stack goes to {path}")
+        self.phone.stacks(path)
 
     def _agent(self, line: str, timeout: float = 10) -> dict:
         self.note(f"> agent {line}")
@@ -418,11 +430,8 @@ class IosSession:
         self.note("> control settled (polled)")
         until = time.monotonic() + SETTLES
         while True:
-            try:
-                if self.control("settled").get("settled"):
-                    return
-            except (iosdrive.Down, CmdError) as e:
-                raise Failed(f"`settled`: {e}") from None
+            if self._ask("settled").get("settled"):
+                return
             if time.monotonic() >= until:
                 raise Failed(f"a present or dismiss still ran on Dine's screen after {SETTLES} s")
             time.sleep(0.05)

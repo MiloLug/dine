@@ -92,6 +92,7 @@ class Server:
             text = f"{session.STALE}: tools/dine dbg stop-server; tools/dine dbg start-server\n" + text
         resp = {"code": code, "text": clip(text, max_lines, hint), "cursor": self.store.cursor, "seq": seq}
         if cmd == "status":
+            resp["busy"] = self.busy is not None   # before the state, which a command sets before it ends
             resp["state"] = self.target.state()
             resp["app"] = self.app
             resp["target"] = self.target_name

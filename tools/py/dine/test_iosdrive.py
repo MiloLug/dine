@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 import json
+import socket
 import tempfile
 import threading
 import time
@@ -11,6 +12,7 @@ import uidrive.client
 
 from dine import iosdrive
 from dine.dbg import logstore
+from dine.dbg.server import Server
 from dine.dbg.targets.base import CmdError
 from dine.paths import DineError
 
@@ -35,6 +37,16 @@ class ControlTest(unittest.TestCase):
         with mock.patch.object(uidrive.client, "request", side_effect=raised):
             return iosdrive.control("ping", connect=lambda t: None)
 
+    def test_a_slow_connection_leaves_the_reply_its_time(self):
+        here, there = socket.socketpair()
+        self.addCleanup(there.close)
+
+        def connect(timeout):
+            time.sleep(0.25)
+            threading.Timer(0.2, there.sendall, (b'{"ok": true}\n',)).start()
+            return here
+        self.assertEqual(iosdrive.control("ping", 0.3, connect), {"ok": True})
+
     def test_reports(self):
         found = [{"name": "1-A01-a.txt", "text": "code: A01\n"}, {"name": "2-A02-b.txt", "text": "code: A02\n"}]
         self.assertEqual(iosdrive.reports(lambda line: {"ok": True, "reports": found} if line == "reports" else {}),
@@ -55,6 +67,111 @@ class ControlTest(unittest.TestCase):
         for e in (uidrive.client.AgentDown(), uidrive.client.AgentClosed(), uidrive.client.AgentTimeout()):
             with self.assertRaisesRegex(iosdrive.Down, "`ping`"):
                 self.ask(e)
+
+    def test_a_reply_that_never_comes(self):
+        with self.assertRaisesRegex(iosdrive.NoReply, "didn't answer `ping` within 10 s"):
+            self.ask(uidrive.client.AgentTimeout("no reply to `ping` within 10s"))
+
+    def test_a_connection_that_never_opens_is_unsent(self):
+        import uidrive.ios
+        with mock.patch.object(uidrive.ios, "connect", side_effect=uidrive.client.AgentTimeout("no usbmux connection")):
+            with self.assertRaisesRegex(iosdrive.Unsent, "no usbmux connection to Dine's control within 2 s"):
+                iosdrive.control("ping", 2)
+
+
+class StacksTest(unittest.TestCase):
+    def stacks(self, replies: dict):
+        calls = []
+
+        def call(cmd, args=None, timeout=30, max_lines=60):
+            calls.append(cmd)
+            if isinstance(replies.get(cmd), Exception):
+                raise replies[cmd]
+            reply = replies.get(cmd, {"code": 0, "text": cmd})
+            return reply.pop(0) if isinstance(reply, list) else reply
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(iosdrive.client, "call", call):
+            path = Path(d) / "stacks"
+            iosdrive.Phone.__new__(iosdrive.Phone).stacks(path)
+            return calls, path.read_text()
+
+    def test_attach_write_detach(self):
+        self.assertEqual(self.stacks({"cmd": {"code": 0, "text": "thread #1\nthread #2"}}),
+                         (["attach", "cmd", "detach"], "thread #1\nthread #2\n"))
+
+    def test_a_failed_attach_is_written(self):
+        nothing = {"detach": {"code": 1, "text": "nothing attached"}, "status": {"busy": False, "state": {"attached": False}}}
+        self.assertEqual(self.stacks({"attach": {"code": 1, "text": "Dine isn't running"}, **nothing}),
+                         (["attach", "detach", "status"], "Dine isn't running\n"))
+
+    def test_an_attach_that_ends_late_is_let_go(self):
+        late, refused, done = {"code": 1, "text": "attach timed out"}, {"code": 1, "text": "failed"}, {"code": 0, "text": "detached"}
+        for status in ({"busy": True, "state": {"attached": False}}, {"busy": False, "state": {"attached": True}}):
+            self.assertEqual(self.stacks({"attach": late, "detach": [refused, done], "status": status}),
+                             (["attach", "detach", "status", "detach"], "attach timed out\n"))
+
+    def test_a_dine_that_stays_attached_ends_the_run(self):
+        with mock.patch.object(iosdrive, "LET_GO_S", 0), self.assertRaisesRegex(iosdrive.Abort, "doesn't let go of Dine: failed"):
+            self.stacks({"detach": {"code": 1, "text": "failed"}, "status": {"busy": False, "state": {"attached": True}}})
+
+    def test_a_failed_backtrace_still_detaches(self):
+        self.assertEqual(self.stacks({"cmd": {"code": 1, "text": "no answer"}}), (["attach", "cmd", "detach"], "no answer\n"))
+
+    def test_no_debug_server(self):
+        self.assertEqual(self.stacks({"attach": iosdrive.client.NotRunning()}), (["attach", "detach"], "the debug server is gone\n"))
+
+    def test_a_server_that_goes_away_leaves_the_stacks(self):
+        self.assertEqual(self.stacks({"cmd": {"code": 0, "text": "thread #1"}, "detach": iosdrive.client.NotRunning()})[1], "thread #1\n")
+
+    def test_the_servers_status_says_that_it_is_busy(self):
+        with tempfile.TemporaryDirectory() as d:
+            server = Server("fake", "Dine", Path(d))
+            status = lambda: server.handle({"cmd": "status"})["busy"]
+            slow = threading.Thread(target=server.handle, args=({"cmd": "slow", "args": {"seconds": 30}, "timeout": 40},))
+            self.assertFalse(status())
+            slow.start()
+            while not server.busy:
+                time.sleep(0.01)
+            self.assertTrue(status())
+            server.handle({"cmd": "interrupt"})
+            slow.join()
+            self.assertFalse(status())
+
+
+class SendTest(unittest.TestCase):
+    def send(self, *answers):
+        """What send() did when the control answers so, one after another: its result, the calls, the log's lines."""
+        control = mock.Mock(side_effect=answers)
+        notes, stacks = [], mock.Mock()
+        try:
+            got = iosdrive.send("back dev/x.apk", 3, control, notes.append, stacks)
+        except Exception as e:
+            got = e
+        self.assertEqual(control.call_args_list, [mock.call("back dev/x.apk", 3)] * control.call_count)
+        return got, control.call_count, notes, stacks.call_count
+
+    def test_an_answer(self):
+        self.assertEqual(self.send({"ok": True}), ({"ok": True}, 1, [], 0))
+
+    def test_an_unsent_request_goes_out_once_more(self):
+        late = iosdrive.Unsent("no usbmux connection")
+        self.assertEqual(self.send(late, {"ok": True}), ({"ok": True}, 2, ["# no usbmux connection: `back` once more"], 0))
+        again = iosdrive.Unsent("again")
+        self.assertEqual(self.send(late, again), (again, 2, ["# no usbmux connection: `back` once more"], 0))
+
+    def test_a_sent_request_never_goes_out_again(self):
+        for e, stacks in ((iosdrive.NoReply("no reply"), 1), (iosdrive.Down("closed"), 0), (CmdError("usage"), 0)):
+            with self.subTest(type(e).__name__):
+                self.assertEqual(self.send(e, {"ok": True}), (e, 1, [], stacks))
+
+    def test_an_abort_of_the_stacks_names_the_request(self):
+        def held():
+            raise iosdrive.Abort("the debug server doesn't let go")
+        with self.assertRaisesRegex(iosdrive.Abort, "no reply to `back`; the debug server doesn't let go"):
+            iosdrive.send("back", 3, mock.Mock(side_effect=iosdrive.NoReply("no reply to `back`")), print, held)
+
+    def test_no_reply_to_the_second_try_leaves_the_stacks(self):
+        e = iosdrive.NoReply("no reply")
+        self.assertEqual(self.send(iosdrive.Unsent("late"), e)[::3], (e, 1))
 
 
 class LaunchTest(unittest.TestCase):
@@ -137,6 +254,9 @@ class FakePhone:
         self.launches += 1
         return 7, 0
 
+    def stacks(self, path):
+        path.write_text("thread #1\n")
+
     def alive(self, pid):
         return self.is_alive
 
@@ -190,6 +310,19 @@ class RunTest(unittest.TestCase):
                     self.assertRaisesRegex(iosdrive.Abort, "took no `art` twice"):
                 iosdrive.Run(phone, "art {}", Path(d) / "log")
         self.assertEqual(phone.launches, 2)
+
+    def test_a_request_without_a_reply_leaves_the_stacks_beside_the_log(self):
+        def control(line, timeout=10):
+            if line == "probe":
+                raise iosdrive.NoReply("no reply")
+            return {"ok": True}
+        run, _ = self.run_with("", control=control)
+        with self.assertRaises(iosdrive.NoReply):
+            run.request("probe")
+        run.close()
+        stacks = run._path.with_name("stacks-7")
+        self.assertEqual(stacks.read_text(), "thread #1\n")
+        self.assertIn(f"> control probe\n# no reply: every thread's stack goes to {stacks}\n", run._path.read_text())
 
     def test_a_failed_launch_closes_the_log(self):
         class NoLaunch(FakePhone):

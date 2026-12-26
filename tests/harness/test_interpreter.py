@@ -678,6 +678,9 @@ class FakePhone:
     def alive(self, pid):
         return not self.dead
 
+    def stacks(self, path):
+        path.write_text("thread #1\n")
+
     def away(self, seconds):
         self.trips.append(seconds)
         if seconds < 0:
@@ -854,6 +857,47 @@ class IosSessionTest(unittest.TestCase):
             fails["n"] = 2
             with self.assertRaisesRegex(interpreter.iosdrive.Abort, "twice"):
                 self.row([activate("PUSH")], work="w2")
+
+    def failing(self, verb, *errors):
+        """The control, whose first replies to `verb` are these errors."""
+        control, left = interpreter.IosSession.control, list(errors)
+
+        def fails(line, timeout=10):
+            if line.split(" ", 1)[0] == verb and left:
+                raise left.pop(0)
+            return control(line, timeout)
+        return mock.patch.object(interpreter.IosSession, "control", staticmethod(fails))
+
+    def test_an_unsent_control_request_is_sent_again_once(self):
+        unsent = interpreter.iosdrive.Unsent("no usbmux connection to Dine's control within 10 s")
+        for verb, step in (("back", back()), ("settled", tap("PUSH"))):
+            with self.subTest(verb), self.failing(verb, unsent):
+                self.sent = []
+                self.assertEqual(self.row([step], work=f"w-{verb}")[1], "pass")
+                self.assertEqual(self.sent.count(verb), 1)
+                self.assertIn(f"\n# {unsent}: `{verb}` once more\n", (self.dir / f"w-{verb}/log").read_text())
+            with self.subTest(verb, twice=True), self.failing(verb, unsent, unsent):
+                with self.assertRaisesRegex(interpreter.iosdrive.Abort, f"`{verb}`: no usbmux .*, twice"):
+                    self.row([step], work=f"w2-{verb}")
+
+    def test_an_unsent_start_goes_to_the_same_dine(self):
+        self.phone.launch = mock.Mock(return_value=(42, 0))
+        unsent = interpreter.iosdrive.Unsent("no usbmux connection")
+        with self.failing("start", unsent):
+            self.assertEqual(self.row([])[1], "pass")
+        self.assertEqual(self.phone.launch.call_count, 1)
+        with self.failing("start", unsent, unsent):
+            self.assertEqual(self.row([], work="w2")[1], "pass")
+        self.assertEqual(self.phone.launch.call_count, 3)
+
+    def test_a_control_request_without_a_reply_fails_the_row_and_leaves_the_stacks(self):
+        with self.failing("back", interpreter.iosdrive.NoReply("Dine's control didn't answer `back` within 10 s")):
+            name, status, problem = self.row([back()])
+        self.assertEqual(status, "fail")
+        self.assertIn("didn't answer `back` within 10 s", problem)
+        self.assertEqual((self.dir / "w/stacks-42").read_text(), "thread #1\n")
+        self.assertIn(f"every thread's stack goes to {self.dir / 'w/stacks-42'}", (self.dir / "w/log").read_text())
+        self.assertNotIn("back", self.sent)
 
     def test_declined(self):
         self.result = False

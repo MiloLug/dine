@@ -3,6 +3,7 @@
 control (apps/Dine/Sources/Dine/Dev/DevControl.swift) and uidrive's agent, both over usbmux, and the
 debug server's capture of Dine's syslog."""
 
+import contextlib
 import json
 import re
 import socket
@@ -19,11 +20,22 @@ from .dbg.targets.base import CmdError
 from .paths import DineError
 
 APP = "Dine"
+ATTACH_S = 60   # a hung attach leaves the server's lldb stuck
+STACKS_S = 30
+LET_GO_S = 90   # an attach that was given up may still end in the server, and holds Dine then
 READY_S = 30   # from the launch until the control answers: the launcher's first appearance
 
 
 class Down(Exception):
     """Nothing answers on the port: no Dine, or one launched without the control."""
+
+
+class Unsent(Down):
+    """usbmux opened no connection in time: Dine never got the request (:=bug-tracker::TOOL-13=:)."""
+
+
+class NoReply(Down):
+    """The connection opened and no reply came in time: Dine's main thread may stand still."""
 
 
 class Abort(DineError):
@@ -39,17 +51,42 @@ def _connect(port: int) -> Callable[[float], socket.socket]:
             raise Abort("no phone on usbmux: tools/dine ios tunnel status") from None
         except uidrive.ios.UsbmuxUnreachable:
             raise Abort("usbmuxd isn't reachable: tools/dine ios tunnel status") from None
+        except uidrive.client.AgentTimeout:
+            raise Unsent(f"no usbmux connection to Dine's control within {timeout:g} s") from None
     return connect
 
 
 def control(line: str, timeout: float = 10, connect: Callable[[float], socket.socket] | None = None) -> dict:
-    """Dine's control's reply; CmdError for an error reply, Down when nothing answers."""
+    """Dine's control's reply; CmdError for an error reply, Down when nothing answers. The connection and the
+    reply have `timeout` each: a slow link isn't a silent Dine."""
     try:
-        return uidrive.client.request(line, connect or _connect(ios.CONTROL_PORT), timeout)
+        sock = (connect or _connect(ios.CONTROL_PORT))(timeout)
+        return uidrive.client.request(line, lambda _: sock, timeout)
     except uidrive.client.AgentError as e:
         raise CmdError(str(e)) from None
-    except (uidrive.client.AgentDown, uidrive.client.AgentClosed, uidrive.client.AgentTimeout) as e:
+    except uidrive.client.AgentTimeout:
+        raise NoReply(f"Dine's control didn't answer `{line.split(' ', 1)[0]}` within {timeout:g} s") from None
+    except (uidrive.client.AgentDown, uidrive.client.AgentClosed) as e:
         raise Down(f"Dine's control didn't answer `{line.split(' ', 1)[0]}` ({type(e).__name__})") from None
+
+
+def send(line: str, timeout: float, control: Callable[..., dict], note: Callable[[str], None],
+         stacks: Callable[[], None]) -> dict:
+    """control(line, timeout) for a row whose log `note` writes: once more when it wasn't sent, since the
+    phone's link stalls now and then (:=bug-tracker::TOOL-13=:); `stacks` runs when no reply comes, and its
+    Abort names the request too."""
+    try:
+        try:
+            return control(line, timeout)
+        except Unsent as e:
+            note(f"# {e}: `{line.split(' ', 1)[0]}` once more")
+            return control(line, timeout)
+    except NoReply as e:
+        try:
+            stacks()
+        except Abort as held:
+            raise Abort(f"{e}; {held}") from None
+        raise
 
 
 def reports(control: Callable[..., dict] = control) -> str:
@@ -150,6 +187,31 @@ class Phone:
         """Dine leaves the screen for iOS's Settings and comes back, the same process."""
         ios.away(APP, seconds)
 
+    def stacks(self, path: Path) -> None:
+        """Every thread's stack of the running Dine, through the debug server; or why there is none. Abort when
+        Dine stays attached: no other can be launched then."""
+        try:
+            reply = client.call("attach", timeout=ATTACH_S)
+            if not reply["code"]:
+                reply = client.call("cmd", {"command": "thread backtrace all"}, timeout=STACKS_S, max_lines=5000)
+            text = reply["text"]
+        except client.NotRunning:
+            text = "the debug server is gone"
+        path.write_text(text + "\n")
+        with contextlib.suppress(client.NotRunning):
+            self._let_go()
+
+    def _let_go(self) -> None:
+        """A server whose lldb hangs in the attach is neither attached nor busy: the run goes on, without stacks."""
+        until = time.monotonic() + LET_GO_S
+        while (left := client.call("detach", timeout=STACKS_S))["code"]:
+            status = client.call("status", timeout=10)
+            if not status["busy"] and not status["state"]["attached"]:
+                return
+            if time.monotonic() >= until:
+                raise Abort(f"the debug server doesn't let go of Dine: {left['text']}")
+            time.sleep(0.5)
+
     def end(self) -> None:
         for p in _dvt("process list", ios.processes, APP):
             _dvt("kill", ios.kill, p["pid"])
@@ -165,6 +227,7 @@ class Run:
 
     def __init__(self, phone: "Phone", line: str, log: Path):
         self.phone = phone
+        self._path = log
         self._log = open(log, "w", errors="surrogateescape")
         self._lines: list[tuple[str | None, str]] = []
         self._cond = threading.Condition()
@@ -183,9 +246,9 @@ class Run:
         """The seq the request's Dine logs after."""
         for attempt in (1, 2):
             self.pid, after = self.phone.launch(self.control)
-            self.note(f"# Dine pid {self.pid}\n> control {line}")
+            self.note(f"# Dine pid {self.pid}")
             try:
-                self.control(line)
+                self.request(line)
                 return after
             except CmdError as e:
                 self.error = str(e)
@@ -220,7 +283,12 @@ class Run:
     def request(self, line: str) -> dict:
         """One more request to the same Dine; CmdError for an error reply, Down when nothing answers."""
         self.note(f"> control {line}")
-        return self.control(line)
+        return send(line, 10, self.control, self.note, self._stacks)
+
+    def _stacks(self) -> None:
+        path = self._path.with_name(f"stacks-{self.pid}")
+        self.note(f"# no reply: every thread's stack goes to {path}")
+        self.phone.stacks(path)
 
     def alive(self) -> bool:
         return self.phone.alive(self.pid)
