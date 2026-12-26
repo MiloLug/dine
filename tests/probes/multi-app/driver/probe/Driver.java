@@ -11,14 +11,21 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileDescriptor;
 import java.io.FileReader;
+import java.lang.ref.CleanupDomain;
 import java.lang.ref.WeakReference;
 import java.net.Socket;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Random;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * The system side of the multi-app probes: two apps in one VM, each with its own loader and thread
@@ -61,6 +68,10 @@ public final class Driver {
     }
 
     static void runCase(String kind) throws Exception {
+        if (kind.startsWith("storm-stop")) {
+            stormStop("case " + kind, kind.equals("storm-stop"));
+            return;
+        }
         App a = new App("a");
         App b = new App("b");
         call(a, "heartbeat");
@@ -245,6 +256,73 @@ public final class Driver {
             out(tag, "hit " + hit + " reinit=" + outcome);
         }
         out(tag, "poisoned=" + poisoned);
+    }
+
+    /**
+     * 100 runs of an app whose threads initialize shared classes, lock shared objects, start threads
+     * and attach, each ended (art_stop_app) after a random time. The control only initializes the
+     * classes: it writes down which ones fail without a stop.
+     */
+    static void stormStop(String tag, boolean stop) throws Exception {
+        String[] classes = bootClasses();
+        Path failing = Paths.get(DIR, "results", "storm-stop-failing");
+        if (!stop) {
+            Files.write(failing, failing(classes));
+            out(tag, "classes=" + classes.length + " failing=" + Files.readAllLines(failing).size());
+            return;
+        }
+        App a = new App("a");
+        call(a, "heartbeat");
+        Random random = new Random(1);
+        AtomicInteger next = new AtomicInteger();
+        AtomicInteger late = new AtomicInteger();
+        List<Long> tags = new ArrayList<>();
+        int leftOver = 0, ownerless = 0, propertiesLocked = 0;
+        long slowest = 0;
+        for (int round = 1; round <= 100; round++) {
+            App b = new App("b");
+            long run = 0xb000 + round;
+            tags.add(run);
+            new CleanupDomain(b.group);
+            Native.setTag(b.group, run);
+            AtomicBoolean ended = new AtomicBoolean();
+            call(b, "stormStop", classes, next, ended, late);
+            Class<?> app = Class.forName("app.App", true, b.loader);
+            for (int i = 0; i < 2; i++) Native.startAttacher(b.group, app, "attached");
+            Thread.sleep(random.nextInt(80));
+            long t0 = System.nanoTime();
+            Native.stopApp(b.group);
+            while (Native.appThreads(run) != 0 && System.nanoTime() - t0 < 20_000_000_000L) Thread.sleep(1);
+            slowest = Math.max(slowest, System.nanoTime() - t0);
+            if (Native.appThreads(run) != 0) {
+                leftOver++;
+                System.err.println("round " + round + "\n" + Native.dumpThreads());
+            }
+            ended.set(true);
+            ownerless += Native.ownerlessMonitors();
+            if (Native.lockOwner(System.getProperties()) != 0) propertiesLocked++;
+        }
+        for (int i = 0; i < 5000 && Native.attachers() != 0; i++) Thread.sleep(1);
+        int alive = 0;
+        for (long run : tags) alive += Native.appThreads(run);
+        long beats = beats(a);
+        Thread.sleep(100);
+        out(tag, "initialized=" + Math.min(next.get(), classes.length) + "/" + classes.length + " left-over=" + leftOver
+                + " slowest-ms=" + slowest / 1_000_000 + " ownerless-monitors=" + ownerless + " properties-locked="
+                + propertiesLocked + " late-calls=" + late + " late-threads=" + alive + " attachers=" + Native.attachers()
+                + " heartbeat-advancing=" + (beats(a) > beats));
+        List<String> broken = failing(classes);
+        broken.removeAll(Files.readAllLines(failing));
+        out(tag, "broken-classes=" + broken.size() + " " + broken);
+        out(tag, leftOver + ownerless + propertiesLocked + late.get() + alive + broken.size() == 0 ? "ok" : "FAILED");
+    }
+
+    static List<String> failing(String[] classes) {
+        List<String> failing = new ArrayList<>();
+        for (String name : classes) {
+            if (!initOutcome(name, null).equals("ok")) failing.add(name);
+        }
+        return failing;
     }
 
     static void drop(String variant, int cycles) throws Exception {

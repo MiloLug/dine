@@ -7,11 +7,15 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 
+#include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <memory>
 #include <sstream>
 #include <string>
 
+#include "app_stop_check.h"
+#include "art_embedder.h"
 #include "asm_defines.h"
 #include "base/mutex.h"
 #include "gc/heap-visit-objects-inl.h"
@@ -216,6 +220,54 @@ void StartNativeCaller(JNIEnv *env, jclass, jobject group, jclass cls, jstring m
   pthread_detach(thread);
 }
 
+void *ToTag(jlong tag) { return reinterpret_cast<void *>(static_cast<uintptr_t>(tag)); }
+
+void SetTag(JNIEnv *env, jclass, jobject group, jlong tag) {
+  jclass cls = env->FindClass("java/lang/ThreadGroup");
+  env->SetLongField(group, env->GetFieldID(cls, "embedderTag", "J"), tag);
+}
+
+jboolean StopApp(JNIEnv *env, jclass, jobject group) { return art_stop_app(env, group); }
+
+jint AppThreads(JNIEnv *env, jclass, jlong tag) {
+  return static_cast<jint>(art_app_threads(env, ToTag(tag), nullptr, nullptr));
+}
+
+jint OwnerlessMonitors(JNIEnv *env, jclass) { return static_cast<jint>(art_count_ownerless_monitors(env)); }
+
+std::atomic<int> gAttachers{0};
+
+void *AttacherMain(void *arg) {
+  std::unique_ptr<Caller> c(static_cast<Caller *>(arg));
+  JNIEnv *env = nullptr;
+  JavaVMAttachArgs args{JNI_VERSION_1_6, const_cast<char *>("b-attacher"), c->group};
+  while (gVm->AttachCurrentThreadAsDaemon(&env, &args) == JNI_OK) {
+    env->CallStaticVoidMethod(c->cls, c->method);
+    env->ExceptionClear();
+    gVm->DetachCurrentThread();
+  }
+  args.group = nullptr;
+  if (gVm->AttachCurrentThreadAsDaemon(&env, &args) == JNI_OK) {
+    env->DeleteGlobalRef(c->group);
+    env->DeleteGlobalRef(c->cls);
+    gVm->DetachCurrentThread();
+  }
+  gAttachers--;
+  return nullptr;
+}
+
+void StartAttacher(JNIEnv *env, jclass, jobject group, jclass cls, jstring method) {
+  const char *name = env->GetStringUTFChars(method, nullptr);
+  auto *c = new Caller{env->NewGlobalRef(group), static_cast<jclass>(env->NewGlobalRef(cls)),
+                       env->GetStaticMethodID(cls, name, "()V"), false};
+  env->ReleaseStringUTFChars(method, name);
+  gAttachers++;
+  pthread_t thread;
+  if (pthread_create(&thread, nullptr, AttacherMain, c) == 0) pthread_detach(thread);
+}
+
+jint Attachers(JNIEnv *, jclass) { return gAttachers; }
+
 const JNINativeMethod kMethods[] = {
     {"check", "(Ljava/lang/Thread;)Ljava/lang/String;", reinterpret_cast<void *>(Check)},
     {"inject", "(Ljava/lang/Thread;Ljava/lang/Throwable;Z)I", reinterpret_cast<void *>(Inject)},
@@ -226,6 +278,13 @@ const JNINativeMethod kMethods[] = {
     {"heapForLoader", "(Ljava/lang/ClassLoader;)[J", reinterpret_cast<void *>(HeapForLoader)},
     {"startNativeCaller", "(Ljava/lang/ThreadGroup;Ljava/lang/Class;Ljava/lang/String;Z)V",
      reinterpret_cast<void *>(StartNativeCaller)},
+    {"setTag", "(Ljava/lang/ThreadGroup;J)V", reinterpret_cast<void *>(SetTag)},
+    {"stopApp", "(Ljava/lang/ThreadGroup;)Z", reinterpret_cast<void *>(StopApp)},
+    {"appThreads", "(J)I", reinterpret_cast<void *>(AppThreads)},
+    {"ownerlessMonitors", "()I", reinterpret_cast<void *>(OwnerlessMonitors)},
+    {"startAttacher", "(Ljava/lang/ThreadGroup;Ljava/lang/Class;Ljava/lang/String;)V",
+     reinterpret_cast<void *>(StartAttacher)},
+    {"attachers", "()I", reinterpret_cast<void *>(Attachers)},
 };
 
 }  // namespace

@@ -7,7 +7,10 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Properties;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.LockSupport;
 
 /**
@@ -247,6 +250,51 @@ public class App {
     }
 
     public static Object stormIndex(Object[] a) { return stormIndex; }
+
+    static AtomicBoolean ended;
+    static AtomicInteger late;
+
+    /** a: the shared classes, which one is next, whether the run has ended, the calls made after that. */
+    public static Object stormStop(Object[] a) {
+        String[] classes = (String[]) a[0];
+        AtomicInteger next = (AtomicInteger) a[1];
+        ended = (AtomicBoolean) a[2];
+        late = (AtomicInteger) a[3];
+        // One thread only: two that begin a class and its subclass wait for each other forever.
+        start("b-classes", () -> {
+            while (true) {
+                int n = next.getAndIncrement();
+                try {
+                    Class.forName(classes[n % classes.length], true, null);
+                } catch (Throwable t) {
+                    // fails without the stop too, or the driver finds it
+                }
+            }
+        });
+        for (int i = 0; i < 2; i++) {
+            start("b-locks-" + i, () -> {
+                Properties properties = System.getProperties();
+                for (int n = 0;; n++) {
+                    synchronized (properties) {
+                        properties.setProperty("storm", "" + n);
+                        properties.forEach((key, value) -> {
+                            if (!(key instanceof String)) throw new IllegalStateException();
+                        });
+                    }
+                    Thread.yield();
+                }
+            });
+            start("b-starter-" + i, () -> {
+                while (true) start("b-started", App::attached);
+            });
+        }
+        return null;
+    }
+
+    /** The body of a short thread. */
+    public static void attached() {
+        if (ended.get()) late.incrementAndGet();
+    }
 
     static Socket connectedPair(List<Object> sockets) throws Exception {
         ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());

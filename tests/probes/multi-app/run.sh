@@ -16,15 +16,18 @@ mkdir -p "$results"
 export DINE_PROBE_PREFIX=$prefix
 "$here/build.sh" > "$results/build.log" 2>&1 || { tail -n 20 "$results/build.log" >&2; echo "run.sh: build.sh failed (results/build.log)" >&2; exit 1; }
 cases=(wait park park-fresh park-unpark sleep read-inject read-shutdown read-close read-rawclose busy catchall juclock blocked frozen
-  clinit storm-control storm native-careful native-careless)
+  clinit storm-control storm native-careful native-careless
+  storm-stop-control storm-stop)
 
 vm() {  # vm <log name> <driver args...>; stdout to <name>.log, stderr to <name>.err
   local log=$results/$1.log err=$results/$1.err work
   shift
   work=$(mktemp -d)
+  local mode=()
+  [[ $* == *storm-stop* ]] && mode=(-Xone-process)
   env LD_LIBRARY_PATH="$prefix/lib" ANDROID_DATA="$work" XDG_CACHE_HOME="$work" ANDROID_LOG_TAGS='*:e' \
     timeout 300 "$prefix/bin/dalvikvm" -Xint -Xusejit:false -Xnorelocate -XX:DumpNativeStackOnSigQuit:false \
-    -Xcheck:jni -Djava.library.path="$out" -Dprobe.dir="$out" -Dprobe.extrajar="${DINE_PROBE_EXTRA_JAR:-}" \
+    -Xcheck:jni ${mode[@]+"${mode[@]}"} -Djava.library.path="$out" -Dprobe.dir="$out" -Dprobe.extrajar="${DINE_PROBE_EXTRA_JAR:-}" \
     -Dprobe.bootjars="$prefix/lib/java/dex/art/core-oj-hostdex.jar:$prefix/lib/java/dex/art/core-libart-hostdex.jar" \
     -cp "$out/driver.jar" probe.Driver "$@" > "$log" 2> "$err"
   local rc=$?

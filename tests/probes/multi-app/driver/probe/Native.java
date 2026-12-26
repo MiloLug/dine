@@ -29,4 +29,19 @@ final class Native {
 
     /** A C thread attached into {@code group} that calls static {@code method()V} of {@code cls} in a loop. */
     static native void startNativeCaller(ThreadGroup group, Class<?> cls, String method, boolean careless);
+
+    static native void setTag(ThreadGroup group, long tag);
+
+    /** {@code art_stop_app}. */
+    static native boolean stopApp(ThreadGroup group);
+
+    static native int appThreads(long tag);
+
+    /** Monitors that no live thread will release. */
+    static native int ownerlessMonitors();
+
+    /** A C thread that attaches into {@code group}, calls {@code method()V} and detaches, until it can't attach. */
+    static native void startAttacher(ThreadGroup group, Class<?> cls, String method);
+
+    static native int attachers();
 }
