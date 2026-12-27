@@ -482,6 +482,12 @@ SCENARIOS = (
     # the driver names its session file my:app.apk; the registry joins stored paths with ':'
     Scenario("session_named", "session-named:ext", "Install", _installed("dev.dine.pkg.ext"),
              rows=_row("dev.dine.pkg.ext")),
+    # a signature block that doesn't hold, and an app that changes its own providers so that it would: ATL sees an
+    # unsigned package, and the names of unknown digests, the providers and their classes stay the platform's;
+    # and a changed package with its genuine signature, and an app whose own charset has the alias UTF-8
+    *(Scenario(f"session_forged_{trick}", f"session-forged:{trick},ext", "Install",
+               (*_installed("dev.dine.pkg.ext")[:3], "signers 0", _installed("dev.dine.pkg.ext")[3]),
+               rows=_row("dev.dine.pkg.ext")) for trick in ("alias", "verification", "providers", "charset")),
     Scenario("session_provider_conflict", "session:provdup", "Install",
              ("status -1 dev.dine.pkg.provdup", "status 5 dev.dine.pkg.provdup"), setup=("app",),
              rows=_row("dev.dine.pkg.provdup", absent=True)),

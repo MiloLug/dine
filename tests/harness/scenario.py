@@ -15,6 +15,7 @@ from common import ROOT
 from dine.viewtree import Tree
 
 APKS = ROOT / "dine-atl/tests/interpreter/apks"         # the test APKs' sources
+PACKAGE = ROOT / "dine-atl/tests/package"
 GOLDENS = ROOT / "dine-atl/tests/interpreter/goldens"   # the files scenarios compare against
 TIMEOUT = 60        # s a row may take
 LINE_TIMEOUT = 30   # s of quiet before a wanted line fails
@@ -34,6 +35,7 @@ class Apk:
     file: Path | None = None   # used as it is
     bundled: str | None = None   # its path in Dine's dev bundle (tools/libexec/build-ios-dev.sh)
     package: str | None = None   # as a failure's report names it; None: by its file's name
+    key: Path | None = None   # signs what the runner builds
 
     @property
     def reported_as(self) -> str:
@@ -56,8 +58,8 @@ def third_party(file: str) -> Apk:
 
 
 def package_fixture(name: str) -> Apk:
-    """The package suite's fixture app, in Dine's bundle only."""
-    return Apk(name, bundled=f"dev/package/{name}.apk")
+    """The package suite's fixture app of that name."""
+    return Apk(name, src=PACKAGE / "fixtures" / name, bundled=f"dev/package/{name}.apk", key=PACKAGE / "keys/a.p12")
 
 
 @dataclass(frozen=True)
@@ -519,6 +521,7 @@ class Scenario:
     serial: bool = False   # timing-bound: runs alone, after the other rows
     one_process: bool = True   # False: a headless row that doesn't hold on headless-one
     timeout: float | None = None   # s; None: the target's
+    beside: tuple[Apk, ...] = ()   # APKs that its app reads, built into its own's directory
 
     @property
     def starts(self) -> tuple[Start, ...]:
@@ -572,6 +575,7 @@ class Sweep:
     path: Sequence
     at_least: int   # calls the counting run has to find
     targets: tuple[str, ...] = ("headless-one",)
+    beside: tuple[Apk, ...] = ()
 
     @property
     def apks(self) -> list[Apk]:

@@ -114,8 +114,9 @@ compiled out, and the 41 `OsConstants` iOS lacks keep their Java default 0.**
 
 **ICU charset lookup throws `IllegalCharsetNameException` for `x-UTF-16,version=1`.**
 - Repro: runtime suite `062-character-encodings` (expected failure).
-- `Charset.availableCharsets()` throws the same for every app, so no test covers it for an app's own character set
-  (:=MA3::T16=:). The fix needs a row: the app sees its own set there, other apps don't.
+- `Charset.availableCharsets()` throws the same for every app, so no test covers it for an app's own character set (`Charset.put`,
+  :=MA3::T16=:). The fix needs a row: the app sees its own set there, other apps don't, and a set whose name the platform knows as an
+  alias isn't listed at all, as `forName` says.
 
 ### ART-17
 
@@ -494,7 +495,7 @@ the app's own thread, and only `FinalizerDaemon`'s are watched; Android ends the
 **Per process, `java.io.tmpdir` is `/tmp` and ART doesn't know the app's target SDK.** Android sets both when it binds the app, with the
 package name and the data directory; libcore's target SDK is the newest here. With `-Xone-process` each run has all four.
 - State: open, a present limit of the per-process builds (:=MA3::T15=:).
-- Owner: none yet.
+-
 - Where: `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` `start`, `src/shared/app.c` (`art_set_app_info`).
 
 ### ART-73
@@ -509,7 +510,7 @@ for a language without data an app gets the names of the VM's default, not of it
   watchdog or the list of shutdown hooks it serves is the VM's (`ForkJoinPool`'s common pool, okio's `AsyncTimeout`,
   `Runtime.addShutdownHook`).
 - State: open, a present limit, by reading (:=MA3::T15=:).
-- Owner: none yet.
+-
 
 ### ART-74
 
@@ -517,7 +518,7 @@ for a language without data an app gets the names of the VM's default, not of it
 okhttp, okio, Conscrypt, BouncyCastle and ICU, and the deprecated field `Logger.global`. They belong to the VM's `LogManager`; on
 Android they are the app's.
 - State: open, a present limit (:=MA3::T15=:).
-- Owner: none yet.
+-
 
 ### ART-75
 
@@ -584,6 +585,32 @@ through the class loader of the thread that asks first, holds the shared `Level`
 - Owner: :=multi-app::MA4=:.
 - Where: `dine-art/libcore/ojluni/src/main/java/java/util/logging/Level.java`.
 
+### ART-82
+
+**An app that writes into BouncyCastle's deprecated `X509Name` tables changes them for every app.** With `-Xone-process` its public static
+tables (`DefaultSymbols`, `RFC2253Symbols`, `DefaultLookUp` and others) and `DefaultReverse` are one for all.
+- Effect: how other apps' names are printed and parsed by this class (`com.android.org.bouncycastle.asn1.x509.X509Name`). No check uses it;
+  only a repackaged class reaches it.
+- State: open, by reading (:=MA3::T16=:, 2026-12-27). Owner: :=multi-app::MA4=:.
+
+### ART-83
+
+**An app that replaces `libcore.io.Libcore.os` changes every app's file and socket calls.** `os` and `rawOs` are public static fields that
+aren't final, one for all apps with `-Xone-process`. Some hooking libraries put an `Os` of their own there; it stays after the app's end.
+- State: open, a present limit (:=MA3::T16=:, 2026-12-27). Owner: :=multi-app::MA4=:.
+- Fix: `@AppStatic` refuses public fields that aren't final, and every I/O call reads `os`, so a value per app needs its cost measured
+  first.
+
+### ART-84
+
+**The check of an APK signed with scheme v1 refuses no weak digest or key.** The platform defines no `jdk.jar.disabledAlgorithms`
+(`dine-art/libcore/luni/src/main/java/java/security/security.properties`; AOSP's file has none either), so MD5 and short RSA keys pass.
+- State: open, by reading (:=MA3::T16=:, 2026-12-27). Owner: :=atl-port::M8a=:, with :=bug-tracker::ATL-495=:.
+- Fix: a value there takes effect at once, since `JarConstraints` applies it whatever an app sets. Before one is chosen, measure the
+  digests, signature algorithms and key sizes of the real old APKs in `third_party/apks`.
+- Not tried: what the installer does with an APK signed with v2 or v3 only, and with one whose v1 signature is fine and whose v2 block
+  doesn't fit.
+
 ### ART-85
 
 **One app's stack overflow in a shared class's initializer breaks the class for every app.** ART marks a class whose initializer
@@ -600,6 +627,63 @@ throws `NoClassDefFoundError` until Dine quits. On Android this breaks only the 
   1038 KB. A native thread may attach with 48 KB, too little for such a check. The phone's numbers aren't measured. It doesn't help against `OutOfMemoryError`.
 - Where: `dine-art/art/runtime/class_linker.cc` `InitializeClass`.
 
+### ART-87
+
+**Threads of no app share the platform's TLS objects, and two setters still change them.** With `-Xone-process` a thread of no app, which
+can be the native one of any app, gets the platform's own `SSLContext`, socket factories and trust manager. `SSLContext.init()` on them is
+refused, but `Conscrypt.setNamedGroups` on the default `SSLSocketFactory` and `setNetworkSecurityPolicy` on Conscrypt's default trust
+manager go through. One app can so choose the key exchange groups for other apps' native threads, or have its policy object called in their
+handshakes and stop them. By reading, no certificate chain is accepted that wasn't before: the policy is asked about certificate
+transparency only. BouncyCastle's `X500Name.setDefaultStyle` on such a thread likewise sets the style of names for all of them, and with it
+how two names are compared; what that changes there wasn't looked at.
+- State: open, a present limit (:=MA3::T16=:, 2026-12-27). Owner: :=multi-app::MA4=:.
+- Where: `dine-art/libcore/ojluni/src/main/java/javax/net/ssl/SSLContext.java`, `SSLSocketFactory.java`,
+  `dine-art/external/conscrypt/common/src/main/java/org/conscrypt/SSLParametersImpl.java`,
+  `dine-art/external/bouncycastle/bcprov/src/main/java/org/bouncycastle/asn1/x500/X500Name.java`.
+- Fix: give each caller there a factory and a trust manager of its own, or refuse the setters as `init()` does, the style's too.
+
+### ART-88
+
+**What an app registers with ICU counts for every app.** With `-Xone-process` ICU's registries are the VM's. Shown on Linux: after one app's
+`android.icu.text.Collator.registerInstance` for a language, another app's `java.text.Collator` for it sorts by those rules;
+`BreakIterator.registerInstance` does the same to `java.text.BreakIterator`; `NumberFormat.registerFactory` changes
+`android.icu.text.NumberFormat`, not `java.text`'s; `Transliterator.registerInstance` replaces a platform transliterator of the same name.
+`UnicodeSet.setDefaultXSymbolTable` is one hook for all (by reading). All are hidden API on Android. An ended app stays in memory through
+them (:=bug-tracker::ART-66=:), by reading: `ICUService.factories` and `TransliteratorRegistry.registry` hold the registered objects
+strongly, and only `unregister` takes them out. Looked at and found to take no app's object into a shared table: `java.util.Currency` for a
+country (run), the calendars of `java.time`, URL and content handlers, the cache of open jar files, SQL drivers, file system providers and
+file type detectors, `ObjectStreamClass` and annotation caches (their keys are classes). `ZoneRulesProvider` is :=bug-tracker::ART-75=:.
+- State: open, a present limit (:=MA3::T16=:, 2026-12-27). Owner: :=multi-app::MA4=:.
+
+### ART-89
+
+**A `ResourceBundle` that one app makes under the system class loader is found by every app.** With `-Xone-process`,
+`ResourceBundle.getBundle(name, locale, ClassLoader.getSystemClassLoader(), control)` puts what the app's `Control.newBundle` returns into
+`ResourceBundle.cacheList`. The key is name, locale and class loader; the `Control` isn't part of it, and the system class loader is the
+same object for all apps. Shown on Linux for `sun.util.logging.resources.logging` in German: another app then gets the first one's texts
+through the system class loader, and `Level.getLocalizedName()` too when its context class loader is that one. It works only for a name and
+locale that nobody asked for before. Only public API is needed. What holds the entry after the app's end: `cacheList` is a static map, its
+value a `SoftReference` to the bundle, so the bundle and the app's classes stay until ART clears soft references; the key's reference to the
+loader is weak but that loader never goes. The platform's own lookups without a loader use a private one (`RBClassLoader`) that no app can
+name.
+- State: open, a present limit (:=MA3::T16=:, 2026-12-27). Owner: :=MA3::T25=:.
+- Repro for the row: `.orchestrator/ma3/tasks/16-tls-providers/tools/shared/Bundle.java` (`VM=-Xone-process java.sh <dir>/shared Bundle`).
+- Where: `dine-art/libcore/ojluni/src/main/java/java/util/ResourceBundle.java`.
+- Fix: a cache per run.
+
+### ART-90
+
+**A thread's coder cache takes an app's charset for the platform's of the same name.** `sun.nio.cs.ThreadLocalCoders` keeps three decoders
+and encoders per thread and finds them by the charset's name. After an app calls `decode()` on its own charset that is called `UTF-8`,
+`StandardCharsets.UTF_8.decode()`, `java.net.URI` and `sun.net.www.ParseUtil` on that thread use the app's decoder until it falls out. It
+stays on the app's own threads, on Android too. `new String(bytes, "UTF-8")` doesn't use this cache. The check of a signed package runs on
+the installing app's thread, so on one that the app can have prepared, but it never asks this cache: on such a thread a signed jar kept its
+signer, a changed one was refused, and none of the app's coders was asked (run on Linux in both process modes, EC signers with a printable
+and a BMP name; `.orchestrator/ma3/tasks/16-tls-providers/tools/shared/Coders.java`).
+- State: open, older than MA3 (:=MA3::T16=:, 2026-12-27).
+- Where: `dine-art/libcore/ojluni/src/main/java/sun/nio/cs/ThreadLocalCoders.java`.
+- Fix: keep the charset that was asked for beside the coder and compare by identity.
+
 ## ATL
 
 ### ATL-2
@@ -614,7 +698,6 @@ throws `NoClassDefFoundError` until Dine quits. On Android this breaks only the 
 **Gesture exclusion rects follow a translation only at the next layout pass.**
 - Where: `dine-atl/src/api-impl/android/view/Window.java` `sendExclusion` runs after each layout pass and each scroll.
 - Effect: after a translation the edge recognizer uses the old rect until the next layout pass.
-
 
 ### ATL-5
 
@@ -1200,7 +1283,6 @@ of 8 starts (the order of layouts, not looked into; not compared with the time b
 - Fix: a width and a height per drawable in the slot, as `ui_image_set_drawable` has.
 - Where: `dine-atl/src/slots/ui.h`, `src/backends/ui/gtk/text.c`, `src/api-impl/android/widget/TextView.java`.
 
-
 ### ATL-113
 
 **Unchecked: after a GTK font change a TextView's Paint keeps the old default size.** The
@@ -1555,7 +1637,6 @@ where uikit has the covered state; on sway a press on the app's window raises th
   where the theme says so.
 - State: open; from the overhaul A7 audit (A7-16, stage rows M2-6 and M6b2-5).
 - Where: `dine-atl/src/backends/ui/gtk/dialog.c`, `window.c`, `src/shared/windows.c`.
-
 
 ### ATL-163
 
@@ -2727,7 +2808,7 @@ queue item.
 `Thread.getContextClassLoader()` in an app don't find the app's classes, in both process modes. libcore's own lookups (JDBC drivers,
 the preferences factory, the log manager) take the app's loader from `CleanupDomain.classLoader` with `-Xone-process`.
 - State: open, a present limit (:=MA3::T15=:).
-- Owner: none yet.
+-
 - Where: `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` `classLoader`.
 
 ### ATL-487
@@ -2752,6 +2833,13 @@ started service, a thread or a receiver works until the system needs the memory.
 200 and expects the position 200 at once. By reading: when the seek ends before the look, the player plays on and the place has moved.
 - State: open; 2 of 7 runs beside a build, 2026-12-27.
 - Where: `dine-atl/tests/media/desktop_player_test.c`; `tools/dine test native --gtk -f media-desktop-player`.
+
+### ATL-490
+
+**The manifest's `usesCleartextTraffic` and `networkSecurityConfig` have no effect.** There is no `android.security.NetworkSecurityPolicy`:
+every app may use cleartext and trusts what the system trusts.
+- State: open (:=MA3::T16=:, 2026-12-27).
+- Fix: libcore's `NetworkSecurityPolicy` is per app since :=MA3::T16=:, so ATL only has to set it.
 
 ### ATL-491
 

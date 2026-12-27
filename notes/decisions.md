@@ -713,8 +713,24 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   default, as AOSP has them for apps that don't target 17: some servers reset on the larger first message.
 - iOS checks the host in SecTrust only under endpoint identification `HTTPS`, as `TrustManagerImpl` does. Roots of
   installed profiles count there (:=bug-tracker::ART-47=:).
-- `HttpsURLConnection`'s default `HostnameVerifier` is each app's own, kept in its `CleanupDomain`. A thread of no app
-  has okhttp's.
+- The defaults of TLS (`SSLContext`, the socket factories, `HttpsURLConnection`'s) and `NetworkSecurityPolicy` are each
+  run's own, and so are the caches behind them. A run starts with the platform's; a thread of no app always gets the
+  platform's, whatever such a thread has set.
+- The provider list and the security properties are each run's own. A run starts with the VM's as they stood when the
+  first app started; threads of no app share the VM's, and what one of them sets counts there.
+- The check of a signed jar uses fixed providers, copied anew for each verification, fixed algorithm names, and the platform's
+  constraints with the app's added (`sun.security.jca.Providers`, `sun.security.util.JarConstraints`): an app that
+  installs a package runs that check.
+- A package can be signed with an RSA key, an EC key on a curve that Conscrypt has (P-224, P-256, P-384, P-521) or a DSA key.
+  Any other counts as unsigned, and the log names the key: BouncyCastle has more curves, but its curve code goes by
+  objects that an app can reach, so the check takes only DSA from it.
+- `Conscrypt.newProviderBuilder().isTlsV1Enabled(true)` throws, in every process mode: no app gets TLS 1.0 or 1.1.
+- A name or alias that ICU knows always gives ICU's `Charset`, in every process mode. A `CharsetProvider`'s charset is found
+  by the name the provider was asked for, not by its aliases, and is that run's own. On Android the first lookup of an
+  app's charset also puts it under each of its aliases, `UTF-8` too if it has that one. A thread of no app asks the
+  provider each time, so an app's native thread without the app's context class loader doesn't find it.
+- A present limit of several apps in one process: an app that writes private fields by reflection or runs native code can
+  still reach another app's TLS and provider state.
 - Provider order: Conscrypt's two, Bouncy Castle, `CertPathProvider`. Harmony's `Crypto` provider is gone, as in
   Android 9.
 - ICU4J's time zone data is newer than ICU4J itself: version, source and the steps for an update are in

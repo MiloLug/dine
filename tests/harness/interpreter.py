@@ -119,7 +119,8 @@ class HeadlessSession(Process):
 
     def __init__(self, sc: Scenario, work: Path, apks: Path, build: Path):
         super().__init__(command(sc.starts, apks), work, build,
-                         headless.env(os.environ, work / "data", sc.starts[0].env))
+                         headless.env(os.environ, work / "data",
+                                      {**sc.starts[0].env, "DINE_TEST_FIXTURES": str(apks)}))
         self._apks = apks
 
     centre = staticmethod(scenario.tree_centre)
@@ -625,7 +626,7 @@ def setup(target: Target) -> Setup:
 def build_apks(rows: dict[str, Scenario], s: Setup) -> None:
     """The rows' APKs: built against the target's build; on ios Dine's bundle has them (tools/dine ios run)."""
     sources: dict[Path, list[Apk]] = {}   # each with its renamed() copies
-    for a_ in {a for sc in rows.values() for a in sc.apks}:
+    for a_ in {a for sc in rows.values() for a in (*sc.apks, *sc.beside)}:
         if s.target is IOS:
             if not a_.bundled:
                 sys.exit(f"{a_.name} isn't in Dine's bundle (tools/libexec/build-ios-dev.sh)")
@@ -635,7 +636,7 @@ def build_apks(rows: dict[str, Scenario], s: Setup) -> None:
             sys.exit(f"missing {a_.file or a_.name}: docs/first-run.md lists the APKs")
     for src, apks in sources.items():
         try:
-            apk.build(src, s.apks / f"{src.name}.apk", atl=s.java,
+            apk.build(src, s.apks / f"{src.name}.apk", key=apks[0].key, atl=s.java,
                       copies={a_.package: apk_file(a_, s.apks) for a_ in apks if a_.name != src.name})
         except subprocess.CalledProcessError as e:
             sys.exit(f"building {src} failed: {e}")

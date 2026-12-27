@@ -108,12 +108,8 @@ found are in `findings-native-faults.md`.
 - `[ ]` libcore's VM-wide statics behind the app record (`findings-runtime.md` table); drop the
   `-Djava.io.tmpdir`. ART's target SDK and process package name per app (`Runtime`,
   `VMRuntime`).
-- `[ ]` The TLS state that apps share through ordinary API: `SSLContext.setDefault` and the default context with its
-  trust manager and session cache, `HttpsURLConnection`'s default socket factory (its default verifier is per app since
-  2026-12-25; :=bug-tracker::ART-30=:), libcore's
-  `NetworkSecurityPolicy`, the provider list, and `javax.net.ssl.trustStore` and its siblings, from which the default
-  context takes its roots when it is made. Conscrypt's own checks no longer depend on the verifier or the provider
-  list (`notes/decisions.md`, dine-art).
+- `[x]` The TLS state that apps share through ordinary API: default contexts and factories, `NetworkSecurityPolicy`, the
+  provider list, the trust store properties (:=MA3::T16=:; `notes/decisions.md`, dine-art).
 - Done when: on headless-one each failure kind in one app leaves the other app running
   (a test per kind).
 
