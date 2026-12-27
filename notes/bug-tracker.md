@@ -114,6 +114,8 @@ compiled out, and the 41 `OsConstants` iOS lacks keep their Java default 0.**
 
 **ICU charset lookup throws `IllegalCharsetNameException` for `x-UTF-16,version=1`.**
 - Repro: runtime suite `062-character-encodings` (expected failure).
+- `Charset.availableCharsets()` throws the same for every app, so no test covers it for an app's own character set
+  (:=MA3::T16=:). The fix needs a row: the app sees its own set there, other apps don't.
 
 ### ART-17
 
@@ -2755,6 +2757,9 @@ started service, a thread or a receiver works until the system needs the memory.
 
 **Another app that reads a clip gets no extras of its Intent when one of them can't be read there**: a binder, a file, or a class the
 reader lacks. ATL's `Bundle` reads all extras at once; on Android only the read of that extra fails.
+- An app's `Parcelable` whose `writeToParcel` throws gives the clip no Intent for other apps, and one whose `CREATOR` throws gives the
+  reader null (`ATLClipboard.parcelled` and `intent` catch every `RuntimeException`); on Android the first exception goes to the caller of
+  `setPrimaryClip`, the second to the code that reads the extra.
 - State: open, a present limit, in the one-process mode (:=MA3::T12=:, 2026-12-27).
 - Where: `dine-atl/src/api-impl/android/os/Bundle.java`, `android/atl/ATLClipboard.java`.
 
@@ -2768,18 +2773,6 @@ thread "atl-ends" has written the report; the text is on stderr only.
   `app_end.c` still holds, with a timed lock on `queue_lock`.
 - Owner: :=multi-app::B1=:.
 - Where: `dine-atl/src/shared/app_end.c`.
-
-### ATL-493
-
-**Three failed starts of a component give another text than Android's.** The failure is reported and the app ends; only the words differ.
-- A class that is missing: "Unable to start activity" for a start with `FLAG_ACTIVITY_CLEAR_TOP` (`ContextImpl.startActivity`), and
-  "Unable to start job service" (`JobScheduler.Job.start`), since both load the class themselves first. Android says
-  "Unable to instantiate activity ComponentInfo{...}" and "Unable to instantiate service ...".
-- A component whose class has the wrong type: a bare `ClassCastException`, without the component's name.
-- An exception in an activity's `attachBaseContext` goes out without "Unable to start activity ComponentInfo{...}" around it. Android's
-  text is from memory here, to be read at the tag.
-- State: open, by reading (:=MA3::T12=:, 2026-12-27); older than it.
-- Fix: the class is loaded only in `ATLLoadedApp.newComponent`, which has Android's texts, and the type is checked there.
 
 ### ATL-494
 
@@ -2806,6 +2799,66 @@ newline apart, so a failed start (`start_failed`'s `ExceptionDescribe`) and an a
   app reaches in. `notes/apk-check.md` lists what the present Java check touches and how an app could reach it. The check reads a file that
   no descriptor of the app writes to, for one a copy made at the commit. The cost has to be measured: `dine-atl/doc/Envs.md` names the present way as a setting for speed.
 - Where: `dine-atl/src/api-impl/android/content/pm/PackageParser.java`, `android/atl/ATLInstaller.java`.
+
+### ATL-496
+
+**An exception in a lifecycle callback is reported without Android's words.** ATL's report and crash window say
+"java.lang.IllegalStateException: ..." where Android says "java.lang.RuntimeException: Unable to resume activity {...}:
+java.lang.IllegalStateException: ...". The app ends either way. Only the creation of a component has the words (:=MA3::T14=:).
+- AOSP wraps an `Exception` of the callbacks below, not `SuperNotCalledException`; an `Error` goes out as it is. `onStart`, `onRestart`,
+  `onPostCreate`, `onRestoreInstanceState` and an `onNewIntent` without a resume have no words there either (`handleStartActivity`, `performRestartActivity`, `handleNewIntent`). Texts, read at
+  `android-security-10.0.0_r75` in `ActivityThread.java` (C: `ComponentInfo{package/class}`, S: `{package/class}`), each followed by `: ` and the exception:
+  - `Activity.onCreate`: "Unable to start activity C" (3269)
+  - `onResume`, and `onNewIntent` of an intent that waited for the resume: "Unable to resume activity S" (4204)
+  - `onPause`: "Unable to pause activity S" (4502, 4879)
+  - `onCreateDescription`: "Unable to save state of activity S" (4586)
+  - `onStop`: "Unable to stop activity S" (4622)
+  - `onRetainNonConfigurationInstance`: "Unable to retain activity S" (4918)
+  - `onDestroy`: "Unable to destroy activity S" (4940)
+  - `Application.onCreate`: "Unable to create application <class>" (6464)
+  - `Service.onUnbind`: "Unable to unbind to service <service> with <intent>" (4022); `onDestroy`: "Unable to stop service <service>" (4135)
+  - a manifest receiver's `onReceive`: "Unable to start receiver C" (3796); a registered one's: "Error receiving broadcast <intent> in <receiver>"
+    without the exception's text (`LoadedApk.java` 1561)
+  - `ContentProvider.onCreate`: "Unable to get provider <class>" (6987), :=bug-tracker::ATL-498=:
+  - `JobServiceEngine`'s `onStartJob` and `onStopJob`: a `RuntimeException` made of the exception alone (`JobServiceEngine.java` 112)
+- Rows that expect the bare text: `crash:create`, `start`, `resume`, `pause`, `destroy`, each `crash:beside-` row of these and `crash:twenty`;
+  `ends:crash-application`, `crash-create`, `crash-resume`; `failures:crash-main`, `crash-desktop-main`.
+- Where: `dine-atl/src/api-impl/android/app/Activity.java`, `dine-atl/src/shared/activity.c`, `dine-atl/src/shared/startup.c`,
+  `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` (`unable` makes the words).
+- State: open (:=MA3::T14=:, 2026-12-27).
+
+### ATL-497
+
+**Some exceptions end the app where Android gives them to a caller, or the other way round.** Present limits.
+- gtk: GTK can call the app back while a Java native runs, and its own frames lie between, so the exception can't go to the Java caller.
+  The app ends where Android lets the caller catch: a view's `onMeasure` under `View.measure` of a view that GTK measures
+  (`View.native_measure`), a text field's focus and text callbacks under `native_setFocused`, `onScrollChanged` under `scrollTo` with a
+  position that GTK corrects (`native_scrollTo`).
+- All builds: a `dismiss()` made while the dismissed window itself is laid out or drawn, and every `WindowManager.removeView` (ATL's calls
+  `removeViewImmediate`, `WindowManagerImpl.java`). Android posts the removal then (`ViewRootImpl.die`, `MSG_DIE`), so an
+  exception from `onWindowVisibilityChanged` leaves the main loop and ends the app; ATL removes the window at once and gives it to the caller. The `removeView` case is older than MA3.
+- State: open, by reading the code and `ViewRootImpl.java` at `android-security-10.0.0_r75` (:=MA3::T14=:, 2026-12-27).
+- Where: `dine-atl/src/api-impl-jni/views/AndroidLayout.c`, `dine-atl/src/backends/ui/gtk/`, `dine-atl/src/shared/windows.c`.
+- Fix: gtk lays out only through Java, and posts what it reports under a native; a removal by `removeView` or during the window's own traversal is posted.
+
+### ATL-498
+
+**A provider whose `onCreate` or constructor fails is logged, and the app starts without it.** Android ends the app: "Unable to get provider
+<class>: <exception>" (`ActivityThread.installProvider`). In ATL an app may start only because of this, for example when a provider needs
+something ATL lacks; no such app is known: no kept log of an app has the line.
+- State: open (:=MA3::T14=:, 2026-12-27; answer 9 keeps it logged). `ends:exit-provider` and the note in `tests/interpreter/ends.py` show it.
+- Where: `dine-atl/src/api-impl/android/atl/ATLProvider.java`.
+- Fix: `throw ATLLoadedApp.unable("get provider " + className, e)`, once the apps at hand start with it; the row `ends:crash-provider` then exists.
+
+### ATL-499
+
+**A receiver's exception reaches the sender of the broadcast.** `sendBroadcast` calls `onReceive` at once on the sender's thread
+(:=bug-tracker::ATL-36=:, :=general-todo::ATL-278=:), so the exception comes out of `sendBroadcast`, where the sender can catch it, and the
+receivers after it get nothing. On Android it leaves the main loop and ends the app, and never reaches the sender.
+- Same for a manifest receiver whose class can't be made ("Unable to instantiate receiver ...").
+- State: open, by reading (:=MA3::T14=:, 2026-12-27).
+- Where: `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` `receiveBroadcast`.
+- Fix: comes with ATL-36: a broadcast posted to the receiver's thread ends the app as any message does.
 
 ## DINE
 

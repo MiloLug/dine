@@ -357,17 +357,13 @@ glyphs' edges fall.
   (`host/cli/main.c`, `main-executable/main.c`); only ART's half has a test (`dine-0005`);
 - the gtk host's brightness path (GNOME's power settings over D-Bus, else `/sys/class/backlight`,
   its save file and restore): the scripts read only the cli host's `host: brightness` lines;
-- a throw in `Application.onCreate`, in an activity's `onStop`, in an insets or observer callback:
-  the crash APK covers onCreate, onResume, a posted Runnable, onLayout, onPause, onDestroy (end the
-  app) and onMeasure, onDraw (printed and cleared);
+- a throw in an activity's `onStop` or in an insets callback: no row has one;
 - the results of activities that `FLAG_ACTIVITY_CLEAR_TOP` closes (`RESULT_CANCELED` at their
   callers);
 - the embedded host keeping a night mode set before the app's start (`embedded.c`): iOS only, and
   no run sets one in that window;
 - code-path proof only (A3): the local refs the gtk host drops for the activities it starts, and the
-  class ref of a popup answer; the cost of glib's `g_main_context_pending` per message is unmeasured;
-- a view whose `onDraw` threw drawing again at a later `invalidate()` (M5a-3: the crash APK shows
-  only that the app goes on).
+  class ref of a popup answer; the cost of glib's `g_main_context_pending` per message is unmeasured.
 
 ### ATL-133
 
@@ -516,17 +512,6 @@ it.
 - State: open; found 2026-11-21 (overhaul A6, stage rows M3-8, PreM4-M4a-7, M4b-6, M4b-7, M4c-4,
   M4c-8 to M4c-10, M5c-6, M5c-11, M5c-12, M6a-7, M6b1-11, bugs-ab-2, -3, -6, -7, -8, late-1 to
   late-4).
-
-### ATL-148
-
-**Callbacks that print an app's exception and go on are not yet taken up by multi-app's per-app
-handler.** The measure, draw, input, click and dialog-result upcalls (`atl_upcall_*` in
-`src/shared/upcall.c` and `input.c`, `windows.c`, `android_widget_PopupMenu.c`) print and clear
-the exception; :=multi-app::MA3=:'s first item names only `ThreadGroup.uncaughtException`.
-- Owner: :=multi-app::MA3=: (`notes/multi-app-support/todo.md`, first item).
-- Found 2026-11-20 (overhaul A5b, stage row M6a-3).
-- gtk differs: a view's draw and its signal callbacks exit where the records backends' draw and
-  uikit's input print (:=atl-port::M6a=:'s Open line).
 
 ### ATL-149
 

@@ -280,12 +280,11 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   centres as Skia's non-antialiased fill; upstream's cairo natives are gone. Port upstream Region
   fixes into the shared code.
 - An app exception that reaches C where Android's main loop would see it goes to
-  `exit_on_exception` (`src/api-impl-jni/util.c`), the thread's uncaught handler; the upcalls that
-  print and clear (measure, draw, input, click, dialog result) keep doing so, through
-  `clear_app_exception`, whose `atl: app exception cleared:` line fails a framework run and a run on
-  the phone (`test interpreter --ios`, `test apps --ios`, `test smoke`). On gtk a view's draw ends
-  the app instead (WrapperWidget's snapshot). In ported upstream code that describes an exception
-  and goes on, call `exit_on_exception` instead.
+  `exit_on_exception` (`src/shared/app_end.c`), the thread's uncaught handler. The ones Android logs
+  (a SQL function, text-to-speech) and those of ATL's own code go through `clear_app_exception`, whose `atl: app exception
+  cleared:` line fails a framework run and a run on the phone (`test interpreter --ios`, `test apps
+  --ios`, `test smoke`). In ported upstream code that describes an exception and goes on, call
+  `exit_on_exception` instead.
 - Rotations from degrees go through `matrix_init_rotate` (`src/shared/matrix.h`), Skia's snap of a
   sin or cos near 0; upstream's graphene rotate calls in Matrix and the record canvas are gone.
 - Path is ours: a `struct gfx_path` of verbs and points (`src/shared/path.c`, arcs and round

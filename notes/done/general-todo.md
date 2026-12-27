@@ -6,6 +6,10 @@ Entries of `notes/general-todo.md` that are done, in its namespace `general-todo
 
 ## Done
 
+### ATL-148
+
+**Callbacks that printed an app's exception and went on.** 2026-12-27, :=MA3::T14=:: they end the app, as on Android.
+
 ### ATL-409
 
 **:=atl-port::M7e=: checks that need a person.** 2026-12-24, by the user on the phone and the PC, no commit: all
