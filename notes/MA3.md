@@ -649,7 +649,7 @@ Repos: superproject, constants in dine-atl, dine-art for 5. Holds the phone.
 5. The stop's search for shared objects on the phone: 7.9 to 9.7 ms in the median, 12.4 ms at worst, at 27000 to 31000 objects (the search ends after 200000 references, about 60 ms by today's rate) (:=MA3::T5=:, 2026-12-26). Again with several apps running and with a large collection in a shared static; a cheaper table for the seen objects, if it is faster.
    The look for held monitors takes 7 us in the median, but 1.7 to 3.9 ms once in each round with Gravity Defied: why.
    The others' longest pause beside a stop (dine-0036's `WaiterAndRunnable`, wanted: at most 10 ms): 5.1 ms after :=MA3::T8=:; after :=MA3::T9=: 5.5 to 8.1 ms in five runs and 17.9 in one. The probe has no control: measure the same loop with
-   no stop beside it, some twenty runs each, and say how much of it is the stop's.
+   no stop beside it, at least 30 runs each; then either the stop is not the cause, or it is fixed. The limit stays, and the stage isn't pushed before.
 6. Memory after an app's end: the bytes that stay per end, measured; why an ended app's dex file can stay mapped, and its fix (:=bug-tracker::ART-66=:); what still holds an ended run after :=MA3::T12=:, by the names its `garbage` row prints; a record per app and package it uses.
 Done when: counts per suite beside the baseline's, each difference explained; nothing slower on the phone beyond the spread, or the reason is agreed; the per-process counts as in :=MA3::T1=:.
 

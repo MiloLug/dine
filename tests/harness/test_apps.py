@@ -28,6 +28,10 @@ class VerdictTest(unittest.TestCase):
         log = RESUMED + b"FATAL EXCEPTION: main\njava.lang.IllegalStateException: x\n"
         self.assertEqual("fatal: java.lang.IllegalStateException: x", verdict(log, WANTED, running=False))
 
+    def test_a_repeated_failure_of_no_app_fails(self):
+        log = RESUMED + b"atl frames 9\natl: D02 again, 2 times: x\n"
+        self.assertEqual("fatal: atl: D02 again, 2 times: x", verdict(log, WANTED, running=True))
+
     def test_exit_fails(self):
         self.assertEqual("exited before 'atl frames '", verdict(RESUMED, WANTED, running=False))
         self.assertEqual("exited", verdict(RESUMED + b"atl frames 1\n", WANTED, running=False))

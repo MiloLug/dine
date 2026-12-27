@@ -19,7 +19,7 @@ GOLDENS = ROOT / "dine-atl/tests/interpreter/goldens"   # the files scenarios co
 TIMEOUT = 60        # s a row may take
 LINE_TIMEOUT = 30   # s of quiet before a wanted line fails
 FAULTS = re.compile(r"^\tat |UnsatisfiedLinkError|JNI DETECTED ERROR|Runtime aborting|FATAL EXCEPTION"
-                    r"|^atl: app failed: |^atl: fail: busy|^dump: (busy|timed out|not posted|no window)")
+                    r"|^atl: app failed: |^atl: D02 again, |^atl: fail: busy|^dump: (busy|timed out|not posted|no window)")
 LOG_PREFIX = re.compile(r"^[VDIWEFA]/[^(]*\(\s*\d+\): ")   # ANDROID_PRINTF_LOG=brief
 LOG_TAG = re.compile(r"^[VDIWEFA]/([^(]*?) *\(\s*\d+\): ")
 POLL_EVERY = 0.2    # s between a poll's queries
@@ -178,7 +178,7 @@ class Dump:
 
 @dataclass(frozen=True)
 class Ends:
-    status: int
+    status: Value
     app: int | None = None   # None: the process
 
 
@@ -516,6 +516,10 @@ class Scenario:
 FAILS = ("throw", "stop")   # what a sweep's failing call does (dine-atl src/shared/test_fail.h)
 
 
+def _status_of_run(ctx: Ctx) -> int:
+    return 10 if ctx.matches("^atl: app failed: ") else 0
+
+
 @dataclass(frozen=True)
 class Sweep:
     """A row of many runs, a process each: a run that counts the methods C calls on the path, then one per call
@@ -543,8 +547,8 @@ class Sweep:
         steps = [*(self.before or ()), *armed]
         for i, step in enumerate(self.path):
             steps += [fail("settle"), step] if i else [step]
-        return Scenario(self.name, start, [*steps, fail("end"), Ends(0)], targets=self.targets,
-                        allow=(r"^\tat ", "^atl: app failed: A01 ") if n and self.kind == "throw" else ())
+        return Scenario(self.name, start, [*steps, fail("end"), Ends(_status_of_run)], targets=self.targets,
+                        allow=(r"^\tat ", "^FATAL EXCEPTION: ", "^atl: app failed: A01 ") if n and self.kind == "throw" else ())
 
 
 @dataclass(frozen=True)
@@ -860,8 +864,8 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
                 if sc.of_class(stream.last):
                     raise Failed(f'got "{got}", want the end of app {step.app}')
             hits = [hit]
-        if int(hits[0][1]) != step.status:
-            raise Failed(f"app {step.app} ended with status {hits[0][1]}, want {step.status}")
+        if int(hits[0][1]) != (want := resolve(step.status, ctx)):
+            raise Failed(f"app {step.app} ended with status {hits[0][1]}, want {want}")
 
     for step in sc.steps:
         if isinstance(step, Command):
@@ -950,8 +954,8 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
             rc = session.wait(max(min(quiet, deadline - time.monotonic()), 0))
             if rc is None:
                 raise Failed("ATL closed its output but still runs")
-            if rc != step.status:
-                raise Failed(f"exit status {rc}, want {step.status}")
+            if rc != (want := resolve(step.status, ctx)):
+                raise Failed(f"exit status {rc}, want {want}")
         else:
             raise TypeError(f"not a step: {step!r}")
 

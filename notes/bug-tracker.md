@@ -2693,6 +2693,13 @@ started service, a thread or a receiver works until the system needs the memory.
 - State: open; nobody has looked whether ATL shows the keyboard twice or the row's step comes too early.
 - Repro: `tools/dine test interpreter -f text:main`, several at once beside a full suite.
 
+### ATL-489
+
+**The native test `media-desktop-player` fails at times under load** ("the place while it seeks"): `seeks()` starts the player, seeks to
+200 and expects the position 200 at once. By reading: when the seek ends before the look, the player plays on and the place has moved.
+- State: open; 2 of 7 runs beside a build, 2026-12-27.
+- Where: `dine-atl/tests/media/desktop_player_test.c`; `tools/dine test native --gtk -f media-desktop-player`.
+
 ## DINE
 
 ### DINE-1

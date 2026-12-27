@@ -30,7 +30,7 @@ TIMEOUT = 60
 SETTLE = 3   # s the app must stay up after its last marker
 # libcore's default uncaught handler; the exception is on the line after its own
 UNCAUGHT = b"FATAL EXCEPTION"
-FATAL = re.compile(rb"UnsatisfiedLinkError|JNI DETECTED ERROR|Runtime aborting|atl: app failed: |" + UNCAUGHT)
+FATAL = re.compile(rb"UnsatisfiedLinkError|JNI DETECTED ERROR|Runtime aborting|atl: app failed: |atl: D02 again, |" + UNCAUGHT)
 
 
 @dataclass(frozen=True)

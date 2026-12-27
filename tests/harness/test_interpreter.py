@@ -335,6 +335,12 @@ class FormatTest(unittest.TestCase):
         self.assertIsNone(faults(lines, allow=("^atl: app failed: A01 ",)))
         self.assertEqual(faults(lines, allow=("^atl: app failed: A02 ",)), lines[1])
 
+    def test_a_repeated_failure_of_no_app_is_a_fault(self):
+        lines = ["atl: D02 again, 2 times: java.lang.IllegalStateException: boom"]
+        self.assertEqual(faults(lines), lines[0])
+        self.assertEqual(faults(lines, allow=("^atl: app failed: ",)), lines[0])
+        self.assertIsNone(faults(lines, allow=("^atl: D02 again, [248] times: ",)))
+
     def test_new_verbs_are_headless(self):
         sc = Scenario("s", SC, [key("down", 61), text("commit", "x"), night(True), answer("OK"), dump()])
         self.assertIsNone(unsupported(sc, HEADLESS))
@@ -1184,6 +1190,14 @@ class SweepTest(unittest.TestCase):
                          [("fail", "settle"), ("fail", 4, "stop"), ("back",), ("fail", "settle"), ("tap", "x"), ("fail", "end")])
         at_start = Sweep("s", SC, "throw", None, [], 1).run(4)
         self.assertEqual(at_start.starts[0].env["ATL_FAIL"], "4 throw")
+
+    def test_the_status_says_whether_a_run_was_reported(self):
+        end = [st for st in Sweep("s", SC, "throw", (), [back()], 1).run(4).steps if isinstance(st, scenario.Ends)]
+        self.assertEqual(run(end, ["bye"], out=(), status=0), [])
+        self.assertEqual(run(end, ["atl: app failed: A01 p: x"], out=(), status=10), [])
+        for lines, status in ((["bye"], 10), (["atl: app failed: A01 p: x"], 0)):
+            with self.subTest(status=status), self.assertRaises(Failed):
+                run(end, lines, out=(), status=status)
 
 
 class SerialTest(unittest.TestCase):
