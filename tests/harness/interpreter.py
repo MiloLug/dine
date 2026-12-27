@@ -201,7 +201,8 @@ class GtkSession(Process):
         return status
 
 
-_RETURNED = re.compile(r"^atl (?:app )?main returned (-?\d+)$")
+_ENDED = re.compile(r"^nav: app ended .* (-?\d+)$")
+_ENDING = "nav: app ending "
 _EXIT = "nav: container dismissed exit"
 _DUMPED = "artbridge: dump done"   # native/artbridge/dev.cpp's, behind the sent dump's lines
 GONE = -1000   # stop()'s status when Dine's process is gone: no exit status
@@ -227,7 +228,8 @@ class IosSession:
         self._log = open(work / "log", "wb")
         self._stopped = threading.Event()
         self._started: dict[str, str] = {}   # the row's apps' titles, by bundle path
-        self._returned: list[int] = []
+        self._ends: list[int] = []   # the ended apps' statuses
+        self._goes = False   # an app ends and its container may still be there
         self._status: int | None = None
         self._close_at: float | None = None
         self._closed = False   # the stream: lines read after it still go to `lines`, for faults()
@@ -289,15 +291,20 @@ class IosSession:
         if self._closed:
             return
         self.stream.feed(line)
-        # artbridge logs an app's end ahead of its last relayed lines: the output reads on a little past it
-        if m := _RETURNED.match(text):
-            self._returned.append(int(m[1]))
-            if self._started and len(self._returned) >= len(self._started):
-                self._status = next((s for s in self._returned if s), 0)   # the cli host's rule
+        # Dine logs an app's end ahead of its last relayed lines: the output reads on a little past it. The
+        # container goes from the start of the end on, before it or after it; an app in the back has none
+        if text.startswith(_ENDING):
+            self._goes = True
+        elif text == _EXIT:
+            self._goes = False
+            if self._status is not None:
+                self._close_at = time.monotonic()
+        elif m := _ENDED.match(text):
+            self._ends.append(int(m[1]))
+            if self._started and len(self._ends) >= len(self._started):
+                self._status = next((s for s in self._ends if s), 0)   # the cli host's rule
                 self._ended_at = time.monotonic()
-                self._close_at = self._ended_at + 2
-        elif self._status is not None and text == _EXIT:
-            self._close_at = time.monotonic()
+                self._close_at = self._ended_at + (2 if self._goes else 0.3)
 
     def _done(self) -> bool:
         if self._close_at is not None and time.monotonic() >= self._close_at and not self._closed:
@@ -398,7 +405,7 @@ class IosSession:
         verb, args = cmd.verb, cmd.args
         if verb == "start":
             return self._start(args[0], args[1], args[2], {})
-        if verb in ("back", "minimize", "restore", "dump"):
+        if verb in ("back", "minimize", "restore", "close", "dump"):
             line = f"{verb} {self._app(cmd.app)}" if cmd.app else verb
             return self._dump(line) if verb == "dump" else self._control(line)
         if cmd.app:

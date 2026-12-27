@@ -6,6 +6,23 @@ Entries of `notes/bug-tracker.md` that are fixed or discarded, in its namespace 
 
 ## Fixed
 
+### ART-62
+
+**One app's stack overflow could block every other app's serialization of the same class.** 2026-12-27, :=MA3::T15=:, dine-art 8af33538.
+
+### ART-71
+
+**A daemon thread whose timed wait ended while `~Runtime` ran crashed the process.** 2026-12-27, :=MA3::T15=:, dine-art 04565a1d: `DestroyJavaVM`
+keeps the VM's memory while daemon threads are left (`dine-0047-daemons-at-exit`).
+
+### ATL-484
+
+**The turns of `ATLTestHooks` stayed taken when a run ended.** 2026-12-27, :=MA3::T12=: (`ends:turns`).
+
+### ATL-486
+
+**ATL's natives used the NULL that a failed JNI call gives.** 2026-12-27, :=MA3::T22=:, dine-atl 0a3bdca7.
+
 ### ATL-482
 
 **The interpreter row `media:main` could hang: its APK let a collection free the playing AudioTrack.** 2026-12-26, dine-atl c15191df.

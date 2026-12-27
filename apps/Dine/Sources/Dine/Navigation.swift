@@ -13,12 +13,19 @@ private let log = Logger(subsystem: "dev.dine.Dine", category: "art")
 final class Navigator: ObservableObject {
     @Published var path = NavigationPath()
 
-    /// An app ATL runs in Dine's VM.
+    enum AppState: Equatable {
+        case starting, running
+        case ending  // none of its code answers any more, its window is gone
+        case stopped(code: String, report: String?, status: Int32)  // after a failure; the report file's path
+    }
+
+    /// An app ATL runs in Dine's VM, or one that failed there.
     private struct RunningApp {
         let name: String
-        let apk: String  // its package starts once per VM: a second tap brings it to front
+        let apk: String  // its package starts once per VM, a present limit (:=multi-app::MA4=:)
         let handle: OpaquePointer  // ATL's (dine_atl_app_new), which nav calls take
         var surface: (view: AppSurfaceView, size: CGSize)  // its window, at its current size
+        var state = AppState.starting
         var keepScreenOn = false  // the app asks; it applies while its container shows
         var exclusion = EdgeExclusion()  // its shown activity's
         var safeArea = UIEdgeInsets.zero  // its container's
@@ -28,7 +35,8 @@ final class Navigator: ObservableObject {
     }
 
     private var apps: [RunningApp] = []
-    private var current: OpaquePointer?  // the app the container, Back and Home act on
+    private var over: Set<String> = []  // the APKs that ended without a failure (a second start: :=multi-app::MA4=:)
+    private var current: OpaquePointer?  // the app the container, Back and Home act on; never one that ends or has ended
     private var container: AppContainerController?
     private var appsList: AppsListController?
     private var listReturnsToApp = false
@@ -48,7 +56,8 @@ final class Navigator: ObservableObject {
     // the dev control's (Dev/DevControl.swift)
     var devCurrentApp: OpaquePointer? { handle }
     var devApps: [(apk: String, name: String, handle: OpaquePointer, front: Bool)] {
-        apps.map { ($0.apk, $0.name, $0.handle, $0.handle == current && container != nil) }
+        apps.filter { $0.state == .starting || $0.state == .running }
+            .map { ($0.apk, $0.name, $0.handle, $0.handle == current && container != nil) }
     }
     var devAppsListShown: Bool {
         appsList.map { $0.viewIfLoaded?.window != nil && $0.transitionCoordinator == nil } ?? false
@@ -72,9 +81,22 @@ final class Navigator: ObservableObject {
             let navigator = Unmanaged<Navigator>.fromOpaque(context!).takeUnretainedValue()
             DispatchQueue.main.async { MainActor.assumeIsolated { navigator.taskMoved(app, front: front, byHost: byHost) } }
         }
-        listener.exited = { context, app, status in
+        listener.started = { context, app in
             let navigator = Unmanaged<Navigator>.fromOpaque(context!).takeUnretainedValue()
-            DispatchQueue.main.async { MainActor.assumeIsolated { navigator.exited(app, status: status) } }
+            DispatchQueue.main.async { MainActor.assumeIsolated { navigator.started(app) } }
+        }
+        listener.ending = { context, app in
+            let navigator = Unmanaged<Navigator>.fromOpaque(context!).takeUnretainedValue()
+            DispatchQueue.main.async { MainActor.assumeIsolated { navigator.ending(app) } }
+        }
+        listener.ended = { context, app, failure, report, status in
+            let navigator = Unmanaged<Navigator>.fromOpaque(context!).takeUnretainedValue()
+            // no closure on this thread, which is ATL's: it would be the main actor's, and Swift traps
+            let code: String? = if let failure { String(cString: atl_failure_id(failure.pointee.code)) } else { nil }
+            let path: String? = if let report { String(cString: report) } else { nil }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { navigator.ended(app, status: status, code: code, report: path) }
+            }
         }
         listener.exclusion_changed = { context, app, exclusion in
             let navigator = Unmanaged<Navigator>.fromOpaque(context!).takeUnretainedValue()
@@ -98,10 +120,16 @@ final class Navigator: ObservableObject {
         }
     }
 
-    /// `start` runs ATL with the app's window and the listener; on success the app's container
-    /// comes up. An `apk` that runs already comes to the front instead.
-    func run(_ app: String, apk: String, start: (UnsafePointer<dine_atl_window>, UnsafePointer<atl_embedded_listener>, OpaquePointer) -> Int32) {
+    /// `start` runs ATL with the app's window; on success the app's container comes up. An `apk`
+    /// that runs already comes to the front instead.
+    func run(_ app: String, apk: String, start: (UnsafePointer<dine_atl_window>, OpaquePointer) -> Int32) {
+        if over.contains(apk) {
+            return log.notice("nav: \(app, privacy: .public) has ended")
+        }
         if let running = apps.first(where: { $0.apk == apk }) {
+            guard running.state == .starting || running.state == .running else {
+                return log.notice("nav: \(app, privacy: .public) \(running.state == .ending ? "is ending" : "has stopped", privacy: .public)")
+            }
             current = running.handle
             log.notice("nav: \(app, privacy: .public) runs already: front")
             front()
@@ -124,7 +152,7 @@ final class Navigator: ObservableObject {
                 self?.styleChanged(window.traitCollection)
             }
         }
-        let handle = dine_atl_app_new()!
+        let handle = dine_atl_app_new(&listener)!
         let whole = Self.whole(size, scale: scale)
         let window = dine_atl_window(view: Unmanaged.passUnretained(view).toOpaque(),
                                      width: Int32(whole.width * scale), height: Int32(whole.height * scale),
@@ -133,9 +161,7 @@ final class Navigator: ObservableObject {
         apps.append(RunningApp(name: app, apk: apk, handle: handle, surface: (view, whole)))
         current = handle
         sendInsets(safeArea: appsWindow.safeAreaInsets)
-        let started = withUnsafePointer(to: window) { window in
-            withUnsafePointer(to: listener) { start(window, $0, handle) }
-        }
+        let started = withUnsafePointer(to: window) { start($0, handle) }
         guard started == 0 else {
             apps.removeAll { $0.handle == handle }
             current = previous
@@ -322,14 +348,29 @@ final class Navigator: ObservableObject {
         dismissToRoot("back")
     }
 
-    private func exited(_ app: OpaquePointer?, status: Int32) {
-        if let ended = apps.first(where: { $0.handle == app }) {
-            log.notice("nav: app ended \(ended.name, privacy: .public) \(status)")
-        }
-        apps.removeAll { $0.handle == app }
+    private func started(_ app: OpaquePointer?) {
+        update(app) { if $0.state == .starting { $0.state = .running } }
+    }
+
+    private func ending(_ app: OpaquePointer?) {
+        guard let index = apps.firstIndex(where: { $0.handle == app }) else { return }
+        log.notice("nav: app ending \(self.apps[index].name, privacy: .public)")
+        apps[index].state = .ending
         guard app == current else { return }
         current = nil
         dismissContainer("exit")
+    }
+
+    /// After `ending`. An app that failed stays in the list as stopped.
+    private func ended(_ app: OpaquePointer?, status: Int32, code: String?, report: String?) {
+        guard let index = apps.firstIndex(where: { $0.handle == app }) else { return }
+        log.notice("nav: app ended \(self.apps[index].name, privacy: .public) \(status)")
+        if let code {
+            apps[index].state = .stopped(code: code, report: report, status: status)
+        } else {
+            over.insert(apps[index].apk)
+            apps.remove(at: index)
+        }
     }
 
     private func updateIdleTimer() {

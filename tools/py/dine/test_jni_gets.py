@@ -19,7 +19,7 @@ CONVERT = {"jstring_to_utf8"}
 HARMLESS = re.compile(r"g_(?:free|clear_pointer|clear_object|object_unref|variant_unref|mutex_unlock)|Release\w+|DeleteLocalRef|PopLocalFrame|"
                       r"free|malloc|calloc|sizeof|if|for|while|switch|return|_PTR|_INTPTR")
 # looks at the pending exception, or ends it
-LOOKS = {"ExceptionCheck", "ExceptionClear", "cleared", "clear_app_exception", "exit_on_exception", "outside_exception"}
+LOOKS = {"ExceptionCheck", "ExceptionClear", "cleared", "clear_app_exception", "exit_on_exception"}
 NOISE = re.compile(r"/\*.*?\*/|//[^\n]*|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\])+'", re.S)
 FUNCTION = re.compile(r"^[A-Za-z_][^\n;{}]*\b(?P<name>\w+)\((?:[^;{}])*\)\s*\n\{\n(?P<body>.*?)^\}", re.M | re.S)
 BLOCK = re.compile(r"\s*(?:(?:case\b[^:]*|\w+):\s*)*(?:(?:else\s+)?(?:if|for|while|switch|else|do)\b|$)")

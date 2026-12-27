@@ -35,8 +35,8 @@ func startBundledApk(_ navigator: Navigator, _ bundled: String, activity: String
     if env["DINE_TEST_SCENARIO"] != nil {
         setenv("DINE_TEST_FIXTURES", (path as NSString).deletingLastPathComponent, 1)
     }
-    navigator.run(title, apk: path) { window, listener, app in
-        dine_atl_run(root, atl, prefix.path, caches.path, path, activity, window, listener, app)
+    navigator.run(title, apk: path) { window, app in
+        dine_atl_run(root, atl, prefix.path, caches.path, path, activity, window, app)
     }
     return true
 }

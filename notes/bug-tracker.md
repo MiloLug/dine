@@ -408,22 +408,10 @@ records no owner.
 **On a queue that two apps use, a thread that is being stopped can take the other app's element with it.** A
 thread told to leave a deadlock between inserting and signalling (`LinkedBlockingQueue.signalNotEmpty`) also
 lets a waiting `take` sleep until the next `put`.
-- State: open, a limit of the stop as :=MA3::T6=: built it. The queue of shared code that still
-  serves two apps: the turns of `ATLTestHooks` until :=MA3::T12=:.
+- State: open, a limit of the stop as :=MA3::T6=: built it. No queue of shared code that
+  serves two apps is known after :=MA3::T12=:.
 - Owner: :=multi-app::MA4=:.
 - Where: `dine-art/libcore/ojluni/src/main/java/java/util/concurrent/`.
-
-### ART-62
-
-**One app's stack overflow can block every other app's serialization of the same class.** `ObjectStreamClass.lookup`
-and `getReflector` put an unset `EntryFuture` into a cache that all apps use and set it in a `catch`. When the
-stack is so full that the handler overflows too, it stays unset, and each thread that looks the class up waits
-in `EntryFuture.get`, which ignores interruptions, for good.
-- State: open, in both process modes; older than the stop.
-- Repro: seen 3 times in 617 overflows (:=MA3::T6=:, 2026-12-26).
-- Fix: a waiter must not depend on the failing thread's handler alone.
-- Owner: :=MA3::T15=:.
-- Where: `dine-art/libcore/ojluni/src/main/java/java/io/ObjectStreamClass.java`.
 
 ### ART-63
 
@@ -498,17 +486,6 @@ the app's own thread, and only `FinalizerDaemon`'s are watched; Android ends the
 - State: open, by reading (:=MA3::T8=:), which keeps its watch over a run's cleanup thread to `-Xone-process`.
 - Fix: that watch in the per-process mode too.
 - Where: `dine-art/libcore/luni/src/main/java/java/lang/ref/CleanupDomain.java`.
-
-### ART-71
-
-**A daemon thread whose timed wait ends while `Runtime::~Runtime` runs crashes the process** (SIGSEGV at 0x8): it goes to wait in
-`Thread::resume_cond_`, which `Thread::Shutdown` has deleted; the monitors are freed by then too. Only a host that calls
-`DestroyJavaVM` meets it, in our repos `dalvikvm` alone: a run-test on Linux that ends with waiting daemons can fail by it. Dine and
-ATL's hosts never destroy the VM.
-- State: open, older than :=MA3::T8=:: 26 of 240 exits of the VM before it.
-- Repro: a `main` that starts 40 daemon threads, each in `Object.wait(150)` to `wait(345)`, and returns at once, run by `dalvikvm`
-  some hundred times, eight at once. The VMs that `dine-0035` starts end by `Runtime.haltVm(0)` until this is fixed.
-- Where: `dine-art/art/runtime/runtime.cc` `~Runtime`, `thread.cc` `Thread::Shutdown`.
 
 ### ART-72
 
@@ -604,6 +581,22 @@ through the class loader of the thread that asks first, holds the shared `Level`
 - State: open, a present limit, by reading (:=MA3::T15=:).
 - Owner: :=multi-app::MA4=:.
 - Where: `dine-art/libcore/ojluni/src/main/java/java/util/logging/Level.java`.
+
+### ART-85
+
+**One app's stack overflow in a shared class's initializer breaks the class for every app.** ART marks a class whose initializer
+throws as erroneous for the whole process. The app may catch its `StackOverflowError`, but every later use of the class, in any app,
+throws `NoClassDefFoundError` until Dine quits. On Android this breaks only the app's own process.
+- State: open, a present limit, found by :=MA3::T16=: and older than it.
+- Owner: :=MA3::T25=: for overflows; what it leaves, `OutOfMemoryError` included, :=multi-app::MA4=:.
+- Shown on Linux (2026-12-27, interpreter, x86-64): of the 1766 classes with an initializer in the seven boot jars of the runtime, 345 are initialized
+  at the VM's start. Each of the other 1421 ended erroneous at one or more of 17 amounts of stack left (3 to 120 KB), and the next thread that used it got `NoClassDefFoundError`. api-impl's classes weren't looked at.
+- An `OutOfMemoryError` in the initializer has the same effect, by reading. See ART-77 for a JNI error and ART-78 for classes that catch the error themselves.
+- Possible fix for overflows, not built: with too little stack left, throw `StackOverflowError` before the class's status changes, so that a
+  later use tries again. It has to count only the outermost initializer on the thread: the same check in a nested one would break the outer class.
+  Stack used by one initializer with its nested ones: median 9.7 KB, 99 % at most 42.4 KB, most 66.3 KB (`android.icu.text.CaseFoldTransliterator`). A new Java thread has
+  1038 KB. A native thread may attach with 48 KB, too little for such a check. The phone's numbers aren't measured. It doesn't help against `OutOfMemoryError`.
+- Where: `dine-art/art/runtime/class_linker.cc` `InitializeClass`.
 
 ## ATL
 
@@ -2726,17 +2719,6 @@ queue item.
   AOSP's JNIHelp; a check of the address.
 - Where: `dine-atl/src/api-impl-jni/android_os_MemoryFile.c`, `gl_data.c` beside it.
 
-### ATL-484
-
-**The turns of `ATLTestHooks` stay taken when a run ends.** `takeNetwork`, `takeVibrator`, `takeClipboard`,
-`takeWallpaper`, `takeShell`, `takeAccess` and `takeMediaSink` take a permit of a static `Semaphore`, and the test
-app gives it back in a second call. A test app that ends between the two keeps the permit and its test backend in
-the slot, and the next test app that wants the turn waits for good. Test builds only.
-- State: open, found by reading. Until it is fixed no test row ends an app that has a turn.
-- Fix: the end of a run gives back the turns that the run holds, with the release's own steps.
-- Owner: :=MA3::T12=:.
-- Where: `dine-atl/src/api-impl/android/atl/ATLTestHooks.java`.
-
 ### ATL-485
 
 **The context class loader of an app's main thread is the system's.** Android sets the app's. `ServiceLoader.load(X.class)` and
@@ -2745,16 +2727,6 @@ the preferences factory, the log manager) take the app's loader from `CleanupDom
 - State: open, a present limit (:=MA3::T15=:).
 - Owner: none yet.
 - Where: `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` `classLoader`.
-
-### ATL-486
-
-**ATL's natives use the NULL that a failed JNI call gives.** For example `AssetManager.openNonAsset((String) null)`: `open_asset`
-passes the NULL of `GetStringUTFChars` to `AssetManager_openNonAsset`. If that reads it, every app ends, although only one failed.
-Before :=MA3::T9=: the process ended at the JNI error, in both process modes.
-- State: open, by reading, not run.
-- Fix: a null check in Java where Android has one, and a look through ATL's unchecked `Get*Chars` and `Get*ArrayElements`.
-- Owner: :=MA3::T22=:.
-- Where: `dine-atl/src/api-impl-jni/android_content_res_AssetManager.c` `open_asset`.
 
 ### ATL-487
 
@@ -2778,6 +2750,24 @@ started service, a thread or a receiver works until the system needs the memory.
 200 and expects the position 200 at once. By reading: when the seek ends before the look, the player plays on and the place has moved.
 - State: open; 2 of 7 runs beside a build, 2026-12-27.
 - Where: `dine-atl/tests/media/desktop_player_test.c`; `tools/dine test native --gtk -f media-desktop-player`.
+
+### ATL-491
+
+**Another app that reads a clip gets no extras of its Intent when one of them can't be read there**: a binder, a file, or a class the
+reader lacks. ATL's `Bundle` reads all extras at once; on Android only the read of that extra fails.
+- State: open, a present limit, in the one-process mode (:=MA3::T12=:, 2026-12-27).
+- Where: `dine-atl/src/api-impl/android/os/Bundle.java`, `android/atl/ATLClipboard.java`.
+
+### ATL-492
+
+**Two failures of ART end the process without a report file (D02):** a JNI call on a thread that isn't attached (CheckJNI only) and a
+thread that would keep a JNI monitor for good, both on a thread of no app. The process ends right after ART's failure hook, before the
+thread "atl-ends" has written the report; the text is on stderr only.
+- State: open, by reading (:=MA3::T12=:, 2026-12-27).
+- Fix: `Runtime::Abort` calls ART's "abort" option on the failing thread in an ordinary context; it can write what `recorded` in
+  `app_end.c` still holds, with a timed lock on `queue_lock`.
+- Owner: :=multi-app::B1=:.
+- Where: `dine-atl/src/shared/app_end.c`.
 
 ## DINE
 

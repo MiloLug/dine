@@ -239,6 +239,11 @@ def restore() -> Command:
     return Command("restore")
 
 
+def close() -> Command:
+    """The user closes the app, as from Dine's question about one that hangs: headless-one, ios."""
+    return Command("close")
+
+
 def on(app: int, item):
     """A command, poll, dump or end of app `app`: from 1, in the order the row starts them."""
     if isinstance(item, Only):
@@ -630,7 +635,7 @@ HEADLESS = Target("headless", "linux-x86_64-headless",
                              "answer", "dump"}), options=frozenset(START_OPTIONS))
 # the same host built for several apps in one process
 HEADLESS_ONE = dataclasses.replace(HEADLESS, name="headless-one", expectations="linux-x86_64-headless-one",
-                                   options=HEADLESS.options - {"jit"}, verbs=HEADLESS.verbs | {"fail"},
+                                   options=HEADLESS.options - {"jit"}, verbs=HEADLESS.verbs | {"fail", "close"},
                                    several=True, like="headless")
 # one at a time: the rows' windows share a display, and a new window takes its focus
 GTK = Target("gtk", "linux-x86_64-gtk",
@@ -643,7 +648,7 @@ IOS_FAULTS = (r"atl is still starting", r"atl needs a process without a VM", r"a
               r"the navigation stack will not be updated", r"atl: no key window")
 # one phone, one Dine, a relaunch per row (one VM per process)
 IOS = Target("ios", "ios-arm64-uikit",
-             frozenset({"back", "minimize", "restore", "start", "away", "activate", "declined", "insert", "tap", "drag", "press",
+             frozenset({"back", "minimize", "restore", "close", "start", "away", "activate", "declined", "insert", "tap", "drag", "press",
                         "appearance", "ls", "dump"}), jobs=1, timeout=120, line_timeout=60, faults=IOS_FAULTS,
              several=True)
 TARGETS = {t.name: t for t in (HEADLESS, HEADLESS_ONE, GTK, IOS)}

@@ -45,8 +45,8 @@ touches. Commands and setup live in `tools/dine <group> --help`, `README.md` and
   APK sources in its `apks/`): `tools/dine test interpreter` on headless, `--one-process` on headless-one, `--gtk` on gtk.
 - headless-one's `-c` takes `@<n> <command>` for app n, from 1 in the command line's order; without `@` the
   command goes to app 1. It prints `atl: app <n> started: <package>` and `atl: app <n> ended: <package> <status>`
-  (an APK that can't be loaded: its path, status 1), and exits with the first status that wasn't 0. An uncaught exception
-  still ends the process with 10, until :=MA3::T12=:.
+  (an APK that can't be loaded: its path, status 1), and exits with the first status that wasn't 0. `System.exit` and an
+  uncaught exception end only their app. `close` ends an app as its host would.
 - The cli host's `-b` sends Home before the apps start: each starts with its task in the back.
 - The cli host's `-d DPI` sets the screen's density (default 160, where a dp is a px).
 - The cli host's `-c` reads commands on stdin: `back`, `minimize`, `restore`, `insets` (12 or 20 dp

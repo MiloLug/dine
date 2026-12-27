@@ -22,7 +22,7 @@ Back and Home are implemented with :=atl-port::M2=:, insets, exclusion and immer
 `nav.h` (`atl_nav_back`, `atl_nav_home`, `atl_nav_front`), `host.h` in the three hosts, the Java
 Back and `moveTaskToBack`, cli `-c` (`back`, `minimize`, `restore`), the nav APK (lifecycle only) and
 its headless checks (Linux steps 3 to 7). Stage 2 without settings, insets and process management: the
-listener (`task_moved`, `exited`), artbridge, `AppContainerController`, the edge recognizers with
+listener (`task_moved`, `ended`), artbridge, `AppContainerController`, the edge recognizers with
 the default bindings, the launcher's `NavigationStack(path:)`, the placeholder list, the
 accessibility actions, agent `ui action`, the phone's rows `nav:main-ios`, `demo:main-ios` ending
 with Home and `looper:main-ios` waiting for the exit dismissal.
@@ -339,8 +339,8 @@ true, moves the task to the back.
 - Dine updates its UI at once for its own actions, so it ignores events with `by_host` true; a late
   echo of a Home can't dismiss a container the user has since brought back. An event with `by_host`
   false and `front` false is handled like Home: dismiss the container, pop the launcher to its root.
-- `exited(status)` fires right before `atl_embedded_main` returns. When `atl_embedded_vm_options`
-  fails, artbridge returns before `atl_embedded_main` and calls `exited(-1)` itself.
+- An app's end fires `ending`, after which its window can go, `failed` for one that failed, and `ended` with
+  the exit status. An app whose VM couldn't start gets them too.
 - Dine presents the container when `dine_atl_run` starts the app.
 
 ### Embedded host and artbridge
@@ -349,7 +349,10 @@ true, moves the task to the back.
 struct atl_embedded_listener {
 	void *context;
 	void (*task_moved)(void *context, struct atl_app *app, bool front, bool by_host);
-	void (*exited)(void *context, struct atl_app *app, int status);
+	void (*started)(void *context, struct atl_app *app);
+	void (*ending)(void *context, struct atl_app *app);
+	void (*failed)(void *context, struct atl_app *app, const struct atl_failure *failure, const char *report);
+	void (*ended)(void *context, struct atl_app *app, const struct atl_failure *failure, const char *report, int status);
 	void (*keep_screen_on)(void *context, struct atl_app *app, bool on);
 	void (*exclusion_changed)(void *context, struct atl_app *app, const struct atl_gesture_exclusion *exclusion);
 };
@@ -357,7 +360,7 @@ struct atl_embedded_listener {
 
 - Defined in `nav.h`. `atl_embedded_config` gets `const struct atl_embedded_listener *listener` and
   the app's handle; `dine_atl_run` takes both and passes them through.
-- The callbacks run on the Android main thread. Swift copies the arguments and continues with
+- The callbacks run on the app's main thread, those of its end on any. Swift copies the arguments and continues with
   `DispatchQueue.main.async`, never `sync`. The exclusion spans live on the main queue and the
   recognizer reads them there, so the UIKit thread never calls into Java.
 

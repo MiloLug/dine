@@ -13,8 +13,8 @@ private let log = Logger(subsystem: "dev.dine.Dine", category: "art")
 /// request line, one JSON reply per connection on 127.0.0.1:$DINE_CONTROL_PORT (usbmux). Its verbs
 /// run Dine's own paths: the tiles' start, the gestures' Back and Home, the apps list's return, the
 /// dev screens' runs. `start`, `hello`, `probe` and `art` leave their results to the log. `back`,
-/// `minimize`, `restore` and `dump` take an app, its APK's path in the bundle, else mean the current
-/// one; what a person can't do on Dine's screen, as Back in an app that isn't in front, is an error.
+/// `minimize`, `restore`, `close` and `dump` take an app, its APK's path in the bundle, all but `close` else
+/// mean the current one; what a person can't do on Dine's screen, as Back in an app that isn't in front, is an error.
 enum DevControl {
     @MainActor private static var navigator: Navigator?
 
@@ -133,6 +133,11 @@ enum DevControl {
                 navigator.perform(verb == "back" ? .back : .home)
                 return ["ok": true]
             }
+        case "close":  // as a person's Close does
+            let running = onMain { navigator in navigator.devApps.first { bundled($0.apk) == rest }?.handle }
+            guard let app = running else { return ["error": "\(rest) doesn't run"] }
+            atl_app_close(app)
+            return ["ok": true]
         case "restore":
             return rest.isEmpty ? restore() : restore(String(rest), prefix: prefix)
         case "settled":

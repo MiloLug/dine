@@ -16,7 +16,7 @@ import scenario
 from dine.dbg.targets.base import CmdError
 from dine.paths import DineError
 from scenario import (GTK, HEADLESS, HEADLESS_ONE, IOS, Failed, Scenario, Start, Stream, Sweep, Target, absent, activate, answer, appearance,
-                      at, away, back, check, declined, drag, dump, ends, expect, faults, field, gdkkey, golden, gone, insert,
+                      at, away, back, check, close, declined, drag, dump, ends, expect, faults, field, gdkkey, golden, gone, insert,
                       insets, keep, kept, key, logged, minimize, night, on, only, package_fixture, pause, press, replied,
                       restore, seek, settle, shows, source, start, state, strip, tag, tap, text, third_party, touch,
                       tree, unsupported, wait)
@@ -478,6 +478,9 @@ class SeveralAppsTest(unittest.TestCase):
         self.assertEqual(self.go([back(), on(2, tap("x")), on(2, dump(name="d")), on(1, minimize())], [end, end, end]),
                          ["@1 back", "@2 tap x", "@2 dump", "@1 minimize", "@1 dump", "@2 dump"])
 
+    def test_a_close_ends_its_app(self):
+        self.assertEqual(self.go([on(1, close()), on(1, ends(0))], ["app 1 ended 0", "viewtree: end"]), ["@1 close", "@2 dump"])
+
     def test_an_end_leaves_the_others(self):
         lines = ["app 2 ended 0", "nav: a", "viewtree: end"]
         self.assertEqual(self.go([on(2, ends(0)), expect("nav: a")], lines), ["@1 dump"])
@@ -764,8 +767,8 @@ class IosSessionTest(unittest.TestCase):
             self.assertEqual(status, "fail", line)
 
     def test_system_verbs_and_restore(self):
-        self.row([back(), minimize(), restore()])
-        self.assertEqual(self.sent[1:], ["back", "minimize", "restore", "dump"])
+        self.row([back(), minimize(), restore(), close()])
+        self.assertEqual(self.sent[1:], ["back", "minimize", "restore", "close", "dump"])
 
     def test_verbs_name_their_app(self):
         self.assertEqual(self.row([minimize(), start(source("widgets"), "a/B", "t"), on(2, minimize()), on(1, restore()),
@@ -808,9 +811,12 @@ class IosSessionTest(unittest.TestCase):
         steps = [minimize(), start(source("widgets"), None, "t"), on(1, ends(0))]
         for line, problem in (("nav: app ended nav 0", None), ("nav: app ended nav 10", "app 1 ended with status 10, want 0"),
                               ("nav: app ended t 0", "before the end of app 1")):
+            starts = []
             def control(sent, timeout=10):
                 if sent.startswith("start"):
-                    self.phone.app(line)
+                    starts.append(sent)
+                    if len(starts) == 2:
+                        self.phone.app(line)
                 if sent.startswith("dump"):
                     self.phone.app("viewtree: end")
                     self.phone.app("artbridge: dump done")
@@ -916,28 +922,42 @@ class IosSessionTest(unittest.TestCase):
         def control(line, timeout=10):
             self.sent.append(line)
             if line.startswith("start") and len(self.sent) == 2:
-                self.phone.app("atl main returned 0")   # the first app ended, the second runs
+                self.phone.app("nav: app ending nav")   # the first app ends, the second runs
+                self.phone.app("nav: app ended nav 0")
                 self.phone.app("nav: container dismissed exit")
                 time.sleep(0.2)
                 self.phone.app("I/nav     (1): nav: second")
-                self.phone.app("atl app main returned 3")
+                self.phone.app("nav: app ending widgets")
+                self.phone.app("nav: app ended widgets 3")
                 self.phone.app("nav: container dismissed exit")
             return {"ok": True}
         with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
             t = time.monotonic()
-            self.assertEqual(self.row([start(source("widgets")), expect("nav: second"), ends(3)], allow=("returned 3",)),
+            self.assertEqual(self.row([start(source("widgets")), expect("nav: second"), ends(3)]),
                              ("a:s", "pass", None))
             self.assertLess(time.monotonic() - t, 1.5)
 
     def test_ends_two_seconds_after_the_end_without_a_container(self):
         def control(line, timeout=10):
             self.sent.append(line)
-            self.phone.app("atl main returned 0")
+            self.phone.app("nav: app ending nav")
+            self.phone.app("nav: app ended nav 0")
             return {"ok": True}
         with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
             t = time.monotonic()
             self.assertEqual(self.row([ends(0)], target=dataclasses.replace(QUICK_IOS, line_timeout=3)), ("a:s", "pass", None))
             self.assertGreater(time.monotonic() - t, 1.5)
+
+    def test_ends_with_a_container_that_went_before(self):
+        def control(line, timeout=10):
+            self.sent.append(line)
+            for text in ("nav: app ending nav", "nav: container dismissed exit", "nav: app ended nav 0"):
+                self.phone.app(text)
+            return {"ok": True}
+        with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
+            t = time.monotonic()
+            self.assertEqual(self.row([ends(0)]), ("a:s", "pass", None))
+            self.assertLess(time.monotonic() - t, 1.9)   # END_GRACE, not the 2 s for a container
 
     def test_a_dine_that_died_ended_the_row(self):
         self.phone.dead = True
@@ -962,7 +982,8 @@ class IosSessionTest(unittest.TestCase):
     def test_a_dine_that_died_after_its_app_ended_fails_the_row(self):
         def control(line, timeout=10):
             self.sent.append(line)
-            self.phone.app("atl main returned 0")
+            self.phone.app("nav: app ending nav")
+            self.phone.app("nav: app ended nav 0")
             self.phone.app("nav: container dismissed exit")
             self.phone.dead = True
             return {"ok": True}
@@ -974,7 +995,8 @@ class IosSessionTest(unittest.TestCase):
     def test_lines_after_the_end_reach_the_faults(self):
         def control(line, timeout=10):
             self.sent.append(line)
-            self.phone.app("atl main returned 0")
+            self.phone.app("nav: app ending nav")
+            self.phone.app("nav: app ended nav 0")
             self.phone.app("nav: container dismissed exit")
             threading.Timer(0.1, self.phone.app, ("Runtime aborting...",)).start()
             return {"ok": True}

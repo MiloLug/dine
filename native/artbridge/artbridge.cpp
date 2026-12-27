@@ -201,7 +201,6 @@ namespace {
 struct AtlRun {
   std::string resource_dir, atl_dir, prefix_dir, cache_dir, apk, activity;
   dine_atl_window window;
-  atl_embedded_listener listener;
   atl_app *app;
   std::string api_impl, framework_res;  // in atl_dir
 
@@ -218,7 +217,6 @@ struct AtlRun {
         .density_dpi = window.density_dpi,
         .night = window.night,
         .surface = window.view,
-        .listener = &listener,
         .app = app,
     };
   }
@@ -243,7 +241,8 @@ void *AtlThread(void *arg) {
       gVmState = VmState::kNone;
     }
     DevAtlExited();
-    if (run->listener.exited) run->listener.exited(run->listener.context, run->app, -1);
+    atl_embedded_no_vm();
+    atl_embedded_start_failed(run->app, "the VM's options can't be made");
     return nullptr;
   }
   // *:i: ATL logs its lifecycle (onResume) at info
@@ -251,7 +250,8 @@ void *AtlThread(void *arg) {
   atl_embedded_vm_options_free(options, n_options);
   if (!env) {
     DevAtlExited();
-    if (run->listener.exited) run->listener.exited(run->listener.context, run->app, -1);
+    atl_embedded_no_vm();
+    atl_embedded_start_failed(run->app, "the VM can't be made");
     ParkFailedVmThread();
   }
   DevAtlVmCreated();
@@ -262,9 +262,10 @@ void *AtlThread(void *arg) {
       std::lock_guard<std::mutex> lock(gLock);
       gAtlReady = true;
     }
-    rc = atl_embedded_main(env, &config);  // it reports its own exit
-  } else if (run->listener.exited) {
-    run->listener.exited(run->listener.context, run->app, -1);
+    rc = atl_embedded_main(env, &config);  // its listener hears of the end
+  } else {
+    atl_embedded_no_vm();
+    atl_embedded_start_failed(run->app, "the VM can't be set up");
   }
   os_log(Log(), "atl main returned %d", rc);
   // ART aborts the process when a thread it knows exits attached
@@ -280,13 +281,13 @@ void *AtlAppThread(void *arg) {
   JNIEnv *env;
   if (gVm->AttachCurrentThread(&env, &args) != JNI_OK) {
     os_log_error(Log(), "atl: can't attach the app's thread");
-    if (run->listener.exited) run->listener.exited(run->listener.context, run->app, -1);
+    atl_embedded_start_failed(run->app, "its main thread can't attach to the VM");
     return nullptr;
   }
   os_log(Log(), "atl app start");
   DevAtlAppStarted();
   atl_embedded_config config = run->Config();
-  int rc = atl_embedded_main(env, &config);  // it reports its own exit
+  int rc = atl_embedded_main(env, &config);  // its listener hears of the end
   os_log(Log(), "atl app main returned %d", rc);
   gVm->DetachCurrentThread();
   return nullptr;
@@ -295,14 +296,14 @@ void *AtlAppThread(void *arg) {
 }  // namespace
 }  // namespace dine
 
-atl_app *dine_atl_app_new() { return atl_embedded_app_new(); }
+atl_app *dine_atl_app_new(const atl_embedded_listener *listener) { return atl_embedded_app_new(listener); }
 
 // Temporary (:=general-todo::DINE-18=:)
 int dine_atl_reset_permissions(const char *prefix_dir) { return atl_embedded_reset_permissions(prefix_dir); }
 
 int dine_atl_run(const char *resource_dir, const char *atl_dir, const char *prefix_dir,
                  const char *cache_dir, const char *apk, const char *activity,
-                 const dine_atl_window *window, const atl_embedded_listener *listener, atl_app *app) {
+                 const dine_atl_window *window, atl_app *app) {
   using namespace dine;
   std::lock_guard<std::mutex> lock(gLock);
   if (gAtlStarted && !gAtlReady) {
@@ -314,8 +315,7 @@ int dine_atl_run(const char *resource_dir, const char *atl_dir, const char *pref
     return -1;
   }
   if (gOutput < 0) RedirectOutput();
-  auto *run = new AtlRun{resource_dir, atl_dir, prefix_dir, cache_dir, apk, activity ? activity : "", *window,
-                         listener ? *listener : atl_embedded_listener{}, app};
+  auto *run = new AtlRun{resource_dir, atl_dir, prefix_dir, cache_dir, apk, activity ? activity : "", *window, app};
   if (gAtlReady) {
     if (!StartVmThread(AtlAppThread, run)) {
       delete run;

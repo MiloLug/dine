@@ -135,8 +135,8 @@ On a stopping thread the async exception stays set. The decision below is made i
    first instruction: shared loops call app code that has no other poll (`IntStream.iterate(0, x -> x + 1).allMatch(x -> true)`).
    `monitor-exit` never polls first on a stopping thread: it releases, moves to the next instruction, then decides.
 4. **A shared frame on top**: polls raise nothing. In the first second the thread is only interrupted, so shared code meets an ordinary
-   `InterruptedException` and runs its own cleanup for it (`CyclicBarrier` breaks its barrier there). The second counts per thread, from the first moment rules 1 and 2 don't hold it back. After that, code that swallows interrupts
-   (`ThreadPoolExecutor.getTask`) gets the `ThreadDeath` in place of an `InterruptedException`, `InterruptedIOException` or `ClosedByInterruptException`, where one is thrown by an
+   `InterruptedException` and runs its own cleanup for it (`CyclicBarrier` breaks its barrier there). The second counts per thread, from the first moment rules 1 and 2 don't hold it back. An idle loop of shared code that swallows
+   the interrupt asks for the stop itself and leaves at once (`ThreadPoolExecutor.getTask`, `TimerThread.mainLoop`, apache-http's `RefQueueWorker.run`). After the second, other code that swallows interrupts gets the `ThreadDeath` in place of an `InterruptedException`, `InterruptedIOException` or `ClosedByInterruptException`, where one is thrown by an
    instruction, by a native or by `Monitor::Wait`.
 5. **ART's own locks and waits** ignore the stop: `ObjectLock` (class resolution, verification, initialization, the end of a thread), waits with `interruptShouldThrow` false, JNI `MonitorEnter`, synchronized natives. Their callers take the monitor for held.
 6. **The interpreter's `monitor-enter`** uses an entry of its own that says "acquired" or "not acquired". With an app frame on top a stopping thread gives up and doesn't own the monitor. In a shared frame it goes on waiting, unless it is chosen to break a deadlock (below).
@@ -386,7 +386,7 @@ A value that is one static reference is marked with `@AppStatic` (:=MA3::T15=:):
 ## Tasks
 
 Order: :=MA3::T1=: first, alone. Then two lanes: :=MA3::T2=:, :=MA3::T3=:, :=MA3::T10=: (dine-atl, harness) and :=MA3::T4=:, :=MA3::T5=:, :=MA3::T6=:, :=MA3::T7=:, :=MA3::T8=:, :=MA3::T9=: (dine-art). :=MA3::T11=: after :=MA3::T4=: and :=MA3::T10=:, beside the dine-art lane. :=MA3::T23=:, then :=MA3::T19=:, then :=MA3::T24=:, after :=MA3::T11=:, beside the dine-art lane. :=MA3::T22=: after :=MA3::T8=:, :=MA3::T9=:, :=MA3::T11=: and :=MA3::T19=:. :=MA3::T12=: after :=MA3::T3=:, :=MA3::T7=: and :=MA3::T22=:. :=MA3::T13=: after :=MA3::T12=:.
-:=MA3::T14=: and :=MA3::T17=: after :=MA3::T13=:; :=MA3::T15=:, then :=MA3::T16=:, after :=MA3::T13=:; :=MA3::T18=: after :=MA3::T17=:. :=MA3::T20=: after all of them; :=MA3::T21=: last. :=MA3::T8=: also comes after :=MA3::T3=: and :=MA3::T10=:: it edits harness files of the other lane. The locks come before the lanes: a task that needs one another task holds waits for it. A new ART is installed only while no suite of the other lane runs.
+:=MA3::T14=: and :=MA3::T17=: after :=MA3::T13=:; :=MA3::T15=:, then :=MA3::T16=:, after :=MA3::T13=:; :=MA3::T18=: after :=MA3::T17=:; :=MA3::T25=: after :=MA3::T16=:. :=MA3::T20=: after all of them; :=MA3::T21=: last. :=MA3::T8=: also comes after :=MA3::T3=: and :=MA3::T10=:: it edits harness files of the other lane. The locks come before the lanes: a task that needs one another task holds waits for it. A new ART is installed only while no suite of the other lane runs.
 
 ### T1: Speed before the first edit
 
@@ -636,6 +636,16 @@ Repos: superproject (harness), dine-atl. After :=MA3::T11=:.
 2. :=bug-tracker::ATL-482=:: `media:main`'s APK holds its AudioTrack until the marker.
 3. api-impl's initializers, as :=MA3::T5=: did libcore's: its scan over api-impl.jar (69 classes may call an app), each class read and put on `initialized_early` in `S/shared/startup.c` or on a judged list, a test in dine-atl that fails on a new class, and an app with a trap everywhere that initializes all of them.
 Done when: unit tests with mutation runs for 1; 2 hangs before and passes after with a forced collection; 3's test fails with a class taken off either list and with a trap that is reached; the suites at the baseline's counts.
+
+### T25: An app's overflow in a shared class's initializer
+
+Repo: dine-art. Closes the overflow part of :=bug-tracker::ART-85=:. Reads :=MA3::T16=:'s result (the sweep and its numbers).
+A `StackOverflowError` in the initializer of a shared class marks the class erroneous, so one app's deep recursion, even a caught one, can take any shared class from every app (:=MA3::T16=:, by a sweep on Linux: all 1421 boot classes that the VM's start doesn't initialize).
+1. With `-Xone-process`, before a shared class's status changes: when the thread has less stack left than such an initializer needs, `StackOverflowError` is thrown and the class stays as it was, so a later touch tries again. Only for the outermost initializer on the thread, since the same throw in a nested one would break the outer class.
+   The amount comes from a measurement (at most 66.3 KB on Linux, nested ones included), taken on the phone and over api-impl's classes too. A thread whose whole stack is small (a native one may attach with 48 KB, an app may ask for a small one) can still initialize what works on it today, with a row for it: how, is the plan's first question.
+   If one fixed amount can't meet both, the other way is looked at first: the class goes back to uninitialized after a `StackOverflowError`. The plan says why the chosen way is better; a second run of a half-done initializer has risks of its own.
+2. An `OutOfMemoryError` there has the same effect and no such check. The plan says what it would take; what this task doesn't close stays in the ticket with its owner.
+Done when: the sweep, as a runtime test, leaves no shared class erroneous and fails without the check; a second app uses each class that the first one overflowed on, on Linux and on the phone; app classes and the mode without the option behave as before; the start and :=MA3::T1=:'s numbers on the phone don't move.
 
 ### T20: Limits, speed and whole-stage runs on the phone
 
