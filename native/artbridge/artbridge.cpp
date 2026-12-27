@@ -230,6 +230,7 @@ void *AtlThread(void *arg) {
   std::unique_ptr<AtlRun> run(static_cast<AtlRun *>(arg));
   os_log(Log(), "atl start");
   DevAtlThreadStarted();
+  atl_embedded_app_starts(run->app);
 
   atl_embedded_config config = run->Config();
   int n_options;
@@ -277,6 +278,7 @@ void *AtlThread(void *arg) {
 // a later run: its app on a new thread attached to the VM
 void *AtlAppThread(void *arg) {
   std::unique_ptr<AtlRun> run(static_cast<AtlRun *>(arg));
+  atl_embedded_app_starts(run->app);
   JavaVMAttachArgs args = {JNI_VERSION_1_6, const_cast<char *>("main"), nullptr};
   JNIEnv *env;
   if (gVm->AttachCurrentThread(&env, &args) != JNI_OK) {

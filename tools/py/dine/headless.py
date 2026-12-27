@@ -2,6 +2,7 @@
 """ATL's headless build under its cli host's `-c` (dine-atl src/backends/host/cli/main.c), for the
 interpreter suite and the dbg target `headless`."""
 
+import signal
 import subprocess
 import threading
 import time
@@ -91,6 +92,11 @@ class Atl:
                 self.proc.stdin.flush()
             except (BrokenPipeError, ValueError):
                 raise Gone(f'ATL exited before "{line}"') from None
+
+    def freeze(self, seconds: float) -> None:
+        self.proc.send_signal(signal.SIGSTOP)
+        time.sleep(seconds)
+        self.proc.send_signal(signal.SIGCONT)
 
     def poll(self) -> int | None:
         return self.proc.poll()

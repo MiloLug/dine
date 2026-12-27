@@ -16,7 +16,7 @@ import scenario
 from dine.dbg.targets.base import CmdError
 from dine.paths import DineError
 from scenario import (GTK, HEADLESS, HEADLESS_ONE, IOS, Failed, Scenario, Start, Stream, Sweep, Target, absent, activate, answer, appearance,
-                      at, away, back, check, close, declined, drag, dump, ends, expect, fails, faults, field, gdkkey, golden, gone, insert,
+                      at, away, back, check, close, declined, drag, dump, ends, expect, fails, faults, field, gdkkey, golden, go_on_waiting, gone, insert,
                       insets, keep, kept, key, logged, minimize, night, on, only, package_fixture, pause, press, replied,
                       restore, seek, settle, shows, source, start, state, strip, tag, tap, text, third_party, touch,
                       tree, unsupported, wait)
@@ -348,6 +348,8 @@ class FormatTest(unittest.TestCase):
         self.assertEqual(faults(lines, allow=("^atl: app failed: A02 ",)), lines[1])
 
     def test_a_repeated_failure_of_no_app_is_a_fault(self):
+        self.assertEqual(faults(["atl: hung: a.b input"]), "atl: hung: a.b input")
+        self.assertIsNone(faults(["atl: hung: a.b input", "atl: answers: a.b"], allow=("^atl: hung: a.b input$",)))
         lines = ["atl: D02 again, 2 times: java.lang.IllegalStateException: boom"]
         self.assertEqual(faults(lines), lines[0])
         self.assertEqual(faults(lines, allow=("^atl: app failed: ",)), lines[0])
@@ -903,8 +905,8 @@ class IosSessionTest(unittest.TestCase):
             self.assertEqual(status, "fail", line)
 
     def test_system_verbs_and_restore(self):
-        self.row([back(), minimize(), restore(), close()])
-        self.assertEqual(self.sent[1:], ["back", "minimize", "restore", "close", "dump"])
+        self.row([back(), minimize(), restore(), go_on_waiting(), close()])
+        self.assertEqual(self.sent[1:], ["back", "minimize", "restore", "wait", "close", "dump"])
 
     def test_verbs_name_their_app(self):
         self.assertEqual(self.row([minimize(), start(source("widgets"), "a/B", "t"), on(2, minimize()), on(1, restore()),

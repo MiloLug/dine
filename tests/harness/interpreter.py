@@ -122,11 +122,19 @@ class HeadlessSession(Process):
                          headless.env(os.environ, work / "data",
                                       {**sc.starts[0].env, "DINE_TEST_FIXTURES": str(apks)}))
         self._apks = apks
+        self._prefix = work / "data"
 
     centre = staticmethod(scenario.tree_centre)
 
+    def reports(self) -> list[str]:
+        return [p.read_text() for p in sorted((self._prefix / "reports").glob("*.txt"))]
+
     def send(self, cmd: Command) -> None:
         args = cmd.args
+        if cmd.verb == "freeze":
+            self.note(f"> freeze {args[0]:g} s")
+            self.atl.freeze(args[0])
+            return
         if cmd.verb == "start":
             if not args[1]:
                 raise Failed(f"start({args[0].name}) names no activity")
@@ -408,12 +416,15 @@ class IosSession:
     def ended(self, app: int) -> str:
         return rf"^nav: app ended {re.escape(self._started[self._app(app)])} (-?\d+)$"
 
+    def reports(self) -> list[str]:
+        return [r["text"] for r in self._control("reports")["reports"]]
+
     def send(self, cmd: Command) -> dict:
         verb, args = cmd.verb, cmd.args
         if verb == "start":
             self._settled()   # an ended app's container may still go
             return self._start(args[0], args[1], args[2], {})
-        if verb in ("back", "minimize", "restore", "close", "dump"):
+        if verb in ("back", "minimize", "restore", "close", "wait", "dump"):
             line = f"{verb} {self._app(cmd.app)}" if cmd.app else verb
             return self._dump(line) if verb == "dump" else self._control(line)
         if cmd.app:

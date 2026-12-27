@@ -20,7 +20,7 @@ GOLDENS = ROOT / "dine-atl/tests/interpreter/goldens"   # the files scenarios co
 TIMEOUT = 60        # s a row may take
 LINE_TIMEOUT = 30   # s of quiet before a wanted line fails
 FAULTS = re.compile(r"^\tat |UnsatisfiedLinkError|JNI DETECTED ERROR|Runtime aborting|FATAL EXCEPTION"
-                    r"|^atl: app failed: |^atl: D02 again, |^atl: fail: busy|^dump: (busy|timed out|not posted|no window)")
+                    r"|^atl: app failed: |^atl: hung: |^atl: D02 again, |^atl: fail: busy|^dump: (busy|timed out|not posted|no window)")
 LOG_PREFIX = re.compile(r"^[VDIWEFA]/[^(]*\(\s*\d+\): ")   # ANDROID_PRINTF_LOG=brief
 LOG_TAG = re.compile(r"^[VDIWEFA]/([^(]*?) *\(\s*\d+\): ")
 POLL_EVERY = 0.2    # s between a poll's queries
@@ -271,6 +271,16 @@ def home(app: int, targets: tuple[str, ...] = ("headless-one", "ios")) -> list:
 def close() -> Command:
     """The user closes the app, as from Dine's question about one that hangs: headless-one, ios."""
     return Command("close")
+
+
+def go_on_waiting() -> Command:
+    """The user gives an app that hangs more time: headless-one, ios."""
+    return Command("wait")
+
+
+def freeze(seconds: float) -> Command:
+    """The whole process stands still for that long, as when a system suspends it: headless-one."""
+    return Command("freeze", (seconds,))
 
 
 def on(app: int, item):
@@ -670,13 +680,13 @@ class Target:
 
 
 START_OPTIONS = ("dpi", "back", "vm_args", "jit", "wrap")   # Start fields a target may not take
-NO_APP = frozenset({"start", "away", "appearance"})   # verbs about Dine or the phone, not one app
+NO_APP = frozenset({"start", "away", "appearance", "freeze"})   # verbs about the process, Dine or the phone, not one app
 HEADLESS = Target("headless", "linux-x86_64-headless",
                   frozenset({"back", "minimize", "restore", "insets", "size", "tap", "touch", "key", "text", "night",
                              "answer", "dump"}), options=frozenset(START_OPTIONS))
 # the same host built for several apps in one process
 HEADLESS_ONE = dataclasses.replace(HEADLESS, name="headless-one", expectations="linux-x86_64-headless-one",
-                                   options=HEADLESS.options - {"jit"}, verbs=HEADLESS.verbs | {"fail", "close", "start"},
+                                   options=HEADLESS.options - {"jit"}, verbs=HEADLESS.verbs | {"fail", "close", "wait", "freeze", "start"},
                                    several=True, like="headless")
 # one at a time: the rows' windows share a display, and a new window takes its focus
 GTK = Target("gtk", "linux-x86_64-gtk",
@@ -689,7 +699,7 @@ IOS_FAULTS = (r"atl is still starting", r"atl needs a process without a VM", r"a
               r"the navigation stack will not be updated", r"atl: no key window")
 # one phone, one Dine, a relaunch per row (one VM per process)
 IOS = Target("ios", "ios-arm64-uikit",
-             frozenset({"back", "minimize", "restore", "close", "start", "away", "activate", "declined", "insert", "tap", "drag", "press",
+             frozenset({"back", "minimize", "restore", "close", "wait", "start", "away", "activate", "declined", "insert", "tap", "drag", "press",
                         "appearance", "ls", "dump"}), jobs=1, timeout=120, line_timeout=60, faults=IOS_FAULTS,
              several=True, one_at_a_time=True)
 TARGETS = {t.name: t for t in (HEADLESS, HEADLESS_ONE, GTK, IOS)}
@@ -706,6 +716,8 @@ class Session(Protocol):
     def ended(self, app: int) -> str: ...   # the line of that app's end, its status in group 1
 
     def wait(self, timeout: float) -> int | None: ...
+
+    def reports(self) -> list[str]: ...   # the texts of the prefix's failure reports, the oldest first; headless and ios
 
 
 def unsupported(sc: Scenario, target: Target) -> str | None:

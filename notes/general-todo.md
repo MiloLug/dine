@@ -1996,6 +1996,13 @@ from a Flatpak would close without a word.
 - Fix: start the window through the portal's `org.freedesktop.portal.Flatpak.Spawn`.
 - Where: `dine-atl/src/backends/host/gtk/crash_window.c`.
 
+### ATL-500
+
+**`View.setContentDescription` isn't passed to UIKit.** Java keeps it, and nothing in
+`dine-atl/src/backends/ui/uikit` reads it, so a view that draws itself has no label there: the UI agent can't tap
+it by name (a row sends the finger to a point instead, :=MA3::T17=:). By that VoiceOver has nothing to read
+either; not tried with VoiceOver. No stage owns accessibility yet.
+
 ## DINE
 
 ### DINE-6

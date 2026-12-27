@@ -2982,6 +2982,18 @@ width.
 - State: seen once (:=M7c::T7=:), cause unchecked.
 - Where: Dine's process start.
 
+### DINE-23
+
+**A quick tap on the crash window's Copy does nothing.** The smoke step "windows: the copy" read the
+text copied before it: the button's action hadn't run and nothing was written to the pasteboard.
+Both times the finger came down 267 ms after it left Details; in good runs 286 to 340 ms. So the
+button probably still moves while the details open.
+- State: seen twice on 2026-12-27 on different builds, in five whole smoke runs; the same step failed
+  once in an earlier build and passed when rerun alone. Cause not confirmed.
+- Open: whether a person's quick tap is lost too. If so the window is at fault, not the wait in the
+  test.
+- Owner: :=MA3::T18=:.
+
 ## TOOL
 
 ### TOOL-1

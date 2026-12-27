@@ -122,6 +122,26 @@ class InstalledTest(unittest.TestCase):
             os.utime(agent / "x.mm", ns=(1, 1))
             self.assertNotEqual(ios.install_fingerprint("App"), first)
 
+    def test_a_changed_header_renews_the_module_maps(self):
+        lib, headers = self.tmp / "apps/App/Sources/CLib/module.modulemap", self.tmp / "out/ios/include/atl"
+        lib.parent.mkdir(parents=True)
+        headers.mkdir(parents=True)
+        lib.write_text('module CLib [system] {\n    header "../../../../out/ios/include/atl/nav.h"\n    link "c"\n}\n')
+        (headers / "nav.h").write_text("struct a { int x; };")
+
+        def renewed() -> bool:
+            os.utime(lib, ns=(1, 1))
+            ios.renew_module_maps("App")
+            return lib.stat().st_mtime_ns != 1
+        self.assertTrue(renewed())   # nothing known of the last build
+        self.assertFalse(renewed())
+        (headers / "nav.h").write_text("struct a { int y; };")
+        os.utime(headers / "nav.h", ns=(1, 1))   # an installed header keeps its source's time
+        self.assertTrue(renewed())
+        self.assertFalse(renewed())
+        (headers / "included.h").write_text("")
+        self.assertTrue(renewed())
+
     def test_a_golden_edit_needs_no_install(self):
         (self.tmp / "dine-atl/tests/interpreter/apks/nav").mkdir(parents=True)
         (self.tmp / "out/ios/App.installed").write_text(ios.install_fingerprint("App"))

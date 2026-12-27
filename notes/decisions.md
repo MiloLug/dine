@@ -279,6 +279,12 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Region is ours: y-bands of x-spans in `src/shared/region.c` on every build, `setPath` by pixel
   centres as Skia's non-antialiased fill; upstream's cairo natives are gone. Port upstream Region
   fixes into the shared code.
+- Hung apps are found in one-process builds only, by a native thread that never attaches to the VM
+  (`src/shared/watchdog.c`); the listener in `nav.h` hears of them. It counts per app on screen, from the last answer
+  to an input, where Android counts from each input. A closed hung app fails with A07 or A08. Present limits: the
+  times are first values, and an app that answers each input just under them is never asked about, however long its
+  queue of inputs takes (:=MA3::T20=:).
+  Upstream code that posts a person's input to the main loop is ported onto `atl_input_post`.
 - An app exception that reaches C where Android's main loop would see it goes to
   `exit_on_exception` (`src/shared/app_end.c`), the thread's uncaught handler. The ones Android logs
   (a SQL function, text-to-speech) and those of ATL's own code go through `clear_app_exception`, whose `atl: app exception
@@ -686,6 +692,8 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   `Thread.joinThreadGroup`; ART copies the tag into a `Thread` member at start and attach and
   exports `art_embedder.h` (`art_thread_embedder_tag`, `art_join_thread_group`,
   `art_set_default_attach_group`). Port upstream edits to those files onto them.
+- `art_wait_for_gc` (`Heap::WaitForRunningGc`) waits for one collection, where `WaitForGcToComplete` waits until none
+  runs; ATL's watch asks with it whether the VM lets threads go on.
 - `install-ios` puts ART's junit boot jars in `share/art-junit`, apart from the runtime jars:
   Dine's release builds leave them off the boot class path.
 - Park's platform calls live in `ParkWait`/`ParkWake` (`art/runtime/thread.cc`): futex on Linux,

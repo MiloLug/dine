@@ -365,6 +365,23 @@ def check_installed(app: str) -> None:
         raise DineError(f"the {app} on the phone is not this checkout's build: run tools/dine ios run")
 
 
+def renew_module_maps(app: str) -> None:
+    """Swift's build knows a system library's module map but not the headers it names, so a changed struct
+    leaves old callers behind. Renews the maps' times when a file beside such a header differs from the last time.
+    A header that a named one includes from another directory isn't seen."""
+    maps = sorted((paths.APPS / app / "Sources").glob("*/module.modulemap"))
+    dirs = {(m.parent / name).resolve().parent for m in maps for name in re.findall(r'\bheader "([^"]+)"', m.read_text())}
+    h = hashlib.sha1()
+    for p in sorted(f for d in dirs for f in d.iterdir() if f.is_file()):
+        h.update(f"{p}\0{hashlib.sha1(p.read_bytes()).hexdigest()}\0".encode())
+    stamp = paths.OUT / f"ios/{app}.headers"
+    if stamp.exists() and stamp.read_text() == h.hexdigest():
+        return
+    for m in maps:
+        os.utime(m)
+    stamp.write_text(h.hexdigest())
+
+
 # What only dev builds hold, by bundle file. Strings the compiler keeps whole: over 15 bytes or a
 # log format, as Swift inlines shorter ones. A dev bundle has every one.
 DEV_MARKERS = {
@@ -474,6 +491,7 @@ def cmd_install(app: str) -> int:
     if rc:
         return rc
     merge_info_plist(app)
+    renew_module_maps(app)
     cmd = ["xtool", "dev", "run", *(["-c", "release"] if rel else [])]
     # xtool crashes with stdin = /dev/null (epoll_ctl EPERM): give it a pty when not on a terminal.
     xtool = cmd if sys.stdin.isatty() else ["script", "-qec", shlex.join(cmd), "/dev/null"]

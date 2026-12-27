@@ -227,6 +227,9 @@ interpreter, which is why Python is pinned to 3.12. What makes Swift `expr`/`po`
   `native/dev/runtimetests` are `-force_load`ed (`Package.swift`, whose lines
   `tools/libexec/jni-symbols.sh` reads) because ART finds their `JNI_OnLoad_<lib>` and `Java_*`
   by name.
+- Swift's build doesn't track the headers that a `module.modulemap` names. `ios run` renews the module maps when
+  one changed; after a direct `xtool dev` build a changed struct leaves old callers behind (Dine crashes):
+  delete `out/ios/<App>.headers` and run `ios run`.
 - iOS links need xtool's linker: the system `ld64.lld` rejects the SDK's arm64e `.tbd` stubs
   (`malformed file … unknown target`), and plain clang falls back to GNU ld. Link with
   `clang -fuse-ld=lld -B"$DINE_IOS_TOOLSET_BIN"` (`env.sh` sets the variable;
