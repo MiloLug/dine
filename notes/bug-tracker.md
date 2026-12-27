@@ -463,6 +463,26 @@ tried again.
 - State: open, older than :=MA3::T7=:.
 - Where: `dine-art/libcore/ojluni/src/main/java/sun/nio/fs/`.
 
+### ART-68
+
+**An app can't stop itself with a signal.** With `-Xone-process`, `Os.kill` of the own process with `SIGSTOP`, `SIGTSTP`, `SIGTTIN`
+or `SIGTTOU` throws `ErrnoException` `EPERM`, since the signal would stop every app. On Android it stops the app's process.
+- State: open, a present limit (:=MA3::T9=:).
+- Fix: a freeze of one app.
+- Owner: :=multi-app::MA8=:.
+- Where: `dine-art/libcore/luni/src/main/java/libcore/io/Linux.java` `kill`.
+
+### ART-69
+
+**A critical region that a left-over thread never leaves keeps compaction off for every app.** `GetPrimitiveArrayCritical` raises a
+count of the one heap (`Heap::disable_moving_gc_count_`); a thread of an ended run that stays in native code holds it until it ends.
+With CMS, the collector we ship, every app keeps its collections, but any of them can get an `OutOfMemoryError` that a compaction
+would have prevented. Semi-space would collect nothing meanwhile, concurrent copying would wait. Needs native code of an app, so
+it can happen only on Linux today.
+- State: open, a present limit, by reading (:=MA3::T9=:); `dine-0027` shows the collections under CMS.
+- Owner: :=multi-app::MA4=:.
+- Where: `dine-art/art/runtime/gc/heap.cc` `IncrementDisableMovingGC`.
+
 ### ART-70
 
 **In a per-process build nothing notices a finalizer of an app's object that hangs.** Objects with a `CleanupDomain` are finalized on
@@ -481,6 +501,39 @@ ATL's hosts never destroy the VM.
 - Repro: a `main` that starts 40 daemon threads, each in `Object.wait(150)` to `wait(345)`, and returns at once, run by `dalvikvm`
   some hundred times, eight at once. The VMs that `dine-0035` starts end by `Runtime.haltVm(0)` until this is fixed.
 - Where: `dine-art/art/runtime/runtime.cc` `~Runtime`, `thread.cc` `Thread::Shutdown`.
+
+### ART-76
+
+**Per process, an app's `Os.kill(-1)` reaches every process of the user.** `Linux.kill` hands the pid to `kill(2)` as it is without
+`-Xone-process`, so on a Linux desktop an app's `Os.kill(-1, SIGKILL)` ends all that the user runs; 0 or minus the own group ends
+whatever shares the process group. On Android -1 reaches only what the app's own uid may signal.
+- State: open, older than :=MA3::T9=:. Shown for -1 with `SIGTERM` in a process namespace of its own (`bwrap --unshare-pid`): a
+  `sleep` beside the VM ended with 143. 0 and the group: by reading.
+- Fix: `isOwnProcess` knows the three targets already; the app's own child processes need a decision, since Android's -1 reaches them.
+- Where: `dine-art/libcore/luni/src/main/java/libcore/io/Linux.java` `kill`.
+
+### ART-77
+
+**A JNI error inside a shared class's initializer can break the class for every app.** The failed JNI call gives 0, the initializer
+may then throw, and the class stays erroneous for the whole process. The log names the method.
+- State: open, a present limit, by reading (:=MA3::T9=:).
+- Owner: :=multi-app::MA4=:.
+
+### ART-78
+
+**An app's own error in a shared class's initializer can leave the class with empty data.** An `OutOfMemoryError` or
+`StackOverflowError` of one app in the initializer of ICU's `LocaleDisplayNamesImpl` or `CurrencyData`, or of `URLHandler`, is caught
+there, and the class works with empty data for every app until the process ends.
+- State: open, a present limit, by reading (:=MA3::T6=:).
+- Owner: :=multi-app::MA4=:.
+
+### ART-79
+
+**`MethodHandle.invokeWithArguments` on the getter or setter of a static field throws `WrongMethodTypeException`.** The message is
+`Expected ()int but was (EmulatedStackFrame)void`; `invoke()` works, and so does a method's handle.
+- State: open; found while :=MA3::T15=: was built, not caused by it.
+- Where: libcore's `java.lang.invoke.Transformers.Invoker` calls `target.invoke(frame)`, which a field's handle doesn't take.
+- Repro: `MethodHandles.lookup().findStaticGetter(C.class, "f", int.class).invokeWithArguments()`.
 
 ## ATL
 
@@ -2614,6 +2667,32 @@ the slot, and the next test app that wants the turn waits for good. Test builds 
 - Owner: :=MA3::T12=:.
 - Where: `dine-atl/src/api-impl/android/atl/ATLTestHooks.java`.
 
+### ATL-486
+
+**ATL's natives use the NULL that a failed JNI call gives.** For example `AssetManager.openNonAsset((String) null)`: `open_asset`
+passes the NULL of `GetStringUTFChars` to `AssetManager_openNonAsset`. If that reads it, every app ends, although only one failed.
+Before :=MA3::T9=: the process ended at the JNI error, in both process modes.
+- State: open, by reading, not run.
+- Fix: a null check in Java where Android has one, and a look through ATL's unchecked `Get*Chars` and `Get*ArrayElements`.
+- Owner: :=MA3::T22=:.
+- Where: `dine-atl/src/api-impl-jni/android_content_res_AssetManager.c` `open_asset`.
+
+### ATL-487
+
+**An app ends when its last activity finishes.** ATL ends the run then, with its threads and services. On Android the process goes on: a
+started service, a thread or a receiver works until the system needs the memory. A player that keeps playing after Back stops here.
+- State: open, a present limit.
+- Fix: a run without activities goes on while it has a started service, and is a candidate for closing else.
+- Owner: :=multi-app::MA8=:.
+- Where: `dine-atl/src/shared/activity.c` `end_if_empty`, `ATLLoadedApp.running_services`.
+
+### ATL-488
+
+**The interpreter row `text:main` fails under heavy load: "keyboard: on" comes a second time after Back**, where the row waits for
+"text capped". 4 of 18 runs before :=MA3::T9=: and 3 of 18 after it, with a load average near 80; alone it passes.
+- State: open; nobody has looked whether ATL shows the keyboard twice or the row's step comes too early.
+- Repro: `tools/dine test interpreter -f text:main`, several at once beside a full suite.
+
 ## DINE
 
 ### DINE-1
@@ -3012,3 +3091,12 @@ The phone then gets a new libart with old jars.
 - Workaround: build dine-art for Linux after a Java change, then `tools/dine ios build-art`.
 - Fix: build the jars, or stop with a message, as `ios run` does for dine-atl (`tools/py/dine/linux.py`).
 - Where: `tools/libexec/build-ios-art.sh`.
+
+### TOOL-57
+
+**A suite's new run can delete the directory of one that still runs.** `new_run_dir` keeps the newest ten directories; many short runs
+beside a full suite push the suite's own out, and its later tests fail without a word about it.
+- State: open, happened 2026-12-27: `fail:next-throw` and `fail:next-stop` failed beside 40 repeats of `text:main`.
+- Fix: keep a directory whose process, the pid in its name, still lives.
+- Where: `tests/harness/common.py` `new_run_dir`.
+- Owner: :=MA3::T13=:.

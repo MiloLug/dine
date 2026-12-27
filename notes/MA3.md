@@ -194,6 +194,7 @@ has no record, group or loop yet: an `ending` flag in `struct atl_app` under `in
 4. Java cleanup (`ATLShell.appEnded`, codecs, tracks, audio focus, Loopers) with a deadline, after the stop, since the app's threads may hold the locks it takes. One that doesn't end is logged and left; it blocks nobody else.
    Once the run's threads are gone, `CleanupDomain.cleanUpEnded()`, which has a thread of no app run the finalizers left, and `ThreadGroup.destroy()`; without them the run stays in memory (:=MA3::T8=:).
 5. The records window is closed by the app's main thread as its last act. When that thread never returns, the surface is detached under a lock that every reader takes, and queued UIKit blocks keep it alive.
+   A failed run's host hears `failed(app, failure, report)` before all this, as soon as the report is written.
 6. The host hears `ended(app, failure or NULL, status)`. The listener is copied into `struct atl_app` (today it points into memory that the main thread's return frees). Threads left over are logged with what they hold.
 
 The gtk build ends its app on its GTK thread as today.
@@ -522,14 +523,14 @@ Done when: that sweep passes on headless-one under CheckJNI, with the ART that i
 
 ### T12: The end of a run
 
-Repos: dine-atl, superproject (`native/artbridge`, `D`).
+Repos: dine-atl, dine-art (no `JNI_OnUnload` for an ended run's libraries), superproject (`native/artbridge`, `D`).
 1. "The end of a run" of the Approach: every way to end goes through it, `ui_window_close`, `Instrumentation.finish` and `abort`, `Process.killProcess` and :=MA3::T8=:'s and :=MA3::T9=:'s hooks included. The end during each step of the start.
 2. The leftovers of `recon/anticipator.md` item 1 that belong to an end (toasts, plain dialogs over other apps, pending UIKit work, `SoundPool`'s loads, receivers and installer callbacks of ended runs in `loaded()`); the ones that need the run's memory freed are named for :=multi-app::MA4=:.
 3. The listener in `struct atl_app` by value, with `ending` and `ended` for `exited`; artbridge, `Navigator` and the cli host follow. The cli waits for `ended`, not for threads, so a main thread that never returns doesn't keep the process.
 4. `atl_app_close(app)`, the cli's command `close`, and `RunningApp`'s state in Dine (starting, running, stopped with its failure).
 5. The `exit(1)` calls an app can reach (`recon/atl-c-exceptions.md` section 4) become A10. The ticket on an app ending with its last activity (Facts).
 6. The turns of `ATLTestHooks` that a run holds are given back at its end (:=bug-tracker::ATL-484=:).
-Done when: on headless-one and the phone an app that crashes, exits, or is closed at each step of its start ends alone while a second one goes on; two that end at once do; so does one whose second thread crashes during the exit hooks, or whose hook calls `System.exit`; an app that calls `System.exit` with a slow hook inside `computeIfAbsent` of a shared map leaves the map free for the other at once; an app with a looping `Thread.interrupt()` override doesn't delay another's end; an exit hook whose `start()` never returns: `ended` still comes; a hung cleanup of one doesn't delay the other's window; an app with a thread in a native read: `ended` comes and the thread is logged as left over with what it holds; mutation runs, among them the hooks started on the worker and the `System.exit` caller kept waiting inside the shared map. The per-process suites and `framework --one-vm` at the baseline's counts.
+Done when: an ended run of a real ATL app is garbage (its `CleanupDomain` and class loader, by weak references after a collection) but for what the test names, each with its owner; on headless-one and the phone an app that crashes, exits, or is closed at each step of its start ends alone while a second one goes on; two that end at once do; so does one whose second thread crashes during the exit hooks, or whose hook calls `System.exit`; an app that calls `System.exit` with a slow hook inside `computeIfAbsent` of a shared map leaves the map free for the other at once; an app with a looping `Thread.interrupt()` override doesn't delay another's end; an exit hook whose `start()` never returns: `ended` still comes; a hung cleanup of one doesn't delay the other's window; an app with a thread in a native read: `ended` comes and the thread is logged as left over with what it holds; mutation runs, among them the hooks started on the worker and the `System.exit` caller kept waiting inside the shared map. The per-process suites and `framework --one-vm` at the baseline's counts.
 
 ### T13: One app fails, the other goes on: rows, and the changed tests
 
@@ -585,7 +586,8 @@ Done when: rows pass with mutation runs; the watchdog doesn't wake while nothing
 
 Repos: superproject (`D`, `native/artbridge`). After :=MA3::T24=:, which builds the windows, and :=MA3::T17=:.
 1. The windows get their real events: `ended` with a failure, `hung`, `answered`, `vm_stuck`, `vm_answered`; Wait and Close act on the app. The state of `RunningApp` in the list; a stopped app's row data for :=atl-port::M8a=:. `Navigator.run` looks at the state: an app that stopped isn't
-   brought to front as a dead window; until :=multi-app::MA4=: its start fails with ATL's own answer, shown as A10.
+   brought to front as a dead window; until :=multi-app::MA4=: a tap on it only logs (the user, 2026-12-26: "Just do nothing with ended icons until MA4").
+   The crash window opens from `failed(app, failure, report)`, at most 2 s after the crash, not from `ended`, which can come later (:=MA3::T12=:).
 2. The hung window goes when the app answers. The stuck window counts its own time and quits Dine after the limit, with D01's report.
 3. Suspension: ticks stop and start as :=MA3::T17=: expects, checked on the phone by sending Dine to the background.
 4. `test smoke` scenario `failures`: a crash on screen, in the background and on the launcher, out of memory in the background (no window), an app's own handler (window in dev), hung with Wait and Close, stuck with Wait. The release build is built and its bundle check
@@ -623,6 +625,7 @@ Repos: dine-atl. After :=MA3::T5=:, :=MA3::T8=:, :=MA3::T9=:, :=MA3::T11=: and :
 5. D02 from :=MA3::T8=:'s and :=MA3::T9=:'s hooks: the report, the count of repeats, and the end of the process where the hook says that the VM can't go on. A row: a service that fails at every event gives one report, a counted line, and both apps go on.
 6. `atl_vm_init` checks for an exception after each of its two early classes (`S/shared/startup.c`; :=MA3::T5=:'s reviewer).
 7. gtk: the call of `atl_crash_window` comes from the host (shared code has no gtk header), through a function of the `host` slot, after the report is written. The window's process takes over the calling thread's nice value: call it from a thread of normal priority where there is one. A report that can't be written passes NULL.
+8. ATL's natives that use the NULL or 0 of a JNI call that has just failed (:=bug-tracker::ATL-486=:): every unchecked `Get*Chars`, `Get*ArrayElements` and `GetPrimitiveArrayCritical` of `src/`; with a row for `AssetManager.openNonAsset((String) null)` where one app fails and the other goes on.
 Done when: :=MA3::T11=:'s sweep passes on headless-one with the stop and, for `create`, `start`, `resume`, `layout` and the paths with a NULL root view, on the phone (headless can't show those: its `records_root_*` are empty); a mutation run for each of 1 and 2;
 the per-process suites at the baseline's counts.
 
@@ -645,7 +648,9 @@ Repos: superproject, constants in dine-atl, dine-art for 5. Holds the phone.
    An app's first start in a fresh Dine takes 88 ms longer up to onResume than in :=MA3::T1=: (median of 11 apps, 59 to 124; 2026-12-26 after :=MA3::T5=:): 56 ms are the shared initializers, measured on and off in one build; the other 32 are looked for before anything hides them (the start measured on the commits of :=MA3::T5=:, :=MA3::T10=: and :=MA3::T11=: one by one). GC: 10 % fewer rounds, each 17 % longer (3.4 to 4.0 ms), 5 % more time in all: why. Both end explained, neither is accepted yet.
 5. The stop's search for shared objects on the phone: 7.9 to 9.7 ms in the median, 12.4 ms at worst, at 27000 to 31000 objects (the search ends after 200000 references, about 60 ms by today's rate) (:=MA3::T5=:, 2026-12-26). Again with several apps running and with a large collection in a shared static; a cheaper table for the seen objects, if it is faster.
    The look for held monitors takes 7 us in the median, but 1.7 to 3.9 ms once in each round with Gravity Defied: why.
-6. Memory after an app's end: the bytes that stay per end, measured; why an ended app's dex file can stay mapped, and its fix (:=bug-tracker::ART-66=:); what still holds an ended run after :=MA3::T12=:'s `cleanUpEnded()` and `destroy()` (by reading: the `ATLLoadedApp` record); a record per app and package it uses.
+   The others' longest pause beside a stop (dine-0036's `WaiterAndRunnable`, wanted: at most 10 ms): 5.1 ms after :=MA3::T8=:; after :=MA3::T9=: 5.5 to 8.1 ms in five runs and 17.9 in one. The probe has no control: measure the same loop with
+   no stop beside it, some twenty runs each, and say how much of it is the stop's.
+6. Memory after an app's end: the bytes that stay per end, measured; why an ended app's dex file can stay mapped, and its fix (:=bug-tracker::ART-66=:); what still holds an ended run after :=MA3::T12=:, by the names its `garbage` row prints; a record per app and package it uses.
 Done when: counts per suite beside the baseline's, each difference explained; nothing slower on the phone beyond the spread, or the reason is agreed; the per-process counts as in :=MA3::T1=:.
 
 ### T21: Docs as built

@@ -28,6 +28,14 @@ endfunction()
 stop_test(appstop dine-0022-app-stop/app_stop.cc)
 stop_test(appstopjuc dine-0036-app-stop-juc/juc.cc)
 stop_test(defaultverifier dine-0018-default-verifier/default_verifier.cc)
+stop_test(ownkill dine-0032-own-kill/own_kill.cc)
+target_sources(ownkill PRIVATE ${tests}/dine-0033-app-exit/hooks.cc)
+target_include_directories(ownkill PRIVATE ${tests}/dine-0033-app-exit)
+add_library(staysrunnable OBJECT ${tests}/dine-0029-stays-runnable/stays_runnable.cc)
+target_compile_definitions(staysrunnable PRIVATE JNI_OnLoad=JNI_OnLoad_staysrunnable)
+target_include_directories(staysrunnable PRIVATE ${art}/art/runtime ${art}/libbase/include
+                           ${CMAKE_INSTALL_PREFIX}/include)
+target_sources(runtimetests PRIVATE $<TARGET_OBJECTS:staysrunnable>)
 set_source_files_properties(${tests}/dine-0023-same-code/same_code.cc
                             PROPERTIES COMPILE_DEFINITIONS JNI_OnLoad=JNI_OnLoad_samecode
                             INCLUDE_DIRECTORIES ${art}/art/runtime)

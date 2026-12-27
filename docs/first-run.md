@@ -90,7 +90,7 @@ paru -S --needed swift-bin ipsw-bin bsd-compat-headers android-sdk-build-tools j
   The package also puts `aapt2` on `PATH`: ATL's build makes `framework-res.apk` and the `R` classes with it
   (see step 8), and the test APKs are linked with it.
 - `smali` and `jasmin` only build the runtime tests (`tools/dine test runtime`).
-- `bubblewrap` runs the rooms of a clean-room run. Their Claude sessions also need a login token of their own: `claude setup-token`,
+- `bubblewrap` gives the runtime test `dine-0032-own-kill` a process namespace, and runs the rooms of a clean-room run. Their Claude sessions also need a login token of their own: `claude setup-token`,
   stored as `CLAUDE_CODE_OAUTH_TOKEN=...` in `~/CLAUDE-TOKEN.env` (`tools/cleanroom/README.md`).
 - `sway` and `grim` give the gtk build a hidden display: `test interpreter|framework|apps --gtk` and
   `dbg start-server --target gtk` run ATL in a headless sway, and `grim` takes the debug server's
