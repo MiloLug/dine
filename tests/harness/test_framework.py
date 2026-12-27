@@ -88,9 +88,14 @@ class OneVmTest(unittest.TestCase):
         self.assertEqual([], run_b.problems)
 
     def test_cleared_exceptions(self):
-        self.assertEqual([], framework.cleared_problems("java.lang.Error: x\n\tat a.b(c.java:1)\n"))
+        self.assertEqual([], framework.stderr_problems("java.lang.Error: x\n\tat a.b(c.java:1)\n"))
         self.assertEqual(["2 app exceptions printed and cleared by an upcall (stack in stderr)"],
-                         framework.cleared_problems(f"{framework.CLEARED}\njava.lang.Error: x\n{framework.CLEARED}\n"))
+                         framework.stderr_problems(f"{framework.CLEARED}\njava.lang.Error: x\n{framework.CLEARED}\n"))
+
+    def test_a_failure_nobody_waited_for(self):
+        for line in ("atl: app failed: D02 -: java.lang.Error: x", "atl: D02 again, 2 times: java.lang.Error: x",
+                     "E/x(1): Ends the app: JNI DETECTED ERROR IN APPLICATION: x"):
+            self.assertEqual([f"in stderr: {line}"], framework.stderr_problems(f"ok\n{line}\n"))
 
     def test_missing_app(self):
         run = parse(block("t1", 1) + END, "b")

@@ -33,10 +33,22 @@ class Apk:
     src: Path | None = None    # built by the runner
     file: Path | None = None   # used as it is
     bundled: str | None = None   # its path in Dine's dev bundle (tools/libexec/build-ios-dev.sh)
+    package: str | None = None   # as a failure's report names it; None: by its file's name
+
+    @property
+    def reported_as(self) -> str:
+        return self.package or (self.file.name if self.file else Path(self.bundled or f"{self.name}.apk").name)
 
 
 def source(name: str) -> Apk:
-    return Apk(name, src=APKS / name, bundled=f"dev/{name}.apk")
+    package = re.search(r'package="([^"]+)"', (APKS / name / "AndroidManifest.xml").read_text())[1]
+    return Apk(name, src=APKS / name, bundled=f"dev/{name}.apk", package=package)
+
+
+def renamed(apk: Apk, n: int) -> Apk:
+    """The n-th copy of a source() APK, from 1, under a package name of its own: a VM starts a package
+    once (:=multi-app::MA4=:)."""
+    return dataclasses.replace(apk, name=f"{apk.name}-{n}", bundled=f"dev/{apk.name}-{n}.apk", package=f"{apk.package}.n{n}")
 
 
 def third_party(file: str) -> Apk:
@@ -177,9 +189,18 @@ class Dump:
 
 
 @dataclass(frozen=True)
+class Failure:
+    code: str
+    summary: str   # a regex for all of it
+    thread: str | None = None   # a regex for the thread its FATAL EXCEPTION names; None: it prints none
+    trace: str | None = None    # a regex for the line above its stack trace, where it has one without FATAL EXCEPTION
+
+
+@dataclass(frozen=True)
 class Ends:
     status: Value
     app: int | None = None   # None: the process
+    failure: Failure | None = None
 
 
 @dataclass(frozen=True)
@@ -239,6 +260,12 @@ def restore() -> Command:
     return Command("restore")
 
 
+def home(app: int, targets: tuple[str, ...] = ("headless-one", "ios")) -> list:
+    """The app goes Home, and has stopped; targets: of the row's."""
+    waits = {"headless-one": wait("- onStop - yay!"), "ios": wait("nav: container dismissed home", "- onStop - yay!")}
+    return [on(app, minimize()), *(only(t, waits[t]) for t in targets)]
+
+
 def close() -> Command:
     """The user closes the app, as from Dine's question about one that hangs: headless-one, ios."""
     return Command("close")
@@ -256,7 +283,8 @@ def on(app: int, item):
 
 
 def start(apk: Apk, activity: str | None = None, title: str | None = None) -> Command:
-    """The row's next app, started amid its steps while no other is in front: ios."""
+    """The row's next app, started amid its steps: headless-one, which needs the activity, and ios, while no
+    other app is in front."""
     return Command("start", (apk, activity, title))
 
 
@@ -467,6 +495,13 @@ def ends(status: int) -> Ends:
     return Ends(status)
 
 
+def fails(code: str, summary: str, thread: str | None = None, trace: str | None = None, status: int = 10) -> Ends:
+    """ends(status) of an app that fails: also reads on to its report, `atl: app failed: <code> <package>: <summary>`.
+    Of the lines of FAULTS' kinds the log may then have this one report, the stack trace that `thread` or `trace`
+    names, and A04's own line."""
+    return Ends(status, failure=Failure(code, summary, thread, trace))
+
+
 def pause(seconds: float) -> Pause:
     """Reads on for this long; ATL must not end meanwhile."""
     return Pause(seconds)
@@ -479,10 +514,11 @@ class Scenario:
     steps: Sequence
     lines: tuple = ()   # the classes `expect` sees: prefixes, or compiled regexes searched; `viewtree: end` always
     targets: tuple[str, ...] = ("headless",)
-    forbid: tuple[str, ...] = ()   # patterns the whole log must not match, besides FAULTS
-    allow: tuple[str, ...] = ()    # lines of FAULTS' kinds that this row's checks need
+    forbid: tuple[str, ...] = ()   # patterns no line may match, its log prefix dropped, besides FAULTS
+    allow: tuple[str, ...] = ()    # lines of FAULTS' kinds that this row's checks need, matched with the prefix
     serial: bool = False   # timing-bound: runs alone, after the other rows
     one_process: bool = True   # False: a headless row that doesn't hold on headless-one
+    timeout: float | None = None   # s; None: the target's
 
     @property
     def starts(self) -> tuple[Start, ...]:
@@ -509,7 +545,7 @@ class Scenario:
                          for i in items if not isinstance(i, Only) or {target.name, target.like} & {*i.targets})
         steps = [Expect(keep(s.lines)) if isinstance(s, Expect) else s for s in keep(self.steps)]
         first, *later = self.starts
-        if later and "start" in target.verbs:
+        if later and target.one_at_a_time:
             for i in range(len(later), 0, -1):
                 steps[:0] = [Wait(("- onResume - yay!",)), on(i, minimize()),
                              Wait(("nav: container dismissed home", "- onStop - yay!")),
@@ -625,6 +661,7 @@ class Target:
     line_timeout: float | None = None   # None: LINE_TIMEOUT
     faults: tuple[str, ...] = ()   # lines of FAULTS' kind on this target
     several: bool = False   # it runs several apps in one process
+    one_at_a_time: bool = False   # an app starts only while no other is in front
     like: str | None = None   # that target's rows and only() items hold here too
 
 
@@ -635,7 +672,7 @@ HEADLESS = Target("headless", "linux-x86_64-headless",
                              "answer", "dump"}), options=frozenset(START_OPTIONS))
 # the same host built for several apps in one process
 HEADLESS_ONE = dataclasses.replace(HEADLESS, name="headless-one", expectations="linux-x86_64-headless-one",
-                                   options=HEADLESS.options - {"jit"}, verbs=HEADLESS.verbs | {"fail", "close"},
+                                   options=HEADLESS.options - {"jit"}, verbs=HEADLESS.verbs | {"fail", "close", "start"},
                                    several=True, like="headless")
 # one at a time: the rows' windows share a display, and a new window takes its focus
 GTK = Target("gtk", "linux-x86_64-gtk",
@@ -650,7 +687,7 @@ IOS_FAULTS = (r"atl is still starting", r"atl needs a process without a VM", r"a
 IOS = Target("ios", "ios-arm64-uikit",
              frozenset({"back", "minimize", "restore", "close", "start", "away", "activate", "declined", "insert", "tap", "drag", "press",
                         "appearance", "ls", "dump"}), jobs=1, timeout=120, line_timeout=60, faults=IOS_FAULTS,
-             several=True)
+             several=True, one_at_a_time=True)
 TARGETS = {t.name: t for t in (HEADLESS, HEADLESS_ONE, GTK, IOS)}
 
 
@@ -685,7 +722,7 @@ def unsupported(sc: Scenario, target: Target) -> str | None:
     apps = len(sc.apks)
     over: set[int] = set()   # apps that ended
     ended = False
-    if "start" in target.verbs and len(set(sc.apks)) < apps:
+    if target.one_at_a_time and len(set(sc.apks)) < apps:
         return f"two apps of one APK: target {target.name} tells them apart by it"
     for step in sc.steps:
         verb = (step.verb if isinstance(step, Command) else step.cmd.verb if isinstance(step, Poll)
@@ -729,15 +766,87 @@ def strip(line: str) -> str:
     return LOG_PREFIX.sub("", line, count=1)
 
 
+def endings(sc: Scenario) -> list[tuple[str, Ends]]:
+    """The ends its steps wait for, each with the package that ends."""
+    apks = sc.apks
+    return [(apks[(step.app or 1) - 1].reported_as, step) for step in sc.steps
+            if isinstance(step, Ends) and (step.app or len(apks) == 1)]
+
+
+_REPORT = re.compile(r"^atl: app failed: (\S+) (\S+): (.*)$")
+_FATAL = re.compile(r"^FATAL EXCEPTION: (.*)$")
+_THROWN = re.compile(r"^(?:[\w$]+\.)+[\w$]*(?:Exception|Error|Death)[\w$]*(?::|$)")   # a trace's first line
+_RETURNED = re.compile(r"^atl (?:app )?main returned (-?\d+)$")   # Dine's line of an app's end
+
+
+class _Expected:
+    """What the expected ends print of FAULTS' kinds, each line once, as the log's lines come."""
+
+    def __init__(self, ends: Sequence[tuple[str, Ends]]):
+        self._failures = [(package, step.failure) for package, step in ends if step.failure]
+        self._reports, self._traces = list(self._failures), [f for f in self._failures if f[1].thread or f[1].trace]
+        self._jni = sum(failure.code == "A04" for _, failure in self._failures)
+        self._returns = [step.status for _, step in ends if isinstance(step.status, int)]
+        self._open: tuple[str, Failure] | None = None   # its trace may go on
+        self._framed = False   # a frame of it came
+        self._late: list[tuple[str, Failure]] = []   # reported without their trace
+
+    def _opens(self, fits: Callable[[Failure], Any]) -> bool:
+        self._open = next((f for f in self._traces if fits(f[1])), None)
+        if self._open:
+            self._traces.remove(self._open)
+            self._framed = False
+        return bool(self._open)
+
+    def takes(self, line: str) -> bool:
+        if m := _REPORT.match(line):
+            hit = next((f for f in self._reports if (f[1].code, f[0]) == (m[1], m[2]) and re.fullmatch(f[1].summary, m[3])), None)
+            if hit:
+                self._reports.remove(hit)
+                self._late += [f for f in self._traces if f is hit]
+                self._traces = [f for f in self._traces if f is not hit]
+                if hit is self._open:
+                    self._open = None
+            return bool(hit)
+        if m := _FATAL.match(line):
+            return self._opens(lambda f: f.thread and re.fullmatch(f.thread, m[1]))
+        if any(f.trace and re.search(f.trace, line) for _, f in self._traces):
+            return self._opens(lambda f: f.trace and re.search(f.trace, line))
+        if "JNI DETECTED ERROR" in line and self._jni:
+            self._jni -= 1
+            return True
+        if (m := _RETURNED.match(line)) and int(m[1]) in self._returns:
+            self._returns.remove(int(m[1]))
+            return True
+        if self._open and self._framed and _THROWN.match(line):   # another trace
+            self._open = None
+        if self._open and line.startswith("\tat "):
+            self._framed = True
+        return bool(self._open) and (line.startswith("\tat ") or self._open[1].code == "A09" and "UnsatisfiedLinkError" in line)
+
+    def missing(self) -> str | None:
+        if self._reports:
+            package, failure = self._reports[0]
+            return f"no report {failure.code} of {package}"
+        if self._late:
+            package, failure = self._late[0]
+            return f"no line {failure.trace!r} of {package}" if failure.trace else f"no FATAL EXCEPTION: {failure.thread} of {package}"
+        return None
+
+
 def faults(lines: list[str], forbid: Sequence[str] = (), allow: Sequence[str] = (),
-           extra: Sequence[str] = ()) -> str | None:
-    """The first line of FAULTS' or `extra`'s kinds no `allow` pattern covers, or matching a `forbid` one."""
+           extra: Sequence[str] = (), ends: Sequence[tuple[str, Ends]] = ()) -> str | None:
+    """The first line of FAULTS' or `extra`'s kinds that neither the expected `ends` (endings()) print nor an
+    `allow` pattern covers, or that a `forbid` one matches behind its log prefix; else what an expected failure didn't print."""
+    expected = _Expected(ends)
     for line in lines:
-        if any(re.search(p, line) for p in forbid):
+        if any(re.search(p, strip(line)) for p in forbid):
             return line
-        if (FAULTS.search(line) or any(re.search(p, line) for p in extra)) and not any(re.search(p, line) for p in allow):
+        taken = expected.takes(line)
+        if (FAULTS.search(line) or any(re.search(p, line) for p in extra)) and not (
+                taken or any(re.search(p, line) for p in allow)):
             return line
-    return None
+    return expected.missing()
 
 
 class Stream:
@@ -824,6 +933,10 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
             if sc.of_class(stream.last):
                 return text
 
+    def amiss(text: str) -> bool:
+        """A line of the classes where an end is read; a first layout's dump ends there too."""
+        return text != DUMP_END and sc.of_class(stream.last)
+
     def read_dump(step: Dump) -> None:
         raw, kept = [], []
         while True:
@@ -862,15 +975,33 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
         app = cmd.app or (1 if several and cmd.verb not in NO_APP else None)
         ctx.reply = session.send(Command(cmd.verb, tuple(args), app))
 
+    def reported(step: Ends, read: Callable[[str], str] | None) -> None:
+        """The app's report: read already or, on ios, where Dine's own lines may come first, still to come."""
+        package, failure = sc.apks[(step.app or 1) - 1].reported_as, step.failure
+        want = f"the report {failure.code} of {package}"
+        pattern = rf"^atl: app failed: (\S+) {re.escape(package)}: (.*)$"
+        if hits := ctx.matches(pattern):
+            hit = hits[0]
+        elif not read:
+            raise Failed(f"no line of {want}")
+        else:
+            while not (hit := re.search(pattern, got := read(want))):
+                if amiss(got):
+                    raise Failed(f'got "{got}", want {want}')
+        if hit[1] != failure.code or not re.fullmatch(failure.summary, hit[2]):
+            raise Failed(f'got "{hit[0]}", want {failure.code} with {failure.summary!r}')
+
     def app_ends(step: Ends) -> None:
         pattern = session.ended(step.app)
         if not (hits := ctx.matches(pattern)):
             while not (hit := re.search(pattern, got := read(f"the end of app {step.app}"))):
-                if sc.of_class(stream.last):
+                if amiss(got):
                     raise Failed(f'got "{got}", want the end of app {step.app}')
             hits = [hit]
         if int(hits[0][1]) != (want := resolve(step.status, ctx)):
             raise Failed(f"app {step.app} ended with status {hits[0][1]}, want {want}")
+        if step.failure:
+            reported(step, read)
 
     for step in sc.steps:
         if isinstance(step, Command):
@@ -948,7 +1079,7 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
         elif isinstance(step, Ends):
             while True:
                 if (text := take(quiet)) is not None:
-                    if text != DUMP_END and sc.of_class(stream.last):   # a first layout's dump ends amid them
+                    if amiss(text):
                         raise Failed(f'got "{text}" after the last step')
                     continue
                 if stream.ended:
@@ -961,6 +1092,8 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
                 raise Failed("ATL closed its output but still runs")
             if rc != (want := resolve(step.status, ctx)):
                 raise Failed(f"exit status {rc}, want {want}")
+            if step.failure:
+                reported(step, None)
         else:
             raise TypeError(f"not a step: {step!r}")
 

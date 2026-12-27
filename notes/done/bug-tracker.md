@@ -543,3 +543,7 @@ a French layout.
 
 **`settings:notifications` (gtk) lost the last `desktop: close 4` now and then: the fake desktop died with the app.** Fixed
 2026-12-25, dine-atl c3943c30: it is the app's parent now and ends after the bus has passed on everything.
+
+### TOOL-57
+
+**A suite's new run could delete the directory of one that still ran.** 2026-12-27, :=MA3::T13=:.

@@ -34,6 +34,7 @@ MULTILINE = {"stream", "stack"}
 PREFIXED = re.compile(r"\[([\w.]+)\] (.*)")
 # stderr: an upcall printed an app's exception and went on (clear_app_exception); no test may rely on it
 CLEARED = "atl: app exception cleared:"
+FAILED = re.compile(r"^atl: app failed: |^atl: D02 |JNI DETECTED ERROR")
 
 
 @dataclass(frozen=True)
@@ -129,9 +130,11 @@ def parse(stdout: str, package: str | None = None) -> Run:
     return run
 
 
-def cleared_problems(stderr: str) -> list[str]:
+def stderr_problems(stderr: str) -> list[str]:
+    """What fails a suite whose tests all pass."""
     n = stderr.count(CLEARED)
-    return [f"{n} app exception{'s' if n > 1 else ''} printed and cleared by an upcall (stack in stderr)"] if n else []
+    return ([f"{n} app exception{'s' if n > 1 else ''} printed and cleared by an upcall (stack in stderr)"] if n else []) + [
+        f"in stderr: {line}" for line in stderr.splitlines() if FAILED.search(line)]
 
 
 def test_env(work: Path, build: Build) -> dict[str, str]:
@@ -152,7 +155,7 @@ def run_suite(suite: Path, work: Path, build: Build) -> tuple[str, Run, str]:
     with open(work / "stdout", "w") as out, open(work / "stderr", "w") as err:
         rc = run(cmd, TIMEOUT, cwd=build.dir, env=test_env(work, build), stdout=out, stderr=err)
     result = parse((work / "stdout").read_text(errors="replace"))
-    result.problems += cleared_problems((work / "stderr").read_text(errors="replace"))
+    result.problems += stderr_problems((work / "stderr").read_text(errors="replace"))
     if rc is None:
         return suite.name, result, "timeout"
     if rc != 0:
@@ -183,7 +186,7 @@ def run_one_vm(suites: list[Path], work: Path, build: Build) -> tuple[dict[str, 
     status = "timeout" if rc is None else None
     if rc:
         shared.problems.append(f"exit {rc}")
-    shared.problems += cleared_problems((work / "stderr").read_text(errors="replace"))
+    shared.problems += stderr_problems((work / "stderr").read_text(errors="replace"))
     stdout = (work / "stdout").read_text(errors="replace")
     runs = {}
     for suite in suites:

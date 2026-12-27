@@ -162,6 +162,9 @@ class SmokeRunTest(unittest.TestCase):
     def test_fatal_line_fails_the_scenario(self):
         rc, text = self.run_smoke(quiet=["E/art: java.lang.UnsatisfiedLinkError: No implementation found"])
         self.assertEqual((rc, "s: FAILED: 'UnsatisfiedLinkError'" in text), (1, True))
+        for line in ("atl: app failed: A01 a.b: java.lang.Error: x", "atl: D02 again, thread x"):
+            with self.subTest(line):
+                self.assertEqual(self.run_smoke(quiet=[line])[0], 1)
 
     def test_a_forbidden_line_that_comes_during_the_next_step_fails_its_step(self):
         steps = [smoke.Step("quiet", activate="quiet", fail=("bad",)), smoke.Step("go", activate="go", ok=("done",)),

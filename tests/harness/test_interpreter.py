@@ -16,7 +16,7 @@ import scenario
 from dine.dbg.targets.base import CmdError
 from dine.paths import DineError
 from scenario import (GTK, HEADLESS, HEADLESS_ONE, IOS, Failed, Scenario, Start, Stream, Sweep, Target, absent, activate, answer, appearance,
-                      at, away, back, check, close, declined, drag, dump, ends, expect, faults, field, gdkkey, golden, gone, insert,
+                      at, away, back, check, close, declined, drag, dump, ends, expect, fails, faults, field, gdkkey, golden, gone, insert,
                       insets, keep, kept, key, logged, minimize, night, on, only, package_fixture, pause, press, replied,
                       restore, seek, settle, shows, source, start, state, strip, tag, tap, text, third_party, touch,
                       tree, unsupported, wait)
@@ -216,6 +216,18 @@ class RunnerTest(unittest.TestCase):
         name, status, problem = self.row_of(Scenario("s", SC, [ends(10)], forbid=("bye",)), "echo bye; exit 10", "w2")
         self.assertIn("in the log: bye", problem)
 
+    def test_a_rows_own_time(self):
+        slow = "while :; do echo other; sleep 0.1; done"
+        name, status, problem = self.row_of(Scenario("s", SC, [ends(0)], timeout=0.5), slow)
+        self.assertEqual((status, "in 0 s" in problem), ("timeout", True))
+
+    def test_run_row_expects_its_failure(self):
+        sc = Scenario("s", SC, [fails("A05", "x")])
+        report = f"atl: app failed: A05 {SC.apk.package}: x"
+        self.assertEqual(self.row_of(sc, f"echo '{report}'; exit 10"), ("a:s", "pass", None))
+        name, status, problem = self.row_of(sc, f"echo '{report}'; printf '\\tat x.y(Z.java:1)\\n'; exit 10", "w2")
+        self.assertIn("in the log: \tat x.y", problem)
+
     def test_run_row_deadline(self):
         with mock.patch.object(scenario, "TIMEOUT", 1):
             name, status, problem = self.row("while :; do echo other; sleep 0.1; done")
@@ -340,6 +352,88 @@ class FormatTest(unittest.TestCase):
         self.assertEqual(faults(lines), lines[0])
         self.assertEqual(faults(lines, allow=("^atl: app failed: ",)), lines[0])
         self.assertIsNone(faults(lines, allow=("^atl: D02 again, [248] times: ",)))
+
+    BLOCK = ["FATAL EXCEPTION: main", "java.lang.IllegalStateException: boom", "\tat a.b(C.java:1)",
+             "Caused by: java.lang.Error: x", "\tat a.c(C.java:2)", "\t... 3 more"]
+    REPORT = "atl: app failed: A01 a.b: java.lang.IllegalStateException: boom"
+    A01 = ("a.b", fails("A01", r"java\.lang\.IllegalStateException: boom", "main"))
+
+    def test_a_forbidden_line_is_read_behind_its_log_prefix(self):
+        line = "I/ends    (94034): ends hook runs"
+        self.assertEqual(faults(["ok", line], ["^ends hook runs$"]), line)
+        self.assertIsNone(faults([line], ["^hook runs$"]))
+
+    def test_an_expected_failure_covers_its_own_lines_once(self):
+        whole, a01 = [*self.BLOCK, self.REPORT], [self.A01]
+        self.assertIsNone(faults(whole, ends=a01))
+        self.assertIsNone(faults([*whole[:3], "I/x (1): between", *whole[3:]], ends=a01))
+        self.assertEqual(faults(whole), "FATAL EXCEPTION: main")
+        for extra in (self.REPORT, "FATAL EXCEPTION: main", "\tat a.b(C.java:1)", "java.lang.UnsatisfiedLinkError: x",
+                      "JNI DETECTED ERROR IN APPLICATION: x"):
+            self.assertEqual(faults([*whole, extra], ends=a01), extra)
+        self.assertEqual(faults(["\tat early(C.java:1)", *whole], ends=a01), "\tat early(C.java:1)")
+        for other in (self.REPORT.replace("A01", "A02"), self.REPORT.replace("a.b", "a.c"), f"{self.REPORT} too"):
+            self.assertEqual(faults([*self.BLOCK, other], ends=a01), other)
+        self.assertEqual(faults([line.replace(": main", ": other") for line in whole], ends=a01), "FATAL EXCEPTION: other")
+        self.assertEqual(faults(self.BLOCK, ends=a01), "no report A01 of a.b")
+        self.assertEqual(faults([self.REPORT], ends=a01), "no FATAL EXCEPTION: main of a.b")
+        self.assertEqual(faults([self.REPORT, *self.BLOCK], ends=a01), "FATAL EXCEPTION: main")
+
+    def test_an_expected_failure_hides_no_other_apps(self):
+        other = ["java.lang.Error: the watch app's", "\tat watch.a(W.java:1)"]
+        for at in range(3, len(self.BLOCK) + 2):   # amid the expected trace, before and after the report
+            lines = [*self.BLOCK, self.REPORT]
+            self.assertEqual(faults([*lines[:at], *other, *lines[at:]], ends=[self.A01]), other[1], at)
+        lines = [*self.BLOCK, "FATAL EXCEPTION: main", *other, self.REPORT]
+        self.assertEqual(faults(lines, ends=[self.A01]), "FATAL EXCEPTION: main")
+        lines = [*self.BLOCK, self.REPORT, self.REPORT.replace("a.b", "watch")]
+        self.assertEqual(faults(lines, ends=[self.A01]), lines[-1])
+
+    def test_only_missing_native_code_has_a_link_error(self):
+        link = "java.lang.UnsatisfiedLinkError: no libx.so"
+        lines = ["FATAL EXCEPTION: main", link, "\tat a.b(C.java:1)", f"atl: app failed: A09 a.b: {link}"]
+        self.assertIsNone(faults(lines, ends=[("a.b", fails("A09", ".*", "main"))]))
+        self.assertEqual(faults([*self.BLOCK, f"Caused by: {link}", self.REPORT], ends=[self.A01]), f"Caused by: {link}")
+
+    def test_an_expected_trace_without_fatal_exception(self):
+        ends_ = [("x.apk", fails("A10", "java.io.IOException: no APK", trace="^java.io.IOException: ", status=1))]
+        lines = ["java.io.IOException: no APK", "\tat a.b(C.java:1)", "atl: app failed: A10 x.apk: java.io.IOException: no APK"]
+        self.assertIsNone(faults(lines, ends=ends_))
+        self.assertEqual(faults(["\tat a.b(C.java:1)", *lines], ends=ends_), lines[1])
+        self.assertEqual(faults(["FATAL EXCEPTION: main", *lines], ends=ends_), "FATAL EXCEPTION: main")
+        self.assertIn("no line", faults(lines[2:], ends=ends_))
+
+    def test_a_jni_error_has_its_own_line(self):
+        a04 = [("a.b", fails("A04", "JNI DETECTED ERROR IN APPLICATION: x"))]
+        lines = ["E/atl (1): Ends the app: JNI DETECTED ERROR IN APPLICATION: x", "atl: app failed: A04 a.b: JNI DETECTED ERROR IN APPLICATION: x"]
+        self.assertIsNone(faults(lines, ends=a04))
+        self.assertIsNone(faults(lines[::-1], ends=a04))
+        self.assertEqual(faults([lines[0], *lines], ends=a04), lines[0])
+
+    def test_dines_line_of_each_expected_status(self):
+        two = [("a", ends(10)), ("b", ends(3))]
+        lines = ["atl main returned 3", "atl app main returned 10"]
+        self.assertIsNone(faults(lines, extra=IOS.faults, ends=two))
+        self.assertEqual(faults([*lines, lines[1]], extra=IOS.faults, ends=two), lines[1])
+        self.assertEqual(faults(lines, extra=IOS.faults, ends=two[:1]), lines[0])
+
+    def test_the_ends_of_a_row(self):
+        name = SC.apk.package
+        self.assertEqual(scenario.endings(Scenario("s", SC, [ends(10)])), [(name, ends(10))])
+        sc = Scenario("s", (SC, SC2), [on(2, ends(3)), on(1, ends(0)), ends(3)])
+        self.assertEqual(scenario.endings(sc), [(SC2.apk.package, on(2, ends(3))), (name, on(1, ends(0)))])
+
+    def test_fails_reads_the_report(self):
+        name = SC.apk.package
+        step = fails("A01", "x: .*", "main")
+        report = f"atl: app failed: A01 {name}: x: y"
+        run([step], [report], out=(), status=10)
+        with self.assertRaisesRegex(Failed, "no line of the report A01 of"):
+            run([step], [], out=(), status=10)
+        with self.assertRaisesRegex(Failed, "want A01 with 'x: .*'"):
+            run([step], [report.replace("A01", "A02")], out=(), status=10)
+        with self.assertRaisesRegex(Failed, "exit status 3, want 10"):
+            run([step], [report], out=(), status=3)
 
     def test_new_verbs_are_headless(self):
         sc = Scenario("s", SC, [key("down", 61), text("commit", "x"), night(True), answer("OK"), dump()])
@@ -492,6 +586,38 @@ class SeveralAppsTest(unittest.TestCase):
         with self.assertRaisesRegex(Failed, "before the end of app 1"):
             self.go([on(1, ends(0))], ["app 2 ended 0"])
 
+    def test_a_failure_waits_for_its_report(self):
+        report, end = f"atl: app failed: A05 {SC2.apk.package}: too many", "viewtree: end"
+        step = on(2, fails("A05", "too many"))
+        for lines in (["app 2 ended 10", report], [report, "app 2 ended 10"]):   # on ios Dine's own line may come first
+            self.assertEqual(self.go([step], [*lines, end]), ["@1 dump"])
+            # the first layout's dump of the app that ends, before or between the two
+            for i in range(len(lines)):
+                with self.subTest(dump_at=i):
+                    self.assertEqual(self.go([step], [*lines[:i], "viewtree: a.b 0,0 1x1", end, *lines[i:], end]), ["@1 dump"])
+        with self.assertRaisesRegex(Failed, "before the report A05 of"):
+            self.go([step], ["app 2 ended 10", report.replace(SC2.apk.package, SC.apk.package)])
+        with self.assertRaisesRegex(Failed, "want A05 with 'too many'"):
+            self.go([step], [f"{report} of them", "app 2 ended 10"])
+
+    def test_an_app_starts_amid_the_steps(self):
+        steps = [wait("up"), start(SC2.apk, SC2.activity), on(2, back())]
+        self.assertEqual(self.go(steps, ["up", "viewtree: end", "viewtree: end"], start=SC)[1:], ["@2 back", "@1 dump", "@2 dump"])
+        sent = []
+        with tempfile.TemporaryDirectory() as d:
+            session = interpreter.HeadlessSession.__new__(interpreter.HeadlessSession)
+            session._lock, session._log, session._apks = mock.MagicMock(), open(Path(d) / "log", "wb"), Path("apks")
+            session.atl = mock.Mock(send=sent.append)
+            session.send(steps[1])
+            with self.assertRaisesRegex(Failed, "names no activity"):
+                session.send(start(SC2.apk))
+            session._log.close()
+        self.assertEqual(sent, [f"start {SC2.activity} apks/widgets.apk"])
+
+    def test_apps_of_a_tuple_start_together(self):
+        self.assertEqual(Scenario("s", (SC, SC2), [back()]).for_target(HEADLESS_ONE).steps, [back()])
+        self.assertIn(start(SC2.apk, SC2.activity), Scenario("s", (SC, SC2), [back()]).for_target(IOS).steps)
+
     def test_every_app_ends(self):
         steps = [on(2, ends(0)), on(1, ends(3)), ends(3)]
         self.assertEqual(self.go(steps, ["app 1 ended 3", "app 2 ended 0"], status=3), [])
@@ -546,6 +672,16 @@ class SeveralAppsTest(unittest.TestCase):
             interpreter.build_apks(rows, s)
         self.assertEqual({(c.args[0].name, c.kwargs["atl"]) for c in build.call_args_list},
                          {("nav", s.java), ("widgets", s.java)})
+
+    def test_renamed_copies_are_built_with_their_source(self):
+        s = interpreter.setup(HEADLESS_ONE)
+        copy = scenario.renamed(SC.apk, 2)
+        self.assertEqual((copy.name, copy.package, copy.bundled), ("nav-2", f"{SC.apk.package}.n2", "dev/nav-2.apk"))
+        rows = {"a:s": Scenario("s", SC2, [start(copy, SC.activity)], targets=("headless-one",))}
+        with mock.patch.object(interpreter.apk, "build") as build:
+            interpreter.build_apks(rows, s)
+        self.assertEqual({c.args[1].name: c.kwargs["copies"] for c in build.call_args_list},
+                         {"nav.apk": {copy.package: s.apks / "nav-2.apk"}, "widgets.apk": {}})
 
 
 class IosFormatTest(unittest.TestCase):
@@ -774,9 +910,10 @@ class IosSessionTest(unittest.TestCase):
         self.assertEqual(self.row([minimize(), start(source("widgets"), "a/B", "t"), on(2, minimize()), on(1, restore()),
                                    on(2, dump())])[1], "pass")
         self.assertEqual(self.sent[1], "minimize dev/nav.apk")
-        self.assertEqual(json.loads(self.sent[2].removeprefix("start ")),
+        self.assertEqual(self.sent[2], "settled")   # the start waits for the first app's container to go
+        self.assertEqual(json.loads(self.sent[3].removeprefix("start ")),
                          {"apk": "dev/widgets.apk", "activity": "a/B", "title": "t", "env": {}})
-        self.assertEqual(self.sent[3:], ["minimize dev/widgets.apk", "restore dev/nav.apk", "dump dev/widgets.apk",
+        self.assertEqual(self.sent[4:], ["minimize dev/widgets.apk", "restore dev/nav.apk", "dump dev/widgets.apk",
                                          "dump dev/nav.apk", "dump dev/widgets.apk"])
 
     def test_input_for_an_app_that_isnt_in_front_fails_the_row(self):
@@ -801,11 +938,11 @@ class IosSessionTest(unittest.TestCase):
             if line.startswith("dump"):
                 self.phone.app("viewtree: end")
                 self.phone.app("artbridge: dump done")
-            return {"ok": True}
+            return {"ok": True, "settled": True}
         with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
             self.assertEqual(self.row([], start=(SC, SC2)), ("a:s", "pass", None))
         self.assertEqual([l.split(" {")[0] for l in self.sent],
-                         ["start", "minimize dev/nav.apk", "start", "dump dev/nav.apk", "dump dev/widgets.apk"])
+                         ["start", "minimize dev/nav.apk", "settled", "start", "dump dev/nav.apk", "dump dev/widgets.apk"])
 
     def test_an_apps_end_is_read_by_its_name(self):
         steps = [minimize(), start(source("widgets"), None, "t"), on(1, ends(0))]
@@ -820,7 +957,7 @@ class IosSessionTest(unittest.TestCase):
                 if sent.startswith("dump"):
                     self.phone.app("viewtree: end")
                     self.phone.app("artbridge: dump done")
-                return {"ok": True}
+                return {"ok": True, "settled": True}
             with self.subTest(line), mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
                 got = self.row(steps, work=f"w-{line}")
                 self.assertEqual(got[1], "fail" if problem else "pass", got)
@@ -921,7 +1058,7 @@ class IosSessionTest(unittest.TestCase):
     def test_ends_after_the_last_app(self):
         def control(line, timeout=10):
             self.sent.append(line)
-            if line.startswith("start") and len(self.sent) == 2:
+            if line.startswith("start") and len(self.sent) == 3:
                 self.phone.app("nav: app ending nav")   # the first app ends, the second runs
                 self.phone.app("nav: app ended nav 0")
                 self.phone.app("nav: container dismissed exit")
@@ -930,7 +1067,7 @@ class IosSessionTest(unittest.TestCase):
                 self.phone.app("nav: app ending widgets")
                 self.phone.app("nav: app ended widgets 3")
                 self.phone.app("nav: container dismissed exit")
-            return {"ok": True}
+            return {"ok": True, "settled": True}
         with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
             t = time.monotonic()
             self.assertEqual(self.row([start(source("widgets")), expect("nav: second"), ends(3)]),
@@ -1106,6 +1243,26 @@ class SuiteTest(unittest.TestCase):
                     self.assertIsNone(unsupported(sc.run(1) if isinstance(sc, Sweep) else sc, t))
         self.assertTrue(any("ios" in sc.targets for sc in rows.values()))
 
+    def test_rows_catch_the_lines_they_forbid(self):
+        rows = interpreter.load(interpreter.SUITE)
+        for line, names in (("I/ends    (3031982): ends ready", r"ends:(closed-(prepare|bound|join|looper|application|activity)"
+                                                                r"|(crash|exit)-(attach|provider|application|constructor|create|resume))"),
+                            ("I/ends    (3031982): ends went on after its exit", "ends:(exit|status|both|garbage-exited|hooks-ios)"),
+                            ("I/ends    (3031982): ends hook runs", "ends:(halt|kill)-ios"),
+                            ("I/crash   (3031982): crash hook ran", "crash:(beside-)?(create|builtin-hook)|crash:twenty")):
+            found = [name for name in rows if re.fullmatch(names, name)]
+            self.assertTrue(found, names)
+            for name in found:
+                with self.subTest(name):
+                    self.assertEqual(faults([line], rows[name].forbid), line)
+
+    def test_dines_bundle_has_each_renamed_copy(self):
+        script = (scenario.ROOT / "tools/libexec/build-ios-dev.sh").read_text()
+        copies = int(re.search(r"crash \]\] \|\| copies=(\d+)", script)[1])
+        used = {a.bundled for sc in interpreter.load(interpreter.SUITE).values() for a in sc.apks}
+        self.assertEqual({b for b in used if b and re.match(r"dev/crash-\d", b)},
+                         {f"dev/crash-{n}.apk" for n in range(1, copies + 1)})
+
     def test_each_ios_system_verb_waits_for_what_it_did(self):
         # Dine's control replies once it asked: the row's next wait is the verb's check
         for name, sc in interpreter.load(interpreter.SUITE).items():
@@ -1116,7 +1273,8 @@ class SuiteTest(unittest.TestCase):
                 if isinstance(st, scenario.Command) and st.verb in ("back", "minimize", "restore", "start", "away"):
                     until = next((j for j in range(i + 1, len(steps)) if isinstance(steps[j], scenario.Command)), len(steps))
                     with self.subTest(name, step=i):
-                        self.assertTrue(any(isinstance(s, scenario.Wait) for s in steps[i + 1:until]), st)
+                        self.assertTrue(any(isinstance(s, scenario.Wait) or isinstance(s, scenario.Ends) and s.app
+                                            for s in steps[i + 1:until]), st)
 
 
 class SweepTest(unittest.TestCase):

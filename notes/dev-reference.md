@@ -47,6 +47,7 @@ touches. Commands and setup live in `tools/dine <group> --help`, `README.md` and
   command goes to app 1. It prints `atl: app <n> started: <package>` and `atl: app <n> ended: <package> <status>`
   (an APK that can't be loaded: its path, status 1), and exits with the first status that wasn't 0. `System.exit` and an
   uncaught exception end only their app. `close` ends an app as its host would.
+  `start <activity> <apk>` starts one more app, the next number, once the command line's have started and while one still runs.
 - The cli host's `-b` sends Home before the apps start: each starts with its task in the back.
 - The cli host's `-d DPI` sets the screen's density (default 160, where a dp is a px).
 - The cli host's `-c` reads commands on stdin: `back`, `minimize`, `restore`, `insets` (12 or 20 dp

@@ -1617,9 +1617,9 @@ answers from the registry (dine-atl cd90e535). A **running** app whose own packa
 `Intent.resolveActivity`, where AOSP's `resolveActivityInfo` consults the manifest.
 - An explicit component isn't checked against the package's manifest activities, so neither the
   manifest's activities nor its `activity-alias` entries are consulted: a class that is in no dex
-  fails at its creation ("Unable to start activity", with the ClassNotFoundException), where AOSP
-  throws "Unable to resolve activity for: ". `StartSyncTest#testAClassThatIsMissingThrowsWithItsCause`
-  pins today's message.
+  fails at its creation ("Unable to instantiate activity ComponentInfo{...}", with the
+  ClassNotFoundException), where AOSP throws "Unable to resolve activity for: ".
+  `StartSyncTest#testAClassThatIsMissingThrowsWithItsCause` reads the present message.
 - An ambiguous implicit intent takes the best match of the package manager's sorter. AOSP's
   resolver answers it with a chooser in another process, which its process check refuses
   (unverified for ATL's resolver).
@@ -2769,6 +2769,44 @@ thread "atl-ends" has written the report; the text is on stderr only.
 - Owner: :=multi-app::B1=:.
 - Where: `dine-atl/src/shared/app_end.c`.
 
+### ATL-493
+
+**Three failed starts of a component give another text than Android's.** The failure is reported and the app ends; only the words differ.
+- A class that is missing: "Unable to start activity" for a start with `FLAG_ACTIVITY_CLEAR_TOP` (`ContextImpl.startActivity`), and
+  "Unable to start job service" (`JobScheduler.Job.start`), since both load the class themselves first. Android says
+  "Unable to instantiate activity ComponentInfo{...}" and "Unable to instantiate service ...".
+- A component whose class has the wrong type: a bare `ClassCastException`, without the component's name.
+- An exception in an activity's `attachBaseContext` goes out without "Unable to start activity ComponentInfo{...}" around it. Android's
+  text is from memory here, to be read at the tag.
+- State: open, by reading (:=MA3::T12=:, 2026-12-27); older than it.
+- Fix: the class is loaded only in `ATLLoadedApp.newComponent`, which has Android's texts, and the type is checked there.
+
+### ATL-494
+
+**Another thread's line can be glued to a line of a stack trace on stderr.** `printStackTrace` on `System.err` writes a line and its
+newline apart, so a failed start (`start_failed`'s `ExceptionDescribe`) and an app's own `printStackTrace` can give
+`\tat a.b(C.java:1)atl: app 5 ended: ...`. `AppEnd.print` writes its text at once and isn't affected.
+- State: open. Seen by hand with eight starts of a broken APK at once on headless-one, 3 to 5 of 9 end lines per run (:=MA3::T13=:,
+  2026-12-27). A row that reads the end of one app while another's start fails can miss the line.
+- Where: `dine-atl/src/shared/startup.c`.
+
+### ATL-495
+
+**An APK's signers don't vouch for its code when it is installed.** By reading (:=MA3::T16=:, 2026-12-27), nothing tried; older than that task.
+- `PackageParser` reads the signers from `AndroidManifest.xml` alone unless `ATL_VALIDATE_CERTS` is set. The digests of `classes.dex`
+  and of every other file are never compared, so an APK with an app's manifest and signature and other code passes as its update.
+- `ATLInstaller.stageDir` parses the base APK alone: nobody looks at the signers of the splits.
+- An app that installs through a session can change the file after the check, by a descriptor duplicated before it closed the stream
+  or by the file's path (:=general-todo::ATL-32=:).
+- Only the v1 scheme is known: nothing in `dine-atl/src` reads the APK Signing Block, so an APK signed with v2 or v3 alone (usual from
+  minSdk 24 on; `third_party/apks/AdaptiveIconDemo.apk`) counts as unsigned.
+- State: open.
+- Owner: :=atl-port::M8a=:, before APKs from outside can be imported.
+- Fix: as Android does, v3, then v2, then v1 with every entry, for every APK of an install; best in C over BoringSSL, where no Java of an
+  app reaches in. `notes/apk-check.md` lists what the present Java check touches and how an app could reach it. The check reads a file that
+  no descriptor of the app writes to, for one a copy made at the commit. The cost has to be measured: `dine-atl/doc/Envs.md` names the present way as a setting for speed.
+- Where: `dine-atl/src/api-impl/android/content/pm/PackageParser.java`, `android/atl/ATLInstaller.java`.
+
 ## DINE
 
 ### DINE-1
@@ -3167,12 +3205,3 @@ The phone then gets a new libart with old jars.
 - Workaround: build dine-art for Linux after a Java change, then `tools/dine ios build-art`.
 - Fix: build the jars, or stop with a message, as `ios run` does for dine-atl (`tools/py/dine/linux.py`).
 - Where: `tools/libexec/build-ios-art.sh`.
-
-### TOOL-57
-
-**A suite's new run can delete the directory of one that still runs.** `new_run_dir` keeps the newest ten directories; many short runs
-beside a full suite push the suite's own out, and its later tests fail without a word about it.
-- State: open, happened 2026-12-27: `fail:next-throw` and `fail:next-stop` failed beside 40 repeats of `text:main`.
-- Fix: keep a directory whose process, the pid in its name, still lives.
-- Where: `tests/harness/common.py` `new_run_dir`.
-- Owner: :=MA3::T13=:.

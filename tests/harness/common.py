@@ -120,9 +120,24 @@ def stop_on_signals() -> None:
         signal.signal(sig, stop)
 
 
+def _in_use(run: Path) -> bool:
+    """Its process still lives."""
+    pid = run.name.rpartition("-")[2]
+    if not pid.isdecimal():
+        return False
+    try:
+        os.kill(int(pid), 0)
+    except (ProcessLookupError, OverflowError):
+        return False
+    except PermissionError:
+        pass
+    return True
+
+
 def new_run_dir(runs: Path, keep: int = 10) -> Path:
-    """A new runs/<time>-<pid>, after dropping all but the newest `keep` older ones."""
+    """A new runs/<time>-<pid>, after dropping the older ones but the newest `keep` and those of runs that go on."""
     if runs.is_dir():
         for old in sorted(d for d in runs.iterdir() if d.is_dir() and not d.is_symlink())[:-keep]:
-            shutil.rmtree(old, ignore_errors=True)
+            if not _in_use(old):
+                shutil.rmtree(old, ignore_errors=True)
     return runs / f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"

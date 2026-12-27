@@ -43,7 +43,7 @@ class Scenario:
 STARTUP = {"Dine": r"loaded \d+ apps"}
 # never part of a passing scenario, whatever its steps wait for
 FATAL = ("UnsatisfiedLinkError", "JNI DETECTED ERROR", "Runtime aborting", "FATAL EXCEPTION",
-         "atl: app exception cleared",
+         "atl: app exception cleared", "atl: app failed: ", "atl: D02 again, ",
          r"nav: surface \d+x\d+ size constraints (?!2\b)",
          "the navigation stack will not be updated")
 GONE_WAIT = 5  # s a `gone` label may take to leave

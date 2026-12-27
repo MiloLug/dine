@@ -120,11 +120,17 @@ class HeadlessSession(Process):
     def __init__(self, sc: Scenario, work: Path, apks: Path, build: Path):
         super().__init__(command(sc.starts, apks), work, build,
                          headless.env(os.environ, work / "data", sc.starts[0].env))
+        self._apks = apks
 
     centre = staticmethod(scenario.tree_centre)
 
     def send(self, cmd: Command) -> None:
-        line = headless.wire(cmd.verb, cmd.args, cmd.app)
+        args = cmd.args
+        if cmd.verb == "start":
+            if not args[1]:
+                raise Failed(f"start({args[0].name}) names no activity")
+            args = (args[1], apk_file(args[0], self._apks))
+        line = headless.wire(cmd.verb, args, cmd.app)
         self.note(f"> {line}")
         try:
             self.atl.send(line)
@@ -404,6 +410,7 @@ class IosSession:
     def send(self, cmd: Command) -> dict:
         verb, args = cmd.verb, cmd.args
         if verb == "start":
+            self._settled()   # an ended app's container may still go
             return self._start(args[0], args[1], args[2], {})
         if verb in ("back", "minimize", "restore", "close", "dump"):
             line = f"{verb} {self._app(cmd.app)}" if cmd.app else verb
@@ -451,8 +458,8 @@ class IosSession:
         raise Failed(f"{verb} isn't a verb of the ios session")
 
     def _settled(self) -> None:
-        """Real input once Dine's screen takes it: UIKit drops touches and keys while a present or dismiss
-        runs, as the container's present after a start or restore."""
+        """Real input, or a next app, once Dine's screen takes it: UIKit drops touches and keys while a present or
+        dismiss runs, as the container's present after a start or restore."""
         self.note("> control settled (polled)")
         until = time.monotonic() + SETTLES
         while True:
@@ -524,7 +531,7 @@ def run_row(name: str, sc: Scenario, target: Target, work: Path, apks: Path, bui
         return name, "fail", f"{e} (log: {work / 'log'})"
     status, problem = "pass", None
     try:
-        scenario.play(sc, session, GOLDENS, build, time.monotonic() + (target.timeout or scenario.TIMEOUT), update_goldens,
+        scenario.play(sc, session, GOLDENS, build, time.monotonic() + (sc.timeout or target.timeout or scenario.TIMEOUT), update_goldens,
                       target.line_timeout)
     except Failed as e:
         status, problem = "fail", str(e)
@@ -537,7 +544,7 @@ def run_row(name: str, sc: Scenario, target: Target, work: Path, apks: Path, bui
     elif status == "pass" and rc is not None and not scenario.ends_by_itself(sc):
         status, problem = "fail", f"ATL ended by itself, exit status {rc}"
     if status == "pass":
-        fault = scenario.faults(session.lines, sc.forbid, sc.allow, target.faults)
+        fault = scenario.faults(session.lines, sc.forbid, sc.allow, target.faults, scenario.endings(sc))
         if fault:
             status, problem = "fail", f"in the log: {fault}"
     return name, status, problem and f"{problem} (log: {work / 'log'})"
@@ -617,17 +624,21 @@ def setup(target: Target) -> Setup:
 
 def build_apks(rows: dict[str, Scenario], s: Setup) -> None:
     """The rows' APKs: built against the target's build; on ios Dine's bundle has them (tools/dine ios run)."""
+    sources: dict[Path, list[Apk]] = {}   # each with its renamed() copies
     for a_ in {a for sc in rows.values() for a in sc.apks}:
         if s.target is IOS:
             if not a_.bundled:
                 sys.exit(f"{a_.name} isn't in Dine's bundle (tools/libexec/build-ios-dev.sh)")
         elif a_.src:
-            try:
-                apk.build(a_.src, apk_file(a_, s.apks), atl=s.java)
-            except subprocess.CalledProcessError as e:
-                sys.exit(f"building {a_.src} failed: {e}")
+            sources.setdefault(a_.src, []).append(a_)
         elif not a_.file or not a_.file.exists():
             sys.exit(f"missing {a_.file or a_.name}: docs/first-run.md lists the APKs")
+    for src, apks in sources.items():
+        try:
+            apk.build(src, s.apks / f"{src.name}.apk", atl=s.java,
+                      copies={a_.package: apk_file(a_, s.apks) for a_ in apks if a_.name != src.name})
+        except subprocess.CalledProcessError as e:
+            sys.exit(f"building {src} failed: {e}")
 
 
 def main() -> int:

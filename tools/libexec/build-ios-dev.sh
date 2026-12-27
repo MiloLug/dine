@@ -33,9 +33,13 @@ done
 apks=()
 for name in looper dialog nav views widgets windows device system shell media process failures initializers crash ends fail watch; do
   apk="$ROOT/out/tests/apks/$name.apk"
-  python3 "$HARNESS/apk.py" "$ROOT/dine-atl/tests/interpreter/apks/$name" "$apk" --atl "$ROOT/out/linux/build/dine-atl"
+  copies=0
+  [[ $name != crash ]] || copies=19   # crash.py's `twenty`: a package each, as a VM starts one once (:=multi-app::MA4=:)
+  python3 "$HARNESS/apk.py" "$ROOT/dine-atl/tests/interpreter/apks/$name" "$apk" --atl "$ROOT/out/linux/build/dine-atl" --copies "$copies"
   apks+=("$apk")
+  for ((i = 1; i <= copies; i++)); do apks+=("${apk%.apk}-$i.apk"); done
 done
+apks+=("$ROOT/dine-atl/tests/interpreter/apks/broken.apk")
 shopt -s nullglob
 jars=("$ROOT"/out/ios/share/art-junit/*.jar)
 [[ ${#jars[@]} -gt 0 ]] || { echo "no junit jars in out/ios/share/art-junit: run tools/dine ios build-art" >&2; exit 1; }
