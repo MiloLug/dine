@@ -12,7 +12,7 @@ work=$(mktemp -d)
 trap 'rm -rf -- "${work:?}"' EXIT
 mkdir -p "$out"
 /usr/lib/jvm/java-8-openjdk/bin/javac -g -Xlint:-options -source 1.8 -target 1.8 -bootclasspath "$core" \
-  -d "$work" "$here/Speed.java"
+  -d "$work" "$here"/*.java
 "$root/tools/bin/d8" --release --min-api 21 --lib "$core" --output "$out/speed.jar" "$work"/*.class
 c++ -std=c++17 -O2 -Wall -Werror -shared -fPIC -I"$root/dine-art/libnativehelper/include/nativehelper" \
   -o "$out/libdinespeed.so" "$here/natives.cc"

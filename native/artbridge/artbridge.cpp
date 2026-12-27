@@ -116,6 +116,18 @@ std::string SystemTimeZoneId() {
   return id;
 }
 
+// For threads of no app: iOS has no writable /tmp. A -D property would be final, and each app sets its own.
+void SetTempDir(JNIEnv *env, const std::string &dir) {
+  jclass system = env->FindClass("java/lang/System");
+  jmethodID set = env->GetStaticMethodID(system, "setProperty",
+                                         "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;");
+  jstring key = env->NewStringUTF("java.io.tmpdir"), value = env->NewStringUTF(dir.c_str());
+  env->DeleteLocalRef(env->CallStaticObjectMethod(system, set, key, value));
+  env->DeleteLocalRef(value);
+  env->DeleteLocalRef(key);
+  env->DeleteLocalRef(system);
+}
+
 }  // namespace
 
 void ParkFailedVmThread() {
@@ -137,7 +149,6 @@ JNIEnv *CreateVm(const std::string &resource_dir, const std::string &data_dir, c
   }
   std::vector<std::string> args = {
       "-Xint", "-Xusejit:false", "-Xnorelocate", "-XX:DumpNativeStackOnSigQuit:false",
-      "-Djava.io.tmpdir=" + data_dir,
       // libcore's default zone (java.util.TimeZone)
       "-Dpersist.sys.timezone=" + SystemTimeZoneId(),
   };
@@ -162,6 +173,7 @@ JNIEnv *CreateVm(const std::string &resource_dir, const std::string &data_dir, c
     os_log_error(Log(), "art JNI_CreateJavaVM failed");
     return nullptr;
   }
+  SetTempDir(env, data_dir);
   std::lock_guard<std::mutex> lock(gLock);
   gVm = vm;
   gVmState = VmState::kReady;

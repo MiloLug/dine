@@ -9,6 +9,7 @@ the two result files.
 source env.sh
 tools/dine ios run                               # the phone runs the bundled jar: install first
 python tests/probes/speed/speed.py phone         # 5 min; the phone alone, nothing else on it
+python tests/probes/speed/speed.py reads         # the phone alone too: defaults read by apps' threads
 python tests/probes/speed/speed.py starts        # 3 min; timed by the phone's own log times
 python tests/probes/speed/speed.py counts        # Linux, under callgrind; 2.5 min at DINE_JOBS=10
 python tests/probes/speed/speed.py linux         # Linux times, a hint unless the PC is idle
@@ -25,6 +26,7 @@ is in one file only.
 | `while`, `do-if` | loop turn: a backward `goto`, a backward `if-ne` with no `goto` |
 | `synchronized`, `reentrant-lock` | enter and leave, no contention |
 | `get-property`, `get-locale` | `System.getProperty`, `Locale.getDefault` |
+| `get-… no app`, `… the VM's`, `… its own` | `reads`: a default read by a thread of no app, of a run that set nothing, of a run that set its own |
 | `global-ref` | `NewGlobalRef` and `DeleteGlobalRef` at the table's end, 1000 live before it |
 | `global-ref-1000` | the same, but the oldest of the 1000 goes and the new one fills its hole |
 | `allocate` | a node and its 128-byte array, 32768 nodes in a ring, each keeping the one it replaced |

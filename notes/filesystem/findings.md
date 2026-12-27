@@ -97,7 +97,7 @@ marked.
 | `java.io.File` | `libcore/ojluni/src/main/native/UnixFileSystem_md.c` | 15 natives; paths through `WITH_PLATFORM_STRING` / `WITH_FIELD_PLATFORM_STRING` (`io_util.h:87`), 16 uses |
 | `FileInputStream`, `FileOutputStream` | native `open0`, `io_util_md.c` `fileOpen` | one `WITH_PLATFORM_STRING` use |
 | `RandomAccessFile`, `android.system.Os` | `IoBridge.open`, then `Libcore.os` | `Libcore.os` is a non-final static (`Libcore.java:32`), already wrapped by `BlockGuardOs`; `ForwardingOs` exists. Natives in `libcore_io_Linux.cpp` (38 `ScopedUtfChars`, not all paths) |
-| `java.nio.file` | `UnixNativeDispatcher.c` | broken on iOS anyway (:=bug-tracker::ART-11=:) |
+| `java.nio.file` | `UnixNativeDispatcher.c` | works on iOS in part: opening and checking files does, Linux-only natives are missing (:=bug-tracker::ART-11=:) |
 | `ZipFile` | native `open(String name, ...)` (`ZipFile.java:838`) | one |
 | dex loading (`DexClassLoader`, `DexFile`) | `art/runtime/native/dalvik_system_DexFile.cc` | U: count not taken |
 | SQLite | `android_database_SQLiteConnection.c:133` `sqlite3_open_v2(path)` | one, plus sqlite's own journal and WAL files next to it |

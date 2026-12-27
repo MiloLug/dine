@@ -3,6 +3,7 @@
 """How fast ART's interpreter and libcore are, and how long apps take to start (README.md here).
 
   phone    times, instructions and cycles in Dine on the phone (its dev build), five fresh Dines
+  reads    on the phone, what a default costs to read by whose it is (RunReads.java), five fresh Dines
   starts   the start of each app of the apps suite in a fresh Dine, five rounds
   counts   instructions and allocations per operation on Linux, under callgrind, whatever else the PC does
   linux    the times on Linux, five fresh dalvikvms: only a hint unless the PC is idle
@@ -21,6 +22,7 @@ import sys
 import tempfile
 import time
 import tomllib
+from collections.abc import Callable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -56,11 +58,12 @@ def pause_us(line: str) -> float | None:
     return sum(float(p[1]) * NS[p[2] or "ns"] for p in parts) / 1e3
 
 
+def rows(lines: list[str]) -> dict[str, float]:
+    return {m[1]: float(m[2]) for line in lines if (m := re.search(r"\bspeed (.+): ([\d.]+)$", line))}
+
+
 def times(lines: list[str]) -> dict[str, float]:
-    found = {}
-    for line in lines:
-        if m := re.search(r"\bspeed (.+): ([\d.]+)$", line):
-            found[m[1]] = float(m[2])
+    found = rows(lines)
     pauses = [p for p in map(pause_us, lines) if p is not None]
     if len(pauses) != EXPLICIT_GCS or "gc blocking ms" not in found:
         raise SystemExit("the run is incomplete:\n" + "\n".join(lines[-20:]))
@@ -113,13 +116,21 @@ def counts() -> dict[str, list[float]]:
 
 
 def phone() -> dict[str, list[float]]:
-    cli.on_phone("speed.py phone", atl=False)
+    return on_phone("phone", "Speed", times)
+
+
+def reads() -> dict[str, list[float]]:
+    return on_phone("reads", "RunReads", rows)
+
+
+def on_phone(what: str, main: str, parse: Callable[[list[str]], dict[str, float]]) -> dict[str, list[float]]:
+    cli.on_phone(f"speed.py {what}", atl=False)
     device = iosdrive.Phone()
     runs = []
     try:
         for i in range(RUNS):
             time.sleep(REST)
-            run = iosdrive.Run(device, runios.art_line({"jar": "speed.jar", "main": "Speed"}, "*:i"), log_dir() / f"phone-{i}.log")
+            run = iosdrive.Run(device, runios.art_line({"jar": "speed.jar", "main": main}, "*:i"), log_dir() / f"{what}-{i}.log")
             try:
                 if run.error:
                     raise SystemExit(f"Dine's control refused the run: {run.error}")
@@ -128,10 +139,10 @@ def phone() -> dict[str, list[float]]:
                 lines = run.snapshot()
                 if end is None or lines[end][1] != "art main returned":
                     raise SystemExit(f"the run didn't end well: {run.lost or 'no end' if end is None else lines[end][1]}")
-                runs.append(times([t for c, t in lines[:end] if c == runios.OUTPUT]))
+                runs.append(parse([t for c, t in lines[:end] if c == runios.OUTPUT]))
             finally:
                 run.close()
-            print(f"phone: run {i + 1} of {RUNS} done", file=sys.stderr)
+            print(f"{what}: run {i + 1} of {RUNS} done", file=sys.stderr)
     finally:
         device.end()
     return collect(runs)
@@ -216,7 +227,7 @@ def compare(a: Path, b: Path) -> int:
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = p.add_subparsers(dest="what", required=True)
-    measures = {"phone": phone, "starts": starts, "counts": counts, "linux": linux}
+    measures = {"phone": phone, "reads": reads, "starts": starts, "counts": counts, "linux": linux}
     for name in measures:
         s.add_parser(name)
     c = s.add_parser("compare")

@@ -68,13 +68,18 @@ record.**
 
 ### ART-11
 
-**`java.nio.file` fails on iOS: `DefaultFileSystemProvider` picks the Linux provider, whose natives
-Darwin builds leave out.**
-- State: open, from a code read; not run on the phone.
+**Parts of `java.nio.file` and the asynchronous socket channels fail on iOS: `DefaultFileSystemProvider` picks the
+Linux provider, and Darwin builds leave out some of its natives.**
+- State: open, by reading for what fails. Seen to work on the phone (2026-12-27): `Paths`,
+  `Files.isWritable`, `FileChannel.open` with `CREATE_NEW`, and with them `java.util.logging.FileHandler`
+  (`dine-0046-app-logging`); a read of an `AsynchronousFileChannel` (`dine-0037-app-pools`);
+  `Files.createTempFile`, `createDirectory` and `delete` (`dine-0041-app-statics`). The rest is unchecked.
 - Where: `dine-art/libcore/ojluni/src/main/java/sun/nio/fs/DefaultFileSystemProvider.java` picks by
   `os.name`, which is `Linux` for apps; `libcore/NativeCode.mk` leaves `EPoll.c`,
   `LinuxNativeDispatcher.c` and `LinuxWatchService.c` out on darwin, so their natives throw
   `UnsatisfiedLinkError`. Selectors use `PollSelectorProvider` and don't reach them.
+- `UnixConstants.java` has Linux's `AT_SYMLINK_NOFOLLOW` (0x100) and `AT_REMOVEDIR` (0x200); iOS has 0x20 and 0x80. By
+  reading, `fstatat` and `unlinkat` get wrong flags there (`UnixFileAttributes`, `UnixSecureDirectoryStream`).
 - Fix: a Darwin file system provider.
 
 ### ART-12
@@ -82,6 +87,9 @@ Darwin builds leave out.**
 **On iOS the Linux-only `Os` calls throw `ErrnoException(ENOSYS)`, netlink and packet sockets are
 compiled out, and the 41 `OsConstants` iOS lacks keep their Java default 0.**
 - The ENOSYS calls: capget, capset, prctl, sendfile, posix_fallocate, ucred.
+- `new DatagramSocket()` always threw `EINVAL` there until :=MA3::T15=:: libcore set `IP_MULTICAST_ALL`, one of the 41. It is
+  set only where it exists now. Unknown: whether iOS gives a socket the multicast packets of a group that only another
+  socket has joined, which the option turns off on Linux.
 
 ### ART-13
 
@@ -400,8 +408,8 @@ records no owner.
 **On a queue that two apps use, a thread that is being stopped can take the other app's element with it.** A
 thread told to leave a deadlock between inserting and signalling (`LinkedBlockingQueue.signalNotEmpty`) also
 lets a waiting `take` sleep until the next `put`.
-- State: open, a limit of the stop as :=MA3::T6=: built it. Queues of shared code that serve two apps:
-  `AbstractPreferences`' events until :=MA3::T15=:, the turns of `ATLTestHooks` until :=MA3::T12=:.
+- State: open, a limit of the stop as :=MA3::T6=: built it. The queue of shared code that still
+  serves two apps: the turns of `ATLTestHooks` until :=MA3::T12=:.
 - Owner: :=multi-app::MA4=:.
 - Where: `dine-art/libcore/ojluni/src/main/java/java/util/concurrent/`.
 
@@ -502,6 +510,44 @@ ATL's hosts never destroy the VM.
   some hundred times, eight at once. The VMs that `dine-0035` starts end by `Runtime.haltVm(0)` until this is fixed.
 - Where: `dine-art/art/runtime/runtime.cc` `~Runtime`, `thread.cc` `Thread::Shutdown`.
 
+### ART-72
+
+**Per process, `java.io.tmpdir` is `/tmp` and ART doesn't know the app's target SDK.** Android sets both when it binds the app, with the
+package name and the data directory; libcore's target SDK is the newest here. With `-Xone-process` each run has all four.
+- State: open, a present limit of the per-process builds (:=MA3::T15=:).
+- Owner: none yet.
+- Where: `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` `start`, `src/shared/app.c` (`art_set_app_info`).
+
+### ART-73
+
+**With `-Xone-process`, what a shared class's initializer takes from a property, the default locale or the default zone is the VM's for
+every app**: `user.dir` in the default NIO file system, `AsynchronousChannelProvider`, `SimpleFormatter`'s format,
+`NetworkClient`'s timeouts, `ResourceManager`, the constants of `DateTimeFormatter`, `Year`, `YearMonth` and `MonthDay`. On Android an
+app that sets the property or the locale before its first use of the class gets its own. ICU's native default locale is the VM's too:
+for a language without data an app gets the names of the VM's default, not of its own.
+- `SelectorProvider.provider()` reads its property at the first call instead: the app that calls it first decides for all.
+- A thread that such an initializer starts on an app's thread sees that app's values and ends with that app, though the pool, the
+  watchdog or the list of shutdown hooks it serves is the VM's (`ForkJoinPool`'s common pool, okio's `AsyncTimeout`,
+  `Runtime.addShutdownHook`).
+- State: open, a present limit, by reading (:=MA3::T15=:).
+- Owner: none yet.
+
+### ART-74
+
+**With `-Xone-process`, an app's log handlers and levels don't reach the loggers that shared classes keep in static fields**: those of
+okhttp, okio, Conscrypt, BouncyCastle and ICU, and the deprecated field `Logger.global`. They belong to the VM's `LogManager`; on
+Android they are the app's.
+- State: open, a present limit (:=MA3::T15=:).
+- Owner: none yet.
+
+### ART-75
+
+**`ZoneRulesProvider.registerProvider` is for all apps.** With `-Xone-process` an app's provider serves the other apps too and is never
+let go, so it keeps the ended run and its classes in memory.
+- State: open, a present limit, by reading (:=MA3::T15=:).
+- Owner: :=multi-app::MA4=: for the memory; none yet for the rest.
+- Where: `dine-art/libcore/ojluni/src/main/java/java/time/zone/ZoneRulesProvider.java`.
+
 ### ART-76
 
 **Per process, an app's `Os.kill(-1)` reaches every process of the user.** `Linux.kill` hands the pid to `kill(2)` as it is without
@@ -534,6 +580,30 @@ there, and the class works with empty data for every app until the process ends.
 - State: open; found while :=MA3::T15=: was built, not caused by it.
 - Where: libcore's `java.lang.invoke.Transformers.Invoker` calls `target.invoke(frame)`, which a field's handle doesn't take.
 - Repro: `MethodHandles.lookup().findStaticGetter(C.class, "f", int.class).invokeWithArguments()`.
+
+### ART-80
+
+**On iOS the socket options of NIO channels carry Linux's numbers.** `setOption` and `getOption` of `SocketChannel`,
+`ServerSocketChannel`, `DatagramChannel` and the asynchronous channels hand the numbers of `SocketOptionRegistry` to the system as
+they are. The option then fails, or another one is read or set.
+- State: open, read in the code and compared with the iOS SDK's headers, not run. `java.net`'s sockets take theirs from `OsConstants`.
+- Wrong there, as level and option, Linux's against iOS's: the level `SOL_SOCKET` 1 against 0xffff, with `SO_REUSEADDR` 2 / 4,
+  `SO_BROADCAST` 6 / 0x20, `SO_SNDBUF` 7 / 0x1001, `SO_RCVBUF` 8 / 0x1002, `SO_KEEPALIVE` 9 / 8, `SO_OOBINLINE` 10 / 0x100,
+  `SO_LINGER` 13 / 0x80 (0x1080 counts in seconds); `IP_TOS` 1 / 3, `IP_MULTICAST_IF`, `_TTL` and `_LOOP` 32 to 34 / 9 to 11; `IPV6_TCLASS`
+  67 / 36, IPv6's three multicast options 17 to 19 / 9 to 11. `TCP_NODELAY` is the same.
+- Fix: the numbers from `OsConstants`, or from the C headers as OpenJDK generates that file.
+- Where: `dine-art/libcore/ojluni/src/main/java/sun/nio/ch/SocketOptionRegistry.java`.
+
+### ART-81
+
+**With `-Xone-process` the apps share the localized names of the standard log levels.** `Level.getLocalizedLevelName` looks the name up
+through the class loader of the thread that asks first, holds the shared `Level`'s monitor meanwhile, and keeps the name for the locale.
+- What an app can do to another: an app whose context class loader has a bundle of the name `sun.util.logging.resources.logging` gives
+  its words to the others of the same locale. While a loader of its own looks the bundle up, the others that ask for that level's name
+  wait, which `SimpleFormatter` does for each record. Apps with different locales look it up again in turn.
+- State: open, a present limit, by reading (:=MA3::T15=:).
+- Owner: :=multi-app::MA4=:.
+- Where: `dine-art/libcore/ojluni/src/main/java/java/util/logging/Level.java`.
 
 ## ATL
 
@@ -2666,6 +2736,15 @@ the slot, and the next test app that wants the turn waits for good. Test builds 
 - Fix: the end of a run gives back the turns that the run holds, with the release's own steps.
 - Owner: :=MA3::T12=:.
 - Where: `dine-atl/src/api-impl/android/atl/ATLTestHooks.java`.
+
+### ATL-485
+
+**The context class loader of an app's main thread is the system's.** Android sets the app's. `ServiceLoader.load(X.class)` and
+`Thread.getContextClassLoader()` in an app don't find the app's classes, in both process modes. libcore's own lookups (JDBC drivers,
+the preferences factory, the log manager) take the app's loader from `CleanupDomain.classLoader` with `-Xone-process`.
+- State: open, a present limit (:=MA3::T15=:).
+- Owner: none yet.
+- Where: `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` `classLoader`.
 
 ### ATL-486
 
