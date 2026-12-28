@@ -345,23 +345,10 @@ true, moves the task to the back.
 
 ### Embedded host and artbridge
 
-```c
-struct atl_embedded_listener {
-	void *context;
-	void (*task_moved)(void *context, struct atl_app *app, bool front, bool by_host);
-	void (*started)(void *context, struct atl_app *app);
-	void (*ending)(void *context, struct atl_app *app);
-	void (*failed)(void *context, struct atl_app *app, const struct atl_failure *failure, const char *report);
-	void (*ended)(void *context, struct atl_app *app, const struct atl_failure *failure, const char *report, int status);
-	void (*keep_screen_on)(void *context, struct atl_app *app, bool on);
-	void (*exclusion_changed)(void *context, struct atl_app *app, const struct atl_gesture_exclusion *exclusion);
-};
-```
-
-- Defined in `nav.h`. `atl_embedded_config` gets `const struct atl_embedded_listener *listener` and
-  the app's handle; `dine_atl_run` takes both and passes them through.
-- The callbacks run on the app's main thread, those of its end on any. Swift copies the arguments and continues with
-  `DispatchQueue.main.async`, never `sync`. The exclusion spans live on the main queue and the
+- The callbacks: `struct atl_embedded_listener` in `nav.h`. `dine_atl_app_new` takes it and gives the app's handle, which
+  `dine_atl_run` and the `atl_nav_*` calls take.
+- They run on the app's main thread, those of its end and of the watch for hangs on others. Swift copies the arguments and
+  continues with `DispatchQueue.main.async`, never `sync` (`Navigator.hear`). The exclusion spans live on the main queue and the
   recognizer reads them there, so the UIKit thread never calls into Java.
 
 ## Dine

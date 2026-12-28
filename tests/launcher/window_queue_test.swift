@@ -58,10 +58,6 @@ struct WindowQueueTest {
         expect("the first crash stays", twice.entries.map(\.content), ["first"])
         expect("a second failure outside the apps", keys(queue(.failedOutsideApps, .failedOutsideApps)), [.failedOutsideApps])
 
-        expect("a crash takes its question's place", keys(queue(.hung(app: "a"), .failed(app: "b"), .failed(app: "a"))),
-               [.failed(app: "a"), .failed(app: "b")])
-        expect("a second crash removes its question", keys(queue(.failed(app: "a"), .hung(app: "a"), .hung(app: "b"), .failed(app: "a"))),
-               [.failed(app: "a"), .hung(app: "b")])
         expect("another app's question stays", keys(queue(.hung(app: "a"), .failed(app: "b"))),
                [.hung(app: "a"), .failed(app: "b")])
 
@@ -76,6 +72,22 @@ struct WindowQueueTest {
         stuck.remove(.hung(app: "b"))
         stuck.remove(.hung(app: "a"))
         expect("one that isn't there", keys(stuck), [.failed(app: "a")])
+
+        // each tick: whether it counts and the window is open
+        func steps(_ count: inout StuckCount, _ ticks: [(Bool, Bool)]) -> [StuckCount.Step] {
+            ticks.map { count.tick(counts: $0, isOpen: $1) }
+        }
+        let open = (true, true), waiting = (true, false), uncounted = (false, true)
+        var count = StuckCount(limit: 3)
+        expect("no answer", steps(&count, [open, open, open]), [.none, .none, .quit])
+        count = StuckCount(limit: 3)
+        expect("time that doesn't count", steps(&count, [open, uncounted, uncounted, open, uncounted, open]),
+               [.none, .none, .none, .none, .none, .quit])
+        count = StuckCount(limit: 3)
+        _ = steps(&count, [open, open])
+        count.restart()
+        expect("Wait, and no answer again", steps(&count, [waiting, waiting, waiting, open, open, open]),
+               [.none, .none, .open, .none, .none, .quit])
 
         if failures > 0 { exit(1) }
         print("windows ok")

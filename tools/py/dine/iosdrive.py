@@ -19,6 +19,8 @@ from .dbg import client, logstore, session
 from .dbg.targets.base import CmdError
 from .paths import DineError
 
+SETTLES = 5   # s for Dine's presents and dismisses to end before real input
+
 APP = "Dine"
 ATTACH_S = 60   # a hung attach leaves the server's lldb stuck
 STACKS_S = 30
@@ -87,6 +89,17 @@ def send(line: str, timeout: float, control: Callable[..., dict], note: Callable
         except Abort as held:
             raise Abort(f"{e}; {held}") from None
         raise
+
+
+def settle(ask: Callable[[], dict], limit: float) -> str | None:
+    """Waits until no present or dismiss runs on Dine's screen, by the control's `settled` that `ask` sends: UIKit drops
+    real input meanwhile. What is wrong when one still runs after `limit` s."""
+    until = time.monotonic() + limit
+    while not ask().get("settled"):
+        if time.monotonic() >= until:
+            return f"a present or dismiss still ran on Dine's screen after {limit} s"
+        time.sleep(0.05)
+    return None
 
 
 def reports(control: Callable[..., dict] = control) -> str:

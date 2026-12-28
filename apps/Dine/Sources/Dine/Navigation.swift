@@ -32,10 +32,12 @@ final class Navigator: ObservableObject {
         var ime: Float = 0  // the keyboard's overlap with its window, while it is in front
         var statusTop: Float = 0  // the status bar's height while its window runs under it
         var insetsSent: [Float] = []
+        var wasInFront = false  // when it began to end
+        var closed = false  // by the user
     }
 
     private var apps: [RunningApp] = []
-    private var over: Set<String> = []  // the APKs that ended without a failure (a second start: :=multi-app::MA4=:)
+    private var over: Set<String> = []  // the APKs that left the list (a second start: :=multi-app::MA4=:)
     private var current: OpaquePointer?  // the app the container, Back and Home act on; never one that ends or has ended
     private var container: AppContainerController?
     private var appsList: AppsListController?
@@ -59,6 +61,10 @@ final class Navigator: ObservableObject {
         apps.filter { $0.state == .starting || $0.state == .running }
             .map { ($0.apk, $0.name, $0.handle, $0.handle == current && container != nil) }
     }
+    /// Those that failed: the list's stopped entries.
+    var devStopped: [(apk: String, name: String, code: String)] {
+        apps.compactMap { if case .stopped(let code, _, _) = $0.state { ($0.apk, $0.name, code) } else { nil } }
+    }
     var devAppsListShown: Bool {
         appsList.map { $0.viewIfLoaded?.window != nil && $0.transitionCoordinator == nil } ?? false
     }
@@ -78,46 +84,58 @@ final class Navigator: ObservableObject {
         // the navigator lives as long as the app (DineMain's state object)
         listener.context = Unmanaged.passUnretained(self).toOpaque()
         listener.task_moved = { context, app, front, byHost in
-            let navigator = Unmanaged<Navigator>.fromOpaque(context!).takeUnretainedValue()
-            DispatchQueue.main.async { MainActor.assumeIsolated { navigator.taskMoved(app, front: front, byHost: byHost) } }
+            Navigator.hear(context, app) { $0.taskMoved($1, front: front, byHost: byHost) }
         }
-        listener.started = { context, app in
-            let navigator = Unmanaged<Navigator>.fromOpaque(context!).takeUnretainedValue()
-            DispatchQueue.main.async { MainActor.assumeIsolated { navigator.started(app) } }
-        }
-        listener.ending = { context, app in
-            let navigator = Unmanaged<Navigator>.fromOpaque(context!).takeUnretainedValue()
-            DispatchQueue.main.async { MainActor.assumeIsolated { navigator.ending(app) } }
+        listener.started = { context, app in Navigator.hear(context, app) { $0.started($1) } }
+        listener.ending = { context, app in Navigator.hear(context, app) { $0.ending($1) } }
+        listener.failed = { context, app, failure, report in
+            let code = failure!.pointee.code, path = report.map { String(cString: $0) }
+            Navigator.hear(context, app) { $0.failed($1, code, report: path) }
         }
         listener.ended = { context, app, failure, report, status in
-            let navigator = Unmanaged<Navigator>.fromOpaque(context!).takeUnretainedValue()
-            // no closure on this thread, which is ATL's: it would be the main actor's, and Swift traps
-            let code: String? = if let failure { String(cString: atl_failure_id(failure.pointee.code)) } else { nil }
-            let path: String? = if let report { String(cString: report) } else { nil }
-            DispatchQueue.main.async {
-                MainActor.assumeIsolated { navigator.ended(app, status: status, code: code, report: path) }
-            }
+            let code = failure.map { String(cString: atl_failure_id($0.pointee.code)) }, path = report.map { String(cString: $0) }
+            Navigator.hear(context, app) { $0.ended($1, status: status, code: code, report: path) }
         }
+        listener.failed_outside = { context, report in
+            let path = report.map { String(cString: $0) }
+            Navigator.hear(context) { navigator, _ in navigator.windows.failedOutsideApps(report: path) }
+        }
+        listener.hung = { context, app, starting in Navigator.hear(context, app) { $0.hung($1, starting: starting) } }
+        listener.answered = { context, app in Navigator.hear(context, app) { $0.answered($1) } }
+        listener.vm_stuck = { context in Navigator.hear(context) { navigator, _ in navigator.windows.vmStuck(quit: Navigator.quit) } }
+        listener.vm_answered = { context in Navigator.hear(context) { navigator, _ in navigator.windows.vmAnswered() } }
         listener.exclusion_changed = { context, app, exclusion in
-            let navigator = Unmanaged<Navigator>.fromOpaque(context!).takeUnretainedValue()
             let spans = EdgeExclusion(exclusion!.pointee)
-            DispatchQueue.main.async {
-                MainActor.assumeIsolated {
-                    navigator.update(app) { $0.exclusion = spans }
-                    log.notice("nav: exclusion left \(spans.left.count) right \(spans.right.count)")
-                }
+            Navigator.hear(context, app) { navigator, app in
+                navigator.update(app) { $0.exclusion = spans }
+                log.notice("nav: exclusion left \(spans.left.count) right \(spans.right.count)")
             }
         }
         listener.keep_screen_on = { context, app, on in
-            let navigator = Unmanaged<Navigator>.fromOpaque(context!).takeUnretainedValue()
-            DispatchQueue.main.async {
+            Navigator.hear(context, app) { navigator, app in
+                navigator.update(app) { $0.keepScreenOn = on }
+                navigator.updateIdleTimer()
+                log.notice("nav: keep screen on \(on)")
+            }
+        }
+        // nobody can answer a hung app's question there
+        for (name, onScreen) in [(UIApplication.didEnterBackgroundNotification, false), (UIApplication.willEnterForegroundNotification, true)] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
-                    navigator.update(app) { $0.keepScreenOn = on }
-                    navigator.updateIdleTimer()
-                    log.notice("nav: keep screen on \(on)")
+                    guard let self, let handle = self.handle, self.container != nil else { return }
+                    atl_app_on_screen(handle, onScreen)
                 }
             }
         }
+    }
+
+    /// A callback of ATL's listener, on whatever thread, goes on here. What its pointers point to is valid only during it, but
+    /// for `app`, which ATL never frees.
+    private nonisolated static func hear(_ context: UnsafeMutableRawPointer?, _ app: OpaquePointer? = nil,
+                                         _ event: @escaping @MainActor @Sendable (Navigator, OpaquePointer?) -> Void) {
+        let navigator = Unmanaged<Navigator>.fromOpaque(context!).takeUnretainedValue()
+        nonisolated(unsafe) let app = app
+        DispatchQueue.main.async { MainActor.assumeIsolated { event(navigator, app) } }
     }
 
     /// `start` runs ATL with the app's window; on success the app's container comes up. An `apk`
@@ -181,6 +199,12 @@ final class Navigator: ObservableObject {
         if let handle {
             atl_nav_home(handle)
         }
+    }
+
+    /// The user closes the app: whatever ends it then, no window tells of it and no entry stays.
+    func close(_ app: OpaquePointer) {
+        update(app) { $0.closed = true }
+        atl_app_close(app)
     }
 
     /// From the app it moves the app to the back; dismissing the list brings it back.
@@ -356,16 +380,40 @@ final class Navigator: ObservableObject {
         guard let index = apps.firstIndex(where: { $0.handle == app }) else { return }
         log.notice("nav: app ending \(self.apps[index].name, privacy: .public)")
         apps[index].state = .ending
+        apps[index].wasInFront = app == current && container != nil
+        windows.answered(apps[index].apk)
         guard app == current else { return }
         current = nil
         dismissContainer("exit")
     }
 
-    /// After `ending`. An app that failed stays in the list as stopped.
+    private func failed(_ app: OpaquePointer?, _ code: atl_failure_code, report: String?) {
+        guard let failed = apps.first(where: { $0.handle == app }), !failed.closed else { return }
+        windows.failed(.init(id: failed.apk, name: failed.name), code, report: report, inFront: failed.wasInFront)
+    }
+
+    private func hung(_ app: OpaquePointer?, starting: Bool) {
+        guard let app, let hung = apps.first(where: { $0.handle == app }), hung.state == .starting || hung.state == .running else { return }
+        windows.hung(.init(id: hung.apk, name: hung.name), starting: starting, inFront: app == current && container != nil,
+                     wait: { atl_app_wait(app) }, close: { [self] in close(app) })
+    }
+
+    private func answered(_ app: OpaquePointer?) {
+        guard let app = apps.first(where: { $0.handle == app }) else { return }
+        windows.answered(app.apk)
+    }
+
+    /// Not `exit`: the VM's threads still run, and its static objects would be destroyed under them.
+    private static func quit() {
+        log.notice("nav: Dine quits: the VM is stuck")
+        _exit(0)
+    }
+
+    /// After `ending`. An app that failed stays in the list as stopped, unless the user closed it.
     private func ended(_ app: OpaquePointer?, status: Int32, code: String?, report: String?) {
         guard let index = apps.firstIndex(where: { $0.handle == app }) else { return }
         log.notice("nav: app ended \(self.apps[index].name, privacy: .public) \(status)")
-        if let code {
+        if let code, !apps[index].closed {
             apps[index].state = .stopped(code: code, report: report, status: status)
         } else {
             over.insert(apps[index].apk)

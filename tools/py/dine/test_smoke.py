@@ -15,7 +15,7 @@ class SmokeTableTest(unittest.TestCase):
         for sc in scenarios:
             self.assertTrue(sc.steps, sc.name)
             last = sc.steps[-1]
-            self.assertTrue(last.back or last.action == "Home" or "Add App" in last.ui,
+            self.assertTrue(sc.quits or last.back or last.action == "Home" or "Add App" in last.ui,
                             f"{sc.name} must end back on the launcher")
             for st in sc.steps:
                 if st.action == "Home":
@@ -23,10 +23,12 @@ class SmokeTableTest(unittest.TestCase):
             for st in sc.steps:
                 for rx in st.ok + st.fail:
                     re.compile(rx)
+            for rx in sc.fatal:
+                re.compile(rx)
             # a forbidden line counts up to the end of the next step: it must wait for a line, and none
             # of its own may be forbidden
             for st, after in zip(sc.steps, [*sc.steps[1:], None]):
-                if st.fail and not (st.ok or st.ui or st.gone):
+                if st.fail and not (st.ok or st.ui or st.gone or st.away):   # away lasts long enough for its lines
                     self.assertTrue(after and after.ok, f"{sc.name}: {st.title}: no next step that waits for a line")
                 for ok in after.ok if after else ():
                     for rx in st.fail:
@@ -53,7 +55,7 @@ class FakeServer:
         self.labels = self.screens.get("", ["Add App"])
         self.late: list[str] = []   # lines that arrive at the next action, after this one's checks
 
-    def call(self, cmd, args=None, timeout=None):
+    def call(self, cmd, args=None, timeout=None, max_lines=60):
         args = args or {}
         if cmd.startswith("ui_") and cmd != "ui_ls":
             what = args.get("arg") or cmd
@@ -77,7 +79,7 @@ class FakeServer:
             return {"code": 2, "text": "timeout"}
         if cmd == "log":
             hits = [line for line in self.log[args["since"]:] if re.search(args["pattern"], line, re.I)]
-            return {"code": 0, "text": "\n".join([f"{len(hits)} matches", *hits[-1:], f"cursor {len(self.log)}"])}
+            return {"code": 0, "text": "\n".join([f"{len(hits)} matches", *hits[-args["n"]:], f"cursor {len(self.log)}"])}
         return {"code": 0, "text": "", "cursor": len(self.log)}
 
 
@@ -96,17 +98,20 @@ class SmokeRunTest(unittest.TestCase):
              smoke.Step("quiet", activate="quiet", fail=("bad",)),
              smoke.Step("back", back=True)]
 
-    def run_smoke(self, steps=None, screens=None, late=None, **activations) -> tuple[int, str]:
+    def setUp(self):
+        self.enterContext(mock.patch.object(smoke.iosdrive, "control", return_value={"ok": True, "settled": True}))
+
+    def run_smoke(self, steps=None, screens=None, late=None, fatal=(), **activations) -> tuple[int, str]:
         server = FakeServer({"go": ["done"], "quiet": [], **activations}, screens)
         lines = []
 
-        def call(cmd, args=None, timeout=None):
+        def call(cmd, args=None, timeout=None, max_lines=60):
             if late and cmd.startswith("ui_") and (args or {}).get("arg") in late:
                 server.late = late[args["arg"]]
             return server.call(cmd, args, timeout)
         with mock.patch.object(smoke.client, "call", call), \
                 mock.patch.object(smoke.time, "sleep"), mock.patch.object(smoke, "GONE_WAIT", 0), \
-                mock.patch.dict(smoke.SCENARIOS, {"T": [smoke.Scenario("s", steps or self.STEPS)]}), \
+                mock.patch.dict(smoke.SCENARIOS, {"T": [smoke.Scenario("s", steps or self.STEPS, fatal=fatal)]}), \
                 mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
             return smoke.run("T", [], lambda: 1, out=lines.append), "\n".join(lines)
 
@@ -166,6 +171,66 @@ class SmokeRunTest(unittest.TestCase):
             with self.subTest(line):
                 self.assertEqual(self.run_smoke(quiet=[line])[0], 1)
 
+    def test_a_scenario_has_to_print_its_own_fatal_lines_and_no_others(self):
+        own = ("atl: app failed: A01 a: ", "FATAL EXCEPTION: ")
+        lines = ["FATAL EXCEPTION: main", "atl: app failed: A01 a: x"]
+        self.assertEqual(self.run_smoke(fatal=own, quiet=lines), (0, mock.ANY))
+        rc, text = self.run_smoke(fatal=own, quiet=[*lines, "atl: app failed: A01 b: x"])
+        self.assertEqual((rc, "s: FAILED: 'atl: app failed: ': atl: app failed: A01 b: x" in text), (1, True))
+        rc, text = self.run_smoke(fatal=own, quiet=lines[:1])
+        self.assertEqual((rc, "s: FAILED: no line 'atl: app failed: A01 a: '" in text), (1, True))
+
+    def test_a_scenario_whose_app_quits(self):
+        for runs, rc in ((False, 0), (True, 1)):
+            launches = []
+            server = FakeServer({"go": ["done"], "quiet": []})
+
+            def relaunch():
+                launches.append(1)
+                server.mark = len(server.log)
+                server.log.append("loaded 0 apps")
+                return len(launches)
+            scenarios = [smoke.Scenario("a", self.STEPS, quits=True), smoke.Scenario("b", self.STEPS)]
+            with mock.patch.object(smoke.client, "call", server.call), mock.patch.object(smoke, "GONE_WAIT", 0), \
+                    mock.patch.object(smoke.time, "sleep"), \
+                    mock.patch.object(smoke.ios, "processes", return_value=[{"pid": 1}] if runs else []), \
+                    mock.patch.dict(smoke.SCENARIOS, {"T": scenarios}), mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
+                self.assertEqual(smoke.run("T", [], relaunch, out=lambda _: None), rc)
+            self.assertEqual(len(launches), 1 if runs else 2)   # b gets a process of its own
+
+    def test_a_quick_step_taps_where_the_second_label_is_after_the_first_tap(self):
+        opened, sent, log = [False], [], []
+
+        def request(line):
+            if line == "windows":
+                return {"windows": [{"frame": [0, 0, 390, 844]}]}
+            if line == "ls":
+                if opened[0]:   # the report comes first and has its button's label
+                    return {"labels": [[1, "Details"], [1, "Details"], [1, "Copy"]], "frames": [[0, 140, 100, 400], [0, 100, 100, 40], [0, 600, 100, 40]]}
+                return {"labels": [[1, "Details"], [1, "Copy"]], "frames": [[0, 300, 100, 40], [0, 360, 100, 40]]}
+            sent.append(line)
+            return {}
+        server = FakeServer({"go": ["done"]})
+
+        def call(cmd, args=None, timeout=None, max_lines=60):
+            if cmd == "ui_tap":
+                if args["arg"] == ("@50,120" if opened[0] else "@50,320"):
+                    opened[0] = not opened[0]
+                log.append(args["arg"])
+            return server.call(cmd, args, timeout)
+        steps = [smoke.Step("quick", quick=("Details", "Copy", 200)), *self.STEPS[::2]]
+        with mock.patch.object(smoke.client, "call", call), mock.patch.object(smoke.agent, "request", request), \
+                mock.patch.dict(smoke.SCENARIOS, {"T": [smoke.Scenario("s", steps)]}), \
+                mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
+            self.assertEqual(smoke.run("T", [], lambda: 1, out=lambda _: None), 0)
+        self.assertEqual(log, ["@50,320", "@50,120"])
+        self.assertEqual(sent, [smoke.uidrive.client.gesture_line([[(50, 320, 0), (50, 320, 60)], [(50, 620, 260), (50, 620, 320)]])])
+
+    def test_an_away_step_leaves_the_app_for_that_long(self):
+        with mock.patch.object(smoke.ios, "away") as away:
+            self.assertEqual(self.run_smoke([smoke.Step("away", away=10), self.STEPS[0], self.STEPS[2]])[0], 0)
+        away.assert_called_once_with("T", 10)
+
     def test_a_forbidden_line_that_comes_during_the_next_step_fails_its_step(self):
         steps = [smoke.Step("quiet", activate="quiet", fail=("bad",)), smoke.Step("go", activate="go", ok=("done",)),
                  smoke.Step("back", back=True)]
@@ -216,7 +281,7 @@ class SmokeRunTest(unittest.TestCase):
         steps = [smoke.Step("home", action="Home", ok=("root",), ui=("Add App",))]
         server = FakeServer({"Home": ["root"]})
 
-        def call(cmd, args=None, timeout=None):
+        def call(cmd, args=None, timeout=None, max_lines=60):
             sent.append((cmd, args))
             return server.call(cmd, args, timeout)
         with mock.patch.object(smoke.client, "call", call), \
@@ -234,11 +299,26 @@ class SmokeRunTest(unittest.TestCase):
                         mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
                     self.assertEqual(smoke.run("T", [], lambda: 1, out=lambda _: None), rc)
 
+    def test_real_input_waits_for_dines_screen(self):
+        moves, stands = {"ok": True, "settled": False}, {"ok": True, "settled": True}
+        for touch in ({"tap": "go"}, {"drag": ("@1,1", "@2,2", 100)}, {"quick": ("a", "b", 100)}):
+            steps = [smoke.Step("tap", **touch), self.STEPS[2]]
+            with self.subTest(touch), mock.patch.object(smoke.iosdrive, "control", side_effect=[moves, moves, stands]) as asked, \
+                    mock.patch.object(smoke, "tap_quickly", return_value={"code": 0, "text": ""}):
+                self.assertEqual(self.run_smoke(steps)[0], 0)
+                self.assertEqual(asked.call_count, 3)
+        steps = [smoke.Step("tap", tap="go"), self.STEPS[2]]
+        with mock.patch.object(smoke.iosdrive, "control", return_value=moves), mock.patch.object(smoke.iosdrive, "SETTLES", 0.01):
+            rc, text = self.run_smoke(steps)
+        self.assertEqual((rc, "s: tap: FAILED: a present or dismiss still ran" in text), (1, True))
+        with mock.patch.object(smoke.iosdrive, "control", side_effect=smoke.iosdrive.NoReply("no answer")):
+            self.assertEqual(self.run_smoke(steps)[0], 1)
+
     def test_tap_and_drag_steps_send_real_input(self):
         server = FakeServer({})
         sent = []
 
-        def call(cmd, args=None, timeout=None):
+        def call(cmd, args=None, timeout=None, max_lines=60):
             if cmd.startswith("ui_"):
                 sent.append((cmd, args, timeout))
             return server.call(cmd, args, timeout)
@@ -264,7 +344,7 @@ class SmokeDebugTest(unittest.TestCase):
     def run_smoke(self, **replies):
         calls = []
 
-        def call(cmd, args=None, timeout=None):
+        def call(cmd, args=None, timeout=None, max_lines=60):
             calls.append((cmd, args or {}))
             if cmd == "log":
                 return {"code": 0, "text": "0 matches"}

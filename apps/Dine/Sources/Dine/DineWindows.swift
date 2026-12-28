@@ -22,6 +22,9 @@ final class DineWindows {
         let name: String
     }
 
+    // seconds; a first value until :=MA3::T20=: has measured
+    private static let stuckLimit = 30
+
     /// Above ATL's toasts and the system's alerts, below the black window that blanks the phone between tests (3000).
     static let level = UIWindow.Level(2500)
 
@@ -38,6 +41,7 @@ final class DineWindows {
     // both read ahead: the stuck window makes no call into ATL
     private var texts: Texts
     private var stuck: (title: String, message: String)
+    private var stuckTime: (count: StuckCount, timer: Timer)?  // nil: the VM answers
 
     init() {
         texts = Texts(language: Bundle.main.preferredLocalizations.first ?? "en")
@@ -50,16 +54,12 @@ final class DineWindows {
 
     /// `app` ended with `code`. `report`: its file, nil when it wasn't written. `inFront`: it was on the screen.
     func failed(_ app: App, _ code: atl_failure_code, report: String?, inFront: Bool) {
-        if WindowPolicy.shows(.failed(code), inFront: inFront, devBuild: Self.devBuild) {
-            queue.add(.failed(app: app.id), crash(code, app: app.name, report: report))
-        } else {
-            queue.remove(.hung(app: app.id))  // the app is gone
-        }
+        guard WindowPolicy.shows(.failed(code), inFront: inFront, devBuild: Self.devBuild) else { return }
+        queue.add(.failed(app: app.id), crash(code, app: app.name, report: report))
         update()
     }
 
-    /// D02. Each call after the window's Close opens it again: the caller counts repeats within a short time and
-    /// doesn't pass them on (:=MA3::T18=:).
+    /// D02. Each call after the window's Close opens it again; ATL calls once for the like within a minute.
     func failedOutsideApps(report: String?) {
         guard WindowPolicy.shows(.failed(ATL_FAILURE_OUTSIDE_APPS), inFront: false, devBuild: Self.devBuild) else { return }
         queue.add(.failedOutsideApps, crash(ATL_FAILURE_OUTSIDE_APPS, app: "", report: report))
@@ -84,18 +84,57 @@ final class DineWindows {
         update()
     }
 
-    func vmStuck(wait: @escaping @MainActor () -> Void, quit: @escaping @MainActor () -> Void) {
+    /// `quit` runs at Quit, or once the window had no answer for a limit. A limit after Wait it opens again.
+    func vmStuck(quit: @escaping @MainActor () -> Void) {
         guard WindowPolicy.shows(.vmStuck, inFront: false, devBuild: Self.devBuild) else { return }
+        stuckTime?.timer.invalidate()
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.stuckTick(quit: quit) }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        var limit = Self.stuckLimit
+        #if DEBUG
+        if let seconds = getenv("DINE_STUCK_LIMIT") { limit = Int(atoi(seconds)) }
+        #endif
+        stuckTime = (StuckCount(limit: limit), timer)
+        showStuck(quit: quit)
+    }
+
+    func vmAnswered() {
+        stuckTime?.timer.invalidate()
+        stuckTime = nil
+        queue.remove(.vmStuck)
+        update()
+    }
+
+    private func showStuck(quit: @escaping @MainActor () -> Void) {
         queue.add(.vmStuck, Notice(code: texts.stuckID, title: stuck.title, message: stuck.message, report: nil, buttons: [
-            .init(label: texts.quit, isDestructive: true, action: quit),
-            .init(label: texts.wait, action: wait),
+            .init(label: texts.quit, isDestructive: true) { [weak self] in
+                self?.vmAnswered()
+                quit()
+            },
+            .init(label: texts.wait) { [weak self] in self?.stuckTime?.count.restart() },
         ]))
         update()
     }
 
-    func vmAnswered() {
-        queue.remove(.vmStuck)
-        update()
+    private func stuckTick(quit: @escaping @MainActor () -> Void) {
+        let counts = UIApplication.shared.applicationState == .active && !Self.isTraced
+        switch stuckTime?.count.tick(counts: counts, isOpen: shown == .vmStuck) {
+        case .open: showStuck(quit: quit)
+        case .quit:
+            log.notice("window: D01 unanswered")
+            vmAnswered()
+            quit()
+        case .some(.none), nil: break
+        }
+    }
+
+    /// A debugger is attached.
+    private static var isTraced: Bool {
+        var info = kinfo_proc(), size = MemoryLayout<kinfo_proc>.stride
+        var name = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+        return sysctl(&name, UInt32(name.count), &info, &size, nil, 0) == 0 && info.kp_proc.p_flag & P_TRACED != 0
     }
 
     /// Another app, or none, is under the window now, or that app changed its bars.
@@ -126,10 +165,7 @@ final class DineWindows {
         shown = key
         let card = NoticeCard(notice: notice, texts: texts) { [weak self] button in
             guard let self, shown == key else { return }
-            log.notice("window: \(notice.code, privacy: .public) answered \(button.label, privacy: .public)")
-            queue.remove(key)
-            button.action()
-            update()
+            answer(key, notice, button)
         } opened: { [weak self] in
             guard let self, shown == key else { return }
             UIAccessibility.post(notification: .screenChanged, argument: nil)
@@ -142,6 +178,13 @@ final class DineWindows {
         root.view.backgroundColor = .clear
         window.rootViewController = root
         window.makeKeyAndVisible()
+    }
+
+    private func answer(_ key: Queue.Key, _ notice: Notice, _ button: Notice.Button) {
+        log.notice("window: \(notice.code, privacy: .public) answered \(button.label, privacy: .public)")
+        queue.remove(key)
+        button.action()
+        update()
     }
 
     private func makeWindow() -> UIWindow? {
@@ -169,6 +212,18 @@ final class DineWindows {
         texts = Texts(language: language ?? Bundle.main.preferredLocalizations.first ?? "en")
         stuck = (texts.title(ATL_FAILURE_VM_STUCK, app: ""), texts.message(ATL_FAILURE_VM_STUCK))
         devTextSize = textSize
+    }
+
+    enum DevQuestion {
+        case none, waits, answered
+    }
+
+    /// Presses Wait or Close of the app's question; one that waits behind another window has no buttons yet.
+    func devAnswer(_ app: String, wait: Bool) -> DevQuestion {
+        guard let (key, notice) = queue.entries.first(where: { $0.key == .hung(app: app) }) else { return .none }
+        guard shown == key else { return .waits }
+        answer(key, notice, notice.buttons[wait ? 1 : 0])
+        return .answered
     }
 
     /// Each window's code, title, message, buttons and report, the open one first.
@@ -248,6 +303,14 @@ private final class NoticeController: UIHostingController<NoticeCard> {
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { under?.preferredScreenEdgesDeferringSystemGestures ?? [] }
 }
 
+private struct FadesIn: ViewModifier {
+    @State private var isShown = false
+
+    func body(content: Content) -> some View {
+        content.opacity(isShown ? 1 : 0).animation(.default, value: isShown).onAppear { isShown = true }
+    }
+}
+
 /// Looks as a system alert, which has no room for Details and closes at every button.
 private struct NoticeCard: View {
     let notice: Notice
@@ -272,6 +335,8 @@ private struct NoticeCard: View {
         }
         // a tap meant for the app, or for the window before this one, must not press a button nobody has read
         .allowsHitTesting(takesTouches)
+        // the card gets its new size at once: a tap on a button that still moves is lost (:=bug-tracker::DINE-23=:)
+        .animation(nil, value: showsDetails)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .onAppear {
@@ -318,6 +383,7 @@ private struct NoticeCard: View {
         if let report = notice.report, showsDetails {
             ReportText(label: texts.details, text: report, scrolls: scrolls)
                 .clipShape(RoundedRectangle(cornerRadius: Self.corner - Self.inset, style: .continuous))
+                .modifier(FadesIn())
         }
     }
 
@@ -327,7 +393,7 @@ private struct NoticeCard: View {
             Text(notice.message).font(.subheadline).foregroundStyle(.secondary)
             Text(notice.code).font(.footnote).foregroundStyle(.secondary)
             if notice.report != nil {
-                DisclosureGroup(isExpanded: $showsDetails.animation()) {} label: {
+                DisclosureGroup(isExpanded: $showsDetails) {} label: {
                     // 44 points to touch, without the room for them
                     Text(texts.details).font(.subheadline).contentShape(Rectangle().inset(by: -13))
                 }

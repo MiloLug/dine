@@ -269,13 +269,24 @@ def home(app: int, targets: tuple[str, ...] = ("headless-one", "ios")) -> list:
 
 
 def close() -> Command:
-    """The user closes the app, as from Dine's question about one that hangs: headless-one, ios."""
+    """The user closes the app, on ios with the Close of its question when that is open: headless-one, ios."""
     return Command("close")
 
 
 def go_on_waiting() -> Command:
-    """The user gives an app that hangs more time: headless-one, ios."""
+    """The user gives an app that hangs more time; on ios the Wait of its open question: headless-one, ios."""
     return Command("wait")
+
+
+def window(code: str) -> Only:
+    """On ios, Dine's window of that code opens. Its app's lines go on meanwhile: right after what opens it."""
+    return only("ios", wait(f"^window: open {code} "))
+
+
+def close_window() -> list:
+    """On ios, Close of the open window, a crash's or a question's, with no other one behind it. Until then the window
+    takes what a row does on the screen."""
+    return [only("ios", Command("tap_window", (0,))), only("ios", wait("^window: none open$"))]
 
 
 def freeze(seconds: float) -> Command:
@@ -680,7 +691,7 @@ class Target:
 
 
 START_OPTIONS = ("dpi", "back", "vm_args", "jit", "wrap")   # Start fields a target may not take
-NO_APP = frozenset({"start", "away", "appearance", "freeze"})   # verbs about the process, Dine or the phone, not one app
+NO_APP = frozenset({"start", "away", "appearance", "freeze", "tap_window"})   # verbs about the process, Dine or the phone, not one app
 HEADLESS = Target("headless", "linux-x86_64-headless",
                   frozenset({"back", "minimize", "restore", "insets", "size", "tap", "touch", "key", "text", "night",
                              "answer", "dump"}), options=frozenset(START_OPTIONS))
@@ -699,7 +710,7 @@ IOS_FAULTS = (r"atl is still starting", r"atl needs a process without a VM", r"a
               r"the navigation stack will not be updated", r"atl: no key window")
 # one phone, one Dine, a relaunch per row (one VM per process)
 IOS = Target("ios", "ios-arm64-uikit",
-             frozenset({"back", "minimize", "restore", "close", "wait", "start", "away", "activate", "declined", "insert", "tap", "drag", "press",
+             frozenset({"back", "minimize", "restore", "close", "wait", "start", "away", "activate", "declined", "insert", "tap", "tap_window", "drag", "press",
                         "appearance", "ls", "dump"}), jobs=1, timeout=120, line_timeout=60, faults=IOS_FAULTS,
              several=True, one_at_a_time=True)
 TARGETS = {t.name: t for t in (HEADLESS, HEADLESS_ONE, GTK, IOS)}

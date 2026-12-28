@@ -37,17 +37,11 @@ struct WindowQueue<Content> {
 
     var open: (key: Key, content: Content)? { entries.first }
 
-    /// False when that window is open or waits already: the first one stays. An app's crash takes the place of its
-    /// question, or removes it.
+    /// False when that window is open or waits already: the first one stays.
     @discardableResult
     mutating func add(_ key: Key, _ content: Content) -> Bool {
-        guard !entries.contains(where: { $0.key == key }) else {
-            if case .failed(let app) = key { remove(.hung(app: app)) }
-            return false
-        }
-        if case .failed(let app) = key, let question = entries.firstIndex(where: { $0.key == .hung(app: app) }) {
-            entries[question] = (key, content)
-        } else if key == .vmStuck {
+        guard !entries.contains(where: { $0.key == key }) else { return false }
+        if key == .vmStuck {
             entries.insert((key, content), at: 0)  // no other window can be acted on until the VM answers
         } else {
             entries.append((key, content))
@@ -57,5 +51,34 @@ struct WindowQueue<Content> {
 
     mutating func remove(_ key: Key) {
         entries.removeAll { $0.key == key }
+    }
+}
+
+/// The time of the window of a stuck VM, in ticks and not by a clock: while Dine is suspended none come.
+struct StuckCount {
+    enum Step {
+        case none
+        case open  // Wait was a full limit ago
+        case quit  // the open window had no answer for a full limit
+    }
+
+    private let limit: Int
+    private var ticks = 0
+
+    init(limit: Int) {
+        self.limit = limit
+    }
+
+    /// `counts`: a person could answer now.
+    mutating func tick(counts: Bool, isOpen: Bool) -> Step {
+        guard counts else { return .none }
+        ticks += 1
+        guard ticks >= limit else { return .none }
+        ticks = 0
+        return isOpen ? .quit : .open
+    }
+
+    mutating func restart() {
+        ticks = 0
     }
 }

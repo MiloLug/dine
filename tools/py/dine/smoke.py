@@ -8,8 +8,10 @@ import time
 from dataclasses import dataclass
 from typing import Callable
 
+import uidrive.client
+
 from . import ios, iosdrive
-from .dbg import client
+from .dbg import agent, client
 from .paths import DineError
 
 
@@ -18,11 +20,13 @@ class Step:
     title: str
     activate: str | None = None  # an element's accessibility action, no touch
     tap: str | None = None      # a finger tap: label, #N or @X,Y
+    quick: tuple[str, str, int] | None = None  # taps on two labels in one gesture, ms between them; the first one's tap is a toggle
     drag: tuple[str, str, int] | None = None  # (from, to, ms): a real drag
     back: bool = False
     action: str | None = None  # an accessibility custom action's name
     dbg: tuple[str, dict] | None = None  # a debug server command and its arguments
     control: str | None = None  # a request to Dine's dev control (Dev/DevControl.swift)
+    away: float | None = None   # s with Settings in front of the app
     says: str | None = None     # a regex the reply of dbg or control must hold, control's as JSON
     ok: tuple[str, ...] = ()    # regexes that must all show up in the app's syslog
     ui: tuple[str, ...] = ()    # accessibility labels that must all show up, after ok
@@ -37,15 +41,18 @@ class Scenario:
     steps: list[Step]
     needs_clean: bool = False  # starts in a fresh process
     alive: bool = False     # the app must still run afterwards
+    quits: bool = False     # the app must be gone afterwards
+    fatal: tuple[str, ...] = ()  # the lines of FATAL's kinds that belong to it: each must come
 
 
 # The app's own log line that says it started; checked after every relaunch.
 STARTUP = {"Dine": r"loaded \d+ apps"}
-# never part of a passing scenario, whatever its steps wait for
+# never part of a passing scenario, whatever its steps wait for, but for its own `fatal`
 FATAL = ("UnsatisfiedLinkError", "JNI DETECTED ERROR", "Runtime aborting", "FATAL EXCEPTION",
          "atl: app exception cleared", "atl: app failed: ", "atl: hung: ", "atl: D02 again, ",
          r"nav: surface \d+x\d+ size constraints (?!2\b)",
          "the navigation stack will not be updated")
+TAP = 60  # ms a finger stays down
 GONE_WAIT = 5  # s a `gone` label may take to leave
 # the launcher's own button: a container left on the screen takes the escape and hides it
 BACK = Step("back", back=True, ui=("Add App",))
@@ -65,8 +72,6 @@ RIGHT_IN_EXCLUDED = (f"@{RIGHT},170", "@300,170", 300)
 SHEET_DOWN = ("@195,67", "@195,800", 300)  # the apps list's sheet, from just under its top (47 pt)
 
 RUN = time.time_ns()  # the pasteboard still holds the last run's copy
-REPORT = "code: A01\nsummary: java.lang.IllegalStateException: no ñandú\n\n" + "\n".join(
-    f"\tat dev.dine.Example.method(Example.java:{n}) at line {n}" for n in range(1, 61)) + f"\nrun {RUN}"
 
 
 def window(event: str, **values) -> str:
@@ -74,9 +79,45 @@ def window(event: str, **values) -> str:
     return "window " + json.dumps({"event": event, **values})
 
 
+def crash_report(run: str) -> str:
+    return "code: A01\nsummary: java.lang.IllegalStateException: no ñandú\n\n" + "\n".join(
+        f"\tat dev.dine.Example.method(Example.java:{n}) at line {n}" for n in range(1, 61)) + f"\nrun {run}"
+
+
+def quick_copies(n: int, gap: int) -> list[Step]:
+    """Details, then Copy `gap` ms later, in n windows (:=bug-tracker::DINE-23=:)."""
+    steps = []
+    for i in range(n):
+        run = f"{RUN}-{i}"
+        steps += [Step(f"quick {i}: a crash", control=window("failed", app="a", name="Notes", code="A01", report=crash_report(run)),
+                       ok=("window: open A01 ",), ui=("Details", "Copy"), timeout=QUICK),
+                  Step(f"quick {i}: Details and Copy", quick=("Details", "Copy", gap), ui=("Copied",), timeout=QUICK),
+                  Step(f"quick {i}: the copy", control="clipboard", says=f"run {run}\""),
+                  Step(f"quick {i}: Close", tap="Close", ok=("window: none open",), timeout=QUICK)]
+    return steps
+
+
 def codes(*shown: str) -> str:
     """A regex for the `windows` reply with exactly these windows, the open one first."""
     return r"^\{[^{]*" + "".join(rf'\{{[^{{}}]*"code": "{code}"[^{{}}]*\}}[^{{}}]*' for code in shown) + r"\}$"
+
+
+def start(name: str, activity: str, title: str, env: dict[str, str] | None = None) -> str:
+    """The dev control's start of a test APK."""
+    return iosdrive.start_line(f"dev/{name}.apk", f"dev/dine/{name.partition('-')[0]}/{activity}", title, env or {})
+
+
+def crash(n: int, activity: str) -> str:
+    """An activity of the crash APK's n-th copy: a VM starts a package once (:=multi-app::MA4=:)."""
+    return start(f"crash-{n}", activity, f"crash {n}")
+
+
+HOME = Step("Home", action="Home", ok=("nav: container dismissed home", "nav: launcher root"), ui=("Add App",), timeout=QUICK)
+CLOSE = Step("Close", tap="Close", ok=("window: none open",), timeout=QUICK)
+NO_WINDOW = Step("no window", control="windows", says=codes())
+QUESTION = ("window: open A07 hang isn't responding",)
+CRASH = r"atl: app failed: {} dev\.dine\.crash\.n{}: "
+HUNG = (r"atl: hung: dev\.dine\.hang input", r"atl: app failed: A07 dev\.dine\.hang: ")
 
 
 SCENARIOS = {
@@ -162,7 +203,7 @@ SCENARIOS = {
             Step("atl", tap="atl", ui=("nav",), timeout=QUICK),
             Step("nav", tap="nav", ok=("nav: container shown nav", "nav: B onResume"), timeout=QUICK),
             Step("English", control=window("override", language="en")),
-            Step("a crash", control=window("failed", app="a", name="Notes", code="A01", report=REPORT),
+            Step("a crash", control=window("failed", app="a", name="Notes", code="A01", report=crash_report(str(RUN))),
                  ok=("window: open A01 Notes has stopped",),
                  ui=("Notes has stopped", "The app closed because of an error.", "A01", "Details", "Copy", "Close"),
                  timeout=QUICK),
@@ -179,7 +220,7 @@ SCENARIOS = {
             Step("the queue", control="windows", says=codes("A01", "A07", "A04")),
             Step("Details", tap="Details", ui=("Close",), timeout=QUICK),
             Step("the report", dbg=("ui_ls", {}), says=r"Details = code: A01\n(.*\n)*.*IllegalStateException: no ñandú"),
-            Step("Copy", tap="Copy", ui=("Close",), timeout=QUICK),
+            Step("Copy", tap="Copy", ui=("Copied",), timeout=QUICK),
             Step("the copy", control="clipboard", says=f"IllegalStateException: no ñandú.*run {RUN}"),
             Step("Close", tap="Close", ok=("window: A01 answered Close", "window: open A07 Maps isn't responding"),
                  ui=("You can wait for the app or close it.", "Wait", "Close"), gone=("Copy", "Details"), timeout=QUICK),
@@ -201,30 +242,22 @@ SCENARIOS = {
             Step("hung again", control=window("hung", app="b", name="Maps"), ok=("window: open A07 ",), timeout=QUICK),
             Step("it answers", control=window("answered", app="b"), ok=("window: none open",),
                  timeout=QUICK),
-            Step("hung, then closed from its question", control=window("hung", app="b", name="Maps"), ok=("window: open A07 ",),
-                 timeout=QUICK),
-            Step("which shows no window", control=window("failed", app="b", name="Maps", code="A07"), ok=("window: none open",),
-                 timeout=QUICK),
-            Step("hung once more", control=window("hung", app="b", name="Maps"), ok=("window: open A07 ",), timeout=QUICK),
-            Step("it crashes instead", control=window("failed", app="b", name="Maps", code="A01"),
-                 ok=("window: open A01 Maps has stopped",), timeout=QUICK),
-            Step("only its crash", control="windows", says=codes("A01")),
-            Step("Close the crash", tap="Close", ok=("window: none open",), timeout=QUICK),
+            *quick_copies(10, 200),
             Step("stuck again", control=window("stuck"), ok=("window: open D01 ",), timeout=QUICK),
-            Step("Quit", tap="Quit Dine", ok=("control: window quit", "window: none open"),
-                 fail=("control: window wait",), timeout=QUICK),
+            Step("Quit", tap="Quit Dine", ok=("control: window quit", "window: none open"), timeout=QUICK),
             Step("a report that is gone", control=window("outside", path="/no/report.txt"),
                  ok=("window: open D02 Error in Dine",), ui=("Details",), timeout=QUICK),
             Step("says why", control="windows", says=r'"report": "[^"]+'),
             Step("Close it too", tap="Close", ok=("window: none open",), timeout=QUICK),
             Step("Spanish", control=window("override", language="es")),
-            Step("a crash in Spanish", control=window("failed", app="a", name="Notas", code="A01", report=REPORT),
+            Step("a crash in Spanish", control=window("failed", app="a", name="Notas", code="A01", report=crash_report(str(RUN))),
                  ok=("window: open A01 Notas se ha detenido",),
                  ui=("La aplicación se ha cerrado debido a un error.", "Detalles", "Copiar", "Cerrar"), timeout=QUICK),
             Step("Cerrar", tap="Cerrar", ok=("window: none open",), timeout=QUICK),
             Step("stuck in Spanish", control=window("stuck"), ok=("window: open D01 Dine no responde",),
                  ui=("Salir de Dine", "Esperar"), timeout=QUICK),
-            Step("Esperar", tap="Esperar", ok=("control: window wait", "window: none open"), timeout=QUICK),
+            Step("Esperar", tap="Esperar", ok=("window: D01 answered Esperar", "window: none open"), timeout=QUICK),
+            Step("the VM answers after it", control=window("vm-answered")),   # else the window comes back
             Step("English again", control=window("override", language="en")),
             Step("Home", action="Home", ok=("nav: container dismissed home", "nav: launcher root"), ui=("Add App",),
                  timeout=QUICK),
@@ -238,6 +271,82 @@ SCENARIOS = {
             Step("the alert's button", tap="Later", ok=("nav: app ended dialog 0", "nav: container dismissed exit"), ui=("Add App",),
                  timeout=QUICK),
         ], needs_clean=True),
+        # Apps that fail. The watch app is the one that goes on.
+        Scenario("failures", [
+            Step("English", control=window("override", language="en")),
+            Step("the watch app", control=start("watch", "MainActivity", "watch", {"ATL_WATCH_LIMITS": "7000,30000"}),
+                 ok=("nav: container shown watch", "watch ready")),
+            HOME,
+            Step("a crash on the screen", control=crash(1, "CreateActivity"), ok=("window: open A01 crash 1 has stopped",),
+                 ui=("The app closed because of an error.", "Details", "Copy", "Close")),
+            Step("its report", control="windows", says=r'"report": "[^"]*IllegalStateException: crash in onCreate'),
+            CLOSE,
+            Step("one that crashes later", control=crash(2, "StopActivity"), ok=("nav: container shown crash 2", "crash waits for a stop")),
+            HOME,
+            Step("on the launcher", ok=("window: open A01 crash 2 has stopped",), ui=("crash 2 has stopped",), timeout=QUICK),
+            CLOSE,
+            Step("one for the back", control=crash(3, "BackActivity"), ok=("nav: container shown crash 3", 'dialog: presented "Crash test"')),
+            HOME,
+            Step("the watch app again", control="restore dev/watch.apk", ok=("nav: container shown watch",), ui=("go",), timeout=QUICK),
+            Step("a crash in the back", tap="go", ok=("window: open A01 crash 3 has stopped",), fail=("nav: container dismissed",),
+                 ui=("crash 3 has stopped",), timeout=QUICK),
+            CLOSE,
+            Step("the watch app goes on", tap="net", ok=("watch event 1 available",), timeout=QUICK),
+            HOME,
+            Step("one for the memory", control=crash(4, "StopMemoryActivity"), ok=("nav: container shown crash 4", "crash waits for a stop")),
+            HOME,
+            Step("out of memory in the back", ok=("nav: app ended crash 4 10",), fail=("window: open",), timeout=30),
+            NO_WINDOW,
+            Step("the stopped apps", control="apps", says=r'crash-1\.apk[^}]*"stopped": "A01".*crash-4\.apk[^}]*"stopped": "A02"'),
+            Step("an app's own handler", control=crash(5, "OwnExitActivity"), ok=("window: open A03 crash 5 has stopped",)),   # a dev build's
+            CLOSE,
+            Step("a stopped app's tile", control=crash(1, "CreateActivity"), ok=("nav: crash 1 has stopped",), timeout=QUICK),
+            Step("an app with failures of no app", control=start("fail", "EndsActivity", "fail"), ok=("nav: container shown fail", "fail ready ends")),
+            Step("eight of the like", tap="outside", ok=("window: open D02 Error in Dine",), timeout=QUICK),
+            Step("one window", control="windows", says=codes("D02")),
+            CLOSE,
+            Step("the app goes on", tap="alive", ok=("fail alive",), timeout=QUICK),
+            HOME,
+            # under the watch app's limits: they are the process's
+            Step("an app that hangs", control=start("hang", "MainActivity", "hang"), ok=("nav: container shown hang", "hang ready")),
+            Step("for a while", tap="hang a while", ok=QUESTION, ui=("Wait", "Close"), timeout=QUICK),
+            Step("it answers", ok=("hang went on", "window: none open"), timeout=QUICK),
+            Step("for good", tap="hang", ok=("hang in a click",), timeout=QUICK),
+            Step("away", away=10, fail=("atl: hung: ",)),
+            Step("no question while away", control="windows", says=codes()),
+            Step("the question after the return", ok=QUESTION, timeout=QUICK),
+            Step("Wait", tap="Wait", ok=("window: A07 answered Wait", "window: none open"), timeout=QUICK),
+            Step("not suspended", control="stay"),
+            Step("away again", away=12, fail=("atl: hung: ",)),
+            Step("still no question", control="windows", says=codes()),
+            Step("the question again", ok=QUESTION, timeout=QUICK),
+            Step("Close it", tap="Close", ok=("window: A07 answered Close", "nav: app ended hang 10"), timeout=30),
+            NO_WINDOW,
+            Step("it left the list", control="apps", says=r"^(?!.*dev/hang\.apk)", ui=("Add App",)),
+        ], needs_clean=True, fatal=(
+            CRASH.format("A01", 1) + ".*crash in onCreate", CRASH.format("A01", 2) + ".*crash after a stop", CRASH.format("A01", 3) + ".*crash in the back",
+            CRASH.format("A02", 4), CRASH.format("A03", 5), "FATAL EXCEPTION: ",
+            r"atl: app failed: D02 -: .*in a delivery", r"atl: D02 again, [248] times: .*in a delivery", *HUNG)),
+        # the VM is held for 9 s, and the app hangs on after that
+        Scenario("stuck", [
+            Step("English", control=window("override", language="en")),
+            Step("hang", control=start("hang", "MainActivity", "hang", {"ATL_WATCH_LIMITS": "2000,30000"}), ok=("nav: container shown hang", "hang ready")),
+            Step("the VM stuck", tap="hold collection", ok=("window: open D01 Dine isn't responding",), ui=("Quit Dine", "Wait"), timeout=QUICK),
+            Step("Wait", tap="Wait", ok=("window: D01 answered Wait", "window: none open"), timeout=QUICK),
+            Step("the VM answers, the app doesn't", ok=("atl: vm answers", *QUESTION), fail=("window: open D01",), timeout=30),
+            Step("Close", tap="Close", ok=("window: A07 answered Close", "nav: app ended hang 10"), ui=("Add App",), timeout=30),
+        ], needs_clean=True, fatal=(r"atl: app failed: D01 -: the VM hasn't answered", *HUNG)),
+        # held for 20 s
+        Scenario("stuck-quits", [
+            Step("English", control=window("override", language="en")),
+            Step("hang", control=start("hang", "MainActivity", "hang", {"ATL_WATCH_LIMITS": "2000,30000", "DINE_STUCK_LIMIT": "5"}),
+                 ok=("nav: container shown hang", "hang ready")),
+            Step("the VM stuck", tap="hold long", ok=("window: open D01 ",), timeout=QUICK),
+            Step("its report", control="reports", says=r"code: D01\\n"),
+            Step("Wait", tap="Wait", ok=("window: D01 answered Wait",), timeout=QUICK),
+            Step("the window again", ok=("window: open D01 ",), timeout=QUICK),
+            Step("no answer", ok=("window: D01 unanswered", "nav: Dine quits: the VM is stuck"), timeout=QUICK),
+        ], needs_clean=True, quits=True, fatal=(r"atl: app failed: D01 -: the VM hasn't answered",)),
         # last, in a process of its own: the server's lldb on the running app
         Scenario("lldb", [
             Step("attach", dbg=("attach", {}), says="attached to pid", timeout=120),
@@ -260,13 +369,14 @@ SCENARIOS = {
 def listing(app: str) -> str:
     lines = []
     for sc in table(app):
-        flags = [f for f, on in (("fresh process", sc.needs_clean), ("app stays up", sc.alive)) if on]
+        flags = [f for f, on in (("fresh process", sc.needs_clean), ("app stays up", sc.alive), ("app quits", sc.quits)) if on]
         lines.append(f"{sc.name}" + (f" ({', '.join(flags)})" if flags else ""))
         for st in sc.steps:
             what = " ".join((st.dbg[0], *map(str, st.dbg[1].values()))) if st.dbg else \
                 f"control {st.control}" if st.control else f"activate {st.activate!r}" if st.activate else \
                 f"tap {st.tap!r}" if st.tap else f"drag {st.drag[0]!r} to {st.drag[1]!r} in {st.drag[2]} ms" if st.drag else \
-                f"action {st.action!r}" if st.action else "back" if st.back else st.title
+                f"tap {st.quick[0]!r}, {st.quick[1]!r} {st.quick[2]} ms later" if st.quick else \
+                f"action {st.action!r}" if st.action else f"away {st.away:g} s" if st.away else "back" if st.back else st.title
             lines.append(f"  {what}" + (f"; wait for {', '.join(st.ok)}" if st.ok else "")
                          + (f"; shows {', '.join(map(repr, st.ui))}" if st.ui else "")
                          + (f"; gone {', '.join(map(repr, st.gone))}" if st.gone else "")
@@ -320,6 +430,51 @@ def logged(patterns: tuple[str, ...], since: int) -> str | None:
     return None
 
 
+def fatal_problem(since: int, own: tuple[str, ...]) -> str | None:
+    """The first line of FATAL's kinds after `since` that isn't one of `own`, else one of `own` that didn't come."""
+    any_of = "|".join(f"(?:{p})" for p in FATAL)
+    text = client.call("log", {"op": "grep", "pattern": any_of, "since": since, "src": ["syslog"], "text": True, "n": 1000}, max_lines=1001)["text"]
+    lines = [line for line in text.splitlines()[1:] if re.search(any_of, line, re.I)]
+    for line in lines:
+        if not any(re.search(p, line) for p in own):
+            return f"{next(p for p in FATAL if re.search(p, line, re.I))!r}: {line}"
+    return next((f"no line {p!r}" for p in own if not any(re.search(p, line) for line in lines)), None)
+
+
+def tap_quickly(first: str, second: str, gap: int) -> dict:
+    """Taps `first`, and `second` `gap` ms after the lift, where it is by then: read with `first` tapped and tapped back."""
+    screen = agent.screen_size(agent.request("windows")["windows"])
+
+    def place(label: str) -> tuple[int, int]:
+        reply = agent.request("ls")
+        frames = [f for (_, name), f in zip(agent.labels_of(reply), agent.frames_of(reply)) if name == label]
+        if not frames:
+            raise agent.CmdError(f"no {label!r} on screen: {agent.screen(agent.labels_of(reply))}")
+        return agent.centre(label, min(frames, key=lambda f: f[1]), screen)   # the open report has its button's label, below it
+    closed = place(first), place(second)
+    x1, y1 = closed[0]
+    if (resp := client.call("ui_tap", {"arg": f"@{x1},{y1}"}, timeout=30))["code"]:
+        return resp
+    (xb, yb), (x2, y2) = place(first), place(second)
+    if (resp := client.call("ui_tap", {"arg": f"@{xb},{yb}"}, timeout=30))["code"]:
+        return resp
+    if (back := (place(first), place(second))) != closed:
+        return {"code": 1, "text": f"{first} and {second} are at {back} after a second tap on {first}, were at {closed}"}
+    client.call("note", {"kind": "smoke", "text": f"{first}, {second}", "mark": True})
+    agent.request(uidrive.client.gesture_line([[(x1, y1, 0), (x1, y1, TAP)], [(x2, y2, TAP + gap), (x2, y2, 2 * TAP + gap)]]))
+    return {"code": 0, "text": ""}
+
+
+def gone(app: str, pid: int) -> bool:
+    """Whether the process ends within GONE_WAIT."""
+    deadline = time.monotonic() + GONE_WAIT
+    while any(p["pid"] == pid for p in ios.processes(app)):
+        if time.monotonic() > deadline:
+            return False
+        time.sleep(0.25)
+    return True
+
+
 def run(app: str, names: list[str], relaunch: Callable[[], int], out=print) -> int:
     """Relaunches before the first scenario and before one that needs a fresh process; exit 1 at the
     first failure."""
@@ -355,6 +510,14 @@ def _run(app: str, names: list[str], relaunch: Callable[[], int], out, debugged:
         for st in sc.steps:
             t = time.monotonic()
             step_start = client.call("status")["cursor"]
+            if st.tap or st.drag or st.quick:
+                try:
+                    problem = iosdrive.settle(lambda: iosdrive.send("settled", 10, iosdrive.control, out, lambda: None), iosdrive.SETTLES)
+                except (iosdrive.CmdError, iosdrive.Down) as e:
+                    problem = str(e)
+                if problem:
+                    out(f"{sc.name}: {st.title}: FAILED: {problem}")
+                    return 1
             if st.dbg:
                 if st.dbg[0] == "attach":
                     debugged.append(("detach", {}))
@@ -386,6 +549,17 @@ def _run(app: str, names: list[str], relaunch: Callable[[], int], out, debugged:
                 if resp["code"]:
                     out(f"{sc.name}: {st.title}: FAILED\n{resp['text']}")
                     return 1
+            elif st.quick:
+                try:
+                    resp = tap_quickly(*st.quick)
+                except (agent.CmdError, agent.AgentDown) as e:
+                    resp = {"code": 1, "text": str(e)}
+                if resp["code"]:
+                    out(f"{sc.name}: {st.title}: FAILED\n{resp['text']}")
+                    return 1
+            elif st.away:
+                client.call("note", {"kind": "smoke", "text": st.title, "mark": True})
+                ios.away(app, st.away)
             else:
                 # it waits for what earlier steps set off: lines from before it would match too early
                 client.call("note", {"kind": "smoke", "text": st.title, "mark": True})
@@ -417,9 +591,11 @@ def _run(app: str, names: list[str], relaunch: Callable[[], int], out, debugged:
                 return 1
             carried = (st, step_start) if st.fail else None
             out(f"{sc.name}: {st.title}: ok ({time.monotonic() - t:.1f} s)")
-        problem = None
-        if hit := logged(FATAL, start):
-            problem = hit
+        problem = fatal_problem(start, sc.fatal)
+        if sc.quits:
+            if not gone(app, pid):
+                problem = f"{app} pid {pid} still runs"
+            pid = None
         if sc.alive and not any(p["pid"] == pid for p in ios.processes(app)):
             problem = f"{app} pid {pid} is gone"
         if problem:

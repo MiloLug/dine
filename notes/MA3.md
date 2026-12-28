@@ -649,10 +649,32 @@ A `StackOverflowError` in the initializer of a shared class marks the class erro
    If the key alone doesn't do it, or the product code grows past about 50 lines: stop and ask. Done when a row shows that a second app gets its own or the platform's bundle, and fails without the fix; the other row, that an ended app's bundle is gone.
 Done when: the sweep, as a runtime test, leaves no shared class erroneous and fails without the check; a second app uses each class that the first one overflowed on, on Linux and on the phone; app classes and the mode without the option behave as before; the start and :=MA3::T1=:'s numbers on the phone don't move.
 
+### T26: A thread that never started frees its parent's signal stack
+
+A defect the phone round of :=MA3::T25=: and :=MA3::T18=: found (2026-12-28): `dine-0036-app-stop-juc` aborts on the phone, 6 of 6 runs, "pointer being freed was not allocated" in `Thread::TearDownAlternateSignalStack` under `~Thread`. `Thread::~Thread` tears the signal stack down whether or not `Thread::Init` ran, and `sigaltstack` works on the calling thread. When `CreateNativeThread` fails, or :=MA3::T25=:'s `StartAppBirth` refuses the thread of an ended run, the parent deletes the child: it loses its own signal stack, which is freed again at the parent's end.
+
+1. The cause checked by a run, on Linux too: does the parent there go on without its signal stack?
+2. The fix at the source: only a thread whose `Init` set the stack up tears it down. The rest of `~Thread` and of `CreateNativeThread`'s failure path is read for more that acts on the calling thread or on state `Init` sets.
+3. A runtime row that fails without the fix on Linux: after a refused start and after a failing `pthread_create` the parent still has its signal stack, survives a `StackOverflowError` and ends. It runs on the phone too.
+4. What else of :=MA3::T25=:'s change runs differently on Darwin is named, with the row that covers it.
+
+Done when: the row is red without the fix and green with it, `dine-0036-app-stop-juc` and the whole runtime suite pass on the phone.
+
 ### T20: Limits, speed and whole-stage runs on the phone
 
 Repos: superproject, constants in dine-atl, dine-art for 5. Holds the phone.
 First the sum of all starts against :=MA3::T1=: (each task added 0 to 4 %), and this list sorted by what a user notices; only then anything is optimised.
+The sum so far, mean of the medians of 11 apps, phone, first app in a fresh Dine (`out/probes/speed/results/starts-*.json`):
+
+| round | "vm created" | "resumed" | from the VM to "resumed" |
+|---|---|---|---|
+| :=MA3::T1=: (`20261226-022642`) | 149 ms | 471 ms | 322 ms |
+| :=MA3::T5=: (`20261226-073115`) | 297 | 545 | 248 |
+| :=MA3::T15=: (`20261227-053526`) | 308 | 571 | 263 |
+| :=MA3::T16=: (`20261227-184818`) | 300 | 570 | 270 |
+| :=MA3::T17=: (`20261227-235137`) | 302 | 577 | 275 |
+
+So an app opens 106 ms later than before the stage. The VM's creation took 153 ms more, nearly all of it at once with :=MA3::T5=:; an app's own part is 47 ms shorter than at first, since the shared initializers moved out of it, but 27 ms longer than after :=MA3::T5=:. A VM made when Dine opens takes the first part away from the person's tap; the 27 ms every start has.
 1. The watchdog only logging: starts of the bundled apps, first and later; `apps --ios` and `interpreter --ios`: the longest unanswered input and start. Limits: at least three times the longest seen and
    not under Android's 5 s for input. The finalizer limit alike. The numbers go to `notes/decisions.md`.
    The stuck window's 30 s until Dine quits, and 30 s from Wait until it opens again (`DineWindows.stuckLimit`), are first values too (:=MA3::T18=:).
@@ -671,6 +693,7 @@ First the sum of all starts against :=MA3::T1=: (each task added 0 to 4 %), and 
    The others' longest pause beside a stop (dine-0036's `WaiterAndRunnable`, wanted: at most 10 ms): 5.1 ms after :=MA3::T8=:; after :=MA3::T9=: 5.5 to 8.1 ms in five runs and 17.9 in one. After :=MA3::T17=: 10.6 ms, then ten more: 3.5 to 10.8, median 7.9, two over the limit. The probe has no control: measure the same loop with
    no stop beside it, at least 30 runs each, and once beside an ATL app, whose watch threads the probe doesn't have; then either the stop is not the cause, or it is fixed. The limit stays, and the stage isn't pushed before.
 6. Memory after an app's end: the bytes that stay per end, measured; why an ended app's dex file can stay mapped, and its fix (:=bug-tracker::ART-66=:); what still holds an ended run after :=MA3::T12=:, by the names its `garbage` row prints; of real apps' runs still held (2026-12-27): `Enum.sharedConstantsCache` and `AnnotationFactory.cache`, both libcore's, so the row needs an app with an enum and an annotation of its own; a record per app and package it uses.
+7. :=bug-tracker::ATL-501=:, with a row where nothing else draws.
 Done when: counts per suite beside the baseline's, each difference explained; nothing slower on the phone beyond the spread, or the reason is agreed; the per-process counts as in :=MA3::T1=:.
 
 ### T21: Docs as built

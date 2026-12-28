@@ -16,7 +16,7 @@ import scenario
 from dine.dbg.targets.base import CmdError
 from dine.paths import DineError
 from scenario import (GTK, HEADLESS, HEADLESS_ONE, IOS, Failed, Scenario, Start, Stream, Sweep, Target, absent, activate, answer, appearance,
-                      at, away, back, check, close, declined, drag, dump, ends, expect, fails, faults, field, gdkkey, golden, go_on_waiting, gone, insert,
+                      at, away, back, check, close, close_window, declined, drag, dump, ends, expect, fails, faults, field, gdkkey, golden, go_on_waiting, gone, insert,
                       insets, keep, kept, key, logged, minimize, night, on, only, package_fixture, pause, press, replied,
                       restore, seek, settle, shows, source, start, state, strip, tag, tap, text, third_party, touch,
                       tree, unsupported, wait)
@@ -847,13 +847,15 @@ class IosSessionTest(unittest.TestCase):
                    "frames": [[0, 0, 10, 10], [10, 20, 100, 40], [0, 100, 50, 20]]}
         self.result = True
         self.settles, self.settled_at = iter(()), []
-        self.front = "dev/nav.apk"
+        self.front, self.windows = "dev/nav.apk", []
 
         def control(line, timeout=10):
             self.sent.append(line)
             if line == "settled":
                 self.settled_at.append(len(self.asked))
                 return {"ok": True, "settled": next(self.settles, True)}
+            if line == "windows":
+                return {"ok": True, "windows": self.windows}
             if line == "apps":
                 return {"ok": True, "apps": [{"apk": a, "name": a, "front": a == self.front}
                                              for a in ("dev/nav.apk", "dev/widgets.apk")]}
@@ -929,6 +931,24 @@ class IosSessionTest(unittest.TestCase):
         name, status, problem = self.row([on(2, minimize()), start(source("widgets"))], work="w3")
         self.assertIn("app 2 hasn't started", problem)
 
+    def test_dines_own_window_takes_a_tap_with_no_app_in_front(self):
+        self.front = None
+        self.ls = {"labels": [[True, "Cerrar"], [True, "Esperar"]], "frames": [[10, 20, 100, 40], [200, 20, 100, 40]]}
+        self.windows = [{"code": "A07", "buttons": ["Cerrar", "Esperar"]}]
+        ask = interpreter.IosSession.request
+
+        def request(line, timeout=10):
+            if line.startswith("gesture"):
+                self.phone.app("window: none open")
+            return ask(line, timeout)
+        steps = [minimize(), start(source("widgets"))]
+        with mock.patch.object(interpreter.IosSession, "request", staticmethod(request)):
+            self.assertEqual(self.row([*steps, *close_window()]), ("a:s", "pass", None))
+        self.assertEqual([a for a in self.asked if a.startswith("gesture")], [uidrive.client.gesture_line([[(60, 40, 0), (60, 40, 60)]])])
+        self.assertIn("no app is in front", self.row([*steps, on(2, tap("Cerrar"))], work="w2")[2])
+        self.windows = []
+        self.assertIn("no window of Dine's is open", self.row([*steps, *close_window()], work="w3")[2])
+
     def test_several_starts_go_home_one_after_another(self):
         def control(line, timeout=10):
             self.sent.append(line)
@@ -989,7 +1009,7 @@ class IosSessionTest(unittest.TestCase):
             self.assertEqual(self.sent.count("settled"), 3, step.verb)
             self.assertGreaterEqual(self.asked.index(sent), self.settled_at[-1], step.verb)
         self.settles = iter(lambda: False, True)
-        with mock.patch.object(interpreter, "SETTLES", 0.2):
+        with mock.patch.object(interpreter.iosdrive, "SETTLES", 0.2):
             name, status, problem = self.row([tap("PUSH")], work="w-never")
         self.assertIn("a present or dismiss still ran", problem)
 

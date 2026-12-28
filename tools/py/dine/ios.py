@@ -391,11 +391,13 @@ DEV_MARKERS = {
               "JNI_OnLoad_ownkill", "JNI_OnLoad_samecode", "JNI_OnLoad_appstatics", "JNI_OnLoad_appinfo",
               "JNI_OnLoad_appservices", "JNI_OnLoad_applogging", "JNI_OnLoad_tls", "JNI_OnLoad_providers",
               "JNI_OnLoad_charsets", "JNI_OnLoad_bundles", "JNI_OnLoad_filelocks",
-              "JNI_OnLoad_initoverflow",   # native/dev/runtimetests
+              "JNI_OnLoad_initoverflow",
+              "JNI_OnLoad_unstarted",   # native/dev/runtimetests
               "art probe ", "core-junit", "ma probe ",     # artbridge's dev*.cpp
               "Dine native: ", "probe done ", "dine-0002-jni-args", "atl: can't create ",  # Sources/Dine/Dev
               "control: listening on 127.0.0.1:",   # Sources/Dine/Dev/DevControl.swift
               "nav: surface ",          # Navigation.swift's #if DEBUG
+              "DINE_STUCK_LIMIT",       # DineWindows.swift's
               "ATL_DIALOG_ANSWERS", "ATL_DUMP_VIEWTREE", "ATL_TEST_MEDIA_SINK",
               "ATL_TEST_EXTRACTOR_INTERRUPTS", "ATL_TEST_EXTRACTOR_TRIES", "ATL_TEST_PLAYER_STALL_MS",
               "ATL_TEST_PLAYER_PAUSES_MS",

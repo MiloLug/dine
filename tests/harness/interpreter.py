@@ -223,7 +223,6 @@ _DUMPED = "artbridge: dump done"   # native/artbridge/dev.cpp's, behind the sent
 GONE = -1000   # stop()'s status when Dine's process is gone: no exit status
 END_GRACE = 1.5   # s: ART aborts Dine just after an app's end when its thread exits attached
 DUMP_ARRIVES = 10   # s from the dump's reply until its lines reached the capture
-SETTLES = 5   # s for Dine's presents and dismisses to end before real input
 
 
 class IosSession:
@@ -391,6 +390,13 @@ class IosSession:
             raise Failed(f"no {label!r} on screen; labels: {agent.screen(agent.labels_of(self._ls))}")
         return next((i for i in hits if agent.labels_of(self._ls)[i][0]), hits[0])
 
+    def _window_button(self, i: int) -> str:
+        """The label, in the phone's language, of button `i` of Dine's open window."""
+        shown = self._control("windows")["windows"]
+        if not shown:
+            raise Failed("no window of Dine's is open")
+        return shown[0]["buttons"][i]
+
     def _point(self, label: str) -> tuple[int, int]:
         i = self._index(label)
         if self._screen is None:
@@ -452,9 +458,9 @@ class IosSession:
             if agent.declined(r):
                 raise Failed(f"{hint!r} takes no text")
             return r
-        if verb == "tap":
+        if verb in ("tap", "tap_window"):
             self._settled()
-            x, y = self._point(args[0])
+            x, y = self._point(args[0] if verb == "tap" else self._window_button(args[0]))
             return self._act(uidrive.client.gesture_line([[(x, y, 0), (x, y, 60)]]))
         if verb == "drag":
             x1, y1, x2, y2, ms = args
@@ -473,13 +479,8 @@ class IosSession:
         """Real input, or a next app, once Dine's screen takes it: UIKit drops touches and keys while a present or
         dismiss runs, as the container's present after a start or restore."""
         self.note("> control settled (polled)")
-        until = time.monotonic() + SETTLES
-        while True:
-            if self._ask("settled").get("settled"):
-                return
-            if time.monotonic() >= until:
-                raise Failed(f"a present or dismiss still ran on Dine's screen after {SETTLES} s")
-            time.sleep(0.05)
+        if problem := iosdrive.settle(lambda: self._ask("settled"), iosdrive.SETTLES):
+            raise Failed(problem)
 
     def _dump(self, line: str) -> dict:
         """The control's dump, once its lines reached `lines`: the barrier faults() reads to. A first layout's

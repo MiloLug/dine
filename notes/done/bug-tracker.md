@@ -6,6 +6,10 @@ Entries of `notes/bug-tracker.md` that are fixed or discarded, in its namespace 
 
 ## Fixed
 
+### DINE-23
+
+**A tap on the crash window's Copy or Close within about 250 ms of one on Details did nothing: the buttons still moved.** 2026-12-28, :=MA3::T18=: (smoke `windows`, ten quick taps).
+
 ### ART-89
 
 **A `ResourceBundle` that one app made under the system class loader was found by every app.** 2026-12-28, :=MA3::T25=: (`dine-0058-bundles-per-app`).

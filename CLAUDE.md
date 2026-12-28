@@ -103,7 +103,7 @@ nothing while a regression stands, and the files change inside the fork that own
 `third_party/apks/` under the names in `docs/first-run.md` §8, and a new one gets a row there.
 
 Smoke tests: iOS `tools/dine test smoke` for Dine's own checks through its UI, `touch`, `launcher`,
-`gestures`, `windows` and `lldb` (dev build; pass/fail, it stops at the first failed step; `--list` prints
+`gestures`, `windows`, `failures`, `stuck`, `stuck-quits` and `lldb` (dev build; pass/fail, it stops at the first failed step; `--list` prints
 every check; the table is `tools/py/dine/smoke.py`). It and the phone's graded suites start
 the debug server when none runs: `tools/dine test interpreter
 --ios` for the test APKs in Dine, `test runtime --ios` (`--network` adds https) and `test

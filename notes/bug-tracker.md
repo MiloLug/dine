@@ -699,6 +699,15 @@ app's `tryLock()` and `lock()` throw `OverlappingFileLockException`. On Android 
 - Owner: :=multi-app::MA4=:.
 - Where: `dine-art/libcore/ojluni/src/main/java/sun/nio/ch/FileLockTable.java` `checkList`, `FileChannelImpl.java` `lock`, `tryLock`.
 
+### ART-93
+
+**A debugger can use a thread that is gone.** `Dbg::DecodeThread` and `Dbg::ResumeThread` (`debugger.cc`) and the JVMTI callers of
+`RequestSynchronousCheckpoint` take a `Thread*` from `nativePeer` under `thread_list_lock_` and use it after they let the lock go. A thread
+whose start fails is deleted in between, whatever its suspend count says.
+- State: open, by reading (:=MA3::T26=:, 2026-12-28); AOSP has the same. Only with a debugger or a JVMTI agent attached.
+- Fix: ask `Contains` under the lock, as `SuspendThreadByPeer` does, and hold the lock or a suspension while the pointer is used.
+- Owner: none.
+
 ## ATL
 
 ### ATL-2
@@ -2963,6 +2972,18 @@ receivers after it get nothing. On Android it leaves the main loop and ends the 
 - Where: `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` `receiveBroadcast`.
 - Fix: comes with ATL-36: a broadcast posted to the receiver's thread ends the app as any message does.
 
+### ATL-501
+
+**`invalidate()` on a view that draws nothing asks for no pass, so a pre-draw listener may not run.** On Android it always brings a
+traversal, whose pre-draw and draw listeners run. On headless and uikit `ui_view_invalidate` returns before it schedules one when the view has
+no background and its class doesn't draw, as a plain `LinearLayout`.
+- State: open, by reading (2026-12-28), older than MA3. It explains `crash:beside-pre-draw` (headless-one), red once in 26 runs: the row
+  invalidates such a layout and passes only when the pressed label brings a draw after the click; the log of the red run shows none.
+- Unchecked: gtk, which has a frame clock of its own.
+- Where: `dine-atl/src/backends/ui/records/ui.c` `ui_view_invalidate`.
+- Fix: schedule the pass there too, at least while the window has a pre-draw observer.
+- Owner: :=MA3::T20=:.
+
 ## DINE
 
 ### DINE-1
@@ -2996,18 +3017,6 @@ width.
 --attach` relaunched it fine. Nothing calls M7c's `location.m` at launch.
 - State: seen once (:=M7c::T7=:), cause unchecked.
 - Where: Dine's process start.
-
-### DINE-23
-
-**A quick tap on the crash window's Copy does nothing.** The smoke step "windows: the copy" read the
-text copied before it: the button's action hadn't run and nothing was written to the pasteboard.
-Both times the finger came down 267 ms after it left Details; in good runs 286 to 340 ms. So the
-button probably still moves while the details open.
-- State: seen twice on 2026-12-27 on different builds, in five whole smoke runs; the same step failed
-  once in an earlier build and passed when rerun alone. Cause not confirmed.
-- Open: whether a person's quick tap is lost too. If so the window is at fault, not the wait in the
-  test.
-- Owner: :=MA3::T18=:.
 
 ### DINE-24
 
@@ -3330,6 +3339,7 @@ before and after equalled a good run's, so the app had not skipped them.
   CoreMedia logged hundreds of lines. Suspected: the phone or the stream drops lines under that volume; a slow reader on the PC
   doesn't explain the same place twice. Again that evening in
   `media:extractor-interrupted-ios` (:=MA3::T24=:), no suite running on the PC: six lines at four places; a rerun alone passed.
+  On 2026-12-28 the same row (:=MA3::T18=:), the PC idle: once in a whole run and in 2 of 10 runs alone, at other lines each time.
 - Where: `tools/py/dine` (the ios target's log reader).
 
 ### TOOL-51

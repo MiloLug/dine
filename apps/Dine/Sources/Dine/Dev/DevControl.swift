@@ -14,9 +14,11 @@ private let log = Logger(subsystem: "dev.dine.Dine", category: "art")
 /// run Dine's own paths: the tiles' start, the gestures' Back and Home, the apps list's return, the
 /// dev screens' runs. `start`, `hello`, `probe` and `art` leave their results to the log. `back`,
 /// `minimize`, `restore`, `close`, `wait` and `dump` take an app, its APK's path in the bundle, all but `close`
-/// and `wait` else mean the current one; what a person can't do on Dine's screen, as Back in an app that isn't in front, is an error.
+/// and `wait` else mean the current one. `close` and `wait` press the button of the app's open question; `close` without
+/// one is the user's from elsewhere; what a person can't do on Dine's screen, as Back in an app that isn't in front, is an error.
 enum DevControl {
     @MainActor private static var navigator: Navigator?
+    @MainActor private static var awake = UIBackgroundTaskIdentifier.invalid
 
     /// From the launcher's first appearance on; a launch without the port serves nothing.
     @MainActor static func attach(_ navigator: Navigator) {
@@ -124,6 +126,7 @@ enum DevControl {
         case "apps":
             return ["ok": true, "apps": onMain { navigator in
                 navigator.devApps.map { ["apk": bundled($0.apk), "name": $0.name, "front": $0.front] as [String: Any] }
+                    + navigator.devStopped.map { ["apk": bundled($0.apk), "name": $0.name, "front": false, "stopped": $0.code] }
             }]
         case "back", "minimize":
             return onMain { navigator in
@@ -133,11 +136,18 @@ enum DevControl {
                 navigator.perform(verb == "back" ? .back : .home)
                 return ["ok": true]
             }
-        case "close", "wait":  // as a person's answer does
-            let running = onMain { navigator in navigator.devApps.first { bundled($0.apk) == rest }?.handle }
-            guard let app = running else { return ["error": "\(rest) doesn't run"] }
-            if verb == "wait" { atl_app_wait(app) } else { atl_app_close(app) }
-            return ["ok": true]
+        case "close", "wait":
+            return onMain { navigator in
+                guard let app = navigator.devApps.first(where: { bundled($0.apk) == rest }) else { return ["error": "\(rest) doesn't run"] }
+                switch navigator.windows.devAnswer(app.apk, wait: verb == "wait") {
+                case .answered: break
+                case .waits: return ["error": "\(rest)'s question waits behind another window"]
+                case .none:
+                    if verb == "wait" { return ["error": "\(rest) has no question open"] }
+                    navigator.close(app.handle)
+                }
+                return ["ok": true]
+            }
         case "restore":
             return rest.isEmpty ? restore() : restore(String(rest), prefix: prefix)
         case "settled":
@@ -148,6 +158,8 @@ enum DevControl {
             return ["ok": true, "windows": onMain { navigator in navigator.windows.devWindows }]
         case "clipboard":  // after Dine's own copy: iOS asks before another app's is read
             return ["ok": true, "text": onMain { _ in UIPasteboard.general.string } ?? ""]
+        case "stay":  // iOS suspends Dine about a second after it leaves the screen
+            return onMain { _ in stayAwake() } ? ["ok": true] : ["ok": false, "error": "iOS gives no background task"]
         case "hello":
             onMain { _ in HelloView.logNative() }
             return ["ok": true]
@@ -211,7 +223,7 @@ enum DevControl {
             case "outside": windows.failedOutsideApps(report: path)
             case "hung": windows.hung(app, starting: starting, inFront: front, wait: wait, close: close)
             case "answered": windows.answered(id)
-            case "stuck": windows.vmStuck(wait: wait, quit: quit)
+            case "stuck": windows.vmStuck(quit: quit)
             case "vm-answered": windows.vmAnswered()
             case "override":
                 windows.devOverride(language: language, textSize: textSize.map { UIContentSizeCategory(rawValue: $0) })
@@ -287,6 +299,16 @@ enum DevControl {
     /// Navigator's state goes back to this thread as it is: a pointer or a reply isn't Sendable.
     private struct Unchecked<T>: @unchecked Sendable {
         let value: T
+    }
+
+    /// Dine runs on in the back, for as long as iOS lets a background task.
+    @MainActor private static func stayAwake() -> Bool {
+        guard awake == .invalid else { return true }
+        awake = UIApplication.shared.beginBackgroundTask(withName: "dine control") {
+            UIApplication.shared.endBackgroundTask(awake)
+            awake = .invalid
+        }
+        return awake != .invalid
     }
 
     private static func onMain<T>(_ body: @MainActor (Navigator) -> T) -> T {
