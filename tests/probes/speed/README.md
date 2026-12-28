@@ -41,3 +41,7 @@ is in one file only.
 - Dine's VM and `counts` run with CheckJNI, except the rows that say `(no CheckJNI)`.
 - `starts` runs the apps that the apps suite expects to pass, from Dine's `atl start` line to
   `onResume` and to the first layout.
+- The phone's state moves `starts` more than most changes do: one build gave 584 ms right after 20
+  minutes of suites and 550 ms after 12 minutes of rest (mean of the medians up to `onResume`,
+  2026-12-28). Compare two builds in turn, more than one round each, with the same rest before every
+  round, never with an old file; a difference below about 6 % between single rounds proves nothing.

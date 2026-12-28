@@ -155,25 +155,6 @@ after the call doesn't move it.**
 - Fix: a signal below 32 that nothing else uses, or `shutdown(fd, SHUT_RDWR)` before the close.
 - Owner: :=multi-app::MA4=: (dropping an app needs it).
 
-### ART-26
-
-**On Apple, ART's page release doesn't lower the footprint iOS counts.** ART releases pages with a
-memset to zero and `MADV_DONTNEED` (`kMadviseZeroes` is false off Linux), and on the phone that
-left `phys_footprint` where it was; `MADV_FREE_REUSABLE` lowers it.
-- State: open. Measured on the phone (iOS 27, 2026-11-02) on a plain 64 MB mapping, touched: 84 MB
-  footprint before and after memset plus `MADV_DONTNEED`, 20 MB after `MADV_FREE_REUSABLE`. ART's
-  own path is the same two calls; its effect on Dine's footprint is unmeasured.
-- Where: `dine-art/art/libartbase/base/mem_map.cc:810-822` (`MadviseDontNeedAndZero`),
-  `mem_map.h:42-46`; the large object space releases through `ZeroAndReleasePages`
-  (`mem_map.cc:1249`, a memset on Apple) from `FreeListSpace::Free`
-  (`art/runtime/gc/space/large_object_space.cc`, :=bug-tracker::ART-34=:), so a fix in
-  `MadviseDontNeedAndZero` alone doesn't reach it.
-- Effect (unchecked): heap trims and freed GC spaces stay counted against Dine's memory limit
-  (2097 MB on the iPhone 13), which iOS enforces by killing Dine.
-- Fix: `MADV_FREE_REUSABLE` on Apple, and `MADV_FREE_REUSE` before the pages are used again.
-- Owner: :=multi-app::MA4=: (a dropped app's heap must leave the footprint).
-- Also in: `notes/multi-app-support/findings-runtime.md` "Memory".
-
 ### ART-29
 
 **On Apple `MilliTime`, `MicroTime` and `NanoTime` read the wall clock (`gettimeofday`), not a
@@ -3025,6 +3006,23 @@ width.
 - State: open, a present limit (:=MA3::T18=:, 2026-12-28), by reading.
 - Fix: at its next start Dine says that it quit because of an error and offers that report.
 - Owner: :=atl-port::M8a=:.
+
+### DINE-25
+
+**An app tapped while the VM is being made, and closed when that never ends, stays in the list as ending until Dine is relaunched.** The watch
+for a stuck VM counts only from the VM being up, so nothing says that the VM hangs while it is made: the tapped app gets "isn't responding"
+after its start limit, and Close takes only its window away.
+- State: open, a present limit (:=MA3::T17=:, :=MA3::T20=:), never seen.
+- Owner: :=multi-app::MA4=:.
+
+### DINE-26
+
+**The screen's size and density are those of the moment Dine opened.** They are set once, when the VM is made, for the whole process
+(`Display.getSize`, `DisplayMetrics`). On an iPad turned or split afterwards an app reads the old size; on an iPhone Dine is portrait only.
+The time zone: :=bug-tracker::ART-50=:. The night mode isn't among them: each app's start applies the current one, to the system's
+resources too (`atl_night_apply` in `src/shared/startup.c`).
+- State: open, a present limit, by reading (:=MA3::T20=:, 2026-12-28); before it they were those of the first app's start.
+- Owner: none.
 
 ## TOOL
 

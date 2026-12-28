@@ -168,6 +168,22 @@ phone. The one-runtime rule and the second-VM options are in
   (`ojluni/src/main/native/NativeThread.c:50-54`). C. On the phone the kernel wakes the reader
   anyway: `close()` from another thread ends its `read()` at once with `EBADF`, `shutdown(SHUT_RDWR)`
   with 0. M (phone); through libcore U.
+- An app's stop didn't hold up another app beyond what the phone does by itself: a copy of the loop of `dine-0036`'s
+  `WaiterAndRunnable` (sleeps of 1 ms in another app, one thread of the stopped app in native code, 8 s a turn,
+  2026-12-28). M (phone). Open (:=MA3::T20=:): the same beside an app of ATL's, and again on the stage's final build.
+
+  | | turns | longest gap of a turn, median | longest | turns over 10 ms |
+  |---|---|---|---|---|
+  | beside a stop | 43 | 8.3 ms | 22.9 ms | 1 |
+  | no stop | 42 | 8.3 ms | 11.5 ms | 1 |
+  | beside a stop, each pass of the stop timed on the loop's clock | 40 | 8.2 ms | 10.1 ms | 1 |
+
+  Left out is one turn of each kind, in which a debugger was attached: 9626 ms without a stop, and 135 ms beside the
+  stop that came right after it. In the last row 45 gaps were looked at (each turn's longest and all over 8 ms): 2
+  touch one of the 2788 passes (median 2.1 ms), about what chance gives, and the one over 10 ms lies 41 ms away from
+  any. The long gaps come every 5.02 s, with and without a stop; their cause isn't known. Two gaps have no place, since
+  their runs didn't log the passes: the 22.9 ms, 3.9 s after its stop, and one of 11.7 ms in a trial run that isn't in
+  the table.
 
 ## Freeing one app
 
@@ -232,10 +248,13 @@ phone. The one-runtime rule and the second-VM options are in
 - Trim hooks are push-only: `Heap::Trim`, `VMRuntime.trimHeap`, `requestConcurrentGC`,
   `clampGrowthLimit`, `-XX:LowMemoryMode` (`dalvik_system_VMRuntime.cc:729-760`,
   `runtime_options.def:73`). ART gets no OS memory-pressure signal. C
-- On Apple `kMadviseZeroes` is false, so ART releases memory with a memset then `MADV_DONTNEED`
-  (`libartbase/base/mem_map.h:42-46`, `mem_map.cc:810-822`). C. On the phone those two calls left
-  a touched 64 MB mapping's `phys_footprint` at 84 MB; `MADV_FREE_REUSABLE` brought it to 20 MB
-  (:=bug-tracker::ART-26=:). M (phone)
+- On Apple a memset then `MADV_DONTNEED` doesn't release memory: on the phone a touched 64 MB
+  mapping's `phys_footprint` stayed at 84 MB. So ART puts fresh pages in place with one
+  `mmap(MAP_FIXED)` (`ZeroAndReleasePages`, `libartbase/base/mem_map.cc`). With that a Dine whose VM
+  is there and runs no app has 30 MiB instead of 54, and the peak while the VM is made is 31 MiB
+  instead of 277 (medians of 3 fresh Dines, dev build, 2026-12-28). M (phone)
+- iOS gives a process 506764 mappings of its own; the next `mmap` fails with `ENOMEM`. Dine with
+  Gravity Defied running has 735 regions after a minute (2026-12-28). M (phone)
 - Dine's memory limit on the iPhone 13 is 2097 MB: `phys_footprint` plus `limit_bytes_remaining`
   (`TASK_VM_INFO`) gives it at every step, and `os_proc_available_memory()` equals
   `limit_bytes_remaining` within 3 MB. Touching 32 MB steps, the one memory-pressure event (critical)

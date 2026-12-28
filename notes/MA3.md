@@ -230,6 +230,7 @@ C then goes on as if Java had returned:
 | A10 | couldn't be started (its package can't be loaded) |
 | D01 | the whole VM is stuck |
 | D02 | an exception on a thread of no app; the apps go on |
+| D03 | the VM couldn't be made, so no app can run (:=MA3::T20=:) |
 
   :=multi-app::B1=: adds its own. A code never changes its meaning.
 - D02 never ends an app, and no shared service dies of it silently: the loop of a thread that every app needs (ART's daemons, the kick thread, a pool that stays shared) catches the failure and goes on, or the thread is made again. Where
@@ -664,6 +665,12 @@ Done when: the row is red without the fix and green with it, `dine-0036-app-stop
 
 Repos: superproject, constants in dine-atl, dine-art for 5. Holds the phone.
 First the sum of all starts against :=MA3::T1=: (each task added 0 to 4 %), and this list sorted by what a user notices; only then anything is optimised.
+The order (decided 2026-12-28), numbers as in the list below:
+- The starts on the rested phone after :=MA3::T18=: are not later than after :=MA3::T17=: (measured 2026-12-28), so no task is looked for there.
+- 4's VM made when Dine opens: Dine's memory with the VM and no app, on the phone, decides; D02's missing window before the first app is closed with it.
+- 5's pause beside a stop, with the control, at least 30 runs each way. A run over 10 ms is this stage's defect only when the control shows it less often. If the limit is missed, the cause is looked for; the limit isn't raised to fit.
+- The rest: 1 with the watch's limits, what is left of 4 and 5, 6, 7.
+- At the end, on the final build: 2, 3 with `test apps --ios`, and the release build's bundle check.
 The sum so far, mean of the medians of 11 apps, phone, first app in a fresh Dine (`out/probes/speed/results/starts-*.json`):
 
 | round | "vm created" | "resumed" | from the VM to "resumed" |
@@ -673,8 +680,12 @@ The sum so far, mean of the medians of 11 apps, phone, first app in a fresh Dine
 | :=MA3::T15=: (`20261227-053526`) | 308 | 571 | 263 |
 | :=MA3::T16=: (`20261227-184818`) | 300 | 570 | 270 |
 | :=MA3::T17=: (`20261227-235137`) | 302 | 577 | 275 |
+| :=MA3::T25=:, :=MA3::T26=:, :=MA3::T18=: (`20261228-034556`, the phone warm from 20 minutes of suites) | 307 | 584 | 277 |
+| the same build (`20261228-044605`, the phone rested about 12 minutes) | 290 | 550 | 259 |
 
-So an app opens 106 ms later than before the stage. The VM's creation took 153 ms more, nearly all of it at once with :=MA3::T5=:; an app's own part is 47 ms shorter than at first, since the shared initializers moved out of it, but 27 ms longer than after :=MA3::T5=:. A VM made when Dine opens takes the first part away from the person's tap; the 27 ms every start has.
+The phone's state alone moves the sum by up to 8 % (the last two rows are one build), so the small steps between the rounds above prove nothing. A comparison takes both builds in turn, the phone rested the same time before each round.
+
+So by the last row an app opens 79 ms later than before the stage (how rested the phone was in :=MA3::T1=:'s round isn't known). The VM's creation takes 141 ms more, since :=MA3::T5=:'s shared initializers run in it; an app's own part is 63 ms shorter. A VM made when Dine opens takes the first part away from the person's tap.
 1. The watchdog only logging: starts of the bundled apps, first and later; `apps --ios` and `interpreter --ios`: the longest unanswered input and start. Limits: at least three times the longest seen and
    not under Android's 5 s for input. The finalizer limit alike. The numbers go to `notes/decisions.md`.
    The stuck window's 30 s until Dine quits, and 30 s from Wait until it opens again (`DineWindows.stuckLimit`), are first values too (:=MA3::T18=:).

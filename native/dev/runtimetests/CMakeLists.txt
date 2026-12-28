@@ -11,6 +11,7 @@ set(speed ${CMAKE_CURRENT_SOURCE_DIR}/../../../tests/probes/speed)
 add_library(runtimetests STATIC
             ${tests}/dine-0002-jni-args/jni_args.cc
             ${tests}/dine-0023-same-code/same_code.cc
+            ${tests}/dine-0062-released-pages/released_pages.cc
             ${speed}/natives.cc)
 set_source_files_properties(${tests}/dine-0002-jni-args/jni_args.cc
                             PROPERTIES COMPILE_DEFINITIONS JNI_OnLoad=JNI_OnLoad_dinejniargs)
@@ -54,6 +55,8 @@ target_sources(runtimetests PRIVATE $<TARGET_OBJECTS:staysrunnable>)
 set_source_files_properties(${tests}/dine-0023-same-code/same_code.cc
                             PROPERTIES COMPILE_DEFINITIONS JNI_OnLoad=JNI_OnLoad_samecode
                             INCLUDE_DIRECTORIES ${art}/art/runtime)
+set_source_files_properties(${tests}/dine-0062-released-pages/released_pages.cc
+                            PROPERTIES COMPILE_DEFINITIONS JNI_OnLoad=JNI_OnLoad_releasedpages)
 set_source_files_properties(${speed}/natives.cc PROPERTIES COMPILE_DEFINITIONS JNI_OnLoad=JNI_OnLoad_dinespeed)
 # jni.h is installed into the prefix by `tools/dine ios build-art`.
 target_include_directories(runtimetests PRIVATE ${CMAKE_INSTALL_PREFIX}/include)

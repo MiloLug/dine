@@ -660,10 +660,14 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - `build/tools/droiddoc/`, `external/libunwind/aux/` and `art/dt_fd_forward/` but `export/` are
   deleted: no build uses them, and they hold GPL or LGPL code. Upstream edits to them are not
   ported.
-- The large object space's `FreeListSpace::Free` releases a freed object's pages with
-  `ZeroAndReleasePages` (a memset off Linux), since `madvise(MADV_DONTNEED)` zeroes only on Linux
-  and `Alloc` hands the chunk out as it is (:=bug-tracker::ART-34=:). Keep it when porting
-  upstream's edits to `large_object_space.cc`.
+- ART releases pages through `ZeroAndReleasePages` (`libartbase/base/mem_map.cc`), never with a
+  `madvise(MADV_DONTNEED)` of its own: that zeroes only on Linux, and on Apple the pages would still
+  count as Dine's memory, so there one `mmap` puts fresh pages in their place. Use it for every new
+  release that upstream's edits bring, also in the large object space's `FreeListSpace::Free`, whose
+  `Alloc` hands the chunk out as it is. Exceptions: pages of a mapped file have to keep the file's
+  content (`image_space.cc`, libdexfile's `dex_file_layout.cc`), and `Thread::InstallImplicitProtection`
+  runs only with implicit stack checks, which our builds don't have. `dine-0062` tests RosAlloc's
+  release and the large object space's.
 - `ServerSocket.accept` on Darwin: there is no `SO_DOMAIN`, so `BlockGuardOs.isInetSocket` asks `getsockname`; it asks
   about the listener, since an accepted socket the peer reset has no name there. An accepted socket inherits
   the listener's `O_NONBLOCK`, which `Linux_accept` clears (`libcore_io_Linux.cpp`). Keep both when porting

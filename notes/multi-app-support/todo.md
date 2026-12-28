@@ -147,8 +147,8 @@ found are in `findings-native-faults.md`.
   and its GC roots skipped (shared with :=multi-app::B1=:'s parked threads).
   Until then such threads add up: in a test build that stopped no thread, Dine died on the phone while the
   16th failed app ran out of memory and the threads of 15 others still ran (:=MA3::T13=:, cause not looked into).
-- `[ ]` :=bug-tracker::ART-26=:: release pages with `MADV_FREE_REUSABLE` on Apple, so a
-  dropped app's heap leaves the footprint iOS counts.
+- `[x]` :=bug-tracker::ART-26=:: pages that a collection frees leave the footprint iOS counts. 2026-12-28, :=MA3::T20=:. A dropped
+  app's heap goes the same way, by reading; its drop on the phone isn't measured.
 - `[ ]` The per-app descriptor ledger (a choke point in libcore's `Os` or in the bionic shim) and
   :=bug-tracker::ART-24=:. The ledger closes descriptors itself: after a drop
   `Socket.close()` can defer the close forever (:=multi-app::MA0=:).
