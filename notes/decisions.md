@@ -704,6 +704,10 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   until it is in the thread list or can't be made (`EndThreadBirth`), under `runtime_shutdown_lock_`, which is taken before
   `thread_list_lock_`. `Thread.start` in a run that has ended throws `IllegalThreadStateException`.
 - `ResourceBundle`'s cache is each run's own and goes with it.
+- `ForkJoinPool` has edits that a port of a newer one keeps or shows to be needless (`dine-0036`, `dine-0037`): a common pool per
+  run (`COMMON`, `closeCommon`); idle workers of an ended run leave (`awaitWork`, `preDeregister`), and so do its joins and
+  quiescence waits (`leaveIfEnded`, `helpQuiescePool`); the counts stay right when a worker can't be made or a join's wait throws
+  (`tryCompensate`, `awaitJoin`); `scan` runs the task it took even when the call for another worker throws.
 - A channel holds its file locks strongly (`SharedFileLockTable.held`). OpenJDK's table forgets a lock once the program has dropped
   the `FileLock`, though the file is still locked, and a second app in the process would then get it.
 - `art_wait_for_gc` (`Heap::WaitForRunningGc`) waits for one collection, where `WaitForGcToComplete` waits until none

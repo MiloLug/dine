@@ -140,7 +140,7 @@ def no_vm(step: str, why: str) -> Scenario:
 
 
 def night(style: str, bits: int) -> Scenario:
-    """The phone's appearance changes between the VM's making and the first app's start: for one of the two styles."""
+    """The appearance changes between the VM's making and the first app's start, in Dine's window only: the agent overrides its style."""
     return Scenario(f"night-{style}", [
         VM,
         Step(style, dbg=("ui_appearance", {"arg": style})),
