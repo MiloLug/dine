@@ -72,8 +72,8 @@ file either (:=bug-tracker::ART-23=:).
   read them); `dine-0008` grades `ThreadCpuNanoTime` only;
 - the hidden-API warning gate, the sentinel fault page left out on Apple arm64 and the invoke
   stub's 32-bit frame size: arm64 or log-only, with no output a test compares;
-- `dine_atl_run`'s refusals (while the first run starts; after the art screen made the VM) and the
-  `exited` it sends when `JNI_CreateJavaVM` fails: no smoke step reaches them;
+- `dine_atl_open` with a directory it can't use or a thread it can't start, and `dine_atl_run` after the art screen made
+  the VM: no smoke step reaches them;
 - `tests/probes/multi-app/` (`run.sh`: storm, juclock): no `tools/dine` command runs it;
 - `parkNanos` and `parkUntil` with MAX_VALUE on Apple: `dine-0004` guards the clamp, and no build
   without it was ever run;
@@ -281,7 +281,8 @@ yet. No stage, `notes/platform-features.md` item or entry covers it: a search of
 lists `android_widget_SeekBar.c`, `android_widget_DatePicker.c`, `android_widget_TimePicker.c` and
 `android_os_MemoryFile.c` under `legacy_srcs`, built only with ui=gtk. By the rule in
 `notes/atl-port.md` "How the interface grows", a call to one throws `UnsatisfiedLinkError` on
-headless and uikit (not run). Spinner is :=general-todo::ATL-63=:. For MemoryFile the plan is a small map
+headless and uikit. Seen on the phone (2026-12-28): Replica Island ends with A01 when its settings open, OpenSudoku in a
+dialog; Dine and the other apps go on. Spinner is :=general-todo::ATL-63=:. For MemoryFile the plan is a small map
 in place of the GHashTable and a platform helper for `memfd_create` (`notes/atl-port.md` "Shared C
 without glib").
 - Where: `dine-atl/meson.build`, `src/api-impl-jni/widgets/`, `src/api-impl-jni/android_os_MemoryFile.c`.

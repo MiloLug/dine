@@ -282,9 +282,11 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   fixes into the shared code.
 - Hung apps are found in one-process builds only, by a native thread that never attaches to the VM
   (`src/shared/watchdog.c`); the listener in `nav.h` hears of them. It counts per app on screen, from the last answer
-  to an input, where Android counts from each input. A closed hung app fails with A07 or A08. Present limits: the
-  times are first values, and an app that answers each input just under them is never asked about, however long its
-  queue of inputs takes (:=MA3::T20=:).
+  to an input, where Android counts from each input. A closed hung app fails with A07 or A08. The limits: 10 s for an
+  input, twice Android's since app code is interpreted, 30 s for a start and for a VM that doesn't answer. Measured on the phone
+  (2026-12-28): 0.1 s for the longest input of eight real apps, 0.9 s for the longest start; the watch costs 4.7 µs an input.
+  Present limit: an app that answers each input just under 10 s is never asked about, however long its queue of inputs takes
+  (:=bug-tracker::ATL-502=:).
   Upstream code that posts a person's input to the main loop is ported onto `atl_input_post`.
 - An app exception that reaches C where Android's main loop would see it goes to
   `exit_on_exception` (`src/shared/app_end.c`), the thread's uncaught handler. The ones Android logs
@@ -552,8 +554,9 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   app's Choreographer (`atl_upcall_frame_request`, `Window.atlPostFrame` as a `CALLBACK_TRAVERSAL`,
   `ui_window_frame`), so a layout that is asked for forever comes at the frame rate (about 100 a
   second: no vsync). `ViewTreeObserver.atlDispatchOnPreDraw` returns the cancel. gtk keeps its frame
-  clock, and a cancel there cannot stop its frame. Port upstream `ViewTreeObserver` and pass edits
-  onto these.
+  clock, and a cancel there cannot stop its frame. As in AOSP, `invalidate` brings a pass for a view that draws nothing
+  too (`ui_view_invalidate`), none for a hidden view (`skipInvalidate`) and none while a pass lays out
+  (`will_draw`, `mWillDrawSoon`). Port upstream `ViewTreeObserver` and pass edits onto these.
 - Styled text is ours: `Html` is AOSP's with its TagSoup parser (`licensing/AOSP.md`), and TextView sends
   its CharacterStyles as runs (`ui_text_set_styled`: gtk Pango attributes, records' runs, uikit
   attributed strings). Upstream's markup path (`Html.fromHtml` keeping tags, `ui_text_set_markup`)
@@ -703,7 +706,21 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - `art_app_threads` counts a thread of a run from just before `Thread.start` makes it (`Thread::StartAppBirth`)
   until it is in the thread list or can't be made (`EndThreadBirth`), under `runtime_shutdown_lock_`, which is taken before
   `thread_list_lock_`. `Thread.start` in a run that has ended throws `IllegalThreadStateException`.
-- `ResourceBundle`'s cache is each run's own and goes with it.
+- Each run has its own cache of resource bundles (`ResourceBundle`), of enum constants (`Enum`), of annotation members
+  (`AnnotationFactory`) and of generic interfaces (`Class`); they go with the run: an entry holds its class, and with it all of
+  the app. A port keeps them in `PerApp`, what is about a class by that class (`PerApp.get(Class)`), since a thread of no app
+  may ask. Rare statics that can still hold an ended app: :=bug-tracker::ATL-503=:. A failed `ForkJoinTask` holds its
+  exception itself, with no table for all tasks. `DateTimeTextProvider` caches no field of an app's class. Caches of soft
+  references need none of this: mark-sweep clears those at each full collection.
+- `AssetManager` frees its native manager with a Cleaner, through `AssetManager_delete` in androidfw's C API.
+  Present limits: one that libandroid gave to native code stays for good, since a thread of the app may use it after the app's
+  end, `close()` frees nothing at once, and `ApkAssets` are never freed (:=bug-tracker::ATL-82=:).
+- `CloseGuard` is off from the VM's start with ATL, as in Android's app processes: an open guard keeps the stack of its
+  opener, and with it the opener's app.
+- `DexFile` closes its files with a Cleaner, when nothing can reach the object any more; AOSP's finalizer also closed them for an object
+  that another finalizer used afterwards. When a class still lives, since the app changed its loader's `DexPathList`, the next
+  collection tries again. A closed `DexFile` throws an `IllegalStateException` where AOSP aborts the VM (`dine-0063`).
+  Open: :=bug-tracker::ART-94=:.
 - `ForkJoinPool` has edits that a port of a newer one keeps or shows to be needless (`dine-0036`, `dine-0037`): a common pool per
   run (`COMMON`, `closeCommon`); idle workers of an ended run leave (`awaitWork`, `preDeregister`), and so do its joins and
   quiescence waits (`leaveIfEnded`, `helpQuiescePool`); the counts stay right when a worker can't be made or a join's wait throws

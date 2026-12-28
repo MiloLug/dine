@@ -22,7 +22,7 @@ final class DineWindows {
         let name: String
     }
 
-    // seconds; a first value until :=MA3::T20=: has measured
+    // seconds; as long as an app's start may take
     private static let stuckLimit = 30
 
     /// Above ATL's toasts and the system's alerts, below the black window that blanks the phone between tests (3000).

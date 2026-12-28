@@ -6,6 +6,17 @@ Entries of `notes/bug-tracker.md` that are fixed or discarded, in its namespace 
 
 ## Fixed
 
+### ART-66
+
+**An ended app's dex files stayed mapped: "Failed to close dex file in finalizer", 7 to 11 times in 100 stops of `storm-stop`.** 2026-12-28,
+:=MA3::T20=: (`dine-0063`; how: `notes/decisions.md`). A failed close kept all of the app's dex files: 0.35 MB in Gravity Defied, 7.9 in Loop
+Habit Tracker, 17.6 in OpenStreetMap.
+
+### ATL-501
+
+**`invalidate()` on a view that draws nothing asked for no pass on headless and uikit, so a pre-draw listener might not run.** 2026-12-28,
+:=MA3::T20=: (`frames:plain`).
+
 ### ART-26
 
 **On Apple the pages ART released still counted as Dine's memory.** 2026-12-28, :=MA3::T20=: (`dine-0062-released-pages`); how: `notes/decisions.md`, numbers: `findings-runtime.md` "Memory".

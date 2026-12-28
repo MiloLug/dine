@@ -390,7 +390,7 @@ DEV_MARKERS = {
               "JNI_OnLoad_appstopjuc", "JNI_OnLoad_apppools", "JNI_OnLoad_defaultverifier", "JNI_OnLoad_staysrunnable",
               "JNI_OnLoad_ownkill", "JNI_OnLoad_samecode", "JNI_OnLoad_appstatics", "JNI_OnLoad_appinfo",
               "JNI_OnLoad_appservices", "JNI_OnLoad_applogging", "JNI_OnLoad_tls", "JNI_OnLoad_providers",
-              "JNI_OnLoad_charsets", "JNI_OnLoad_bundles", "JNI_OnLoad_filelocks",
+              "JNI_OnLoad_charsets", "JNI_OnLoad_bundles", "JNI_OnLoad_owned", "JNI_OnLoad_filelocks",
               "JNI_OnLoad_initoverflow",
               "JNI_OnLoad_unstarted", "JNI_OnLoad_releasedpages",   # native/dev/runtimetests
               "art probe ", "core-junit", "ma probe ",     # artbridge's dev*.cpp

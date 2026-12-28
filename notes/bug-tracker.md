@@ -428,19 +428,6 @@ keeps the lock until the app ends, and after that as a left-over thread.
 - Owner: :=multi-app::MA4=:.
 - Where: `dine-art/libcore/ojluni/src/main/java/java/util/concurrent/locks/AbstractQueuedSynchronizer.java` `selfInterrupt`.
 
-### ART-66
-
-**An ended app's dex file can stay mapped: "Failed to close dex file in finalizer".** About 14 times in 100 stops of the
-storm-stop probe, since it uses the pools, never without them. By reading, not proven: a finalizable object of the app
-(a channel) still refers to the app's handler, so the app's `DexCache` lives when `DexFile.finalize` runs, which isn't
-tried again.
-- State: open.
-- Repro: `tests/probes/multi-app/run.sh storm-stop`.
-- Owner: :=MA3::T20=:, with the bytes that stay per app end measured; :=multi-app::MA4=:'s memory work needs it.
-- Where: `dine-art/libcore/dalvik/src/main/java/dalvik/system/DexFile.java` `finalize`.
-- A run that asks for a platform `ResourceBundle` keeps it and its root for itself since :=MA3::T25=:: about 190 KB allocated for the logging texts in
-  German (Linux). They are softly held and go with the run.
-
 ### ART-67
 
 **The finalizer of a closed watch service throws `ClosedWatchServiceException`, logged as uncaught.**
@@ -634,7 +621,7 @@ how two names are compared; what that changes there wasn't looked at.
 `BreakIterator.registerInstance` does the same to `java.text.BreakIterator`; `NumberFormat.registerFactory` changes
 `android.icu.text.NumberFormat`, not `java.text`'s; `Transliterator.registerInstance` replaces a platform transliterator of the same name.
 `UnicodeSet.setDefaultXSymbolTable` is one hook for all (by reading). All are hidden API on Android. An ended app stays in memory through
-them (:=bug-tracker::ART-66=:), by reading: `ICUService.factories` and `TransliteratorRegistry.registry` hold the registered objects
+them, by reading: `ICUService.factories` and `TransliteratorRegistry.registry` hold the registered objects
 strongly, and only `unregister` takes them out. Looked at and found to take no app's object into a shared table: `java.util.Currency` for a
 country (run), the calendars of `java.time`, URL and content handlers, the cache of open jar files, SQL drivers, file system providers and
 file type detectors, `ObjectStreamClass` and annotation caches (their keys are classes). `ZoneRulesProvider` is :=bug-tracker::ART-75=:.
@@ -688,6 +675,18 @@ whose start fails is deleted in between, whatever its suspend count says.
 - State: open, by reading (:=MA3::T26=:, 2026-12-28); AOSP has the same. Only with a debugger or a JVMTI agent attached.
 - Fix: ask `Contains` under the lock, as `SuspendThreadByPeer` does, and hold the lock or a suspension while the pointer is used.
 - Owner: none.
+
+### ART-94
+
+**An app that calls `DexFile.close()` on one thread while another thread loads a class from the same DexFile can end the VM, and with it Dine.**
+The native close frees the dex files, and a `loadClass` that had already taken the cookie reads them. AOSP has the same race; there it ends
+the app's own process only. An app has to do it itself: class loaders never call `close()` on a DexFile that is in use.
+- Also: when the VM has no memory for the two small objects of the next try at closing, the dex file stays mapped. The app is ending with an
+  OutOfMemoryError then.
+- State: open, by reading (:=MA3::T20=:, 2026-12-28).
+- Where: `dine-art/libcore/dalvik/src/main/java/dalvik/system/DexFile.java`, `dine-art/art/runtime/native/dalvik_system_DexFile.cc`.
+- Fix: a close waits for the calls that hold the cookie, or leaves the closing to the last of them.
+- Owner: MA4 (it drops ended apps' dex files).
 
 ## ATL
 
@@ -1048,15 +1047,26 @@ dine-art's `ZipFile.close` doesn't null-check `guard`.
 
 ### ATL-82
 
-**`AssetManager.close()` does nothing, so a closed or finalized AssetManager keeps its native
-AssetManager and ApkAssets.** `nativeCreate` makes the native one and `nativeSetApkAssets` loads its
-APKs; the androidfw port has no call that frees either. flower_finder's run closed or finalized
-three (2026-11-09).
-- State: open; found 2026-11-09. Which code makes the AssetManagers that were freed here and how
-  much each keeps: unchecked (`AssetManager.forParsing`, used by PackageParser, is one source).
-- Where: `dine-atl/src/api-impl/android/content/res/AssetManager.java` `close`,
-  `src/api-impl-jni/android_content_res_AssetManager.c` `nativeCreate`;
-  `dine-art/libandroidfw/include/androidfw/androidfw_c_api.h` (no free call).
+**What an ended app leaves in malloc.** Two kinds. Lost: allocated, never freed, and nobody uses it once the run is over. Kept: something
+still owns it and uses it again. The goal: lost memory goes to zero; caches that speed up apps stay, and each can be freed at any time.
+- Lost: `struct atl_app` with its paths, 2.6 KB per run. Its address names the run in ART's thread and reference tables, so it can go only when
+  no thread and no entry carries it.
+- Lost: the ended app's `struct ui_window`, 0.9 KB per run on Linux; on the phone its UIViews too, not measured (`notes/multi-app-support/todo.md`
+  MA4, "An ended app's window goes with it").
+- Lost: an `AssetManager` that `AAssetManager_fromJava` gave to native code, 125 KB and more per run. It is never freed, since a thread of the
+  app that ART doesn't know may still use it. No app on the phone has native code of its own yet.
+- Kept, with no way to free it on demand: `ApkAssets`, 10 KB of malloc, a mapping and a descriptor per opened APK file version (string pools,
+  `struct source.alone` and libandroid's assets lead into it without a count); the registry's record, 20 KB of Java heap per package read, which
+  goes only at an uninstall; SQLite's pages, 8 KB (`PRAGMA shrink_memory` would free them, nothing runs it).
+- Unnamed: the phone's malloc grows by 53 KB per app, Linux's by 25 KB (2026-12-28, each app opened once, so first runs of a package).
+  What the other 28 KB are, and which kind, isn't known.
+- `AssetManager.close()` frees nothing at once: the memory goes at the next collection, and a closed manager still opens files. AOSP counts
+  users and frees at the last one.
+- State: open; found 2026-11-09. The app's own manager, 125 KB per run, is freed since :=MA3::T20=:.
+- Where: `dine-atl/src/api-impl-jni/android_content_res_AssetManager.c` `sources`, `dine-atl/src/libandroid/asset_manager.c`,
+  `dine-atl/src/shared/app.c`, `ATLRegistry.entries`.
+- Measure: `tests/probes/memory/`; the same app opened again and again needs MA4.
+- Owner: MA4.
 
 ### ATL-83
 
@@ -2953,17 +2963,31 @@ receivers after it get nothing. On Android it leaves the main loop and ends the 
 - Where: `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` `receiveBroadcast`.
 - Fix: comes with ATL-36: a broadcast posted to the receiver's thread ends the app as any message does.
 
-### ATL-501
+### ATL-502
 
-**`invalidate()` on a view that draws nothing asks for no pass, so a pre-draw listener may not run.** On Android it always brings a
-traversal, whose pre-draw and draw listeners run. On headless and uikit `ui_view_invalidate` returns before it schedules one when the view has
-no background and its class doesn't draw, as a plain `LinearLayout`.
-- State: open, by reading (2026-12-28), older than MA3. It explains `crash:beside-pre-draw` (headless-one), red once in 26 runs: the row
-  invalidates such a layout and passes only when the pressed label brings a draw after the click; the log of the red run shows none.
-- Unchecked: gtk, which has a frame clock of its own.
-- Where: `dine-atl/src/backends/ui/records/ui.c` `ui_view_invalidate`.
-- Fix: schedule the pass there too, at least while the window has a pre-draw observer.
-- Owner: :=MA3::T20=:.
+**An app that answers each of several waiting inputs just under the limit is never asked about.** The watch counts from the last answer
+(`struct atl_watch.age_ms`), so the count starts anew at each one; Android counts from each input. With taps that take 9 s each the window
+never comes.
+- State: open, by reading (2026-12-28). Rare: the longest answer seen on the phone is 94 ms, and moves that wait are merged.
+- Where: `dine-atl/src/shared/watchdog.c`.
+- Fix: keep the time of posting per waiting input and count from the oldest.
+- Owner: none.
+
+### ATL-503
+
+**Some statics of shared code can hold an app that has ended.** Each needs an unusual call. Found by reading all 5088 reference statics of the
+boot jars; none seen in eleven real apps on the phone.
+- libcore: `ZoneRulesProvider.registerProvider` is :=bug-tracker::ART-75=:; handlers and filters of the deprecated `Logger.global`;
+  `ClassExt.verifyError` of a shared class whose initializer failed on an app's thread; a ThreadGroup made under the root group; an enum, an
+  annotation or generic interfaces of a class whose loader the app made without a parent (`new DexClassLoader(p, o, l, null)`), asked for on a
+  native thread attached without a group (`PerApp.get(Class)` finds no run).
+- api-impl: commons-logging's `LogSource`; a session callback or an open menu on `createPackageContext("android", 0)`; an app's own object in
+  the shared `metaData` Bundle or `ApplicationInfo`; an error kept among the registry's last 20 database operations; setters behind hidden API.
+- Data only, without the app's classes: `TypefaceSpan.writeToParcel` with an app's Typeface (a table without a bound), the last four
+  `gl*Pointer` buffers.
+- State: open, by reading (2026-12-28). The app's classes and what they reach stay in memory until Dine quits; no other app sees them.
+- Fix: `PerApp` or `@AppStatic` for each.
+- Owner: MA4.
 
 ## DINE
 
@@ -3020,7 +3044,7 @@ after its start limit, and Close takes only its window away.
 **The screen's size and density are those of the moment Dine opened.** They are set once, when the VM is made, for the whole process
 (`Display.getSize`, `DisplayMetrics`). On an iPad turned or split afterwards an app reads the old size; on an iPhone Dine is portrait only.
 The time zone: :=bug-tracker::ART-50=:. The night mode isn't among them: each app's start applies the current one, to the system's
-resources too (`atl_night_apply` in `src/shared/startup.c`).
+resources too (`atl_night_apply` in `src/shared/night.c`, called by `startup.c`).
 - State: open, a present limit, by reading (:=MA3::T20=:, 2026-12-28); before it they were those of the first app's start.
 - Owner: none.
 
@@ -3338,6 +3362,9 @@ before and after equalled a good run's, so the app had not skipped them.
   doesn't explain the same place twice. Again that evening in
   `media:extractor-interrupted-ios` (:=MA3::T24=:), no suite running on the PC: six lines at four places; a rerun alone passed.
   On 2026-12-28 the same row (:=MA3::T18=:), the PC idle: once in a whole run and in 2 of 10 runs alone, at other lines each time.
+  That evening three rows of one whole run lost one line each (:=MA3::T20=:, other suites on the PC): `media:codec-ios`,
+  `media:extractor-interrupted-ios`, `media:player-ios`; alone 9 of 9. The app wrote them: the lines of the same method before and
+  after are there, and in the player's case the statement after the line took effect.
 - Where: `tools/py/dine` (the ios target's log reader).
 
 ### TOOL-51
