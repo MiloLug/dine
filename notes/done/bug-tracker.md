@@ -6,6 +6,10 @@ Entries of `notes/bug-tracker.md` that are fixed or discarded, in its namespace 
 
 ## Fixed
 
+### ART-89
+
+**A `ResourceBundle` that one app made under the system class loader was found by every app.** 2026-12-28, :=MA3::T25=: (`dine-0058-bundles-per-app`).
+
 ### ATL-493
 
 **Three failed starts of a component gave another text than Android's.** 2026-12-27, :=MA3::T14=:.

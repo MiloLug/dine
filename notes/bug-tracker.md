@@ -81,6 +81,8 @@ Linux provider, and Darwin builds leave out some of its natives.**
 - `UnixConstants.java` has Linux's `AT_SYMLINK_NOFOLLOW` (0x100) and `AT_REMOVEDIR` (0x200); iOS has 0x20 and 0x80. By
   reading, `fstatat` and `unlinkat` get wrong flags there (`UnixFileAttributes`, `UnixSecureDirectoryStream`).
 - Fix: a Darwin file system provider.
+- Once `EPoll`, `LinuxNativeDispatcher` and `LinuxWatchService` have their natives on Darwin, or are gone from the jars,
+  `expected-ios-arm64.txt` of `dine-0055-initializer-overflow` and the last two lines of its `info.txt` go.
 
 ### ART-12
 
@@ -455,6 +457,8 @@ tried again.
 - Repro: `tests/probes/multi-app/run.sh storm-stop`.
 - Owner: :=MA3::T20=:, with the bytes that stay per app end measured; :=multi-app::MA4=:'s memory work needs it.
 - Where: `dine-art/libcore/dalvik/src/main/java/dalvik/system/DexFile.java` `finalize`.
+- A run that asks for a platform `ResourceBundle` keeps it and its root for itself since :=MA3::T25=:: about 190 KB allocated for the logging texts in
+  German (Linux). They are softly held and go with the run.
 
 ### ART-67
 
@@ -547,9 +551,10 @@ may then throw, and the class stays erroneous for the whole process. The log nam
 
 ### ART-78
 
-**An app's own error in a shared class's initializer can leave the class with empty data.** An `OutOfMemoryError` or
-`StackOverflowError` of one app in the initializer of ICU's `LocaleDisplayNamesImpl` or `CurrencyData`, or of `URLHandler`, is caught
-there, and the class works with empty data for every app until the process ends.
+**An app's own error in a shared class's initializer can leave the class with empty data.** An `OutOfMemoryError` of
+one app in the initializer of ICU's `LocaleDisplayNamesImpl` or `CurrencyData`, or of `URLHandler`, is caught there, and the class works
+with empty data for every app until the process ends. A `StackOverflowError` does it only on a small native thread
+(:=bug-tracker::ART-91=:): other threads have a stack reserve for shared initializers.
 - State: open, a present limit, by reading (:=MA3::T6=:).
 - Owner: :=multi-app::MA4=:.
 
@@ -613,19 +618,18 @@ aren't final, one for all apps with `-Xone-process`. Some hooking libraries put 
 
 ### ART-85
 
-**One app's stack overflow in a shared class's initializer breaks the class for every app.** ART marks a class whose initializer
-throws as erroneous for the whole process. The app may catch its `StackOverflowError`, but every later use of the class, in any app,
-throws `NoClassDefFoundError` until Dine quits. On Android this breaks only the app's own process.
-- State: open, a present limit, found by :=MA3::T16=: and older than it.
-- Owner: :=MA3::T25=: for overflows; what it leaves, `OutOfMemoryError` included, :=multi-app::MA4=:.
-- Shown on Linux (2026-12-27, interpreter, x86-64): of the 1766 classes with an initializer in the seven boot jars of the runtime, 345 are initialized
-  at the VM's start. Each of the other 1421 ended erroneous at one or more of 17 amounts of stack left (3 to 120 KB), and the next thread that used it got `NoClassDefFoundError`. api-impl's classes weren't looked at.
-- An `OutOfMemoryError` in the initializer has the same effect, by reading. See ART-77 for a JNI error and ART-78 for classes that catch the error themselves.
-- Possible fix for overflows, not built: with too little stack left, throw `StackOverflowError` before the class's status changes, so that a
-  later use tries again. It has to count only the outermost initializer on the thread: the same check in a nested one would break the outer class.
-  Stack used by one initializer with its nested ones: median 9.7 KB, 99 % at most 42.4 KB, most 66.3 KB (`android.icu.text.CaseFoldTransliterator`). A new Java thread has
-  1038 KB. A native thread may attach with 48 KB, too little for such a check. The phone's numbers aren't measured. It doesn't help against `OutOfMemoryError`.
-- Where: `dine-art/art/runtime/class_linker.cc` `InitializeClass`.
+**One app's `OutOfMemoryError` in a shared class's initializer breaks the class for every app.** ART marks a class whose initializer
+throws as erroneous for the whole process. The app may catch its error, but every later use of the class, in any app, throws
+`NoClassDefFoundError` until Dine quits. On Android this breaks only the app's own process.
+- State: open, a present limit, by reading. A stack overflow did the same until :=MA3::T25=: (2026-12-28); it still does on a small native
+  thread (:=bug-tracker::ART-91=:). See
+  :=bug-tracker::ART-77=: for a JNI error and :=bug-tracker::ART-78=: for classes that catch the error themselves.
+- Owner: :=multi-app::MA4=:.
+- A shared initializer runs no app code (`dine-0024-shared-initializers` for the boot jars, `initializers:early` for api-impl), so an app
+  can't use up the stack reserve inside one.
+- What a fix takes: an allocation limit per app, so that the app that fills the heap is not the one that a shared initializer fails for,
+  and a heap reserve that only shared initializers may use. The same error while a shared class is loaded or linked needs the same reserve.
+- Where: `dine-art/art/runtime/class_linker.cc` `InitializeClass`, `DefineClass`; `art/runtime/gc/heap.cc`.
 
 ### ART-87
 
@@ -653,23 +657,10 @@ them (:=bug-tracker::ART-66=:), by reading: `ICUService.factories` and `Translit
 strongly, and only `unregister` takes them out. Looked at and found to take no app's object into a shared table: `java.util.Currency` for a
 country (run), the calendars of `java.time`, URL and content handlers, the cache of open jar files, SQL drivers, file system providers and
 file type detectors, `ObjectStreamClass` and annotation caches (their keys are classes). `ZoneRulesProvider` is :=bug-tracker::ART-75=:.
+ICU's cache of Java bundles (`android.icu.impl.ResourceBundleWrapper.BUNDLE_CACHE`) goes by name and locale without the class loader, so
+of two apps that each have a bundle of one name the second gets the first one's; `android.icu.util.UResourceBundle.ROOT_CACHE` likewise
+keeps for a name whether it is an ICU or a Java bundle (both by reading).
 - State: open, a present limit (:=MA3::T16=:, 2026-12-27). Owner: :=multi-app::MA4=:.
-
-### ART-89
-
-**A `ResourceBundle` that one app makes under the system class loader is found by every app.** With `-Xone-process`,
-`ResourceBundle.getBundle(name, locale, ClassLoader.getSystemClassLoader(), control)` puts what the app's `Control.newBundle` returns into
-`ResourceBundle.cacheList`. The key is name, locale and class loader; the `Control` isn't part of it, and the system class loader is the
-same object for all apps. Shown on Linux for `sun.util.logging.resources.logging` in German: another app then gets the first one's texts
-through the system class loader, and `Level.getLocalizedName()` too when its context class loader is that one. It works only for a name and
-locale that nobody asked for before. Only public API is needed. What holds the entry after the app's end: `cacheList` is a static map, its
-value a `SoftReference` to the bundle, so the bundle and the app's classes stay until ART clears soft references; the key's reference to the
-loader is weak but that loader never goes. The platform's own lookups without a loader use a private one (`RBClassLoader`) that no app can
-name.
-- State: open, a present limit (:=MA3::T16=:, 2026-12-27). Owner: :=MA3::T25=:.
-- Repro for the row: `.orchestrator/ma3/tasks/16-tls-providers/tools/shared/Bundle.java` (`VM=-Xone-process java.sh <dir>/shared Bundle`).
-- Where: `dine-art/libcore/ojluni/src/main/java/java/util/ResourceBundle.java`.
-- Fix: a cache per run.
 
 ### ART-90
 
@@ -683,6 +674,30 @@ and a BMP name; `.orchestrator/ma3/tasks/16-tls-providers/tools/shared/Coders.ja
 - State: open, older than MA3 (:=MA3::T16=:, 2026-12-27).
 - Where: `dine-art/libcore/ojluni/src/main/java/sun/nio/cs/ThreadLocalCoders.java`.
 - Fix: keep the charset that was asked for beside the coder and compare by identity.
+
+### ART-91
+
+**A stack overflow on a small native thread can still break a shared class for every app.** A thread that attaches to the VM with less
+than 384 KB of stack left gets no stack reserve for the initializers of shared classes: the reserve would take most of what its ordinary
+code has. If its first use of a shared class overflows, the class is erroneous for all apps until Dine quits.
+- State: open, a present limit, by reading (:=MA3::T25=:, 2026-12-28). `dine-0055-initializer-overflow` shows only that a thread with 64 KB still
+  initializes what works on it.
+- A native thread with a little more than that has the reserve and pays for it: with iOS's default of about 512 KB its Java code has 192 KB less than
+  before (by reading). The fix below covers it too.
+- Owner: :=multi-app::MA4=:.
+- Where: `third_party/bionic_translation/pthread_wrapper/libpthread.c`; `dine-art/art/runtime/thread.cc` `InitStackHwm`.
+- Fix: with several apps in one process, the translation layer's `pthread_create` gives a thread at least 1 MB, whatever the app asked for.
+
+### ART-92
+
+**A file that two apps lock behaves as in one process.** With `-Xone-process` the locks of all apps are in the VM's one table, so the second
+app's `tryLock()` and `lock()` throw `OverlappingFileLockException`. On Android the two apps are two processes: `tryLock()` gives null and
+`lock()` waits. An app that expects only null fails on the exception. It takes a file that both apps open, so one in shared storage.
+- State: open, a present limit (:=MA3::T25=:, 2026-12-28), run on Linux: one process against two `dalvikvm`s.
+- The system's lock belongs to the process: once the second app closes any descriptor of the file, the first app's lock is gone for the
+  system, and a third process gets it (seen in the same run). The VM's table still has it, so Dine's apps still respect it.
+- Owner: :=multi-app::MA4=:.
+- Where: `dine-art/libcore/ojluni/src/main/java/sun/nio/ch/FileLockTable.java` `checkList`, `FileChannelImpl.java` `lock`, `tryLock`.
 
 ## ATL
 
@@ -2993,6 +3008,14 @@ button probably still moves while the details open.
 - Open: whether a person's quick tap is lost too. If so the window is at fault, not the wait in the
   test.
 - Owner: :=MA3::T18=:.
+
+### DINE-24
+
+**Dine vanishes without a word when a shared service of the VM is lost.** ART ends the process right after the hook
+(`ART_APP_SERVICE_LOST`), so the report is written but no window can show.
+- State: open, a present limit (:=MA3::T18=:, 2026-12-28), by reading.
+- Fix: at its next start Dine says that it quit because of an error and offers that report.
+- Owner: :=atl-port::M8a=:.
 
 ## TOOL
 

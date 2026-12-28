@@ -390,7 +390,8 @@ DEV_MARKERS = {
               "JNI_OnLoad_appstopjuc", "JNI_OnLoad_apppools", "JNI_OnLoad_defaultverifier", "JNI_OnLoad_staysrunnable",
               "JNI_OnLoad_ownkill", "JNI_OnLoad_samecode", "JNI_OnLoad_appstatics", "JNI_OnLoad_appinfo",
               "JNI_OnLoad_appservices", "JNI_OnLoad_applogging", "JNI_OnLoad_tls", "JNI_OnLoad_providers",
-              "JNI_OnLoad_charsets",   # native/dev/runtimetests
+              "JNI_OnLoad_charsets", "JNI_OnLoad_bundles", "JNI_OnLoad_filelocks",
+              "JNI_OnLoad_initoverflow",   # native/dev/runtimetests
               "art probe ", "core-junit", "ma probe ",     # artbridge's dev*.cpp
               "Dine native: ", "probe done ", "dine-0002-jni-args", "atl: can't create ",  # Sources/Dine/Dev
               "control: listening on 127.0.0.1:",   # Sources/Dine/Dev/DevControl.swift

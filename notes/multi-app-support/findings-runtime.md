@@ -198,7 +198,7 @@ phone. The one-runtime rule and the second-VM options are in
   Security providers and shutdown hooks the app added; JNI global refs from native code (circular:
   `JNI_OnUnload` runs only after the loader is gone, `java_vm_ext.cc:354`).
 - What does not (C): `SharedLibrary` (weak, `java_vm_ext.cc:92`); the ResourceBundle cache
-  (`ResourceBundle.java:304,718,736`); the proxy cache, per loader (`ClassLoader.java:195`).
+  (one per run since :=MA3::T25=:, cleared at its end); the proxy cache, per loader (`ClassLoader.java:195`).
 - String literals and dex locations are interned strongly and never freed (`class_linker.cc:1600,
   1658,2537,8405`), so memory grows with each drop and restart of an app. C; size: within the
   60 KB per cycle above. M
@@ -218,7 +218,7 @@ phone. The one-runtime rule and the second-VM options are in
   the loader of each object's class misses what an app holds in boot-class instances: the walk
   found 206 objects, 2 KB, of the test app's 46 MB (`byte[]`, `ArrayList`). The walk, under a
   shared mutator lock with no thread suspended, took 3 to 5 ms over a 47 MB heap. M
-- Java thread stacks: 1 MB plus a 16 KiB guard by default (`thread.cc:726-763`); artbridge's own
+- Java thread stacks: 1 MB plus a 16 KiB guard by default, with `-Xone-process` 192 KB more (`thread.cc:726-763`); artbridge's own
   threads are 8 MiB (`artbridge.cpp:98,147`). Only touched pages are resident. C
 - An app's cost in one VM, headless on Linux (x86_64, WSL2, `-Xint`; the widgets, nav and dialog
   test APKs idle on their main activity, measured 10 s after the last `onResume`): one app 60.4 MB

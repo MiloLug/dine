@@ -1260,10 +1260,10 @@ class SuiteTest(unittest.TestCase):
 
     def test_dines_bundle_has_each_renamed_copy(self):
         script = (scenario.ROOT / "tools/libexec/build-ios-dev.sh").read_text()
-        copies = int(re.search(r"crash \]\] \|\| copies=(\d+)", script)[1])
-        used = {a.bundled for sc in interpreter.load(interpreter.SUITE).values() for a in sc.apks}
-        self.assertEqual({b for b in used if b and re.match(r"dev/crash-\d", b)},
-                         {f"dev/crash-{n}.apk" for n in range(1, copies + 1)})
+        copies = {name: int(n) for name, n in re.findall(r"!= (\w+) \]\] \|\| copies=(\d+)", script)}
+        used = {a.bundled for sc in interpreter.load(interpreter.SUITE).values() if "ios" in sc.targets for a in sc.apks}
+        self.assertEqual({b for b in used if b and re.fullmatch(r"dev/\w+-\d+\.apk", b)},
+                         {f"dev/{name}-{n}.apk" for name, last in copies.items() for n in range(1, last + 1)})
 
     def test_each_ios_system_verb_waits_for_what_it_did(self):
         # Dine's control replies once it asked: the row's next wait is the verb's check

@@ -692,6 +692,15 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   `Thread.joinThreadGroup`; ART copies the tag into a `Thread` member at start and attach and
   exports `art_embedder.h` (`art_thread_embedder_tag`, `art_join_thread_group`,
   `art_set_default_attach_group`). Port upstream edits to those files onto them.
+- With `-Xone-process` each thread keeps 192 KB of its stack for the initializers of shared classes (`kStackReserve` in
+  `app_stop.h`): ordinary code overflows before it, so an overflow can't leave a shared class erroneous for every app. Java
+  threads are made that much larger. A thread that attaches with less than 384 KB left has none (:=bug-tracker::ART-91=:).
+- `art_app_threads` counts a thread of a run from just before `Thread.start` makes it (`Thread::StartAppBirth`)
+  until it is in the thread list or can't be made (`EndThreadBirth`), under `runtime_shutdown_lock_`, which is taken before
+  `thread_list_lock_`. `Thread.start` in a run that has ended throws `IllegalThreadStateException`.
+- `ResourceBundle`'s cache is each run's own and goes with it.
+- A channel holds its file locks strongly (`SharedFileLockTable.held`). OpenJDK's table forgets a lock once the program has dropped
+  the `FileLock`, though the file is still locked, and a second app in the process would then get it.
 - `art_wait_for_gc` (`Heap::WaitForRunningGc`) waits for one collection, where `WaitForGcToComplete` waits until none
   runs; ATL's watch asks with it whether the VM lets threads go on.
 - `install-ios` puts ART's junit boot jars in `share/art-junit`, apart from the runtime jars:
