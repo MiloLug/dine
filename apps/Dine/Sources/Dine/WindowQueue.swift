@@ -30,6 +30,7 @@ struct WindowQueue<Content> {
         case failed(app: String)
         case hung(app: String)
         case failedOutsideApps
+        case noVM
         case vmStuck
     }
 

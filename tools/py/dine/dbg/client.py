@@ -60,7 +60,7 @@ def note(kind: str, text: str, mark: bool = False) -> None:
             pass
 
 
-def launch(app: str, suspended: bool = False) -> int:
+def launch(app: str, suspended: bool = False, env: dict[str, str] | None = None) -> int:
     """`ios launch`, noted in the running debug session; refused while the server holds the app under
     lldb, whose process the launch would kill."""
     if session.server_pid():
@@ -69,7 +69,7 @@ def launch(app: str, suspended: bool = False) -> int:
             raise DineError(f"the debug server is attached to pid {st.get('pid')}, which blocks a relaunch: "
                             "tools/dine dbg detach first")
     note("launching", f"launching {app}", mark=True)
-    pid = ios.launch(app, suspended)
+    pid = ios.launch(app, suspended, env)
     note("launched", f"launched {app} pid {pid}" + (" (suspended)" if suspended else ""))
     return pid
 

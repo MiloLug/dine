@@ -510,6 +510,19 @@ def check(fn: Callable[[Ctx], str | None]) -> Check:
     return Check(fn)
 
 
+def in_order(*patterns: str) -> Check:
+    """The first line of each pattern comes after that of the one before it."""
+    def look(ctx):
+        at = -1
+        for pattern in patterns:
+            found = next((i for i, line in enumerate(ctx.lines) if re.search(pattern, line)), None)
+            if found is None or found < at:
+                return f"{pattern} {'is missing' if found is None else 'came too early'}"
+            at = found
+        return None
+    return check(look)
+
+
 def ends(status: int) -> Ends:
     """ATL ends by itself with this exit status: read to the end of its output, then wait for it; a line
     of the classes read after the steps fails. No closing barrier; only logged, absent, check and golden
@@ -704,8 +717,8 @@ GTK = Target("gtk", "linux-x86_64-gtk",
              frozenset({"back", "touch", "activate", "insert", "gdkkey", "state", "settle", "ls", "dump"}), jobs=1,
              options=frozenset({"vm_args", "jit", "wrap"}))
 # Dine on the phone: its start's failures and Java's fatal lines, beside FAULTS
-IOS_FAULTS = (r"atl is still starting", r"atl needs a process without a VM", r"atl: can't attach the app's thread",
-              r"or a library dir missing", r"atl (app )?main returned (?!0\b)",
+IOS_FAULTS = (r"atl: no VM: ", r"atl: this process", r"atl: can't attach the app's thread",
+              r"isn't in the bundle", r"atl app main returned (?!0\b)",
               r"atl: app exception cleared", r"nav: surface \d+x\d+ size constraints (?!2\b)",
               r"the navigation stack will not be updated", r"atl: no key window")
 # one phone, one Dine, a relaunch per row (one VM per process)
@@ -803,7 +816,7 @@ def endings(sc: Scenario) -> list[tuple[str, Ends]]:
 _REPORT = re.compile(r"^atl: app failed: (\S+) (\S+): (.*)$")
 _FATAL = re.compile(r"^FATAL EXCEPTION: (.*)$")
 _THROWN = re.compile(r"^(?:[\w$]+\.)+[\w$]*(?:Exception|Error|Death)[\w$]*(?::|$)")   # a trace's first line
-_RETURNED = re.compile(r"^atl (?:app )?main returned (-?\d+)$")   # Dine's line of an app's end
+_RETURNED = re.compile(r"^atl app main returned (-?\d+)$")   # Dine's line of an app's end
 
 
 class _Expected:

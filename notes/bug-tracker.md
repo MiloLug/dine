@@ -3363,7 +3363,7 @@ app's `libc.so` and `libstdc++.so` are looked up among the host's libraries.
 passed on the rerun. In room P11 the log had `choice single 2` and no `choice single shown 0`.
 - State: open, the cause not looked for. Found 2026-12-25 (:=GPL-parallel::P12=:). Again 2026-12-26 (:=MA3::T3=:), once in the
   whole `--gtk` run, then 6 of 6 runs of `-f '^dialog:'` passed; that log ends with `no scripted answer for "Pick one"` after
-  `choice single 2`.
+  `choice single 2`. The same in both points on 2026-12-28 (:=MA3::T20=:), then 6 of 6 of the row alone.
 - Where: `dine-atl/tests/interpreter/dialog.py`.
 
 ### TOOL-54

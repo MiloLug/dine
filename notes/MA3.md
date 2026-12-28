@@ -686,6 +686,18 @@ The sum so far, mean of the medians of 11 apps, phone, first app in a fresh Dine
 The phone's state alone moves the sum by up to 8 % (the last two rows are one build), so the small steps between the rounds above prove nothing. A comparison takes both builds in turn, the phone rested the same time before each round.
 
 So by the last row an app opens 79 ms later than before the stage (how rested the phone was in :=MA3::T1=:'s round isn't known). The VM's creation takes 141 ms more, since :=MA3::T5=:'s shared initializers run in it; an app's own part is 63 ms shorter. A VM made when Dine opens takes the first part away from the person's tap.
+
+With the VM made when Dine opens (:=MA3::T20=:, 2026-12-28; both builds in turn, 12 minutes of rest before each round, Dine open for 3 s before the tap; mean of the medians of 11 apps, from the tap):
+
+| round | build | "resumed" | the first layout |
+|---|---|---|---|
+| 1 | before it | 519 | 548 |
+| 2 | with it | 291 | 321 |
+| 3 | before it | 518 | 547 |
+| 4 | with it | 292 | 322 |
+
+These rounds begin at the tap in a Dine that is open for 3 s, so they aren't comparable with the table above, whose Dine is fresh.
+
 1. The watchdog only logging: starts of the bundled apps, first and later; `apps --ios` and `interpreter --ios`: the longest unanswered input and start. Limits: at least three times the longest seen and
    not under Android's 5 s for input. The finalizer limit alike. The numbers go to `notes/decisions.md`.
    The stuck window's 30 s until Dine quits, and 30 s from Wait until it opens again (`DineWindows.stuckLimit`), are first values too (:=MA3::T18=:).

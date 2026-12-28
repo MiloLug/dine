@@ -3,8 +3,8 @@
 import SwiftUI
 
 /// Runs a bundled APK through ATL in the app container, a second one beside the first in ATL's VM;
-/// the apps' output goes to the log (category `output`). ATL creates the process's only VM, so it runs
-/// before any art screen run.
+/// the apps' output goes to the log (category `output`). None starts after an art screen's run, whose VM is the
+/// process's only one.
 struct AtlView: View {
     @EnvironmentObject private var navigator: Navigator
 
@@ -76,10 +76,8 @@ struct AtlView: View {
         .buttonStyle(.plain)
     }
 
-    /// `scenario`: the driver app's DINE_TEST_SCENARIO; its fixtures are the APKs beside it.
     private func run(_ apk: String, in directory: String, activity: String, title: String, scenario: String?) {
-        startBundledApk(navigator, "\(directory)/\(apk).apk", activity: activity, title: title,
-                        env: scenario.map { ["DINE_TEST_SCENARIO": $0] } ?? [:])
+        startBundledApk(navigator, "\(directory)/\(apk).apk", activity: activity, title: title, scenario: scenario)
     }
 }
 #endif

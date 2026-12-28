@@ -16,6 +16,7 @@ from common import BUILD
 from grade import diff, expected_file, outputs_match, verdict
 from dine import iosdrive
 
+ENV = {"DINE_NO_VM": "1"}   # a test's jar needs the process's only VM
 PLATFORM = "ios-arm64"   # as the expectations' file names: a test's expected-ios-arm64.txt wins
 OUTPUT = "output"   # artbridge's Relay: the VM's stdout and stderr
 END = re.compile(r"^art main (returned|threw)$")   # written behind the run's output, on the same stream
@@ -47,7 +48,7 @@ def run_one(name: str, bundle: dict, corpus: dict, wd: Path, phone: "iosdrive.Ph
         return {"name": name, "status": "fail", "reason": problem}
     wd.mkdir(parents=True)
     start = time.monotonic()
-    run = iosdrive.Run(phone, art_line(bundle, corpus["run"]["log_tags"]), wd / "log")
+    run = iosdrive.Run(phone, art_line(bundle, corpus["run"]["log_tags"]), wd / "log", ENV)
     try:
         if run.error:
             return {"name": name, "status": "fail", "reason": f"the control refused it: {run.error}"}

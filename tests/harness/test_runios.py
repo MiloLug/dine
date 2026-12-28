@@ -26,7 +26,7 @@ class Phone:
     def __init__(self, events: Path, alive: bool):
         self.events, self.is_alive = events, alive
 
-    def launch(self, control):
+    def launch(self, control, env):
         return 7, 0
 
     def alive(self, pid):

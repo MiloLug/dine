@@ -66,6 +66,13 @@ final class DineWindows {
         update()
     }
 
+    /// D03. Each call after the window's Close opens it again.
+    func noVM(report: String?) {
+        guard WindowPolicy.shows(.failed(ATL_FAILURE_NO_VM), inFront: false, devBuild: Self.devBuild) else { return }
+        queue.add(.noVM, crash(ATL_FAILURE_NO_VM, app: "", report: report))
+        update()
+    }
+
     /// `app` doesn't answer, `starting`: its start doesn't end.
     func hung(_ app: App, starting: Bool, inFront: Bool, wait: @escaping @MainActor () -> Void, close: @escaping @MainActor () -> Void) {
         guard WindowPolicy.shows(.hung, inFront: inFront, devBuild: Self.devBuild) else { return }

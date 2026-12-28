@@ -18,7 +18,7 @@ const char *dine_art_probe(void);
 /// as `java.class.path`, the boot jars and ANDROID_ROOT in `resource_dir`, a writable `data_dir`
 /// and ART's `log_tags` (ANDROID_LOG_TAGS); from then on the VM's stdout and stderr go to os_log,
 /// category `output`, and each run ends there with `art main returned` or `art main threw`. Returns
-/// 0, or -1 after logging why not: the VM was created for another jar or by an app, a previous run
+/// 0, or -1 after logging why not: the VM was created for another jar or is ATL's, a previous run
 /// is still active, VM creation failed in this process, or the run's thread didn't start.
 int dine_art_run(const char *resource_dir, const char *data_dir, const char *class_path,
                  const char *main_class, const char *log_tags);
@@ -28,9 +28,12 @@ int dine_art_run(const char *resource_dir, const char *data_dir, const char *cla
 /// `jetsam` runs until iOS kills Dine.
 int dine_ma_probe(const char *name);
 
-/// Logs `atl probe now: stack used N KiB …`, the ATL main thread's deepest stack use so far, and
+/// Logs `atl probe now: stack used N KiB …`, the ATL main thread's deepest stack use so far (the first app's), and
 /// the process's physical footprint and its peak. For the debugger (`dbg call`).
 void dine_atl_probe(void);
+
+/// Throws an exception on a Java thread of no app: D02. -1 while there is no VM.
+int dine_atl_throw(void);
 
 struct atl_app;  // dineart.h
 /// The view tree of `app`'s window and its dialogs on stdout, so in os_log (category `output`), as

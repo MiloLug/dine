@@ -263,7 +263,7 @@ Dine's `art` screen (`native/artbridge`, `dine_art_probe`):
 
 Dine's `art` screen → **run hello** runs `dine-0001-hello` through `JNI_CreateJavaVM` in Dine's
 process: `Hello from dine runtime tests` / `map size 2` in syslog, ~0.28 s from tap to return
-(VM creation included); a second tap reruns `main` on an attached thread. Linux suite unchanged
+(VM creation included); since :=MA3::T20=: it needs a Dine launched with `tools/dine ios launch --no-vm`; a second tap reruns `main` on an attached thread. Linux suite unchanged
 by the port (20 expected failures, ~78 s instead of ~52 s: C++ interpreter).
 
 What it took in dine-art (one config, Linux and iOS):

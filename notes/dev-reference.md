@@ -89,6 +89,13 @@ dev control, `apps/Dine/Sources/Dine/Dev/DevControl.swift`, which the phone suit
 interpreter`, `test apps` and `test runtime` with `--ios`, and `test toolchain`), except under
 `DINE_RELEASE=1`. The VM's stdout and stderr (every APK's output too) reach the syslog as category
 `output`; artbridge's and the navigation's lines are category `art`.
+Dine makes its VM when it opens, so what the VM or ATL reads at its start has to come with the launch. The suites
+and smoke pass such variables to `iosdrive.Phone.launch`, a smoke scenario as `env`:
+- `DINE_TEST_PREFIX`: a prefix that is empty at each launch. Every suite and smoke run sets it; without it an app
+  started by hand keeps its data in Application Support.
+- `DINE_NO_VM` (`tools/dine ios launch --no-vm`): no VM until an app starts. The art screen and `test runtime --ios`
+  need it, since they make a VM of their own.
+- `DINE_HOLD_VM=<seconds>` holds the VM's creation back; `DINE_FAIL_VM=options` or `setup` makes it fail there.
 The agent's constructor turns app accessibility on and serves that port on the phone's loopback;
 the server reaches it through usbmux.
 

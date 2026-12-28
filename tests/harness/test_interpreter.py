@@ -414,7 +414,7 @@ class FormatTest(unittest.TestCase):
 
     def test_dines_line_of_each_expected_status(self):
         two = [("a", ends(10)), ("b", ends(3))]
-        lines = ["atl main returned 3", "atl app main returned 10"]
+        lines = ["atl app main returned 3", "atl app main returned 10"]
         self.assertIsNone(faults(lines, extra=IOS.faults, ends=two))
         self.assertEqual(faults([*lines, lines[1]], extra=IOS.faults, ends=two), lines[1])
         self.assertEqual(faults(lines, extra=IOS.faults, ends=two[:1]), lines[0])
@@ -746,9 +746,9 @@ class IosFormatTest(unittest.TestCase):
                          ["dev/widgets.apk", "dev/demo_app.apk", "dev/package/driver.apk"])
 
     def test_target_faults_are_allowable(self):
-        lines = ["atl is still starting, or failed to"]
-        self.assertEqual(faults(lines, extra=("atl is still starting",)), lines[0])
-        self.assertIsNone(faults(lines, allow=("still starting",), extra=("atl is still starting",)))
+        lines = ["atl: no VM: why"]
+        self.assertEqual(faults(lines, extra=("atl: no VM",)), lines[0])
+        self.assertIsNone(faults(lines, allow=("no VM",), extra=("atl: no VM",)))
         self.assertIsNone(faults(lines))
 
     def test_line_timeout(self):
@@ -784,7 +784,7 @@ class IosFormatTest(unittest.TestCase):
 
     def test_run_row_applies_the_targets_faults(self):
         class Session(Fake):
-            lines = ["atl is still starting", "viewtree: end"]
+            lines = ["atl: no VM", "viewtree: end"]
 
             def __init__(self, sc, work, apk_file, build):
                 super().__init__(Stream.of(self.lines), [])
@@ -792,12 +792,12 @@ class IosFormatTest(unittest.TestCase):
             def stop(self):
                 return None
 
-        phone = Target("phone", "x", frozenset({"dump"}), faults=("atl is still starting",))
+        phone = Target("phone", "x", frozenset({"dump"}), faults=("atl: no VM",))
         with tempfile.TemporaryDirectory() as d, mock.patch.dict(interpreter.SESSIONS, {"phone": Session}):
             name, status, problem = interpreter.run_row("a:s", Scenario("s", SC, [], targets=("phone",)), phone,
                                                        Path(d) / "w", Path("x.apk"), Path(d), False)
         self.assertEqual(status, "fail")
-        self.assertIn("in the log: atl is still starting", problem)
+        self.assertIn("in the log: atl: no VM", problem)
 
 
 class FakePhone:
@@ -819,7 +819,7 @@ class FakePhone:
     def app(self, line: str, pid: int = 42) -> None:
         self.write(f"Notice dev.dine.Dine/art: {line}", pid)
 
-    def launch(self, control):
+    def launch(self, control, env):
         return 42, self.seq
 
     def alive(self, pid):
@@ -891,13 +891,13 @@ class IosSessionTest(unittest.TestCase):
     def test_starts_its_apk_through_the_control(self):
         self.assertEqual(self.row([]), ("a:s", "pass", None))
         self.assertEqual(json.loads(self.sent[0].removeprefix("start ")),
-                         {"apk": "dev/nav.apk", "activity": "dev/dine/nav/MainActivity", "title": "nav", "env": {"A": "1"}})
+                         {"apk": "dev/nav.apk", "activity": "dev/dine/nav/MainActivity", "title": "nav"})
         self.assertEqual(self.sent[1:], ["dump"])
 
     def test_reads_the_launched_pids_lines_of_its_subsystem(self):
         self.phone.app("I/nav     (1): nav: old")   # before the launch's seq
         phone, after = self.phone, self.phone.seq
-        phone.launch = lambda control: (42, after)
+        phone.launch = lambda control, env: (42, after)
         phone.app("I/nav     (1): nav: other pid", pid=41)
         phone.write("Notice com.apple.UIKit/x: I/nav     (1): nav: uikit")
         phone.app("I/nav     (1): nav: A onCreate")
@@ -916,7 +916,7 @@ class IosSessionTest(unittest.TestCase):
         self.assertEqual(self.sent[1], "minimize dev/nav.apk")
         self.assertEqual(self.sent[2], "settled")   # the start waits for the first app's container to go
         self.assertEqual(json.loads(self.sent[3].removeprefix("start ")),
-                         {"apk": "dev/widgets.apk", "activity": "a/B", "title": "t", "env": {}})
+                         {"apk": "dev/widgets.apk", "activity": "a/B", "title": "t"})
         self.assertEqual(self.sent[4:], ["minimize dev/widgets.apk", "restore dev/nav.apk", "dump dev/widgets.apk",
                                          "dump dev/nav.apk", "dump dev/widgets.apk"])
 
@@ -1201,7 +1201,7 @@ class IosSessionTest(unittest.TestCase):
 
     def test_an_unanswered_first_start_relaunches_once_then_aborts(self):
         launches = []
-        self.phone.launch = lambda control: launches.append(1) or (42, self.phone.seq)
+        self.phone.launch = lambda control, env: launches.append(1) or (42, self.phone.seq)
 
         def control(line, timeout=10):
             raise interpreter.iosdrive.Down("nothing")

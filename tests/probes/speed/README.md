@@ -39,8 +39,10 @@ is in one file only.
 - WSL2 has no CPU counters, so `counts` takes the difference of two callgrind runs. `allocate` there
   includes the GC thread, whose work depends on timing: read its allocations, not its instructions.
 - Dine's VM and `counts` run with CheckJNI, except the rows that say `(no CheckJNI)`.
-- `starts` runs the apps that the apps suite expects to pass, from Dine's `atl start` line to
-  `onResume` and to the first layout.
+- `starts` measures three things apart, each in a fresh Dine: the VM's creation (`vm made`, from `atl vm start` to
+  `atl vm ready`), the start of each app that the apps suite expects to pass with the VM there (from Dine's `atl app
+  start` line to `onResume` and to the first layout), and the start of a second app beside the first one. In a
+  file with `vm created` in place of `vm made` the times count from the tap, with the VM's creation in them.
 - The phone's state moves `starts` more than most changes do: one build gave 584 ms right after 20
   minutes of suites and 550 ms after 12 minutes of rest (mean of the medians up to `onResume`,
   2026-12-28). Compare two builds in turn, more than one round each, with the same rest before every

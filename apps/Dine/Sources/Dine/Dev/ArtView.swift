@@ -7,13 +7,14 @@ import SwiftUI
 private let log = Logger(subsystem: "dev.dine.Dine", category: "art")
 
 /// Shows the ART platform probe; the run buttons run runtime-suite dex jars in-process. The VM's
-/// own output goes to the log (category `output`), not to this view.
+/// own output goes to the log (category `output`), not to this view. A run needs a Dine without ATL's VM:
+/// `tools/dine ios launch --no-vm`.
 struct ArtView: View {
     @State private var lines: [String] = []
 
     var body: some View {
         List {
-            Section {
+            Section(DevControl.opensVM ? "Runs need a launch with DINE_NO_VM=1" : "Runs") {
                 Button("run hello") { run("dine-0001-hello") }
                 Button("run jni args") { run("dine-0002-jni-args") }
                 Button("run https") { run("dine-0003-https") }

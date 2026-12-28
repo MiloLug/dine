@@ -330,6 +330,11 @@ class LaunchInjectTest(unittest.TestCase):
     def test_a_dev_launch_names_the_control_port(self):
         self.assertEqual(self.launched_with("")["env"], {"DINE_CONTROL_PORT": str(ios.CONTROL_PORT)})
 
+    def test_a_dev_launch_takes_variables(self):
+        with mock.patch.dict(os.environ, {"DINE_RELEASE": ""}):
+            ios.launch("Dine", env={"DINE_NO_VM": "1"})
+        self.assertEqual(self.uidrive_launch.await_args[1]["env"], {"DINE_CONTROL_PORT": str(ios.CONTROL_PORT), "DINE_NO_VM": "1"})
+
     def test_a_uidrive_error_is_a_dine_error(self):
         import uidrive.ios
         self.uidrive_launch.side_effect = uidrive.ios.NotInstalled("XTL-T.dev.dine.Dine")

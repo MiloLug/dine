@@ -5,7 +5,7 @@ tables are what "smoke" means; docs point here instead of listing the steps."""
 import json
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable
 
 import uidrive.client
@@ -40,6 +40,7 @@ class Scenario:
     name: str
     steps: list[Step]
     needs_clean: bool = False  # starts in a fresh process
+    env: dict[str, str] = field(default_factory=dict)  # its launch's; only with needs_clean
     alive: bool = False     # the app must still run afterwards
     quits: bool = False     # the app must be gone afterwards
     fatal: tuple[str, ...] = ()  # the lines of FATAL's kinds that belong to it: each must come
@@ -49,7 +50,7 @@ class Scenario:
 STARTUP = {"Dine": r"loaded \d+ apps"}
 # never part of a passing scenario, whatever its steps wait for, but for its own `fatal`
 FATAL = ("UnsatisfiedLinkError", "JNI DETECTED ERROR", "Runtime aborting", "FATAL EXCEPTION",
-         "atl: app exception cleared", "atl: app failed: ", "atl: hung: ", "atl: D02 again, ",
+         "atl: app exception cleared", "atl: app failed: ", "atl: hung: ", "atl: D02 again, ", "atl: no VM: ",
          r"nav: surface \d+x\d+ size constraints (?!2\b)",
          "the navigation stack will not be updated")
 TAP = 60  # ms a finger stays down
@@ -102,9 +103,9 @@ def codes(*shown: str) -> str:
     return r"^\{[^{]*" + "".join(rf'\{{[^{{}}]*"code": "{code}"[^{{}}]*\}}[^{{}}]*' for code in shown) + r"\}$"
 
 
-def start(name: str, activity: str, title: str, env: dict[str, str] | None = None) -> str:
+def start(name: str, activity: str, title: str) -> str:
     """The dev control's start of a test APK."""
-    return iosdrive.start_line(f"dev/{name}.apk", f"dev/dine/{name.partition('-')[0]}/{activity}", title, env or {})
+    return iosdrive.start_line(f"dev/{name}.apk", f"dev/dine/{name.partition('-')[0]}/{activity}", title)
 
 
 def crash(n: int, activity: str) -> str:
@@ -118,6 +119,36 @@ NO_WINDOW = Step("no window", control="windows", says=codes())
 QUESTION = ("window: open A07 hang isn't responding",)
 CRASH = r"atl: app failed: {} dev\.dine\.crash\.n{}: "
 HUNG = (r"atl: hung: dev\.dine\.hang input", r"atl: app failed: A07 dev\.dine\.hang: ")
+
+
+VM = Step("the VM", dbg=("wait", {"log_re": ["atl vm ready"], "since": "mark"}))   # a first step: from the launch on
+NO_VM = (r"atl: app failed: D03 -: ATL can't be set up in the VM", "atl: no VM: ")
+
+
+def no_vm(step: str, why: str) -> Scenario:
+    """The VM can't be made: DINE_FAIL_VM's step fails."""
+    return Scenario(f"no-vm-{step}", [
+        Step("English", control=window("override", language="en")),
+        Step("no VM", ok=("window: open D03 Dine can't run apps",), timeout=QUICK,
+             ui=("Something Dine needs failed to start. Close Dine and open it again.", "Details", "Close")),
+        Step("its report", control="windows", says=rf'"report": "code: D03\\n[^"]*summary: {why}\\n'),
+        CLOSE,
+        Step("an app", control=start("widgets", "TextActivity", "text"), ok=("window: open D03 ",), fail=("nav: container shown", "atl app start"),
+             timeout=QUICK),
+        Step("Close again", tap="Close", ok=("window: none open",), ui=("Add App",), timeout=QUICK),
+    ], needs_clean=True, env={"DINE_HOLD_VM": "4", "DINE_FAIL_VM": step}, fatal=(f"atl: app failed: D03 -: {why}", f"atl: no VM: {why}"))
+
+
+def night(style: str, bits: int) -> Scenario:
+    """The phone's appearance changes between the VM's making and the first app's start: for one of the two styles."""
+    return Scenario(f"night-{style}", [
+        VM,
+        Step(style, dbg=("ui_appearance", {"arg": style})),
+        Step("the first app", control=start("windows", "ConfigActivity", "config"), ok=(f"night at the start: own {bits}, system {bits}$",),
+             timeout=QUICK),
+        Step("the phone's own", dbg=("ui_appearance", {"arg": "system"})),
+        HOME,
+    ], needs_clean=True)
 
 
 SCENARIOS = {
@@ -264,7 +295,7 @@ SCENARIOS = {
             Step("a crash over the launcher", control=window("failed", app="a", name="Notes", code="A01"),
                  ok=("window: open A01 ",), timeout=QUICK),
             # its container and its alert go on the window with the apps, not on the key one
-            Step("an app starts under it", control=iosdrive.start_line("dev/dialog.apk", "dev/dine/dialog/LateActivity", "dialog", {}),
+            Step("an app starts under it", control=iosdrive.start_line("dev/dialog.apk", "dev/dine/dialog/LateActivity", "dialog"),
                  ok=("nav: container shown dialog", 'dialog: presented "Late test"'), ui=("Notes has stopped",)),
             Step("Close: the app's alert", tap="Close", ok=("window: none open",), ui=("Late test", "Later"), timeout=QUICK),
             Step("the phone's language", control=window("override")),
@@ -274,7 +305,7 @@ SCENARIOS = {
         # Apps that fail. The watch app is the one that goes on.
         Scenario("failures", [
             Step("English", control=window("override", language="en")),
-            Step("the watch app", control=start("watch", "MainActivity", "watch", {"ATL_WATCH_LIMITS": "7000,30000"}),
+            Step("the watch app", control=start("watch", "MainActivity", "watch"),
                  ok=("nav: container shown watch", "watch ready")),
             HOME,
             Step("a crash on the screen", control=crash(1, "CreateActivity"), ok=("window: open A01 crash 1 has stopped",),
@@ -323,30 +354,50 @@ SCENARIOS = {
             Step("Close it", tap="Close", ok=("window: A07 answered Close", "nav: app ended hang 10"), timeout=30),
             NO_WINDOW,
             Step("it left the list", control="apps", says=r"^(?!.*dev/hang\.apk)", ui=("Add App",)),
-        ], needs_clean=True, fatal=(
+        ], needs_clean=True, env={"ATL_WATCH_LIMITS": "7000,30000"}, fatal=(
             CRASH.format("A01", 1) + ".*crash in onCreate", CRASH.format("A01", 2) + ".*crash after a stop", CRASH.format("A01", 3) + ".*crash in the back",
             CRASH.format("A02", 4), CRASH.format("A03", 5), "FATAL EXCEPTION: ",
             r"atl: app failed: D02 -: .*in a delivery", r"atl: D02 again, [248] times: .*in a delivery", *HUNG)),
         # the VM is held for 9 s, and the app hangs on after that
         Scenario("stuck", [
             Step("English", control=window("override", language="en")),
-            Step("hang", control=start("hang", "MainActivity", "hang", {"ATL_WATCH_LIMITS": "2000,30000"}), ok=("nav: container shown hang", "hang ready")),
+            Step("hang", control=start("hang", "MainActivity", "hang"), ok=("nav: container shown hang", "hang ready")),
             Step("the VM stuck", tap="hold collection", ok=("window: open D01 Dine isn't responding",), ui=("Quit Dine", "Wait"), timeout=QUICK),
             Step("Wait", tap="Wait", ok=("window: D01 answered Wait", "window: none open"), timeout=QUICK),
             Step("the VM answers, the app doesn't", ok=("atl: vm answers", *QUESTION), fail=("window: open D01",), timeout=30),
             Step("Close", tap="Close", ok=("window: A07 answered Close", "nav: app ended hang 10"), ui=("Add App",), timeout=30),
-        ], needs_clean=True, fatal=(r"atl: app failed: D01 -: the VM hasn't answered", *HUNG)),
+        ], needs_clean=True, env={"ATL_WATCH_LIMITS": "2000,30000"}, fatal=(r"atl: app failed: D01 -: the VM hasn't answered", *HUNG)),
+        *(no_vm(step, why) for step, why in (("options", "the VM's options can't be made"), ("setup", "ATL can't be set up in the VM"))),
+        Scenario("no-vm-waiting", [
+            Step("English", control=window("override", language="en")),
+            Step("an app before the VM", control=start("widgets", "TextActivity", "text"), ok=("nav: container shown text",), timeout=QUICK),
+            Step("in the back", control="minimize", ok=("nav: container dismissed home",), timeout=QUICK),
+            Step("a second", control=start("dialog", "LateActivity", "late"), ok=("nav: container shown late",), timeout=QUICK),
+            Step("closed", control="close dev/dialog.apk", ok=("nav: app ending late", "nav: container dismissed exit"), timeout=QUICK),
+            Step("a third", control=start("watch", "MainActivity", "watch"), ok=("nav: container shown watch",), timeout=QUICK),
+            Step("no VM", ok=("window: open D03 ", "nav: app ended text 0", "nav: app ended late 0", "nav: app ended watch 0"), timeout=QUICK),
+            Step("one window", control="windows", says=codes("D03")),
+            Step("Close", tap="Close", ok=("window: none open",), ui=("Add App",), timeout=QUICK),
+        ], needs_clean=True, env={"DINE_HOLD_VM": "15", "DINE_FAIL_VM": "setup"}, fatal=NO_VM),
+        # a failure on a thread of no app, before any app
+        Scenario("outside-early", [
+            VM,
+            Step("English", control=window("override", language="en")),
+            Step("a thread throws", control="throw", ok=("window: open D02 Error in Dine",), ui=("Details", "Close"), timeout=QUICK),
+            Step("Close", tap="Close", ok=("window: none open",), ui=("Add App",), timeout=QUICK),
+        ], needs_clean=True, fatal=("FATAL EXCEPTION: ", r"atl: app failed: D02 -: .*thrown by the dev control")),
+        *(night(style, bits) for style, bits in (("dark", 32), ("light", 16))),
         # held for 20 s
         Scenario("stuck-quits", [
             Step("English", control=window("override", language="en")),
-            Step("hang", control=start("hang", "MainActivity", "hang", {"ATL_WATCH_LIMITS": "2000,30000", "DINE_STUCK_LIMIT": "5"}),
+            Step("hang", control=start("hang", "MainActivity", "hang"),
                  ok=("nav: container shown hang", "hang ready")),
             Step("the VM stuck", tap="hold long", ok=("window: open D01 ",), timeout=QUICK),
             Step("its report", control="reports", says=r"code: D01\\n"),
             Step("Wait", tap="Wait", ok=("window: D01 answered Wait",), timeout=QUICK),
             Step("the window again", ok=("window: open D01 ",), timeout=QUICK),
             Step("no answer", ok=("window: D01 unanswered", "nav: Dine quits: the VM is stuck"), timeout=QUICK),
-        ], needs_clean=True, quits=True, fatal=(r"atl: app failed: D01 -: the VM hasn't answered",)),
+        ], needs_clean=True, env={"ATL_WATCH_LIMITS": "2000,30000", "DINE_STUCK_LIMIT": "5"}, quits=True, fatal=(r"atl: app failed: D01 -: the VM hasn't answered",)),
         # last, in a process of its own: the server's lldb on the running app
         Scenario("lldb", [
             Step("attach", dbg=("attach", {}), says="attached to pid", timeout=120),
@@ -475,9 +526,9 @@ def gone(app: str, pid: int) -> bool:
     return True
 
 
-def run(app: str, names: list[str], relaunch: Callable[[], int], out=print) -> int:
-    """Relaunches before the first scenario and before one that needs a fresh process; exit 1 at the
-    first failure."""
+def run(app: str, names: list[str], relaunch: Callable[[dict[str, str]], int], out=print) -> int:
+    """relaunch takes the variables of the launch. It runs before the first scenario and before one that needs a fresh process or other variables;
+    exit 1 at the first failure."""
     debugged: list[tuple[str, dict]] = []
     try:
         return _run(app, names, relaunch, out, debugged)
@@ -487,7 +538,7 @@ def run(app: str, names: list[str], relaunch: Callable[[], int], out=print) -> i
             client.call(cmd, args)
 
 
-def _run(app: str, names: list[str], relaunch: Callable[[], int], out, debugged: list[tuple[str, dict]]) -> int:
+def _run(app: str, names: list[str], relaunch: Callable[[dict[str, str]], int], out, debugged: list[tuple[str, dict]]) -> int:
     scenarios = table(app)
     known = {sc.name: sc for sc in scenarios}
     unknown = [n for n in names if n not in known]
@@ -495,11 +546,11 @@ def _run(app: str, names: list[str], relaunch: Callable[[], int], out, debugged:
         raise DineError(f"no smoke scenario {', '.join(unknown)}; there are: {', '.join(known)}")
     chosen = [known[n] for n in names] if names else scenarios
     begin = time.monotonic()
-    pid, ran = None, False
+    pid, ran, env = None, False, {}
     for sc in chosen:
-        if pid is None or (sc.needs_clean and ran):
+        if pid is None or (sc.needs_clean and ran) or sc.env != env:
             t = time.monotonic()
-            pid, ran = relaunch(), False
+            pid, ran, env = relaunch(sc.env), False, sc.env
             resp = client.call("wait", {"log_re": [STARTUP[app]], "since": "mark"}, timeout=30)
             if resp["code"]:
                 out(f"relaunch: FAILED waiting for {STARTUP[app]!r}\n{resp['text']}")

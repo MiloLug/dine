@@ -53,6 +53,7 @@ def _ios(sub):
     t = s.add_parser("launch", help="launch through DVT (kills a running instance); prints the pid")
     t.add_argument("app", nargs="?", default="Dine")
     t.add_argument("--suspended", action="store_true", help="wait for a debugger before running any code")
+    t.add_argument("--no-vm", action="store_true", help="no VM until an app starts: the art screen's runs need the process's only one")
     t.set_defaults(func=_ios_launch)
 
     t = s.add_parser("ps", help="running processes (default: the app's)")
@@ -87,7 +88,7 @@ def _ios(sub):
 
 
 def _ios_launch(a) -> int:
-    print(f"launched {a.app} pid {client.launch(a.app, a.suspended)}")
+    print(f"launched {a.app} pid {client.launch(a.app, a.suspended, {"DINE_NO_VM": "1"} if a.no_vm else None)}")
     return 0
 
 
@@ -98,7 +99,7 @@ def _ios_run(a) -> int:
         client.note("killing", f"killing pid {proc['pid']} before reinstalling", mark=True)
         ios.kill(proc["pid"])
     rc = ios.cmd_install(a.app)
-    return rc or _ios_launch(argparse.Namespace(app=a.app, suspended=False))
+    return rc or _ios_launch(argparse.Namespace(app=a.app, suspended=False, no_vm=False))
 
 
 def _ios_ps(a):
@@ -260,7 +261,7 @@ def _test_smoke(a) -> int:
     on_phone("tools/dine test smoke", atl=True)
     iosdrive.Phone()   # the debug server's ios session; refuses one that is stale, attached or another target's
     st = client.call("status", timeout=10)
-    return smoke.run(st["app"], a.names, lambda: _relaunch(st))
+    return smoke.run(st["app"], a.names, lambda env: _relaunch(st, env={**iosdrive.TEST_ENV, **env}))
 
 
 def _test_unit(a):
@@ -434,7 +435,7 @@ def _dbg(sub):
                    else _request(a, "fake", {"action": a.fake_action, "text": a.text, "delay": a.delay}))
 
 
-def _relaunch(st: dict, activity: str | None = None) -> int:
+def _relaunch(st: dict, activity: str | None = None, env: dict[str, str] | None = None) -> int:
     """ios: syslog on, `ios launch`; gtk, headless: the server kills and launches ATL. Then wait for the
     UI agent (ios), the gtk agent or the first layout (headless) to show the UI; the pid."""
     app = st["app"]
@@ -455,7 +456,7 @@ def _relaunch(st: dict, activity: str | None = None) -> int:
         resp = client.call("syslog_start", {"debug": False, "subsystem": None})
         if resp["code"]:
             raise DineError(resp["text"])
-        pid = client.launch(app, False)
+        pid = client.launch(app, False, env)
     deadline = time.monotonic() + 30
     while (resp := client.call("ui_ls", timeout=10))["code"] or resp["text"].endswith("(no accessibility elements)"):
         if time.monotonic() > deadline:

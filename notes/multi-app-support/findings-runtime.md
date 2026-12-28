@@ -255,6 +255,8 @@ phone. The one-runtime rule and the second-VM options are in
   instead of 277 (medians of 3 fresh Dines, dev build, 2026-12-28). M (phone)
 - iOS gives a process 506764 mappings of its own; the next `mmap` fails with `ENOMEM`. Dine with
   Gravity Defied running has 735 regions after a minute (2026-12-28). M (phone)
+- The same change takes the JNI global reference (`NewGlobalRef` and `DeleteGlobalRef`) from 85 to 90 ns at the end
+  of a table with 1000 references and from 91 to 89 in a hole of it, with the same instructions (2026-12-28). M (phone)
 - Dine's memory limit on the iPhone 13 is 2097 MB: `phys_footprint` plus `limit_bytes_remaining`
   (`TASK_VM_INFO`) gives it at every step, and `os_proc_available_memory()` equals
   `limit_bytes_remaining` within 3 MB. Touching 32 MB steps, the one memory-pressure event (critical)

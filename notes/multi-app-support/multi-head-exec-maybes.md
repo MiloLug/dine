@@ -9,10 +9,10 @@ second VM from bundled ART copies is rejected ("too complicated").
 
 ## Why one VM per launch
 
-- The first `dine_atl_run` creates ATL's VM; each later one starts its app in that VM. It refuses
-  while the first run starts (`atl is still starting, or failed to`) and when the art screen made
-  the VM (`atl needs a process without a VM: relaunch Dine`): that VM lacks ATL's class and
-  library paths. A package runs once per VM: a second start of it ends with `exited` -1.
+- Dine makes ATL's VM when it opens (`dine_atl_open`), and each app starts in that VM; one tapped before the VM
+  is there waits for it. When the art screen made the VM, no app starts (`atl: this process's VM isn't ATL's`):
+  that VM lacks ATL's class and library paths. A package runs once per VM: a second start of it ends with
+  `ended` -1.
 - ART allows one runtime per process: `Runtime::Create` fails while `Runtime::instance_` is set,
   whichever thread calls it. There is no VM per thread.
 - On Linux each ATL launch is its own process, so the limit never shows. iOS apps can't spawn
@@ -33,8 +33,8 @@ second VM from bundled ART copies is rejected ("too complicated").
   - ATL's native globals survive;
   - a failure is an ART FATAL, which kills Dine.
 
-  artbridge needs changes too: `gAtlStarted` never resets, `dine_atl_run` refuses once any VM
-  state is set, and the thread of a failed `CreateVm` parks for good.
+  artbridge needs changes too: `gAtl` and `gVmState` never go back to `kNone`, `dine_atl_open` refuses
+  once any VM state is set, and the thread of a failed `CreateVm` parks for good.
 - **Two VMs at once.** This needs a second copy of ART's code and statics, for example ART built
   as a renamed dynamic library instead of the static `libart.a`. The copy also needs its own
   libjavacore, libopenjdk and ATL native code, which hold per-VM statics. Untested. Both copies

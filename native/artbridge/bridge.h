@@ -15,8 +15,8 @@ namespace dine {
 
 os_log_t Log();
 
-// The process has one VM. Runs attach to it once it's ready; ATL needs its own class path from
-// creation on, so it only starts on a process with no VM yet.
+// The process has one VM: ATL's, or in dev builds that of an art run, since each needs its own class path from
+// creation on.
 enum class VmState { kNone, kCreating, kReady, kFailed };
 
 extern std::mutex gLock;
@@ -39,18 +39,19 @@ bool StartVmThread(void *(*body)(void *), void *arg);
 
 #ifdef DINE_DEV
 void DevVmArgs(const std::string &resource_dir, std::string &boot_class_path, std::vector<std::string> &args);
-// On the first app's ATL main thread: at its start, once the VM exists, and as it ends.
-void DevAtlThreadStarted();
-void DevAtlVmCreated();
-void DevAtlExited();
-// On a later app's main thread, at its start.
+// On the VM's thread, before anything of ATL's: the rows' variables, and DINE_HOLD_VM.
+void DevAtlVmStarts();
+// DINE_FAIL_VM names this step.
+bool DevAtlFails(const char *step);
+// On an app's main thread, attached, at its start; and as it exits. The first app's stack is measured.
 void DevAtlAppStarted();
+void DevAtlAppExits();
 #else
 inline void DevVmArgs(const std::string &, std::string &, std::vector<std::string> &) {}
-inline void DevAtlThreadStarted() {}
-inline void DevAtlVmCreated() {}
-inline void DevAtlExited() {}
+inline void DevAtlVmStarts() {}
+inline bool DevAtlFails(const char *) { return false; }
 inline void DevAtlAppStarted() {}
+inline void DevAtlAppExits() {}
 #endif
 
 }  // namespace dine

@@ -184,7 +184,7 @@ void *VmThread(void *arg) {
 }
 
 bool gAtlExited = false;
-// the first app's ATL main thread's stack, for AtlProbe
+// the first app's main thread's stack, for AtlProbe; null until then
 char *gAtlStackLow = nullptr;
 char *gAtlStackTop = nullptr;
 
@@ -211,9 +211,16 @@ void AtlProbe(const char *phase) {
   mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
   kern_return_t kr = task_info(mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&info), &count);
   if (kr != KERN_SUCCESS) return os_log_error(Log(), "atl probe %{public}s: task_info %d", phase, kr);
+  size_t used = 0, size = 0;
+  {
+    std::lock_guard<std::mutex> lock(gLock);  // the stack stays while it is held
+    if (gAtlStackLow && !gAtlExited) {
+      used = AtlStackUsed();
+      size = gAtlStackTop - gAtlStackLow;
+    }
+  }
   os_log(Log(), "atl probe %{public}s: stack used %zu KiB of %zu KiB, phys_footprint %llu MiB, peak %lld MiB",
-         phase, AtlStackUsed() >> 10, static_cast<size_t>(gAtlStackTop - gAtlStackLow) >> 10,
-         info.phys_footprint >> 20, info.ledger_phys_footprint_peak >> 20);
+         phase, used >> 10, size >> 10, info.phys_footprint >> 20, info.ledger_phys_footprint_peak >> 20);
 }
 
 }  // namespace
@@ -226,25 +233,35 @@ void DevVmArgs(const std::string &resource_dir, std::string &boot_class_path, st
   args.push_back("-Xcheck:jni");
 }
 
-void DevAtlThreadStarted() {
-  {
-    std::lock_guard<std::mutex> lock(gLock);
-    gAtlStackTop = static_cast<char *>(pthread_get_stackaddr_np(pthread_self()));
-    gAtlStackLow = gAtlStackTop - pthread_get_stacksize_np(pthread_self());
-  }
-  AtlProbe("before vm");
+void DevAtlVmStarts() {
   // the first layout's dump and the freed lines, for the phone's rows (demo:main-ios, views:main-ios)
   setenv("ATL_DUMP_VIEWTREE", "1", 1);
+  AtlProbe("before vm");
+  if (const char *seconds = getenv("DINE_HOLD_VM")) {
+    os_log(Log(), "atl vm held");
+    usleep(static_cast<useconds_t>(atof(seconds) * 1e6));
+  }
 }
 
-void DevAtlVmCreated() { AtlProbe("vm created"); }
+bool DevAtlFails(const char *step) {
+  const char *fails = getenv("DINE_FAIL_VM");
+  return fails && !strcmp(fails, step);
+}
 
-// the stack figures stay the first app's thread's
-void DevAtlAppStarted() { AtlProbe("app started"); }
+void DevAtlAppStarted() {
+  {
+    std::lock_guard<std::mutex> lock(gLock);
+    if (!gAtlStackLow) {
+      gAtlStackTop = static_cast<char *>(pthread_get_stackaddr_np(pthread_self()));
+      gAtlStackLow = gAtlStackTop - pthread_get_stacksize_np(pthread_self());
+    }
+  }
+  AtlProbe("app started");
+}
 
-void DevAtlExited() {
+void DevAtlAppExits() {
   std::lock_guard<std::mutex> lock(gLock);
-  gAtlExited = true;
+  if (pthread_get_stackaddr_np(pthread_self()) == gAtlStackTop) gAtlExited = true;
 }
 
 }  // namespace dine
@@ -296,13 +313,24 @@ int dine_art_run(const char *resource_dir, const char *data_dir, const char *cla
   return 0;
 }
 
-void dine_atl_probe(void) {
+void dine_atl_probe(void) { dine::AtlProbe("now"); }
+
+int dine_atl_throw(void) {
   using namespace dine;
-  std::lock_guard<std::mutex> lock(gLock);
-  if (!gAtlStackLow) return os_log_error(Log(), "atl probe: atl not started");
-  // its stack is gone
-  if (gAtlExited) return os_log_error(Log(), "atl probe: the atl thread has exited");
-  AtlProbe("now");
+  {
+    std::lock_guard<std::mutex> lock(gLock);
+    if (gVmState != VmState::kReady) return -1;
+  }
+  auto body = [](void *) -> void * {
+    JavaVMAttachArgs args = {JNI_VERSION_1_6, const_cast<char *>("dine-throws"), nullptr};
+    JNIEnv *env;
+    if (gVm->AttachCurrentThread(&env, &args) != JNI_OK) return nullptr;
+    jclass exception = env->FindClass("java/lang/IllegalStateException");
+    env->ThrowNew(exception, "thrown by the dev control");
+    gVm->DetachCurrentThread();  // hands the pending exception to the uncaught handler
+    return nullptr;
+  };
+  return StartVmThread(body, nullptr) ? 0 : -1;
 }
 
 const char *dine_atl_dump(struct atl_app *app) {

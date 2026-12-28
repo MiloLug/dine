@@ -16,6 +16,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <condition_variable>
 #include <memory>
 #include <string>
 #include <vector>
@@ -198,87 +199,91 @@ bool StartVmThread(void *(*body)(void *), void *arg) {
 
 namespace {
 
+// written before the VM's thread starts, constant afterwards
+struct AtlFiles {
+  std::string resource_dir, cache_dir, api_impl, framework_res;
+} gFiles;
+
 struct AtlRun {
-  std::string resource_dir, atl_dir, prefix_dir, cache_dir, apk, activity;
+  std::string apk, activity;
   dine_atl_window window;
   atl_app *app;
-  std::string api_impl, framework_res;  // in atl_dir
-
-  atl_embedded_config Config() {
-    api_impl = atl_dir + "/api-impl.jar";
-    framework_res = atl_dir + "/framework-res.apk";
-    return {
-        .api_impl_jar = api_impl.c_str(),
-        .framework_res_apk = framework_res.c_str(),
-        .apk = apk.c_str(),
-        .activity = activity.empty() ? nullptr : activity.c_str(),
-        .window_width = window.width,
-        .window_height = window.height,
-        .density_dpi = window.density_dpi,
-        .night = window.night,
-        .surface = window.view,
-        .app = app,
-    };
-  }
 };
 
-bool gAtlStarted = false;
-bool gAtlReady = false;  // ATL's VM is up: each later run gets an app thread of its own
+atl_embedded_config Config(const dine_atl_window &window) {
+  return {
+      .api_impl_jar = gFiles.api_impl.c_str(),
+      .framework_res_apk = gFiles.framework_res.c_str(),
+      .window_width = window.width,
+      .window_height = window.height,
+      .density_dpi = window.density_dpi,
+      .night = window.night,
+  };
+}
 
-// the first run: creates the VM, then runs its app
-void *AtlThread(void *arg) {
-  std::unique_ptr<AtlRun> run(static_cast<AtlRun *>(arg));
-  os_log(Log(), "atl start");
-  DevAtlThreadStarted();
-  atl_embedded_app_starts(run->app);
+enum class Atl { kNone, kMaking, kReady, kFailed };
+Atl gAtl = Atl::kNone;  // under gLock; kReady and kFailed are final
+std::condition_variable gAtlChanged;
 
-  atl_embedded_config config = run->Config();
+void SetAtl(Atl state) {
+  {
+    std::lock_guard<std::mutex> lock(gLock);
+    gAtl = state;
+    if (state == Atl::kFailed) gVmState = VmState::kFailed;
+  }
+  gAtlChanged.notify_all();
+}
+
+void NoVm(const char *why) {
+  os_log_error(Log(), "atl: no VM: %{public}s", why);
+  atl_embedded_no_vm(why);
+  SetAtl(Atl::kFailed);
+}
+
+// makes the VM and sets ATL up in it, for the apps' threads to attach to
+void *AtlVmThread(void *) {
+  os_log(Log(), "atl vm start");
+  DevAtlVmStarts();
+  const atl_embedded_config config = Config({});
   int n_options;
   JavaVMOption *options = atl_embedded_vm_options(&config, &n_options);
-  if (!options) {
-    os_log_error(Log(), "atl options failed");
-    {
-      std::lock_guard<std::mutex> lock(gLock);
-      gVmState = VmState::kNone;
-    }
-    DevAtlExited();
-    atl_embedded_no_vm();
-    atl_embedded_start_failed(run->app, "the VM's options can't be made");
+  if (!options || DevAtlFails("options")) {
+    NoVm("the VM's options can't be made");
     return nullptr;
   }
   // *:i: ATL logs its lifecycle (onResume) at info
-  JNIEnv *env = CreateVm(run->resource_dir, run->cache_dir, "*:i", options, n_options);
+  JNIEnv *env = CreateVm(gFiles.resource_dir, gFiles.cache_dir, "*:i", options, n_options);
   atl_embedded_vm_options_free(options, n_options);
   if (!env) {
-    DevAtlExited();
-    atl_embedded_no_vm();
-    atl_embedded_start_failed(run->app, "the VM can't be made");
+    NoVm("the VM can't be made");
     ParkFailedVmThread();
   }
-  DevAtlVmCreated();
-
-  int rc = -1;
-  if (atl_embedded_vm_init(env, &config) == 0) {
-    {
-      std::lock_guard<std::mutex> lock(gLock);
-      gAtlReady = true;
-    }
-    rc = atl_embedded_main(env, &config);  // its listener hears of the end
+  if (atl_embedded_vm_init(env) != 0 || DevAtlFails("setup")) {
+    NoVm("ATL can't be set up in the VM");
   } else {
-    atl_embedded_no_vm();
-    atl_embedded_start_failed(run->app, "the VM can't be set up");
+    os_log(Log(), "atl vm ready");
+    SetAtl(Atl::kReady);
   }
-  os_log(Log(), "atl main returned %d", rc);
   // ART aborts the process when a thread it knows exits attached
   gVm->DetachCurrentThread();
-  DevAtlExited();
   return nullptr;
 }
 
-// a later run: its app on a new thread attached to the VM
+// an app, on its Android main thread
 void *AtlAppThread(void *arg) {
   std::unique_ptr<AtlRun> run(static_cast<AtlRun *>(arg));
+  os_log(Log(), "atl app start %{public}s", run->apk.substr(run->apk.rfind('/') + 1).c_str());
   atl_embedded_app_starts(run->app);
+  bool ready;
+  {
+    std::unique_lock<std::mutex> lock(gLock);
+    gAtlChanged.wait(lock, [] { return gAtl != Atl::kMaking; });
+    ready = gAtl == Atl::kReady;
+  }
+  if (!ready) {
+    atl_embedded_no_start(run->app);
+    return nullptr;
+  }
   JavaVMAttachArgs args = {JNI_VERSION_1_6, const_cast<char *>("main"), nullptr};
   JNIEnv *env;
   if (gVm->AttachCurrentThread(&env, &args) != JNI_OK) {
@@ -286,12 +291,16 @@ void *AtlAppThread(void *arg) {
     atl_embedded_start_failed(run->app, "its main thread can't attach to the VM");
     return nullptr;
   }
-  os_log(Log(), "atl app start");
   DevAtlAppStarted();
-  atl_embedded_config config = run->Config();
+  atl_embedded_config config = Config(run->window);
+  config.apk = run->apk.c_str();
+  config.activity = run->activity.empty() ? nullptr : run->activity.c_str();
+  config.surface = run->window.view;
+  config.app = run->app;
   int rc = atl_embedded_main(env, &config);  // its listener hears of the end
   os_log(Log(), "atl app main returned %d", rc);
   gVm->DetachCurrentThread();
+  DevAtlAppExits();
   return nullptr;
 }
 
@@ -303,35 +312,43 @@ atl_app *dine_atl_app_new(const atl_embedded_listener *listener) { return atl_em
 // Temporary (:=general-todo::DINE-18=:)
 int dine_atl_reset_permissions(const char *prefix_dir) { return atl_embedded_reset_permissions(prefix_dir); }
 
-int dine_atl_run(const char *resource_dir, const char *atl_dir, const char *prefix_dir,
-                 const char *cache_dir, const char *apk, const char *activity,
-                 const dine_atl_window *window, atl_app *app) {
+void dine_atl_open(const char *resource_dir, const char *atl_dir, const char *prefix_dir, const char *cache_dir,
+                   const dine_atl_window *screen, const atl_embedded_vm_listener *listener) {
   using namespace dine;
-  std::lock_guard<std::mutex> lock(gLock);
-  if (gAtlStarted && !gAtlReady) {
-    os_log_error(Log(), "atl is still starting, or failed to: relaunch Dine if no app comes up");
-    return -1;
+  {
+    std::lock_guard<std::mutex> lock(gLock);
+    if (gVmState != VmState::kNone) {
+      os_log_error(Log(), "atl: this process has a VM already: relaunch Dine");
+      return;
+    }
+    gVmState = VmState::kCreating;
+    gAtl = Atl::kMaking;
+    if (gOutput < 0) RedirectOutput();
   }
-  if (!gAtlStarted && gVmState != VmState::kNone) {
-    os_log_error(Log(), "atl needs a process without a VM: relaunch Dine");
-    return -1;
+  const atl_embedded_config config = Config(*screen);
+  if (atl_embedded_open(&config, prefix_dir, listener) != 0) {
+    return NoVm(prefix_dir ? "Dine's directory can't be opened" : "iOS gives no Application Support directory");
   }
-  if (gOutput < 0) RedirectOutput();
-  auto *run = new AtlRun{resource_dir, atl_dir, prefix_dir, cache_dir, apk, activity ? activity : "", *window, app};
-  if (gAtlReady) {
-    if (!StartVmThread(AtlAppThread, run)) {
-      delete run;
+  if (!resource_dir || !atl_dir || !cache_dir) {
+    return NoVm(!resource_dir ? "Dine's bundle has no art/" : !atl_dir ? "Dine's bundle has no atl/" : "iOS gives no Caches directory");
+  }
+  gFiles = {resource_dir, cache_dir, std::string(atl_dir) + "/api-impl.jar", std::string(atl_dir) + "/framework-res.apk"};
+  if (!StartVmThread(AtlVmThread, nullptr)) NoVm("the VM gets no thread");
+}
+
+int dine_atl_run(const char *apk, const char *activity, const dine_atl_window *window, atl_app *app) {
+  using namespace dine;
+  {
+    std::lock_guard<std::mutex> lock(gLock);
+    if (gAtl == Atl::kNone) {
+      os_log_error(Log(), "atl: this process's VM isn't ATL's: relaunch Dine");
       return -1;
     }
-    return 0;
   }
-  // startup.c opens the prefix from it; set before any ATL thread reads the environment
-  setenv("DINE_PREFIX", prefix_dir, 1);
-  if (!StartVmThread(AtlThread, run)) {
+  auto *run = new AtlRun{apk, activity ? activity : "", *window, app};
+  if (!StartVmThread(AtlAppThread, run)) {
     delete run;
     return -1;
   }
-  gAtlStarted = true;
-  gVmState = VmState::kCreating;
   return 0;
 }

@@ -126,9 +126,9 @@ async def _bundle_id(rsd, app: str) -> str:
     raise DineError(f"{base} isn't installed on the phone: tools/dine ios run {app}")
 
 
-def launch(app: str, suspended: bool = False) -> int:
-    """Launch through DVT (kills a running instance first), with uidrive's agent injected and Dine's
-    dev control on CONTROL_PORT unless DINE_RELEASE=1; returns the pid."""
+def launch(app: str, suspended: bool = False, env: dict[str, str] | None = None) -> int:
+    """Launch through DVT (kills a running instance first), with uidrive's agent injected, Dine's
+    dev control on CONTROL_PORT and `env`, or with DINE_RELEASE=1 none of the three; returns the pid."""
     import uidrive.client
     import uidrive.ios
     from pymobiledevice3.dtx.exceptions import DTXNsError
@@ -138,7 +138,7 @@ def launch(app: str, suspended: bool = False) -> int:
     async def run(rsd):
         bundle = await _bundle_id(rsd, app)
         return await uidrive.ios.launch(rsd, bundle, port=uidrive.ios.DEFAULT_PORT, dylib=AGENT_DYLIB,
-                                        env=None if release() else {"DINE_CONTROL_PORT": str(CONTROL_PORT)},
+                                        env=None if release() else {"DINE_CONTROL_PORT": str(CONTROL_PORT), **(env or {})},
                                         suspended=suspended, inject=not release())
     try:
         return _with_rsd(run, timeout=90)   # past the launch's own 60 s
@@ -394,10 +394,12 @@ DEV_MARKERS = {
               "JNI_OnLoad_initoverflow",
               "JNI_OnLoad_unstarted", "JNI_OnLoad_releasedpages",   # native/dev/runtimetests
               "art probe ", "core-junit", "ma probe ",     # artbridge's dev*.cpp
-              "Dine native: ", "probe done ", "dine-0002-jni-args", "atl: can't create ",  # Sources/Dine/Dev
+              "Dine native: ", "probe done ", "dine-0002-jni-args",  # Sources/Dine/Dev
               "control: listening on 127.0.0.1:",   # Sources/Dine/Dev/DevControl.swift
               "nav: surface ",          # Navigation.swift's #if DEBUG
               "DINE_STUCK_LIMIT",       # DineWindows.swift's
+              "DINE_TEST_PREFIX",       # DevControl.swift's
+              "DINE_HOLD_VM", "DINE_FAIL_VM",   # artbridge's dev.cpp
               "ATL_DIALOG_ANSWERS", "ATL_DUMP_VIEWTREE", "ATL_TEST_MEDIA_SINK",
               "ATL_TEST_EXTRACTOR_INTERRUPTS", "ATL_TEST_EXTRACTOR_TRIES", "ATL_TEST_PLAYER_STALL_MS",
               "ATL_TEST_PLAYER_PAUSES_MS",

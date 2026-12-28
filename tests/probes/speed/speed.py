@@ -4,7 +4,8 @@
 
   phone    times, instructions and cycles in Dine on the phone (its dev build), five fresh Dines
   reads    on the phone, what a default costs to read by whose it is (RunReads.java), five fresh Dines
-  starts   the start of each app of the apps suite in a fresh Dine, five rounds
+  starts   the VM's creation, the start of each app of the apps suite as Dine's first one, and that of a
+           second app beside it, five rounds
   counts   instructions and allocations per operation on Linux, under callgrind, whatever else the PC does
   linux    the times on Linux, five fresh dalvikvms: only a hint unless the PC is idle
   compare A B   two result files: does each median of B lie within the spread of A's and B's runs
@@ -45,7 +46,7 @@ FEW, TIMES = 50_000, 5
 FEW_OF_SLOW = {"get-property": 2_000, "reentrant-lock": 5_000}
 VM_ARGS = ["-Xint", "-Xusejit:false", "-Xnorelocate", "-XX:DumpNativeStackOnSigQuit:false"]   # artbridge's
 NS = {"ns": 1, "us": 1e3, "ms": 1e6, "s": 1e9}
-ATL_START, VM_CREATED = "atl start", "art vm created"
+VM_START, VM_READY, APP_START = "atl vm start", "atl vm ready", "atl app start"
 RESUMED, LAID_OUT = "- onResume - yay!", "viewtree: end"
 
 
@@ -130,7 +131,7 @@ def on_phone(what: str, main: str, parse: Callable[[list[str]], dict[str, float]
     try:
         for i in range(RUNS):
             time.sleep(REST)
-            run = iosdrive.Run(device, runios.art_line({"jar": "speed.jar", "main": main}, "*:i"), log_dir() / f"{what}-{i}.log")
+            run = iosdrive.Run(device, runios.art_line({"jar": "speed.jar", "main": main}, "*:i"), log_dir() / f"{what}-{i}.log", runios.ENV)
             try:
                 if run.error:
                     raise SystemExit(f"Dine's control refused the run: {run.error}")
@@ -148,16 +149,24 @@ def on_phone(what: str, main: str, parse: Callable[[list[str]], dict[str, float]
     return collect(runs)
 
 
-def milestones(events: Path, pid: int, after: int) -> dict[str, float]:
-    """Seconds from Dine's start of the app to each milestone, by the phone's times of its log lines."""
-    first: dict[str, float] = {}
+def milestones(events: Path, pid: int, after: int) -> list[tuple[str, float]]:
+    """Dine's marks in their order, each with the phone's time of its log line."""
+    found = []
     with open(events) as f:
         for ev in map(json.loads, f):
             if ev["seq"] > after and ev["src"] == "syslog" and (ev.get("data") or {}).get("pid") == pid:
-                for mark in (ATL_START, VM_CREATED, RESUMED, LAID_OUT):
-                    if mark in ev["text"]:
-                        first.setdefault(mark, ev["data"]["device_ts"])
-    return {mark: ts - first[ATL_START] for mark, ts in first.items() if mark != ATL_START}
+                found += [(mark, ev["data"]["device_ts"]) for mark in (VM_START, VM_READY, APP_START, RESUMED, LAID_OUT)
+                          if mark in ev["text"]]
+    return found
+
+
+def since(marks: list[tuple[str, float]], start: str, nth: int = 0) -> dict[str, float]:
+    """Seconds from the nth `start` to the first of each other mark after it."""
+    i = [n for n, (mark, _) in enumerate(marks) if mark == start][nth]
+    first: dict[str, float] = {}
+    for mark, ts in marks[i + 1:]:
+        first.setdefault(mark, ts - marks[i][1])
+    return first
 
 
 def starts() -> dict[str, list[float]]:
@@ -167,23 +176,36 @@ def starts() -> dict[str, list[float]]:
     cli.on_phone("speed.py starts", atl=True)
     device = iosdrive.Phone()
     found: dict[str, list[float]] = {}
+
+    def shown(run: iosdrive.Run, name: str, n: int) -> None:
+        """Starts the app and waits for the n-th first layout."""
+        run.request(iosdrive.start_line(f"dev/{table[name]['apk']}", table[name]["activity"], name))
+        if run.wait(lambda lines: True if sum(t == LAID_OUT for _, t in lines) >= n else None, 60) is None:
+            raise SystemExit(f"{name}: no first layout in 60 s")
+        time.sleep(1)
+
     try:
         for i in range(RUNS):
             for name in names:
-                app = table[name]
                 after = iosdrive.client.call("status", timeout=10)["cursor"]
-                line = iosdrive.start_line(f"dev/{app['apk']}", app["activity"], name, {})
-                run = iosdrive.Run(device, line, log_dir() / f"start-{name}-{i}.log")
+                run = iosdrive.Run(device, "ping", log_dir() / f"start-{name}-{i}.log")
                 try:
-                    if run.error or run.wait(lambda lines: True if any(t == LAID_OUT for _, t in lines) else None, 60) is None:
-                        raise SystemExit(f"{name}: {run.error or 'no first layout in 60 s'}")
+                    if run.wait(lambda lines: True if any(t == VM_READY for _, t in lines) else None, 60) is None:
+                        raise SystemExit("no VM in 60 s")
                     time.sleep(1)
+                    shown(run, name, 1)
+                    if name == names[0]:
+                        run.request("minimize")
+                        time.sleep(1)
+                        shown(run, names[1], 2)
                     marks = milestones(device.events, run.pid, after)
                 finally:
                     run.close()
-                found.setdefault("vm created", []).append(marks[VM_CREATED])
-                found.setdefault(f"{name} resumed", []).append(marks[RESUMED])
-                found.setdefault(f"{name} laid out", []).append(marks[LAID_OUT])
+                found.setdefault("vm made", []).append(since(marks, VM_START)[VM_READY])
+                for title, nth in ((name, 0), (f"second, {names[1]}", 1))[:2 if name == names[0] else 1]:
+                    app = since(marks, APP_START, nth)
+                    found.setdefault(f"{title} resumed", []).append(app[RESUMED])
+                    found.setdefault(f"{title} laid out", []).append(app[LAID_OUT])
             print(f"starts: round {i + 1} of {RUNS} done", file=sys.stderr)
     finally:
         device.end()

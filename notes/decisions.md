@@ -259,7 +259,8 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   (phone views).
 - Several apps per VM: the loop slot has an instance per Android main thread (`struct loop_main`,
   `app->loop`; glib keeps one, gtk runs one app); the cli host runs each `-l`/`--instrument` group
-  on its own thread, artbridge each later `dine_atl_run`. An app ends through `host_app_end`
+  on its own thread, artbridge each `dine_atl_run`, and artbridge makes the VM on a thread of no app when Dine opens
+  (`dine_atl_open`), so nothing in the VM's setup may count on an app. An app ends through `host_app_end`
   (`Instrumentation.finish` ends its app, not the VM); every Instrumentation line carries
   `[<package>] `.
   `AsyncTask`'s executors are the calling app's. Upstream loop, host or Instrumentation edits are

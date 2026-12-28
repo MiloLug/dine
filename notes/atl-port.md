@@ -302,7 +302,7 @@ row, its APK in `apps/<pkg>/`), and the launcher reads the registry's rows (`not
   apps push --documents` puts it in Dine's Documents (needs `UIFileSharingEnabled`; unverified for a
   development-signed app on iOS 27).
 - The APK goes to `apps/<pkg>/` and the app's data to `data/<pkg>/`, both in the prefix
-  `Application Support/dine` that :=multi-app::MA1=:'s dev-screen runs already use (`dine_atl_run`'s
+  `Application Support/dine` that :=multi-app::MA1=:'s dev-screen runs already use (`dine_atl_open`'s
   `prefix_dir`).
 - The launcher reads the registry's rows (package, label, icon, launcher activity) in place of
   `AppLibrary`'s `apps` table, which stores `id` and `name`. The registry has no label or icon

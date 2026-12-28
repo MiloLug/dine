@@ -20,6 +20,25 @@ enum DevControl {
     @MainActor private static var navigator: Navigator?
     @MainActor private static var awake = UIBackgroundTaskIdentifier.invalid
 
+    /// Whether the VM is made when Dine opens. DINE_NO_VM at launch: only by the first app's start, since an `art` run
+    /// needs a VM of its own.
+    static let opensVM = getenv("DINE_NO_VM") == nil
+
+    /// DINE_TEST_PREFIX at launch: a prefix with no installs and no app data, not the one a person's own starts use.
+    static let testPrefix: URL? = {
+        guard getenv("DINE_TEST_PREFIX") != nil else { return nil }
+        let prefix = FileManager.default.temporaryDirectory.appendingPathComponent("dine-prefix")
+        try? FileManager.default.removeItem(at: prefix)
+        return prefix
+    }()
+
+    /// DINE_TEST_FIXTURES comes as a path in the bundle; nothing else runs yet that reads the environment.
+    static func vmOpens() {
+        if let fixtures = getenv("DINE_TEST_FIXTURES").map({ String(cString: $0) }), !fixtures.hasPrefix("/") {
+            setenv("DINE_TEST_FIXTURES", Bundle.main.bundleURL.appendingPathComponent(fixtures).path, 1)
+        }
+    }
+
     /// From the launcher's first appearance on; a launch without the port serves nothing.
     @MainActor static func attach(_ navigator: Navigator) {
         guard Self.navigator == nil else { return }
@@ -27,15 +46,12 @@ enum DevControl {
         guard let value = ProcessInfo.processInfo.environment["DINE_CONTROL_PORT"], let port = UInt16(value), port > 0 else {
             return
         }
-        // a control start's prefix: each launch starts from no installs and no app data
-        let prefix = FileManager.default.temporaryDirectory.appendingPathComponent("dine-prefix")
-        try? FileManager.default.removeItem(at: prefix)
-        let thread = Thread { serve(port: port, prefix: prefix) }
+        let thread = Thread { serve(port: port) }
         thread.name = "dine control"
         thread.start()
     }
 
-    private static func serve(port: UInt16, prefix: URL) {
+    private static func serve(port: UInt16) {
         let fd = socket(AF_INET, SOCK_STREAM, 0)
         guard fd >= 0 else { return log.error("control: socket: \(String(cString: strerror(errno)), privacy: .public)") }
         var one: Int32 = 1
@@ -64,7 +80,7 @@ enum DevControl {
             setsockopt(client, SOL_SOCKET, SO_SNDTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
             setsockopt(client, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout<Int32>.size))
             if let line = readLine(client) {
-                send(client, reply(line, prefix: prefix))
+                send(client, reply(line))
             }
             close(client)
         }
@@ -99,7 +115,7 @@ enum DevControl {
 
     /// On the server's thread: Navigator's calls only post to the apps' Android threads, so the main
     /// thread never waits on this one.
-    private static func reply(_ line: String, prefix: URL) -> [String: Any] {
+    private static func reply(_ line: String) -> [String: Any] {
         let verb = line.prefix { $0 != " " }
         let rest = line.dropFirst(verb.count).drop { $0 == " " }
         switch verb {
@@ -109,16 +125,15 @@ enum DevControl {
             guard let request = try? JSONSerialization.jsonObject(with: Data(rest.utf8)) as? [String: Any],
                   let apk = request["apk"] as? String
             else {
-                return ["error": "usage: start {\"apk\": \"dev/x.apk\", \"activity\": …, \"title\": …, \"env\": {…}}"]
+                return ["error": "usage: start {\"apk\": \"dev/x.apk\", \"activity\": …, \"title\": …}"]
             }
             let activity = request["activity"] as? String
             let title = request["title"] as? String ?? (apk as NSString).lastPathComponent
-            let env = request["env"] as? [String: String] ?? [:]
             return onMain { navigator in
                 if let front = navigator.devApps.first(where: { $0.front }), bundled(front.apk) != apk {
                     return ["error": "\(bundled(front.apk)) is in front: minimize it first"]
                 }
-                guard startBundledApk(navigator, apk, activity: activity, title: title, env: env, prefix: prefix) else {
+                guard startBundledApk(navigator, apk, activity: activity, title: title) else {
                     return ["error": "\(apk) didn't start: see Dine's atl: line"]
                 }
                 return ["ok": true]
@@ -149,7 +164,7 @@ enum DevControl {
                 return ["ok": true]
             }
         case "restore":
-            return rest.isEmpty ? restore() : restore(String(rest), prefix: prefix)
+            return rest.isEmpty ? restore() : restore(String(rest))
         case "settled":
             return ["ok": true, "settled": onMain { navigator in navigator.devSettled }]
         case "window":
@@ -169,7 +184,9 @@ enum DevControl {
         case "art":
             return art(rest)
         case "reports":
-            return ["ok": true, "reports": reports(in: [dinePrefix(), prefix].compactMap { $0 })]
+            return ["ok": true, "reports": reports()]
+        case "throw":
+            return dine_atl_throw() == 0 ? ["ok": true] : ["error": "there is no VM yet"]
         case "dump":
             let running = onMain { navigator in
                 rest.isEmpty ? navigator.devCurrentApp : navigator.devApps.first { bundled($0.apk) == rest }?.handle
@@ -234,11 +251,10 @@ enum DevControl {
     }
 
     /// The failure reports ATL wrote there (`atl_failure_report`), the oldest first: their names begin with the time.
-    private static func reports(in prefixes: [URL]) -> [[String: String]] {
-        prefixes.flatMap { prefix in
-            (try? FileManager.default.contentsOfDirectory(at: prefix.appendingPathComponent("reports"),
-                                                          includingPropertiesForKeys: nil)) ?? []
-        }
+    private static func reports() -> [[String: String]] {
+        guard let prefix = dinePrefix() else { return [] }
+        return ((try? FileManager.default.contentsOfDirectory(at: prefix.appendingPathComponent("reports"),
+                                                              includingPropertiesForKeys: nil)) ?? [])
         .sorted { $0.lastPathComponent < $1.lastPathComponent }
         .compactMap { file in
             (try? Data(contentsOf: file)).map { ["name": file.lastPathComponent, "text": String(decoding: $0, as: UTF8.self)] }
@@ -273,13 +289,13 @@ enum DevControl {
     }
 
     /// A running app's own tile brings it back.
-    private static func restore(_ apk: String, prefix: URL) -> [String: Any] {
+    private static func restore(_ apk: String) -> [String: Any] {
         onMain { navigator in
             guard let app = navigator.devApps.first(where: { bundled($0.apk) == apk }) else { return ["error": "\(apk) doesn't run"] }
             if let front = navigator.devApps.first(where: { $0.front }), front.apk != app.apk {
                 return ["error": "\(bundled(front.apk)) is in front: minimize it first"]
             }
-            startBundledApk(navigator, apk, activity: nil, title: app.name, prefix: prefix)
+            startBundledApk(navigator, apk, activity: nil, title: app.name)
             return ["ok": true]
         }
     }

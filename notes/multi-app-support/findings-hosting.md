@@ -11,9 +11,9 @@ Gone with :=multi-app::MA1=:, :=multi-app::MA2a=: and :=multi-app::MA2b=:: the d
 `<base>/<APK file name>_/` (`ANDROID_APP_DATA_DIR`, `_installed_apks_`) are the prefix
 (`$DINE_PREFIX`, default `~/.dine`) with `registry.sqlite`, `apps/<pkg>/` and `data/<pkg>/`, on iOS
 `Application Support/dine`; an app's identities line up (data dirs are keyed by package, and a run
-by `--package` gives gtk the package as its application id); `dine_atl_run` refuses a second call
-only while the first run starts or when the art screen made the VM, and a later call starts its app
-on a new 8 MiB thread in the same VM; the cli host runs several apps in one VM; the "Notes that
+by `--package` gives gtk the package as its application id); Dine makes its VM when it opens
+(`dine_atl_open`), and each `dine_atl_run` starts its app on a new 8 MiB thread in it, refused only when the
+art screen made the VM; the cli host runs several apps in one VM; the "Notes that
 assume one app per process" table names places those stages changed (`todo.md` has each stage).
 The rows below stay as the snapshot.
 
@@ -68,13 +68,10 @@ All C.
 
 ## Dine on iOS
 
-- `dine_atl_run` copies its arguments, starts a detached 8 MiB pthread, and refuses a second call
-  (`native/artbridge/artbridge.cpp:221-244`); `gAtlStarted` is never reset; when VM creation
-  fails, `CreateVm`'s thread reports `exited` and parks for good (`ParkFailedVmThread`). C
-- The thread sets `ANDROID_APP_DATA_DIR=<data_dir>/atl`, gets ATL's VM options for one APK
-  (`embedded.c:34`), creates the VM, then runs `atl_embedded_main`: `atl_vm_init`,
-  `atl_app_create(ui_window_new(surface))`, the main activity, and `CFRunLoopRun` on that thread
-  (`embedded.c:74-92`, `cfrunloop/loop.c:68,120`). C
+- `dine_atl_open` starts a thread that makes the VM and sets ATL up in it, once, when Dine opens. `dine_atl_run`
+  starts a detached 8 MiB pthread per app, which waits for the VM, attaches to it and runs `atl_embedded_main`:
+  the install, the main activity, and `CFRunLoopRun` on that thread. When the VM can't be made its thread parks for
+  good (`ParkFailedVmThread`), D03's window opens, and each app that waited ends (`artbridge.cpp`). C
 - VM options: `-Xint -Xusejit:false -Xnorelocate -XX:DumpNativeStackOnSigQuit:false
   -Djava.io.tmpdir=<data_dir>` plus ATL's four (`artbridge.cpp:115-118`); dev builds add
   `-Xcheck:jni` and the junit boot jars (`dev.cpp:214-220`). C
@@ -87,8 +84,7 @@ All C.
 - UIKit: a new `AppSurfaceView` per run, an `AppContainerController` presented full screen
   (`apps/Dine/Sources/Dine/Navigation.swift:59-86,181-191,271-313`). `Navigator` keeps the running
   apps by handle and shows one at a time. The running apps list is a placeholder ("Running apps / under construction",
-  `:372-418`). A later `dine_atl_run` starts its app in ATL's VM; it returns -1 while the first run starts and
-  when the art screen made the VM. C
+  `:372-418`). `dine_atl_run` returns -1 when the art screen made the VM. C
 - Not built: `RunningApps` (spec only, `notes/nav-gestures.md`), AtlView run states
   (:=general-todo::DINE-9=:), launcher tiles that launch (`LauncherView.swift:115-117`);
   `AppLibrary` stores `id` and `name` (`AppLibrary.swift:7-10`). C

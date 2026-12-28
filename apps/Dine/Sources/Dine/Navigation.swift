@@ -36,6 +36,11 @@ final class Navigator: ObservableObject {
         var closed = false  // by the user
     }
 
+    /// There is no VM and won't be: no app can run.
+    private struct NoVM {
+        let report: String?
+    }
+
     private var apps: [RunningApp] = []
     private var over: Set<String> = []  // the APKs that left the list (a second start: :=multi-app::MA4=:)
     private var current: OpaquePointer?  // the app the container, Back and Home act on; never one that ends or has ended
@@ -43,6 +48,8 @@ final class Navigator: ObservableObject {
     private var appsList: AppsListController?
     private var listReturnsToApp = false
     private var listener = atl_embedded_listener()
+    private var vmOpened = false
+    private var noVM: NoVM?
 
     private var currentIndex: Int? { apps.firstIndex { $0.handle == current } }
     private var app: String? { currentIndex.map { apps[$0].name } }
@@ -96,10 +103,6 @@ final class Navigator: ObservableObject {
             let code = failure.map { String(cString: atl_failure_id($0.pointee.code)) }, path = report.map { String(cString: $0) }
             Navigator.hear(context, app) { $0.ended($1, status: status, code: code, report: path) }
         }
-        listener.failed_outside = { context, report in
-            let path = report.map { String(cString: $0) }
-            Navigator.hear(context) { navigator, _ in navigator.windows.failedOutsideApps(report: path) }
-        }
         listener.hung = { context, app, starting in Navigator.hear(context, app) { $0.hung($1, starting: starting) } }
         listener.answered = { context, app in Navigator.hear(context, app) { $0.answered($1) } }
         listener.vm_stuck = { context in Navigator.hear(context) { navigator, _ in navigator.windows.vmStuck(quit: Navigator.quit) } }
@@ -117,6 +120,13 @@ final class Navigator: ObservableObject {
                 navigator.updateIdleTimer()
                 log.notice("nav: keep screen on \(on)")
             }
+        }
+        NotificationCenter.default.addObserver(forName: UIScene.didActivateNotification, object: nil, queue: .main) { [weak self] _ in
+            #if DEBUG
+            guard DevControl.opensVM else { return }
+            #endif
+            // after the turn that lays the window out
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.openVM() } }
         }
         // nobody can answer a hung app's question there
         for (name, onScreen) in [(UIApplication.didEnterBackgroundNotification, false), (UIApplication.willEnterForegroundNotification, true)] {
@@ -138,9 +148,51 @@ final class Navigator: ObservableObject {
         DispatchQueue.main.async { MainActor.assumeIsolated { event(navigator, app) } }
     }
 
+    /// Makes the process's one VM, once, so that no app waits for all of it.
+    private func openVM() {
+        guard !vmOpened, let window = rootController?.view.window else { return }
+        vmOpened = true
+        #if DEBUG
+        DevControl.vmOpens()
+        #endif
+        var vm = atl_embedded_vm_listener()
+        vm.context = listener.context
+        vm.failed_outside = { context, report in
+            let path = report.map { String(cString: $0) }
+            Navigator.hear(context) { navigator, _ in navigator.windows.failedOutsideApps(report: path) }
+        }
+        vm.no_vm = { context, report in
+            let path = report.map { String(cString: $0) }
+            Navigator.hear(context) { navigator, _ in
+                navigator.noVM = NoVM(report: path)
+                navigator.windows.noVM(report: path)
+            }
+        }
+        // `art/` holds the runtime boot jars, `atl/` ATL's jars (xtool.yml)
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+        var screen = Self.appWindow(in: window).atl
+        log.notice("nav: the VM's screen \(screen.width)x\(screen.height)")
+        dine_atl_open(Bundle.main.path(forResource: "art", ofType: nil), Bundle.main.path(forResource: "atl", ofType: nil),
+                      dinePrefix()?.path, caches?.path, &screen, &vm)
+    }
+
+    /// The window an app gets in Dine's `window` as it is now: its size in pt, and ATL's values without a view.
+    private static func appWindow(in window: UIWindow) -> (size: CGSize, atl: dine_atl_window) {
+        // below the status bar to the screen's bottom: the app gets the home indicator as insets
+        let safeArea = window.safeAreaLayoutGuide.layoutFrame
+        let scale = window.traitCollection.displayScale
+        let size = whole(CGSize(width: safeArea.width, height: window.bounds.maxY - safeArea.minY), scale: scale)
+        return (size, dine_atl_window(view: nil, width: Int32(size.width * scale), height: Int32(size.height * scale),
+                                      density_dpi: Int32((160 * scale).rounded()), night: night(window.traitCollection)))
+    }
+
     /// `start` runs ATL with the app's window; on success the app's container comes up. An `apk`
     /// that runs already comes to the front instead.
     func run(_ app: String, apk: String, start: (UnsafePointer<dine_atl_window>, OpaquePointer) -> Int32) {
+        openVM()
+        if let noVM {
+            return windows.noVM(report: noVM.report)
+        }
         if over.contains(apk) {
             return log.notice("nav: \(app, privacy: .public) has ended")
         }
@@ -156,13 +208,9 @@ final class Navigator: ObservableObject {
         guard let appsWindow = rootController?.view.window else {
             return log.error("atl: no window to size the app's window from")
         }
-        // below the status bar to the screen's bottom: the app gets the home indicator as insets
-        let safeArea = appsWindow.safeAreaLayoutGuide.layoutFrame
-        let size = CGSize(width: safeArea.width, height: appsWindow.bounds.maxY - safeArea.minY)
-        let traits = appsWindow.traitCollection
-        let scale = traits.displayScale
         let view = AppSurfaceView()
-        let night = Self.night(traits)
+        var (size, window) = Self.appWindow(in: appsWindow)
+        window.view = Unmanaged.passUnretained(view).toOpaque()
         if !watchesStyle {
             // on the window: the launcher's view leaves it under a full-screen container
             watchesStyle = true
@@ -171,12 +219,9 @@ final class Navigator: ObservableObject {
             }
         }
         let handle = dine_atl_app_new(&listener)!
-        let whole = Self.whole(size, scale: scale)
-        let window = dine_atl_window(view: Unmanaged.passUnretained(view).toOpaque(),
-                                     width: Int32(whole.width * scale), height: Int32(whole.height * scale),
-                                     density_dpi: Int32((160 * scale).rounded()), night: night)
+        log.notice("nav: app window \(window.width)x\(window.height)")
         let previous = current
-        apps.append(RunningApp(name: app, apk: apk, handle: handle, surface: (view, whole)))
+        apps.append(RunningApp(name: app, apk: apk, handle: handle, surface: (view, size)))
         current = handle
         sendInsets(safeArea: appsWindow.safeAreaInsets)
         let started = withUnsafePointer(to: window) { start($0, handle) }

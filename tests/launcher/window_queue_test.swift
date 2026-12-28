@@ -30,6 +30,7 @@ struct WindowQueueTest {
             ("A09", .failed(ATL_FAILURE_NO_NATIVE_CODE), everywhere),
             ("A10", .failed(ATL_FAILURE_NO_START), everywhere),
             ("D02", .failed(ATL_FAILURE_OUTSIDE_APPS), everywhere),
+            ("D03", .failed(ATL_FAILURE_NO_VM), everywhere),
             ("hung", .hung, inFrontOnly),
             ("the VM stuck", .vmStuck, everywhere),
         ]
@@ -57,6 +58,8 @@ struct WindowQueueTest {
         expect("its second crash", twice.add(.failed(app: "a"), "second"), false)
         expect("the first crash stays", twice.entries.map(\.content), ["first"])
         expect("a second failure outside the apps", keys(queue(.failedOutsideApps, .failedOutsideApps)), [.failedOutsideApps])
+
+        expect("no VM, told by each start", keys(queue(.noVM, .noVM, .failedOutsideApps)), [.noVM, .failedOutsideApps])
 
         expect("another app's question stays", keys(queue(.hung(app: "a"), .failed(app: "b"))),
                [.hung(app: "a"), .failed(app: "b")])

@@ -263,12 +263,16 @@ class IosSession:
 
     def _launch(self, start: Start) -> int:
         """A fresh Dine with the row's APK started: the seq its lines come after. No answer to the start
-        relaunches once, as a failed launch does (:=bug-tracker::TOOL-13=:); an error reply fails the row."""
+        relaunches once, as a failed launch does (:=bug-tracker::TOOL-13=:); an error reply fails the row.
+        The variables come with the launch: the VM reads some before an app starts."""
+        env = dict(start.env)
+        if "DINE_TEST_SCENARIO" in env:
+            env["DINE_TEST_FIXTURES"] = str(Path(start.apk.bundled).parent)
         for attempt in (1, 2):
-            self.pid, after = self.phone.launch(self.control)
+            self.pid, after = self.phone.launch(self.control, env)
             self.note(f"# Dine pid {self.pid}")
             try:
-                self._start(start.apk, start.activity, None, start.env, quiet=True)
+                self._start(start.apk, start.activity, None, quiet=True)
                 return after
             except iosdrive.Down as e:
                 self.note(f"# {e}")
@@ -326,11 +330,10 @@ class IosSession:
             self.stream.close()
         return self._stopped.is_set()
 
-    def _start(self, apk: Apk, activity: str | None, title: str | None, env: dict[str, str],
-               quiet: bool = False) -> dict:
+    def _start(self, apk: Apk, activity: str | None, title: str | None, quiet: bool = False) -> dict:
         title = title or self._started.get(apk.bundled) or apk.name
         self._started[apk.bundled] = title   # before: its end may come before the reply
-        return self._control(iosdrive.start_line(apk.bundled, activity, title, env), quiet=quiet)
+        return self._control(iosdrive.start_line(apk.bundled, activity, title), quiet=quiet)
 
     def _control(self, line: str, timeout: float = 10, quiet: bool = False) -> dict:
         """quiet: no answer raises Down, for the caller to relaunch."""
@@ -429,7 +432,7 @@ class IosSession:
         verb, args = cmd.verb, cmd.args
         if verb == "start":
             self._settled()   # an ended app's container may still go
-            return self._start(args[0], args[1], args[2], {})
+            return self._start(args[0], args[1], args[2])
         if verb in ("back", "minimize", "restore", "close", "wait", "dump"):
             line = f"{verb} {self._app(cmd.app)}" if cmd.app else verb
             return self._dump(line) if verb == "dump" else self._control(line)

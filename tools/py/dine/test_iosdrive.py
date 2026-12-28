@@ -27,9 +27,9 @@ class MessageTest(unittest.TestCase):
         self.assertIsNone(iosdrive.parse("Notice: plain", "dev.dine.Dine"))
 
     def test_start_line(self):
-        line = iosdrive.start_line("dev/w.apk", None, "w", {"A": "1"})
+        line = iosdrive.start_line("dev/w.apk", None, "w")
         self.assertEqual(json.loads(line.removeprefix("start ")),
-                         {"apk": "dev/w.apk", "activity": None, "title": "w", "env": {"A": "1"}})
+                         {"apk": "dev/w.apk", "activity": None, "title": "w"})
 
 
 class ControlTest(unittest.TestCase):
@@ -190,10 +190,16 @@ class LaunchTest(unittest.TestCase):
                 mock.patch.object(iosdrive.client, "launch", return_value=42):
             self.assertEqual(self.phone().launch(lambda line, timeout: {"ok": True}), (42, 7))
 
+    def test_a_launch_has_the_suites_prefix_and_its_own_variables(self):
+        with mock.patch.object(iosdrive.client, "call", return_value={"cursor": 7}), \
+                mock.patch.object(iosdrive.client, "launch", return_value=42) as launch:
+            self.phone().launch(lambda line, timeout: {"ok": True}, {"A": "1"})
+        launch.assert_called_once_with("Dine", env={"DINE_TEST_PREFIX": "1", "A": "1"})
+
     def test_one_more_launch_then_abort(self):
         launches = []
 
-        def launch(app):
+        def launch(app, env):
             launches.append(app)
             raise DineError("launching Dine failed")
         with mock.patch.object(iosdrive.client, "call", return_value={"cursor": 7}), \
@@ -250,7 +256,7 @@ class FakePhone:
     def __init__(self, events: Path, alive: bool = True):
         self.events, self.is_alive, self.launches = events, alive, 0
 
-    def launch(self, control):
+    def launch(self, control, env):
         self.launches += 1
         return 7, 0
 
@@ -326,7 +332,7 @@ class RunTest(unittest.TestCase):
 
     def test_a_failed_launch_closes_the_log(self):
         class NoLaunch(FakePhone):
-            def launch(self, control):
+            def launch(self, control, env):
                 raise iosdrive.Abort("two launches failed")
         made = []
 

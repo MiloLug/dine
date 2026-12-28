@@ -25,6 +25,7 @@ APP = "Dine"
 ATTACH_S = 60   # a hung attach leaves the server's lldb stuck
 STACKS_S = 30
 LET_GO_S = 90   # an attach that was given up may still end in the server, and holds Dine then
+TEST_ENV = {"DINE_TEST_PREFIX": "1"}   # no installs and no app data at each launch, and a person's own stay
 READY_S = 30   # from the launch until the control answers: the launcher's first appearance
 
 
@@ -103,8 +104,7 @@ def settle(ask: Callable[[], dict], limit: float) -> str | None:
 
 
 def reports(control: Callable[..., dict] = control) -> str:
-    """The failure reports of the apps Dine ran, the oldest first: those of its launcher's prefix, and those the
-    dev control's starts made since this launch."""
+    """The failure reports in Dine's prefix, the oldest first; a suite's Dine has a prefix of its own."""
     try:
         found = control("reports")["reports"]
     except Down as e:
@@ -112,8 +112,8 @@ def reports(control: Callable[..., dict] = control) -> str:
     return "\n".join(f"== {r['name']}\n{r['text']}" for r in found) or "no reports"
 
 
-def start_line(bundled: str, activity: str | None, title: str, env: dict[str, str]) -> str:
-    return "start " + json.dumps({"apk": bundled, "activity": activity, "title": title, "env": env})
+def start_line(bundled: str, activity: str | None, title: str) -> str:
+    return "start " + json.dumps({"apk": bundled, "activity": activity, "title": title})
 
 
 _SYSLOG_HEAD = re.compile(r"^\S* ([^:/ ]+)/([^: ]*): ")
@@ -172,14 +172,14 @@ class Phone:
         self.events = Path(client.call("log", {"op": "path"})["text"].splitlines()[0]) / "events.jsonl"
         self.subsystem = ios.bundle_base(APP)
 
-    def launch(self, control: Callable[..., dict] = control) -> tuple[int, int]:
-        """A fresh Dine (one VM per process) whose control answers: its pid, and the seq its lines come
-        after. Once more on a failure (a launch the phone refuses, a process without the control)."""
+    def launch(self, control: Callable[..., dict] = control, env: dict[str, str] | None = None) -> tuple[int, int]:
+        """A fresh Dine (one VM per process), with `env` in its environment, whose control answers: its pid,
+        and the seq its lines come after. Once more on a failure (a launch the phone refuses, a process without the control)."""
         problem = None
         for _ in range(2):
             after = client.call("status", timeout=10)["cursor"]
             try:
-                pid = client.launch(APP)
+                pid = client.launch(APP, env={**TEST_ENV, **(env or {})})
             except DineError as e:
                 problem = str(e)
                 continue
@@ -232,14 +232,16 @@ class Phone:
 
 class Run:
     """A fresh Dine that took one control request, and the lines it logs from then on: a suite's test
-    with no scenario (runtime, toolchain, apps). `error` holds an error reply; no answer relaunches once."""
+    with no scenario (runtime, toolchain, apps). `env` is its launch's. `error` holds an error reply; no answer
+    relaunches once."""
 
     ALIVE_EVERY = 2   # s between process-list checks while a wait sees nothing
     GONE_GRACE = 1   # s for a gone Dine's last lines to reach the capture
     control = staticmethod(control)
 
-    def __init__(self, phone: "Phone", line: str, log: Path):
+    def __init__(self, phone: "Phone", line: str, log: Path, env: dict[str, str] | None = None):
         self.phone = phone
+        self._env = env
         self._path = log
         self._log = open(log, "w", errors="surrogateescape")
         self._lines: list[tuple[str | None, str]] = []
@@ -258,7 +260,7 @@ class Run:
     def _launch(self, line: str) -> int:
         """The seq the request's Dine logs after."""
         for attempt in (1, 2):
-            self.pid, after = self.phone.launch(self.control)
+            self.pid, after = self.phone.launch(self.control, self._env)
             self.note(f"# Dine pid {self.pid}")
             try:
                 self.request(line)
