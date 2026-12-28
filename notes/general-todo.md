@@ -43,8 +43,9 @@ Linux, against 0.03 s warm with one (`notes/art-findings.md`).
 **Think about a "standard" unwind method for shared objects after a thread crash**: a Java
 extension where an object defines a method that undoes a half-done change to its state. When a
 thread is parked after a fault while holding that object's monitor, ART would force-release the
-lock and run the method, instead of ending Dine when another app blocks on it. Low priority, much
-later. Context: `notes/multi-app-support/design.md` "Native faults" (the monitor rule).
+lock and run the method, which tells the next user of the object that its state is whole. Without it the
+lock is released with the state as the fault left it, or Dine quits. Low priority, after the JDK code is
+replaced. Context: `notes/multi-app-support/design.md` "Native faults" (the monitor rule).
 
 ### ART-27
 
@@ -2038,8 +2039,7 @@ the model and the agent command, not a screen (`notes/nav-gestures.md` "Settings
 **The AtlView dev screen's run states:** a button whose app runs brings it to the front, and the
 others start their apps beside it (`notes/nav-gestures.md` "Behaviour"). A package that ran and
 ended can't start again in this process (an app starts once per VM until :=multi-app::MA4=:'s drop):
-its button stays enabled, and a tap logs the refusal while the app's container opens and closes
-again. It should be disabled with a footer that says why. :=atl-port::M8a=: builds the same states on the launcher's tiles only.
+its button stays enabled, and a tap only writes a log line. It should be disabled with a footer that says why. :=atl-port::M8a=: builds the same states on the launcher's tiles only.
 
 ### DINE-10
 

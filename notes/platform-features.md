@@ -79,7 +79,7 @@ HALs and system apps, with one slot per kind:
   backend keeps current, or waits for UIKit's thread with `dispatch_sync`, as text measurement does,
   unless the framework answers on any thread (UIPasteboard, item :=platform-features::11=:). UIKit's thread
   never waits for an Android one. Results reach the Android main thread through `loop_main_post`,
-  except `device`'s events, which its delivery thread sends to the listener's Handler, else the
+  except `device`'s events, which the app's delivery thread sends to the listener's Handler, else the
   app's main looper for sensors and a per-app `ConnectivityThread` for network callbacks (the base
   item). Which thread each framework needs is checked in its item.
 - Target: the item's section of a test APK (the `device` APK for `device`'s items), graded on

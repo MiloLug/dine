@@ -167,15 +167,6 @@ monotonic one.**
 - Fix: `clock_gettime(CLOCK_MONOTONIC)` on every platform. Darwin's `CLOCK_MONOTONIC` counts device
   sleep and Linux's doesn't (unchecked whether any caller cares).
 
-### ART-30
-
-**With two apps in one VM, one app's TLS defaults serve the other.** The entry's pool half is closed: since
-:=MA3::T7=: each app has its own common pool, `CompletableFuture.Delayer` and default channel group, so their
-threads belong to the app that uses them. What is left is state that ordinary API sets for the whole VM
-(`notes/multi-app-support/todo.md`, "The TLS state that apps share").
-- State: open.
-- Owner: :=MA3::T16=:.
-
 ### ART-32
 
 **Unchecked: `Os.getifaddrs` reads an IP entry's netmask without a null check.**
@@ -197,16 +188,6 @@ record on that superclass there, and ATL runs an app whose minSdk is above 29 wi
   resolution of: Ljava/lang/Record;`. Built with `--min-api 27` it runs.
 - Fix: `java.lang.Record` in libcore. The failing dex names no `ObjectMethods`; whether the class
   alone is enough is untested.
-
-### ART-38
-
-**An uncaught exception can hang the process: the built-in handler runs the app's shutdown hooks.**
-- State: open. `Runtime.exit` starts and joins every hook without a limit, and a hook that waits for the dying thread
-  never ends (run on headless, 2026-12-24, with no handler set by the app). Android's handler kills the process first
-  (`RuntimeInit.KillApplicationHandler`).
-- Where: `dine-art/libcore/ojluni/src/main/java/java/lang/Thread.java`, the default handler's `System.exit(10)`.
-  `exit_on_exception` of dine-atl's `util.c` ends by `_exit`, but only when an app's own handler returned.
-- Fix: `Runtime.halt(10)` there; not tried. It needs an ART build and changes how every thread's crash ends.
 
 ### ART-39
 
@@ -395,7 +376,7 @@ records no owner.
 thread told to leave a deadlock between inserting and signalling (`LinkedBlockingQueue.signalNotEmpty`) also
 lets a waiting `take` sleep until the next `put`.
 - State: open, a limit of the stop as :=MA3::T6=: built it. No queue of shared code that
-  serves two apps is known after :=MA3::T12=:.
+  serves two apps is known (:=MA3::T12=:).
 - Owner: :=multi-app::MA4=:.
 - Where: `dine-art/libcore/ojluni/src/main/java/java/util/concurrent/`.
 
@@ -467,7 +448,7 @@ the app's own thread, and only `FinalizerDaemon`'s are watched; Android ends the
 **Per process, `java.io.tmpdir` is `/tmp` and ART doesn't know the app's target SDK.** Android sets both when it binds the app, with the
 package name and the data directory; libcore's target SDK is the newest here. With `-Xone-process` each run has all four.
 - State: open, a present limit of the per-process builds (:=MA3::T15=:).
--
+- Owner: none.
 - Where: `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` `start`, `src/shared/app.c` (`art_set_app_info`).
 
 ### ART-73
@@ -482,7 +463,7 @@ for a language without data an app gets the names of the VM's default, not of it
   watchdog or the list of shutdown hooks it serves is the VM's (`ForkJoinPool`'s common pool, okio's `AsyncTimeout`,
   `Runtime.addShutdownHook`).
 - State: open, a present limit, by reading (:=MA3::T15=:).
--
+- Owner: none.
 
 ### ART-74
 
@@ -490,7 +471,7 @@ for a language without data an app gets the names of the VM's default, not of it
 okhttp, okio, Conscrypt, BouncyCastle and ICU, and the deprecated field `Logger.global`. They belong to the VM's `LogManager`; on
 Android they are the app's.
 - State: open, a present limit (:=MA3::T15=:).
--
+- Owner: none.
 
 ### ART-75
 
@@ -639,7 +620,7 @@ stays on the app's own threads, on Android too. `new String(bytes, "UTF-8")` doe
 the installing app's thread, so on one that the app can have prepared, but it never asks this cache: on such a thread a signed jar kept its
 signer, a changed one was refused, and none of the app's coders was asked (run on Linux in both process modes, EC signers with a printable
 and a BMP name; `.orchestrator/ma3/tasks/16-tls-providers/tools/shared/Coders.java`).
-- State: open, older than MA3 (:=MA3::T16=:, 2026-12-27).
+- State: open, older than :=multi-app::MA3=: (:=MA3::T16=:, 2026-12-27).
 - Where: `dine-art/libcore/ojluni/src/main/java/sun/nio/cs/ThreadLocalCoders.java`.
 - Fix: keep the charset that was asked for beside the coder and compare by identity.
 
@@ -686,7 +667,7 @@ the app's own process only. An app has to do it itself: class loaders never call
 - State: open, by reading (:=MA3::T20=:, 2026-12-28).
 - Where: `dine-art/libcore/dalvik/src/main/java/dalvik/system/DexFile.java`, `dine-art/art/runtime/native/dalvik_system_DexFile.cc`.
 - Fix: a close waits for the calls that hold the cookie, or leaves the closing to the last of them.
-- Owner: MA4 (it drops ended apps' dex files).
+- Owner: :=multi-app::MA4=: (it drops ended apps' dex files).
 
 ## ATL
 
@@ -1052,7 +1033,7 @@ still owns it and uses it again. The goal: lost memory goes to zero; caches that
 - Lost: `struct atl_app` with its paths, 2.6 KB per run. Its address names the run in ART's thread and reference tables, so it can go only when
   no thread and no entry carries it.
 - Lost: the ended app's `struct ui_window`, 0.9 KB per run on Linux; on the phone its UIViews too, not measured (`notes/multi-app-support/todo.md`
-  MA4, "An ended app's window goes with it").
+  :=multi-app::MA4=:, "An ended app's window goes with it").
 - Lost: an `AssetManager` that `AAssetManager_fromJava` gave to native code, 125 KB and more per run. It is never freed, since a thread of the
   app that ART doesn't know may still use it. No app on the phone has native code of its own yet.
 - Kept, with no way to free it on demand: `ApkAssets`, 10 KB of malloc, a mapping and a descriptor per opened APK file version (string pools,
@@ -1065,8 +1046,8 @@ still owns it and uses it again. The goal: lost memory goes to zero; caches that
 - State: open; found 2026-11-09. The app's own manager, 125 KB per run, is freed since :=MA3::T20=:.
 - Where: `dine-atl/src/api-impl-jni/android_content_res_AssetManager.c` `sources`, `dine-atl/src/libandroid/asset_manager.c`,
   `dine-atl/src/shared/app.c`, `ATLRegistry.entries`.
-- Measure: `tests/probes/memory/`; the same app opened again and again needs MA4.
-- Owner: MA4.
+- Measure: `tests/probes/memory/`; the same app opened again and again needs :=multi-app::MA4=:.
+- Owner: :=multi-app::MA4=:.
 
 ### ATL-83
 
@@ -2823,7 +2804,7 @@ queue item.
 `Thread.getContextClassLoader()` in an app don't find the app's classes, in both process modes. libcore's own lookups (JDBC drivers,
 the preferences factory, the log manager) take the app's loader from `CleanupDomain.classLoader` with `-Xone-process`.
 - State: open, a present limit (:=MA3::T15=:).
--
+- Owner: none.
 - Where: `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` `classLoader`.
 
 ### ATL-487
@@ -2864,6 +2845,7 @@ reader lacks. ATL's `Bundle` reads all extras at once; on Android only the read 
   reader null (`ATLClipboard.parcelled` and `intent` catch every `RuntimeException`); on Android the first exception goes to the caller of
   `setPrimaryClip`, the second to the code that reads the extra.
 - State: open, a present limit, in the one-process mode (:=MA3::T12=:, 2026-12-27).
+- Owner: none.
 - Where: `dine-atl/src/api-impl/android/os/Bundle.java`, `android/atl/ATLClipboard.java`.
 
 ### ATL-492
@@ -2939,7 +2921,7 @@ java.lang.IllegalStateException: ...". The app ends either way. Only the creatio
   position that GTK corrects (`native_scrollTo`).
 - All builds: a `dismiss()` made while the dismissed window itself is laid out or drawn, and every `WindowManager.removeView` (ATL's calls
   `removeViewImmediate`, `WindowManagerImpl.java`). Android posts the removal then (`ViewRootImpl.die`, `MSG_DIE`), so an
-  exception from `onWindowVisibilityChanged` leaves the main loop and ends the app; ATL removes the window at once and gives it to the caller. The `removeView` case is older than MA3.
+  exception from `onWindowVisibilityChanged` leaves the main loop and ends the app; ATL removes the window at once and gives it to the caller. The `removeView` case is older than :=multi-app::MA3=:.
 - State: open, by reading the code and `ViewRootImpl.java` at `android-security-10.0.0_r75` (:=MA3::T14=:, 2026-12-27).
 - Where: `dine-atl/src/api-impl-jni/views/AndroidLayout.c`, `dine-atl/src/backends/ui/gtk/`, `dine-atl/src/shared/windows.c`.
 - Fix: gtk lays out only through Java, and posts what it reports under a native; a removal by `removeView` or during the window's own traversal is posted.
@@ -2961,7 +2943,7 @@ receivers after it get nothing. On Android it leaves the main loop and ends the 
 - Same for a manifest receiver whose class can't be made ("Unable to instantiate receiver ...").
 - State: open, by reading (:=MA3::T14=:, 2026-12-27).
 - Where: `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` `receiveBroadcast`.
-- Fix: comes with ATL-36: a broadcast posted to the receiver's thread ends the app as any message does.
+- Fix: comes with :=bug-tracker::ATL-36=:: a broadcast posted to the receiver's thread ends the app as any message does.
 
 ### ATL-502
 
@@ -2987,7 +2969,14 @@ boot jars; none seen in eleven real apps on the phone.
   `gl*Pointer` buffers.
 - State: open, by reading (2026-12-28). The app's classes and what they reach stay in memory until Dine quits; no other app sees them.
 - Fix: `PerApp` or `@AppStatic` for each.
-- Owner: MA4.
+- Owner: :=multi-app::MA4=:.
+
+### ATL-504
+
+**gtk under WSLg: the old picture of a moved dialog stays on the screen.** Seen by the user in Gravity Defied's file browser: move the dialog, click
+`..`, and the one before stays visible beside the new one. The Linux desktop build only.
+- State: open, seen by hand (2026-12), the cause not looked for; it may be WSLg's and not ours.
+- Owner: none.
 
 ## DINE
 

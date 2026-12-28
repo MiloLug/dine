@@ -292,7 +292,7 @@ below. The Dine-only stages :=atl-port::M8b=: to :=atl-port::M8d=: are left for 
 
 #### M8a: APK import and launch
 
-Runs after :=multi-app::MA1=: and :=multi-app::MA3=: and builds on :=multi-app::MA1=:'s registry: an import installs the package (its registry
+Builds on :=multi-app::MA1=:'s registry and :=multi-app::MA3=:'s states of a running app: an import installs the package (its registry
 row, its APK in `apps/<pkg>/`), and the launcher reads the registry's rows (`notes/multi-app-support/design.md` "Registry",
 `notes/filesystem/proposal.md` "Layout").
 
@@ -311,19 +311,18 @@ row, its APK in `apps/<pkg>/`), and the launcher reads the registry's rows (`not
   VM starts to install, so a VM-free reader is needed only if the rows can't hold labels and icons
   (`notes/multi-app-support/design.md` "Further points"). Such a reader would be shared C in
   dine-atl over androidfw's C API (already linked into Dine), so the package suite grades on
-  headless the code Dine runs; the API has no `AssetManager_delete` or `ApkAssets_delete`: each
-  parse leaks until they exist. Adaptive icons resolve to XML: that reader can't draw one and falls
+  headless the code Dine runs; the API has no `ApkAssets_delete`, so each
+  parse leaks the APK's tables (:=bug-tracker::ATL-82=:). Adaptive icons resolve to XML: that reader can't draw one and falls
   back to a PNG, the VM draws them (AdaptiveIconDrawable, :=atl-port::M6b1=:).
 - An APK without a launcher activity installs (an extension) and gets no tile; import warns about
   native libraries (`lib/*/*.so`), which iOS won't load.
 - At start `dine_atl_run` passes no activity and Java picks the launcher one
-  (`Activity.createMainActivity`). With none it calls `System.exit(1)`, which ends only that app
-  (:=multi-app::MA3=:).
-- The running apps list (`RunningApps`) and the run states that `notes/nav-gestures.md` Behaviour
-  specifies, on the launcher's tiles. Several apps' list (an entry per task, each app's state, a
-  close action) is :=multi-app::MA8=:.
-- Release builds (`DINE_RELEASE=1`, `-c release`) start no app yet: only the dev atl screen calls
-  `dine_atl_run`, and such a build keeps no `Java_*` symbol (`llvm-nm` count 0). ART finds those
+  (`Activity.createMainActivity`). With none it throws `ActivityNotFoundException`, and the app's start fails.
+- The running apps list, from `RunningApp.state` (starting, running, ending, stopped with its failure), and the run states that `notes/nav-gestures.md` Behaviour
+  specifies, on the launcher's tiles. Its install questions join Dine's one queue of windows (`DineWindows`). Close is
+  :=multi-app::MA4=:'s, an entry per task :=multi-app::MA8=:'s.
+- Release builds (`DINE_RELEASE=1`, `-c release`) start no app yet: only the dev atl screen does. They make the VM when Dine
+  opens, as dev builds do (`Navigator.openVM`). Such a build keeps no `Java_*` symbol (`llvm-nm` count 0). ART finds those
   with dlsym, so once the launcher starts APKs, a release build must keep them: check the count,
   and if they are stripped, link with `-export_dynamic` or an exported-symbols list. Trap: the
   release link must never reach a dev archive: `DINE_RELEASE=1 tools/dine ios run` removes them and
@@ -408,7 +407,7 @@ MediaCodec into any Surface: :=general-todo::ATL-301=:. A clip's rotation in its
 | runtime | `dine-art/tests/runtime` | Linux; on the phone `corpus.toml`'s `[ios]` list of authored tests, each in a fresh Dine (`test runtime --ios`) | expected output and per-platform expectations | now |
 | framework | `dine-atl/tests/framework` | headless, gtk; not on iOS: Dine's embedded ATL host has no instrumentation (:=general-todo::TOOL-31=:) | JUnit through `--instrument` and `test_runner.jar`; later CTS subsets at Android 10 (graphics, text, content, view) | :=atl-port::M2=: |
 | package | `dine-atl/tests/package` | headless; not on iOS: its CLI rows check host-side files and Dine has no install path before :=atl-port::M8a=: (the interpreter suite's `installer:app-context` runs an in-app install on the phone) | expected parse results | :=multi-app::MA1=: |
-| apps | `tests/android-compat/apps` | headless, gtk; on the phone all five, each in a fresh Dine (`test apps --ios`) | reaches `onResume`, no crash, log markers | :=atl-port::M5d=: |
+| apps | `tests/android-compat/apps` | headless, gtk; on the phone too, each app in a fresh Dine (`test apps --ios`) | reaches `onResume`, no crash, log markers | :=atl-port::M5d=: |
 
 - **Expectations per build:** `linux-x86_64-gtk`, `linux-x86_64-headless`, and `ios-arm64-uikit`
   for the interpreter and apps suites; the runtime suite's are per platform (`linux-x86_64`,

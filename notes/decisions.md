@@ -700,6 +700,18 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   `Thread.joinThreadGroup`; ART copies the tag into a `Thread` member at start and attach and
   exports `art_embedder.h` (`art_thread_embedder_tag`, `art_join_thread_group`,
   `art_set_default_attach_group`). Port upstream edits to those files onto them.
+- `-Xone-process` is our VM option for several apps in one VM (`Runtime::IsOneProcess`, `CleanupDomain.ONE_PROCESS`). Without
+  it a bare `dalvikvm` and the per-process builds have AOSP's paths and pay at most one test for each. It turns on:
+  - the stop of one run's threads (`art_stop_app`, `app_stop.cc`): `Thread::ObserveAsyncException` decides at every poll of the
+    interpreter whether an app frame is popped, and there are polls that AOSP lacks, at a backward `if-*` or `switch` and on
+    entry to an app's method. Keep them when porting interpreter edits;
+  - an owner and a limit for global and weak JNI references (`java_vm_ext.cc`), and tables of 1,048,576 entries;
+  - a value per run for marked statics (`@AppStatic`, `PerApp`; `notes/art-findings.md`). A new static in shared code that an
+    app can set needs one of them.
+- Exits and uncaught exceptions leave the VM through `java.lang.AppEnd` and the embedder's `art_set_app_hooks`, in both modes.
+  The built-in handler ends with `halt`, not with upstream's `System.exit(10)`: a crash runs no exit hooks. Wrong JNI use and too many
+  references go to `art_set_failure_hook`, which exists with `-Xone-process` only.
+- A thread that can't be suspended in time gives an error to the caller of `SuspendThreadByPeer`, where AOSP aborts the VM.
 - With `-Xone-process` each thread keeps 192 KB of its stack for the initializers of shared classes (`kStackReserve` in
   `app_stop.h`): ordinary code overflows before it, so an overflow can't leave a shared class erroneous for every app. Java
   threads are made that much larger. A thread that attaches with less than 384 KB left has none (:=bug-tracker::ART-91=:).

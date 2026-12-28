@@ -24,12 +24,12 @@ Task markers:
 | :=multi-app::MA1=: | registry and install | all | done 2026-11-02 |
 | :=multi-app::MA2a=: | app records, no primary app; one app per VM | all | done 2026-11-02 |
 | :=multi-app::MA2b=: | several apps in one VM | one-VM, headless | done 2026-11-03 |
-| :=multi-app::MA3=: | containment of every app failure | one-VM | planned |
-| :=multi-app::MA4=: | freeze, drop, memory ledger | one-VM | planned |
+| :=multi-app::MA3=: | containment of every app failure but native faults | one-VM | done 2026-12-28 |
+| :=multi-app::MA4=: | drop, memory ledger, closing apps when memory runs short | one-VM | planned |
 | :=multi-app::MA5=: | saved instance state and memory callbacks | all | partly: activity state over `recreate()` |
 | :=multi-app::MA6=: | several tasks and windows per app | all | planned |
 | :=multi-app::MA7=: | Binder, `ipc` slot, calls between apps | all | planned |
-| :=multi-app::MA8=: | memory policy, running apps list | iOS | planned |
+| :=multi-app::MA8=: | background freeze, running apps list per task | iOS | planned |
 | :=multi-app::MA9=: | scenario apps | all | planned |
 
 Order: :=multi-app::MA1=: and :=multi-app::MA2a=: follow :=multi-app::MA0=:, :=multi-app::MA2b=: follows :=multi-app::MA2a=:; :=multi-app::MA3=: and :=multi-app::MA4=: need :=multi-app::MA2b=:; :=multi-app::B1=: needs :=multi-app::MA2a=:
@@ -54,8 +54,8 @@ found are in `findings-native-faults.md`.
   and re-raises anything else with the default action so iOS still writes its crash report. The
   tag's window to settle here: while a thread detaches, `art_thread_embedder_tag` reads a `Thread`
   already freed (overhaul A2-9).
-- `[ ]` Containment: park the thread with async-signal-safe calls on its alternate stack, write the
-  app's crash log, then drop the app (:=multi-app::MA4=:). Root visiting skips a parked thread, so the dropped
+- `[ ]` Containment: park the thread with async-signal-safe calls on its alternate stack, then end the
+  app with a code and report of its own (`src/shared/failure.h`) and drop it (:=multi-app::MA4=:). Root visiting skips a parked thread, so the dropped
   app's class loader can unload (problem 8).
 - `[ ]` Raw-address checks on every `Unsafe` and `Memory` address call, reads and writes, with
   their lengths (problems 2, 4): the address must lie in a region of the calling app; a per-thread
@@ -74,8 +74,9 @@ found are in `findings-native-faults.md`.
 - `[ ]` Faults inside code whose locks Dine can't see: libmalloc's shared zone ends Dine; Apple's
   frameworks and ICU are contained, and a hang of UIKit's thread or another app's main thread
   afterwards ends Dine (problem 5).
-- `[ ]` A monitor a parked thread holds: Dine ends when a thread of another app blocks on it,
-  checked in ART's contended lock paths (problem 6).
+- `[ ]` A monitor a parked thread holds: :=multi-app::MA4=:'s rule for a left-over thread (`design.md` "Locks of a
+  thread that stays"), checked in ART's contended lock paths (problem 6). To settle: a thread that faulted inside
+  the locked code may have left the object half changed, also where the app's own code took the lock.
 - `[ ]` `abort()` paths: libmalloc's on the app's own zone contained, on the shared zone ends Dine;
   `std::terminate` and assertions follow the rule for unknown locks (problem 13).
 - `[ ]` Linux fault-injection tests on headless-one: a fault in `kNative` on one app's
@@ -89,85 +90,54 @@ found are in `findings-native-faults.md`.
 - Done when: on the phone and on headless-one, a fault injected into one app's JNI call
   ends that app only, and a wild `Unsafe` access from one app doesn't reach another.
 
-## MA3: containment
+## MA4: drop, memory ledger
 
-- `[ ]` Per-app `ThreadGroup.uncaughtException`; `hacky_uncaught_exception_handler` goes. The
-  upcalls that printed an app's exception and went on (measure, draw, input, click, a dialog's result)
-  end the app too (:=general-todo::ATL-148=:, done).
-- `[ ]` `System.exit`, `Runtime.halt` and `Process.killProcess` end the calling app, caught before
-  the `shuttingDown` latch.
-- `[ ]` App-reachable ART FATALs become app kills: JNI global table overflow, the suspension
-  timeout (non-fatal return), `-Xcheck:jni` errors.
-- `[ ]` The finalizer watchdog per app (:=multi-app::MA2b=:'s cleanup thread per app, which ART's watchdog doesn't
-  watch): a finalizer over its limit ends that app.
-- `[ ]` A main-thread watchdog per app on one-VM backends, with Android's wait or close dialog;
-  its limits measured under `-Xint` on the phone.
-- `[ ]` Native code that calls into an app (ATL's C, uikit's upcalls) checks and clears a pending
-  exception after each call: under `-Xcheck:jni` the next JNI call with one pending aborts the
-  process (:=multi-app::MA0=: probe).
-- `[ ]` libcore's VM-wide statics behind the app record (`findings-runtime.md` table); drop the
-  `-Djava.io.tmpdir`. ART's target SDK and process package name per app (`Runtime`,
-  `VMRuntime`).
-- `[x]` The TLS state that apps share through ordinary API: default contexts and factories, `NetworkSecurityPolicy`, the
-  provider list, the trust store properties (:=MA3::T16=:; `notes/decisions.md`, dine-art).
-- Done when: on headless-one each failure kind in one app leaves the other app running
-  (a test per kind).
+What builds on :=multi-app::MA3=:: an app's end and the stop of its threads (`design.md` "The end of a run", "The stop").
 
-## MA4: freeze, drop, memory ledger
-
-- `[ ]` Freeze: stop delivery, then `SuspendThreadByPeer` per thread; resume. Delivery includes the
-  `device` slot's: a frozen app's sensor queues still get events (each queue keeps its newest 1024
-  over all its sensors, about 96 KiB, one drain pending), its sensor streams keep running, and its
-  network callbacks queue on its Handlers (the device base item, :=platform-features::1=:).
-  The one delivery thread enters the app's Java (a Handler post,
-  `ConnectivityManager.networkChanged` under the manager's lock), so an app frozen holding one of
-  those locks would stall delivery for every app (unchecked).
-  "Audio playing" exempts an app from the background freeze (`design.md` "Freeze and drop"): the
-  `media` slot's shared code knows each app's playing tracks, voices and MediaPlayers
-  (`src/shared/media_service.c`, `media_player_service.c`), and no query for it exists, so this stage adds one. How the freeze meets a thread blocked in an `AudioTrack.write`, which polls
-  in `src/shared/media_service.c`, is untested.
-- `[ ]` Drop: async exception through artbridge (the JVMTI closure plus `Unpark`, since an
-  interrupt doesn't wake a park whose thread is already interrupted), frozen threads resumed after
-  the injection, interrupts, descriptor ledger shutdown, windows closed. :=multi-app::MA0=:'s Linux results:
-  `findings-runtime.md`.
-- `[ ]` The drop's delivery rule in ART's `Thread::ObserveAsyncException`: the drop's exception
-  lands only in a frame of the app's own code, or in shared code only as the throw of a blocking
-  call (wait, park, sleep), never inside a class initializer. Done when :=multi-app::MA0=:'s probes
-  (`tests/probes/multi-app/run.sh`: storm, juclock, the `System.getProperties()` hang) show no
-  erroneous shared class and no held shared lock with it. `run.sh` exits 0 whatever its cases do, so
-  read their `rc=` lines. Known gap to settle here: an app's own
-  `synchronized` block on a shared object is the app's code, so the exception may land inside it
-  (`design.md` "Freeze and drop").
+- `[ ]` Close, by the user: in the running apps list and in the menu of the app's tile. `onPause` and `onStop` get up to
+  3 s, since the app saves its state in them; then the app ends, with its music and services.
+- `[ ]` A package starts again in the same VM. Today it starts once (`ATLLoadedAppManager.prepare`,
+  :=general-todo::DINE-9=:). A start while the old run still ends waits for that end, so two runs never write the same data. The
+  crash window gets "Open again".
+- `[ ]` The per-app descriptor ledger (a choke point in libcore's `Os` or in the bionic shim) and
+  :=bug-tracker::ART-24=:. The end of an app shuts its descriptors down before the stop: a thread in a blocking
+  `read` ignores the stop, so today such an app takes 7 s to end and the thread stays. The ledger closes what the
+  app left open.
+- `[ ]` A left-over thread (`design.md` "The stop", what stays), in this order: a way out for each known kind; suspended for
+  good, with its GC roots skipped so that the app's Java heap goes (shared with :=multi-app::B1=:'s parked threads); discarded without
+  unwinding, only when it holds no shared lock and stands in no shared code. Delivery to the app stops before a thread of it is
+  suspended. Until then such threads add up: in a test build that stopped no thread, Dine died on the phone while the
+  16th failed app ran out of memory and the threads of 15 others still ran (:=MA3::T13=:, cause not looked into).
+- `[ ]` A shared lock that a left-over thread holds: the rule in `design.md` "Locks of a thread that stays". Reviewed twice before
+  it is built (the user). For a read lock, a semaphore or a tree bin of `ConcurrentHashMap` the lock names no owner: the
+  left-over threads' stacks have to be read.
+- `[ ]` Lost memory goes to zero, and each cache can be freed at any time (`design.md` "Memory after an app's end"; the parts by
+  name and size: :=bug-tracker::ATL-82=:). With one test for each: the same app opened and closed many times doesn't grow after its first
+  run; after all caches are freed with no app running, memory is back where it was before the first app.
 - `[ ]` An ended app's window goes with it: its `ui_window` (one per app, never freed since :=atl-port::M3=:),
   the records left under it and their UIViews; so does its main loop, whose quit drops accepted
   posts unrun and their refs with them (overhaul A3-8).
-- `[ ]` An ended app's `ThreadGroup` leaves the root group: it holds the app's `CleanupDomain`, and with it the app's
-  default `HostnameVerifier` and its class loader. So does ATL's record of the app, which stays for the process's life.
-- `[ ]` A thread still running after a deadline (a `catch (Throwable)` loop) is suspended for good
-  and its GC roots skipped (shared with :=multi-app::B1=:'s parked threads).
-  Until then such threads add up: in a test build that stopped no thread, Dine died on the phone while the
-  16th failed app ran out of memory and the threads of 15 others still ran (:=MA3::T13=:, cause not looked into).
-- `[x]` :=bug-tracker::ART-26=:: pages that a collection frees leave the footprint iOS counts. 2026-12-28, :=MA3::T20=:. A dropped
-  app's heap goes the same way, by reading; its drop on the phone isn't measured.
-- `[ ]` The per-app descriptor ledger (a choke point in libcore's `Os` or in the bionic shim) and
-  :=bug-tracker::ART-24=:. The ledger closes descriptors itself: after a drop
-  `Socket.close()` can defer the close forever (:=multi-app::MA0=:).
+- `[ ]` An ended app's entries in the JNI reference tables go. Until then its leaked references stay: about 20 runs
+  that leak up to their limit fill the shared table, and that ends Dine.
 - `[ ]` The memory ledger: heap per class loader, malloc zone per app with shared caches in a
-  shared zone, stacks, descriptors, mappings.
-- `[ ]` Caps per app on the Java heap, JNI globals and descriptors; the heap cap is set at the
+  shared zone, stacks, descriptors, mappings. The running apps list shows for each app what closing it would give back.
+  In the one-process mode only; the per-process builds pay nothing for it.
+- `[ ]` Caps per app on the Java heap and descriptors, as native references have one; the heap cap is set at the
   app's start from the memory available then; `maxMemory` and `getMemoryClass` report it; the app
-  over its cap fails. Shared limits raised:
-  `kGlobalsMax` and `kWeakGlobalsMax`, the soft `RLIMIT_NOFILE` (`design.md` "Memory control").
+  over its cap fails. `-Xmx` from `os_proc_available_memory()`, and the soft `RLIMIT_NOFILE` raised (`design.md` "Memory control").
+- `[ ]` Closing by itself when memory runs short, on iOS's memory warning or when an app is opened: first the caches are
+  emptied, then the app unused for longest closes, one that plays sound or runs a service after the idle ones, the one on
+  screen last. It stays in the running apps list, marked, and a tap opens it fresh. An app that is being opened is refused,
+  with a message, only when nothing is left to close. When Dine leaves the front with much memory
+  in use, it closes all but the app used last, shortly before iOS suspends it.
+- `[ ]` The query whether an app plays sound, for that order: the `media` slot's shared code knows each app's playing tracks,
+  voices and MediaPlayers (`src/shared/media_service.c`, `media_player_service.c`).
 - `[ ]` A leak report in dev builds: what still holds a dropped app's objects.
-- `[ ]` Free a dropped app's dex files: today `closeDexFile` keeps any dex whose dex cache is still
-  registered, so every drop keeps the app's dex (:=multi-app::MA0=:).
 - `[ ]` Measure the cost of per-app live-byte counting (`design.md` "Memory control"; a walk by
-  class loader sees only instances of the app's own classes, :=multi-app::MA0=:) and a frozen app's footprint
-  (`design.md` "Options considered").
-- `[ ]` On the phone: probe 1's cases through `dine_art_run`, since blocked threads behave
-  differently on Apple (:=bug-tracker::ART-24=:, os_sync park).
-- Done when: on the phone, dropping an app returns its footprint (measured) while another app keeps
-  running.
+  class loader sees only instances of the app's own classes, :=multi-app::MA0=:).
+- `[ ]` On the phone: the end of an app with a thread in a blocking socket read, through libcore (:=bug-tracker::ART-24=:).
+- Done when: on the phone, dropping an app returns its footprint, caches aside (measured), while another app keeps
+  running. :=multi-app::MA4=: and :=multi-app::B1=: together slow an app by at most 5 % on the phone (the user).
 
 ## MA5: saved state
 
@@ -214,7 +184,7 @@ found are in `findings-native-faults.md`.
   package's Application, which no host started (no `onCreate`, no providers). Options: that never-started object (today), null, or that
   package's start path (Application, providers, `onCreate`) run once on the caller's main thread
   before the service's `onCreate`, as Android starts a package's Application before its services.
-  Since :=MA3::T7=: that Application belongs to the calling app: its device managers and main Looper are that app's.
+  That Application belongs to the calling app: its device managers and main Looper are that app's.
 - `[ ]` A service of another package has one instance per calling app, made with that app's own loader, so two apps that
   bind it don't meet in one object. On Android there is one instance, in the service's own process.
 - `[ ]` A bound service app that dies is started again with a backoff for `BIND_AUTO_CREATE`
@@ -234,12 +204,19 @@ found are in `findings-native-faults.md`.
 
 ## MA8: Dine policy and UI
 
+- `[ ]` Freeze: stop delivery, then `SuspendThreadByPeer` per thread; resume. Delivery includes the
+  `device` slot's: a frozen app's sensor queues still get events (each queue keeps its newest 1024
+  over all its sensors, about 96 KiB, one drain pending), its sensor streams keep running, and its
+  network callbacks queue on its Handlers (the device base item, :=platform-features::1=:). Each app has a delivery
+  thread of its own, so one frozen inside a lock of its app holds up no other app. How the freeze meets a thread blocked in an
+  `AudioTrack.write`, which polls in `src/shared/media_service.c`, is untested.
 - `[ ]` Background freeze about 10 s after an app leaves the screen, unless it asks to run (audio, a
   started or foreground service, a partial `WakeLock`, a running job, a bound client); a thaw for
   calls and delivered events (`design.md` "Freeze and drop").
-- `[ ]` Memory pressure sources and the drop order; `-Xmx` from `os_proc_available_memory()`.
-- `[ ]` The running apps list with one entry per task, each with its app's state (running, frozen,
-  dropped, crashed), and a close action (`notes/nav-gestures.md` Behaviour).
+- `[ ]` Measure a frozen app's footprint (`design.md` "Options considered").
+- `[ ]` Frozen apps join :=multi-app::MA4=:'s order of closing: they go first.
+- `[ ]` The running apps list with one entry per task, each with its app's state, frozen included
+  (`notes/nav-gestures.md` Behaviour).
 - `[ ]` iOS background wake-ups (a finished background `URLSession`, a `BGProcessingTask`, a
   notification tap after Dine was killed) load only the owning app's record, without UI; the
   wake-ups themselves are :=atl-port::M8d=: and the downloads, notifications and jobs items of

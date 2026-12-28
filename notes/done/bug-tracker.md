@@ -6,6 +6,16 @@ Entries of `notes/bug-tracker.md` that are fixed or discarded, in its namespace 
 
 ## Fixed
 
+### ART-30
+
+**With two apps in one VM, one app's pools and TLS defaults served the other.** 2026-12-27, :=MA3::T7=: and :=MA3::T16=:: each run has its
+own (`dine-0037`, `dine-0050`; how: `notes/decisions.md`). What threads of no app still share: :=bug-tracker::ART-87=:.
+
+### ART-38
+
+**An uncaught exception could hang the process: the built-in handler ran the app's shutdown hooks.** 2026-12-26, :=MA3::T8=:: a crash ends
+through `AppEnd`, which runs none, in both process modes (`dine-0033`, `dine-0034`).
+
 ### ART-66
 
 **An ended app's dex files stayed mapped: "Failed to close dex file in finalizer", 7 to 11 times in 100 stops of `storm-stop`.** 2026-12-28,

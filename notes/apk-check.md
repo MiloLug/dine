@@ -27,7 +27,7 @@ Sources: the code, a trace of the check, a list of the writable public static fi
 | BC's marks for tested RSA moduli and curve fields | pretend that a number was tested | per run; they skip a test of that signer's own numbers |
 | BC's tables on a named curve's base point | store a table of its own, `ECCurve.precompute` | out of reach, as above, and it was before: `Signature` stops when Conscrypt refuses a key and never asks BC for an EC one (shown by a run). Also the curves with their base points are each run's own (dine-0051 "a base point's table" (m)) |
 | BC's default DSA and DH parameters | write into the array | copies per run (dine-0051); not used by a check |
-| `DSAUtil.dsaOids`, `RSAUtil.rsaOids` | nothing now | private since :=MA3::T16=:. No row: a test can't name a private field |
+| `DSAUtil.dsaOids`, `RSAUtil.rsaOids` | nothing | private in our copy, public in BC's. No row: a test can't name a private field |
 | `X509Name`'s public tables (BC) | write into them | text of names only; not on the way |
 | `Signature`'s notes by class name | bring a class of the same name | per run; a wrong note makes the lookup fail |
 | System properties, a `Properties` of its own | its `getProperty` is called | rule. The trace has one read, of `java.protocol.handler.pkgs` (next line) |
@@ -36,9 +36,9 @@ Sources: the code, a trace of the check, a list of the writable public static fi
 | Loggers, handlers, levels | its handler is called | rule |
 | `SecurityManager` | nothing | `System.setSecurityManager` throws |
 | `Locale` | set the default | names go by `Locale.ENGLISH` or `US`. The default counts for a URL's protocol and for the calendar of a date, neither of which decides. |
-| Charsets | a `CharsetProvider` whose charset has the alias `UTF-8` | until :=MA3::T16=: the VM's cache took it under each of its names, and a changed package counted as signed by the first signer; now the cache takes the platform's charsets only, and an app's is found by the name it was asked for, which the platform lacks. dine-0053, dine-0054, `forged-charset` (m) |
+| Charsets | a `CharsetProvider` whose charset has the alias `UTF-8` | the VM's cache takes the platform's charsets only, and an app's is found by the name it was asked for, which the platform lacks. A cache that took it under each of its names would let a changed package count as signed by the first signer. dine-0053, dine-0054, `forged-charset` (m) |
 | The thread's cache of decoders and encoders | fill it with coders of its own charset named `UTF-8` | not asked: the texts of the check are read without it. Shown by a run in both process modes, the signer's name as a BMP string too; no row. :=bug-tracker::ART-90=: |
 | Context class loader, `Thread` subclass | override | asked for the handler of a URL (above) and, by reading, for a charset |
-| Digests of the entries | | `ManifestEntryVerifier` asks a fixed copy of Conscrypt that nobody gets. ATL asks it for `AndroidManifest.xml` only: ATL-495 |
+| Digests of the entries | | `ManifestEntryVerifier` asks a fixed copy of Conscrypt that nobody gets. ATL asks it for `AndroidManifest.xml` only: :=bug-tracker::ATL-495=: |
 | The result (signers, certificates) | | platform classes; `PackageParser` reads them after the window |
-| The file | change it during or after the check | open, older than :=MA3::T16=:: ATL-495 |
+| The file | change it during or after the check | open: :=bug-tracker::ATL-495=: |

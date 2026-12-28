@@ -3,7 +3,10 @@
 
 What dine-art (Android 10 ART, libcore 8.1/9) allows and blocks when several apps share one
 runtime, as needed by `design.md`. A snapshot read on 2026-10-31, with what :=multi-app::MA2a=: and :=multi-app::MA2b=: changed
-where it says so; line numbers drift. Paths are
+where it says so; line numbers drift. It is the state before :=multi-app::MA3=:, which gives each app its own values, exit path,
+handlers, finalizer watchdog and reference limit, and a stop that app code can't catch: "VM-wide Java state", "Exit path", "Uncaught
+exceptions and daemons" and the injection in "Stopping one app's threads" say what had to be solved. What holds since is in
+`design.md` "Containment" and in `notes/art-findings.md` "Values per app in shared classes". Paths are
 under `dine-art/` unless they start with `native/` or `dine-atl/`. **C**: read in code. **U**:
 inference, unchecked. **M**: measured by :=multi-app::MA0=:'s probe (`tests/probes/multi-app/`, run with
 `run.sh all`) on 2026-11-02: host ART on Linux x86_64 under WSL2 with artbridge's VM flags, not the
@@ -170,7 +173,7 @@ phone. The one-runtime rule and the second-VM options are in
   with 0. M (phone); through libcore U.
 - An app's stop didn't hold up another app beyond what the phone does by itself: a copy of the loop of `dine-0036`'s
   `WaiterAndRunnable` (sleeps of 1 ms in another app, one thread of the stopped app in native code, 8 s a turn,
-  2026-12-28). M (phone). Open (:=MA3::T20=:): the same beside an app of ATL's, and again on the stage's final build.
+  2026-12-28). M (phone). Not measured here: the same beside an app of ATL's.
 
   | | turns | longest gap of a turn, median | longest | turns over 10 ms |
   |---|---|---|---|---|
@@ -191,7 +194,7 @@ phone. The one-runtime rule and the second-VM options are in
   `CleanupClassLoaders` frees the ClassTable and LinearAlloc of collected ones (`:9606-9630`) on
   GC reclaim (`gc/collector/mark_sweep.cc:350`; the GC is CMS, `art/build/Android.common_build.mk:
   85`). Dex caches are weak (`class_linker.h:722-736`). C
-- A dropped app's dex files stay. Their finalizer fails ("Failed to close dex file in finalizer",
+- Before :=MA3::T20=: a dropped app's dex files stayed (:=bug-tracker::ART-66=:, closed; `dine-0063`). Their finalizer failed ("Failed to close dex file in finalizer",
   every cycle) because `closeDexFile` keeps a dex whose dex cache is still registered
   (`art/runtime/native/dalvik_system_DexFile.cc:396-405`), and nothing frees it after
   `CleanupClassLoaders`. With 500 classes defined from a 3.1 MB dex on the app's path (ATL's
@@ -214,7 +217,7 @@ phone. The one-runtime rule and the second-VM options are in
   Security providers and shutdown hooks the app added; JNI global refs from native code (circular:
   `JNI_OnUnload` runs only after the loader is gone, `java_vm_ext.cc:354`).
 - What does not (C): `SharedLibrary` (weak, `java_vm_ext.cc:92`); the ResourceBundle cache
-  (one per run since :=MA3::T25=:, cleared at its end); the proxy cache, per loader (`ClassLoader.java:195`).
+  (one per run, cleared at its end); the proxy cache, per loader (`ClassLoader.java:195`).
 - String literals and dex locations are interned strongly and never freed (`class_linker.cc:1600,
   1658,2537,8405`), so memory grows with each drop and restart of an app. C; size: within the
   60 KB per cycle above. M

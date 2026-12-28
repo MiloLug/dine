@@ -263,7 +263,7 @@ Dine's `art` screen (`native/artbridge`, `dine_art_probe`):
 
 Dine's `art` screen → **run hello** runs `dine-0001-hello` through `JNI_CreateJavaVM` in Dine's
 process: `Hello from dine runtime tests` / `map size 2` in syslog, ~0.28 s from tap to return
-(VM creation included); since :=MA3::T20=: it needs a Dine launched with `tools/dine ios launch --no-vm`; a second tap reruns `main` on an attached thread. Linux suite unchanged
+(VM creation included); it needs a Dine launched with `tools/dine ios launch --no-vm`; a second tap reruns `main` on an attached thread. Linux suite unchanged
 by the port (20 expected failures, ~78 s instead of ~52 s: C++ interpreter).
 
 What it took in dine-art (one config, Linux and iOS):
@@ -288,6 +288,29 @@ What it took in dine-art (one config, Linux and iOS):
     found" path (FindClass of an app class failed a CHECK). gcc never exploited it.
   - liblog wrote a NUL after every line (the color-support commit), so readers splitting on
     newlines saw empty lines.
+
+## Values per app in shared classes (`-Xone-process`)
+
+A static field of a boot or api-impl class that Android has once per process is marked `@AppStatic` (`java.lang.ref`). ART
+reads the annotation when it initializes the class and sets `kAccAppStatic` in the `ArtField`'s flags, so bytecode, reflection, JNI and
+method handles all come to `app_static.cc`, which takes the slot of the thread's `CleanupDomain`. A run writes its own value
+and reads the VM's until it has one; a thread of no app and the initializer of a shared class have the VM's. Without the
+option the annotation does nothing. Not read from the VM but set for each run at its start (`CleanupDomain.setStatics`): the defaults of TLS and of the socket
+factories, which start empty whatever the VM's are, and `System.in`, `out` and `err`.
+
+- One value: `@AppStatic`. A table that shared code fills: `PerApp<T>`. System properties: a copy of the VM's table, made with
+  the run.
+- What is derived from such a value and kept in a static has to be marked too, and compared with its source on each read
+  (ICU's zone, `LocaleList`): a run that kept its own would miss the VM's later change.
+- ART aborts for more than 128 such fields (`CleanupDomain.STATICS_SIZE`, the bits free in the flags) and for a public one that
+  isn't final, which app code could write past the check.
+- Shared code finds an app's services (`META-INF/services`) through `CleanupDomain.classLoader`, which the embedder sets.
+- `art_set_app_info` gives a run its target SDK, package name and data directory. A shared class is verified once for all
+  apps, with the VM's target SDK.
+- What stays the VM's: :=bug-tracker::ART-73=:, :=bug-tracker::ART-74=:, :=bug-tracker::ART-87=:, :=bug-tracker::ART-88=:.
+
+`DestroyJavaVM` doesn't delete the VM while daemon threads are left: one that wakes, or returns from a native method, still
+needs its memory. The process can't create a second VM then (`dine-0047`).
 
 ## More hazards found (2026-10-17)
 

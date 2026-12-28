@@ -11,8 +11,8 @@ second VM from bundled ART copies is rejected ("too complicated").
 
 - Dine makes ATL's VM when it opens (`dine_atl_open`), and each app starts in that VM; one tapped before the VM
   is there waits for it. When the art screen made the VM, no app starts (`atl: this process's VM isn't ATL's`):
-  that VM lacks ATL's class and library paths. A package runs once per VM: a second start of it ends with
-  `ended` -1.
+  that VM lacks ATL's class and library paths. A package runs once per VM, a limit until
+  :=multi-app::MA4=:: Dine answers a second start with a log line, and ATL itself refuses it (`ATLLoadedAppManager.prepare`).
 - ART allows one runtime per process: `Runtime::Create` fails while `Runtime::instance_` is set,
   whichever thread calls it. There is no VM per thread.
 - On Linux each ATL launch is its own process, so the limit never shows. iOS apps can't spawn
@@ -22,7 +22,9 @@ second VM from bundled ART copies is rejected ("too complicated").
 
 ## A second VM
 
-- **Destroy and recreate.** `DestroyJavaVM` deletes the runtime, and `~Runtime` clears `instance_`
+- **Destroy and recreate.** Out of reach with `-Xone-process`, by reading: `DestroyJavaVM` deletes the runtime only when no daemon
+  thread is left (`notes/art-findings.md` "Values per app in shared classes"), and ART's "App stop" thread, started with the VM, is one. Without
+  daemons `DestroyJavaVM` deletes it, and `~Runtime` clears `instance_`
   and `WellKnownClasses` so another runtime can start; ART's gtests create and destroy runtimes in
   one process. No test recreates through `JNI_CreateJavaVM` with the `JNI_OnLoad_*` libraries
   loaded and an app running. Untested here. Risks:
@@ -60,8 +62,8 @@ What still limits apps side by side is staged in `todo.md`: one task stack per a
 Binder stub and guests without `Application.onCreate` (:=multi-app::MA7=:).
 
 Risks no ATL change removes:
-- Crash isolation is as `notes/meta.md` describes; `System.exit` in any app also ends Dine and
-  every app.
+- Crash isolation has the limits that `notes/meta.md` describes: a native fault in one app ends Dine and every app
+  (:=multi-app::B1=:). Exits and Java crashes end only their app (`design.md` "Containment").
 - No access control between apps. They share one iOS sandbox, so one app's Java code can open
   another app's data folder, and reflection reaches the statics in ATL's shared classes. With JIT,
   where an APK's own `.so` can load, its native code can also read the whole process's memory.
@@ -71,7 +73,7 @@ Risks no ATL change removes:
 
 1. One app per launch; relaunch Dine for the next (`tools/dine dbg fresh` in development). No
    work.
-2. Destroy and recreate the VM between apps. Sequential only; needs the artbridge changes above,
+2. Destroy and recreate the VM between apps. Sequential only; needs the daemons' end and the artbridge changes above,
    every non-daemon thread gone before `DestroyJavaVM`, and the static-state risks to hold up.
 3. Several apps in one VM, per the blocker table. The only route to apps in parallel, the largest
    job, and apps get no access control between them.

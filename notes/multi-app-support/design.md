@@ -61,7 +61,7 @@ that requires it, and they will work".
 | Backends | iOS (uikit); headless-one | headless; gtk today (:=general-todo::ATL-479=: adds one-process) |
 | An app is | an app record inside the shared VM | an OS process with its own VM |
 | An app fails | the layer contains it ([Containment](#containment)) | its process dies |
-| Low memory | freeze, then drop | the desktop's job, no freezing |
+| Low memory | Dine empties its caches, then closes apps ([Freeze and drop](#freeze-and-drop-one-vm)) | the desktop's job, no freezing |
 | Reaching another app | `ipc` slot, `inproc` backend | `ipc` slot, `unix` backend |
 | Starting another app | load it into the VM | exec `android-translation-layer` |
 
@@ -77,9 +77,14 @@ Every app has a record: `ATLLoadedApp` in Java and its C half, `struct atl_app` 
 in dine-atl), which the host makes and keeps for the process's life and passes as the app's handle.
 The record's `ThreadGroup` carries an opaque tag, the C struct (libcore's `ThreadGroup.embedderTag`,
 which subgroups inherit). ART copies a thread's tag into a member of its C++ `Thread` when the
-thread starts or attaches, from the group it starts in or attaches to, so a thread's Java group and
-its native tag always agree; a signal handler can read the member (`art_embedder.h`:
+thread starts or attaches, from the group it starts in or attaches to; a signal handler can read the member (`art_embedder.h`:
 `art_thread_embedder_tag`, `art_join_thread_group`, `art_set_default_attach_group`).
+With several apps in the process, a thread that an app makes in a group without a tag (`getParent()` of its own is public)
+still belongs to its creator's app, so the end of the app reaches it (`Thread.runGroup`).
+
+What ends is one run of an app, not its package: a run has its own `ATLLoadedApp`, `ThreadGroup`, `struct atl_app` and
+`CleanupDomain`, and the struct's address names the run in ART's thread list and reference tables. Present limit: a package
+runs once until Dine quits; :=multi-app::MA4=: removes it.
 - A thread joins the group of the thread that constructs it (Java's rule). A pool's worker takes the
   group of the thread that creates it, so pools of shared code are each app's own (`java.lang.ref.PerApp`: ForkJoin's
   common pool, `CompletableFuture`'s delayer, the default channel group, okhttp's connection pools, okio's
@@ -106,14 +111,15 @@ Everything that holds app state lives in the record:
   scheduler state, shown dialogs, the keyboard and input state, location listeners.
 - ATL C: the window, the activity stack and its focus, insets and gesture exclusion, the APK class
   path and data dir, the embedding host's listener.
-- libcore: default `Locale` and `TimeZone`, the uncaught handler, `CookieHandler`, `ProxySelector`,
+- libcore: default `Locale` and `TimeZone`, the uncaught handler, system properties (each app starts with a copy; its
+  `java.io.tmpdir` is its cache directory), exit hooks, `CookieHandler`, `ProxySelector`,
   `ResponseCache`, `Authenticator`, the SSL and HttpURLConnection defaults, `NetworkSecurityPolicy`,
-  Security providers, the URL and socket factories, tmpdir (the `-Djava.io.tmpdir` goes), `user.dir`
-  for relative paths (:=multi-app::MA3=:).
+  Security providers, the URL and socket factories, connection pools. A static of shared code that is one value carries
+  `@AppStatic`, a table is a `PerApp`; with one app per process both are the VM's own field (`notes/art-findings.md`).
 - ART: the native library table, keyed by (path, loader). On Apple every library's handle is the
   app's image, where `dlsym` finds every linked `Java_*` symbol, so a library resolves only the
-  names of its own archive, listed at build time. Target SDK and package name per app are :=multi-app::MA3=:'s:
-  ART keeps one VM-wide value of each, which ATL never sets.
+  names of its own archive, listed at build time. Target SDK, package name and data directory are the run's
+  (`art_set_app_info`); a per-process build sets none of them (:=bug-tracker::ART-72=:).
 
 The screen's density is the VM's; each app's window has its own size and night (`struct atl_app`,
 `atl_nav_set_window_size`, `atl_nav_set_night`, :=atl-port::M6b3c=:), and a window per task comes with :=multi-app::MA6=:.
@@ -146,26 +152,130 @@ primary app. These functions are app-runtime-timed, they are not some global mag
 - A gtk process runs one record, and that record is no more primary than any other; the cli host's
   one-process build runs one record per `-l` or `--instrument` group.
 
-Shared state that stays shared: interned strings, class metadata of boot classes, the okhttp
-connection pool (`Address.equals` already separates apps' TLS setups), the display configuration
+Shared state that stays shared: interned strings, class metadata of boot classes, the display configuration
 new apps copy (`Context.sys_config`), the records text-measure cache (:=atl-port::M6b1=:, `records/ui.c`: a result
 depends only on its key, which holds every measure input).
 
 ## Containment
 
-One-VM backends; on process-per-app backends each row ends the process.
+Built, but for native faults. One-VM backends; on process-per-app backends each row ends the process, except that nothing watches
+for a hang there. Each kind of failure has a code (`src/shared/failure.h`), shown in the window and the report. A code never
+changes its meaning.
 
-| Failure | Handling |
-|---|---|
-| uncaught exception | the app's `ThreadGroup.uncaughtException`; replaces `hacky_uncaught_exception_handler`'s `System.exit(10)` |
-| `System.exit`, `Runtime.halt`, `Process.killProcess` | caught in Java before `Runtime`'s `shuttingDown` latch; ends the calling app |
-| ART FATAL an app reaches through Java: JNI global table full, suspension timeout, `-Xcheck:jni` | turned into an app kill; the suspension timeout becomes a non-fatal return |
-| finalizer running over 10 s | a finalizer thread and watchdog per app; the timeout ends that app |
-| hung main thread | a watchdog per app shows Android's wait or close dialog (my call); its limits are measured under `-Xint` in :=multi-app::MA3=:, not Android's fixed ones |
-| SIGSEGV or SIGBUS in native code | ends the app when it is containable, else Dine ([Native faults](#native-faults-one-vm-decided)) |
-| ART invariant FATAL that app code can't reach (an ART bug) | ends Dine |
+| Failure | Code | Handling |
+|---|---|---|
+| uncaught exception | A01, A02 out of memory | the app's own handler decides, as on Android; without one the app ends |
+| the app's own crash handler ends the app | A03 | the app ends; a window only in dev builds (the user) |
+| `System.exit`, `Runtime.halt`, `Process.killProcess` | none | the calling app ends; a thread of no app gets an `IllegalStateException` |
+| wrong JNI use that ART finds | A04 | the app of the failing thread ends |
+| more live global or weak JNI references than an app may have | A05 | the app ends, before the table that all share is full |
+| a finalizer over its limit | A06 | the app ends; each app's cleanup thread has a watchdog |
+| an app on screen that doesn't answer an input | A07 | "isn't responding", with Wait and Close; the code is for Close |
+| a start that doesn't finish | A08 | the same |
+| an uncaught exception because the app's native code is missing or can't run here | A09 | the app ends, and the window says why |
+| a package that can't be loaded | A10 | the app doesn't start |
+| the whole VM stands still | D01 | Dine's own window, without Java: Quit Dine or Wait |
+| an exception on a thread of no app | D02 | reported, the apps go on; when a thread that every app needs is lost for good, Dine ends |
+| the VM can't be made | D03 | Dine says that it can't run apps |
+| SIGSEGV or SIGBUS in native code, `abort()` | none | ends Dine today; :=multi-app::B1=: ends the app when it can be contained ([Native faults](#native-faults-one-vm-decided)) |
+| ART invariant FATAL that app code can't reach (an ART bug) | none | ends Dine |
 
-An ended app shows as crashed in Dine's running apps list; the other apps keep running.
+- A failure has a report in the prefix's `reports/`, and Dine a window "<App> has stopped" with Details and Copy. A failed app
+  stays among Dine's running apps as stopped, one that ended by itself leaves them (the user); the list that shows them is :=atl-port::M8a=:'s.
+- `WindowPolicy.shows` in Dine is the one place that decides which event shows a window. Out of memory shows one only when the app
+  is in front (the user: "if it's oom crashed, then don't disrupt the current one").
+- An app is never called hung in the background, while a debugger is attached, or while it waits for a person's answer to a
+  question of iOS.
+- The gtk build shows the crash window from a process of its own, since the app's process ends.
+
+Limits, each with its reason and whose choice it is:
+
+| Limit | Value | Reason | Chosen by |
+|---|---|---|---|
+| answer to an input | 10 s | twice Android's 5 s, since app code is interpreted; the longest answer seen on the phone is 94 ms | :=MA3::T20=:, from measurements, as the user asked |
+| start | 30 s | a first start may unpack and migrate data; the longest seen on the phone is 0.89 s | :=MA3::T20=: |
+| the window of a stuck VM: until Dine quits without an answer, and until it opens again after Wait | 30 s | as long as a start: both mean that nothing at all happens | :=MA3::T20=:; that Dine quits, the user |
+| finalizer | 10 s | Android's | Android |
+| exit hooks | 5 s | a hook that hangs mustn't keep an app that the user sees as closed | the user |
+| live JNI references per app and kind | 51,200 | Android's limit for a process | the user: "as Android" |
+| reports kept | 20 | enough to look back, and bounded | the user |
+
+Present limits:
+- An app that answers each of several waiting inputs just under the limit is never asked about (:=bug-tracker::ATL-502=:, no owner).
+- An app ends when its last activity finishes, also with a service running (:=bug-tracker::ATL-487=:, :=multi-app::MA8=:).
+- An `OutOfMemoryError` or a JNI error in the initializer of a shared class breaks that class for every app until Dine quits
+  (:=bug-tracker::ART-85=:, :=bug-tracker::ART-77=:, :=multi-app::MA4=:).
+
+### The end of a run
+
+`src/shared/app_end.c` in dine-atl. The first cause of an end counts: finished, exited, failed, closed from outside. A thread of its own does the rest,
+so a slow end holds up no other app:
+
+1. The host hears that the app ends, and its window closes at once. For a failure the report is written, then the host hears of it.
+2. After `System.exit` the app's exit hooks run on a thread of the app. A crash, `halt` and `killProcess` run none, as on Android.
+3. The stop (below). Beside it the app's services in C and its pools close.
+4. When its threads are gone, or after 7 s, ATL's shared Java parts forget the app.
+5. The host hears that the app has ended, with its status and failure.
+6. Once no thread is left, the run is let go: its finalizers run on a thread of no app and run none of the app's code, and its thread group is
+   destroyed. With a left-over thread that waits until the thread ends.
+
+### The stop
+
+`art_stop_app` (`art_embedder.h`, `art/runtime/app_stop.h` in dine-art) ends the threads of one run. Only with `-Xone-process`, and only interpreted
+code: the JIT stays off in a process with several apps.
+
+- **The app's own code is popped.** The thread's frames of app code end at the next call, backward branch, monitor or `throw`,
+  without their `catch` and `finally`, and release their monitors. So the app can't catch the stop, and none of its code runs
+  once its run has ended, but for the two waits below.
+- **Shared code finishes its own cleanup.** In the first second a wait in shared code only gets an ordinary interruption, since that is what
+  the code is written for. After that an interruption is a `ThreadDeath`.
+- **A block on a shared object ends first.** While an app frame holds the monitor of an object that other apps can reach, the thread runs on, for at
+  most 5 s (the user: the exception waits for the end of the block). A thread that ends its own run, by a crash or an exit, doesn't wait: on Android its code
+  doesn't go on either.
+- **A shared class's initializer always ends first**, without a deadline, since a failed one breaks the class for every app.
+- **Waits in `lock()` of `java.util.concurrent`** leave at once when the app's own code called them. In shared code they go on until the
+  lock comes, its owner has ended, or, after the 5 s, a deadlock is found: then one thread of it leaves.
+- **Its waits that take no interruption and have no owner** (such as `awaitUninterruptibly`, `CompletableFuture.join`, `Phaser`, `StampedLock`)
+  leave after the 5 s, whoever called them.
+- ART repeats the kicks (interrupt, unpark, notify) every 100 ms, from 7 s on once a second.
+
+| Limit | Value | Reason | Chosen by |
+|---|---|---|---|
+| a block on a shared object | 5 s | as long as the exit hooks get; not measured | :=MA3::T5=: |
+| ordinary interruptions first | 1 s | time for shared code's own cleanup; not measured | :=MA3::T5=: |
+| a thread is called left over | 7 s | 2 s after the deadline, since some waits may leave only then | :=MA3::T5=: |
+| pause of other apps beside a stop, wanted | 10 ms | less than a frame at 60 Hz, so nobody sees it. A goal for the measurement, not in the code; measured: `findings-runtime.md` | the run's orchestrator |
+
+Threads that can stay after the stop, a present limit until :=multi-app::MA4=::
+- one in a native call that doesn't return, such as a blocking socket read;
+- one in a loop of shared code that never waits, or in a shared initializer that never ends;
+- one in shared code that waits for a lock whose owner lives, or in a deadlock that ART can't see (through a read lock, a
+  semaphore, a class's initializer);
+- one whose condition takes its lock back in shared code: it waits for the lock whatever happens to the owner.
+
+Such a thread is logged by name and keeps the locks and the app's memory. When it holds something shared, another app that needs it waits for good.
+What the stop itself can get wrong is listed at `art_stop_app` in `art_embedder.h`; :=multi-app::MA4=: owns that list too.
+
+### Locks of a thread that stays
+
+Decided, not built; :=multi-app::MA4=: builds it for left-over threads, :=multi-app::B1=: uses it for parked ones.
+- The app's own code took the lock: Dine releases it by force. Only that app's data can be half changed, and the app is gone.
+- Shared code took it: its data may be half changed and every other app would go on with it, so nothing is released. Dine
+  quits, and only when a thread of another app really blocks on the lock.
+- The same holds for a thread stuck in a shared class's initializer: Dine quits when another app blocks on that class.
+- Later: a way for an object to undo a half-done change (:=general-todo::ART-25=:).
+
+The user: "for now option 1. I guess we can build 25 once we replace jdk with something more open-licensed".
+
+### Memory after an app's end
+
+The user's terms:
+- **Lost**: allocated, never freed, and nobody uses or owns it once the run is over. The goal is zero; :=multi-app::MA4=: brings it there.
+- **Kept**: a cache or a record that something still owns and uses again. It may stay, since it makes the next start faster, but it must be
+  possible to free each at any time. That isn't so yet.
+
+The parts of both kinds with their sizes: :=bug-tracker::ATL-82=:. Statics of shared code that can hold an ended app in unusual cases: :=bug-tracker::ATL-503=:.
+Measured with `tests/probes/memory/`.
 
 ## Native faults (one-VM, decided)
 
@@ -198,11 +308,9 @@ in `findings-native-faults.md`.
 - `abort()` (decided): libmalloc's abort on the app's own zone is contained (the app and its zone
   go); on the shared zone it ends Dine. `std::terminate` and assertions in sqlite or ICU follow
   the rule above. ART's `LOG(FATAL)` follows [Containment](#containment).
-- A Java monitor the parked thread holds (decided; the user: "yes, for now"): it stays held; when
-  a thread of another app, or of no app, blocks on it, Dine ends. The check sits in ART's contended
-  lock paths, which know the owner (`Monitor::Lock`'s `owner_`, the thin-lock owner in
-  `Monitor::MonitorEnter`, `monitor.cc:417-470,1100-1135`). Later: an unwind method an object can
-  define, so ART releases the lock and undoes the change (:=general-todo::ART-25=:).
+- A Java monitor the parked thread holds: the rule of [Locks of a thread that stays](#locks-of-a-thread-that-stays).
+  The check sits in ART's contended lock paths, which know the owner (`Monitor::Lock`'s `owner_`, the thin-lock owner in
+  `Monitor::MonitorEnter`).
 - What stays Dine-ending: bugs in Dine's own native code or in ART that fault in `kRunnable` or
   corrupt shared memory. The user accepted this as the bar for lifting :=multi-app::B1=:.
 - Measured on Linux, the checks add under 0.1% to an interpreted `Unsafe` call when the address
@@ -210,32 +318,21 @@ in `findings-native-faults.md`.
 
 ## Freeze and drop (one-VM)
 
+Not built. The drop is :=multi-app::MA4=:'s, the freeze :=multi-app::MA8=:'s.
+
 - Freeze: Dine stops delivering input, messages and callbacks to the app, lets its threads go idle,
   then suspends them with `SuspendThreadByPeer`. Memory stays.
-- Drop: the app's activities have saved their state; then an async exception goes into every
-  app thread (the JVMTI StopThread closure copied into artbridge, plus `Unpark`), frozen threads
-  resume, threads are interrupted, every socket and file in the app's descriptor ledger is shut
-  down and closed by the ledger itself, windows close, and the GC unloads the class loader and
-  frees the app's dex files (today ART keeps every dex it defined a class from; :=multi-app::MA4=:).
-- Where the drop's exception lands (decided, 2026-11-02; the user took "App code only"): only
-  while the thread runs the app's own code, or in shared code only as the throw of a blocking call
-  (wait, park, sleep), never inside a class initializer. One check in ART's
-  `Thread::ObserveAsyncException` on the top frame's class loader. :=multi-app::MA0=: found that an exception at
-  an arbitrary point breaks state all apps share: boot classes left erroneous VM-wide, a shared
-  `ReentrantLock` and the `System.getProperties()` monitor left held, cleanups skipped
-  (`findings-runtime.md` "Stopping one app's threads"). Known gap: an app's own `synchronized`
-  block on a shared object.
-- A thread still running after a deadline (a `catch (Throwable)` loop) is suspended for good and
-  its GC roots skipped, so the app's memory goes; its stack and native resources leak. Mach
+- Drop: the app's activities have saved their state; frozen threads resume; every socket and file in the app's descriptor
+  ledger is shut down, so that threads in blocking reads come back; then the app ends as any run does ([The end of a run](#the-end-of-a-run)):
+  its threads stop, its windows close, and the GC unloads the class loader and frees the app's dex files.
+- A thread still running after the deadline is suspended for good and its GC roots skipped, so the app's Java heap goes, and of
+  its native resources what the thread can't reach any more. Then the thread itself is discarded without unwinding (siglongjmp
+  to its entry trampoline, detach), which frees its stack: not tried yet, and only for a thread that holds no shared lock and
+  stands in no shared code. What is left after that is a limit, listed by kind and size. Mach
   `thread_terminate` isn't an option: it fails on iOS pthreads (:=multi-app::MA0=:).
 - The descriptor ledger and :=bug-tracker::ART-24=: are on drop's critical path: idle
   apps wait in blocking socket reads (OkHttp). Whether closing the socket wakes one on Apple is
-  unchecked through libcore; the kernel wakes the read (:=multi-app::MA0=:'s phone probe, below).
-- :=multi-app::MA0=: (`findings-runtime.md`): on host ART the drop stops threads in wait, park, sleep, a busy
-  loop and a shut-down socket read, and frees the app's loader and heap; on the phone a blocked
-  read wakes on `close()` or `shutdown()`.
-- Later escalation: discard a parked thread without unwinding (siglongjmp to its entry
-  trampoline, detach).
+  unchecked through libcore; the kernel wakes the read on `close()` or `shutdown()` (:=multi-app::MA0=:'s phone probe).
 - Restore: a frozen app resumes its threads, then `onRestart`/`onResume`. A dropped app is loaded
   again and its activities recreated from their saved Bundles.
 - Saved state: `onSaveInstanceState` at `onStop`; the Bundle is held outside the app (as
@@ -246,9 +343,9 @@ in `findings-native-faults.md`.
   foreground service, a held partial `WakeLock`, a running job, a client bound from a running app.
   A call or a delivered event (alarm, broadcast, notification action) thaws the app while it is
   handled.
-- Memory pressure (decided): frozen apps drop first, least recently used first, then apps that
+- Memory pressure (decided): Dine empties its caches first, then drops apps: frozen ones first, least recently used first, then apps that
   asked to run; the app on screen last. No per-app heap measuring decides the order (Android
-  doesn't either).
+  doesn't either). :=multi-app::MA4=: builds this without the freeze: idle apps take the place of frozen ones.
 
 ## Memory control (one-VM)
 
@@ -267,7 +364,7 @@ picks what to drop, and checks that a drop freed it:
 
 Caps per app (decided; the user: "your proposal is good"): the Java heap, the JNI global table
 and the descriptor table are shared, so each gets a cap per app, and the app over its cap is the
-one that fails. `Runtime.maxMemory` and `getMemoryClass` report the app's heap cap, since apps size
+one that fails. Native references have theirs; the others are :=multi-app::MA4=:'s. `Runtime.maxMemory` and `getMemoryClass` report the app's heap cap, since apps size
 their caches from them. When a shared total runs out with no app over its cap, Dine drops apps in
 the order of [Freeze and drop](#freeze-and-drop-one-vm) before anyone fails. Needs the live
 heap per app (a probe).
@@ -279,11 +376,10 @@ fixed for its life, since apps read `maxMemory` and `getMemoryClass` once to siz
 call). The caps may add up to more than `-Xmx`, since the drop order handles a full shared heap.
 
 Shared limits raised (the user: "can't we also increase global cap?"):
-- JNI globals: `kGlobalsMax` and `kWeakGlobalsMax` (51,200,
-  `dine-art/art/runtime/jni/java_vm_ext.cc:69-71`) are constants in our fork. The index encoding has
-  room for more than 16 bits (`indirect_reference_table.h:342-348`); the ceiling is
-  `kMaxTableSizeInBytes`, 128 MB (`indirect_reference_table.cc:39`). The table is mapped whole at
-  start (`indirect_reference_table.cc:81-86`), so a larger one costs only the pages it touches.
+- JNI globals: built. With several apps in the process the global and the weak global table hold 1,048,576 entries each
+  (`kSharedReferencesMax` in `dine-art/art/runtime/jni/java_vm_ext.cc`), and each app may have 51,200 live ones of a kind. The
+  tables are mapped whole at start and cost only the pages they touch. Present limit: an ended app's leaked entries stay, so
+  about 20 runs that leak up to their limit fill a table, and that ends Dine (:=multi-app::MA4=:).
 - Descriptors: Dine raises the soft `RLIMIT_NOFILE` to the hard limit at start; nothing raises it
   today. iOS 27 (:=multi-app::MA0=:): soft 2560, hard unlimited, `kern.maxfilesperproc` 10240, and raising the
   soft limit to 10240 works.
@@ -494,10 +590,9 @@ My calls, stated to the user on 2026-11-02 without objection:
 - The gtk D-Bus intent API stays. Under [Platform mechanisms](#platform-mechanisms-decided) D-Bus
   activation is how the Linux desktop starts an app from its notification or launcher entry, so it
   becomes the gtk build's entry into the same delivery the sockets use.
-- The okhttp pool stays shared (`Address.equals` separates apps' TLS setups); the caches split are
-  the ones in [App record](#app-record-one-vm).
 - The running apps list on iOS: one entry per task, as Android's recents; each entry shows its
-  app's state (running, frozen, dropped, crashed). An app with two tasks has two entries.
+  app's state: starting, running, ending or stopped as today, frozen with :=multi-app::MA8=:, closed for memory with
+  :=multi-app::MA4=:. An app with two tasks has two entries.
 - Hangs on Linux, one process per app: no watchdog; a hung app hangs like any desktop program.
 - JIT with an APK's own `.so`: native code of one app can write anywhere, and the
   [Native faults](#native-faults-one-vm-decided) bar no longer holds (`findings-native-faults.md`

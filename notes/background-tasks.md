@@ -119,9 +119,9 @@ download freezes until Dine is in front again.
 7. What should a foreground service request (`startForeground`) do in Dine: start a continued
    task, start a keep-alive, or nothing?
 8. A keep-alive keeps every Android app in the shared process alive, not only the one that asked.
-   Is that acceptable, and is it per-app opt-in? Partly answered: background apps freeze about
-   10 s after leaving the screen unless they ask to run (`notes/multi-app-support/design.md`
-   "Freeze and drop"), so a keep-alive runs only those. Per-app opt-in stays open.
+   Is that acceptable, and is it per-app opt-in? Partly answered: :=multi-app::MA8=: freezes background apps about
+   10 s after they leave the screen unless they ask to run (`notes/multi-app-support/design.md`
+   "Freeze and drop"), so a keep-alive then runs only those. Per-app opt-in stays open.
 9. Does AlarmKit exist on iOS 27 and work for a free-account sideloaded app, and can an alarm's
    action start the Android app's PendingIntent?
 

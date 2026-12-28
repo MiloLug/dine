@@ -144,7 +144,7 @@ Each stays open until a task in `todo.md` :=multi-app::B1=: settles it.
    root visiting; U that nothing else releases them.
 9. Threads that belong to no app: UIKit's main thread (the uikit backend applies queued changes
    there), Dine's Swift threads, ART's daemons (heap task, reference queue, signal catcher, the
-   shared finalizer until :=multi-app::MA3=: gives each app its own), GC threads. A fault there ends Dine even
+   FinalizerDaemon, which cleans up objects of no app), GC threads. A fault there ends Dine even
    when app data caused it. The daemon list is U.
 10. The handler itself: async-signal-safe calls only (no malloc, no locks, no Java), on the thread's
     alternate stack. A native stack overflow faults on the guard page and needs that stack. A fault

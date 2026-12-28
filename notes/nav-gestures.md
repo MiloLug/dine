@@ -127,10 +127,11 @@ Every binding is a setting (see [Settings](#settings)).
 - **Running apps list:** a Dine screen over the launcher, newest first, one entry per running app
   labelled with its name. Opening it from an app moves the app to the back. Tapping an entry brings
   that app to the front and presents its container. Dismissing the running apps list returns to the
-  app that was in front, else to the launcher. It has no close action: an app starts once per Dine
-  process (until :=multi-app::MA4=: drops apps), so a closed app couldn't start again. With several apps
-  (:=multi-app::MA8=:) the list has one entry per task with its app's state (running, frozen, dropped,
-  crashed) and a close action.
+  app that was in front, else to the launcher. Today the screen is a placeholder with one button, "back to app"; :=atl-port::M8a=: builds the entries.
+  An app that failed stays among the apps as stopped (`RunningApp.state`), one that ended by itself leaves them.
+  There is no close action yet: an app starts once per Dine
+  process, so a closed one couldn't start again. :=multi-app::MA4=: removes that limit and adds Close;
+  with :=multi-app::MA8=: the list has one entry per task with its app's state, frozen included.
 - **Runs:** ATL runs several apps in Dine's one VM. While an app runs, its AtlView button brings it
   to the front; another button starts its own app. A package that ran and ended can't start again
   in this process (:=general-todo::DINE-9=:).

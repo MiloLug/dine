@@ -129,14 +129,13 @@ uncovered design items as tasks in :=multi-app::MA1=:, :=multi-app::MA7=: and :=
 
 ## Pending
 
-1. The next multi-app stage in `notes/steps.md`: its plan first (writing-plans with the consilium).
+1. The next multi-app stage in `notes/steps.md`: its plan first (writing-plans with the consilium). What an ended app
+   leaves behind, in threads, locks and memory, is :=multi-app::MA4=:'s (`design.md` "The stop", "Memory after an app's end").
 
 ## Traps and facts found
 
 - `Runtime::Create` refuses a second runtime; one VM per process is fixed (`findings-runtime.md`).
-- The default uncaught handler calls `System.exit(10)`: until :=multi-app::MA3=: any uncaught exception ends Dine.
-- `Thread.stop` throws; ART's async exception exists but only JVMTI, which isn't built, calls it.
-- A suspension that doesn't complete in 10 s is a FATAL, and so is a finalizer over 10 s (exit 2).
+- `Thread.stop` throws. Threads of an app's run are stopped by `art_stop_app` (`design.md` "The stop").
 - On Apple libcore's own signal for waking a blocked socket read can't work; the kernel wakes the
   read on `close()` or `shutdown()` (unchecked through libcore: :=bug-tracker::ART-24=:).
 - On Apple every native library handle is the main image, so `dlsym` finds every linked `Java_*`.
