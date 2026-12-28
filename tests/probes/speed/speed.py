@@ -6,6 +6,7 @@
   reads    on the phone, what a default costs to read by whose it is (RunReads.java), five fresh Dines
   starts   the VM's creation, the start of each app of the apps suite as Dine's first one, and that of a
            second app beside it, five rounds
+  scroll   what a frame of a scrolled list costs on the phone, and its late frames, five fresh Dines
   counts   instructions and allocations per operation on Linux, under callgrind, whatever else the PC does
   linux    the times on Linux, five fresh dalvikvms: only a hint unless the PC is idle
   compare A B   two result files: does each median of B lie within the spread of A's and B's runs
@@ -47,6 +48,8 @@ FEW_OF_SLOW = {"get-property": 2_000, "reentrant-lock": 5_000}
 VM_ARGS = ["-Xint", "-Xusejit:false", "-Xnorelocate", "-XX:DumpNativeStackOnSigQuit:false"]   # artbridge's
 NS = {"ns": 1, "us": 1e3, "ms": 1e6, "s": 1e9}
 VM_START, VM_READY, APP_START = "atl vm start", "atl vm ready", "atl app start"
+SCROLLED = re.compile(r"scroll (done|failed: .*)|atl: app failed: ")
+SCROLL_TIMEOUT = 120
 RESUMED, LAID_OUT = "- onResume - yay!", "viewtree: end"
 
 
@@ -212,6 +215,31 @@ def starts() -> dict[str, list[float]]:
     return found
 
 
+def scroll() -> dict[str, list[float]]:
+    cli.on_phone("speed.py scroll", atl=True)
+    device = iosdrive.Phone()
+    runs = []
+    try:
+        for i in range(RUNS):
+            time.sleep(REST)
+            run = iosdrive.Run(device, "ping", log_dir() / f"scroll-{i}.log")
+            try:
+                if run.wait(lambda lines: True if any(t == VM_READY for _, t in lines) else None, 60) is None:
+                    raise SystemExit("no VM in 60 s")
+                time.sleep(1)
+                run.request(iosdrive.start_line("dev/widgets.apk", "dev/dine/widgets/ScrollSpeedActivity", "scroll"))
+                end = run.wait(lambda lines: next((t for _, t in lines if SCROLLED.search(t)), None), SCROLL_TIMEOUT)
+                if end is None or "scroll done" not in end:
+                    raise SystemExit(f"the list didn't scroll to its end: {run.lost or end or 'no end'}")
+                runs.append(rows([t for _, t in run.snapshot()]))
+            finally:
+                run.close()
+            print(f"scroll: round {i + 1} of {RUNS} done", file=sys.stderr)
+    finally:
+        device.end()
+    return collect(runs)
+
+
 def log_dir() -> Path:
     path = OUT / "logs"
     path.mkdir(parents=True, exist_ok=True)
@@ -249,7 +277,7 @@ def compare(a: Path, b: Path) -> int:
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = p.add_subparsers(dest="what", required=True)
-    measures = {"phone": phone, "reads": reads, "starts": starts, "counts": counts, "linux": linux}
+    measures = {"phone": phone, "reads": reads, "starts": starts, "scroll": scroll, "counts": counts, "linux": linux}
     for name in measures:
         s.add_parser(name)
     c = s.add_parser("compare")

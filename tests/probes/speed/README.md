@@ -2,7 +2,7 @@
 # Speed probe
 
 What a change to ART, libcore or ATL costs: interpreter loops, locks, a few libcore calls, global
-references, garbage collection, and app starts. Measure before the change and after it, then compare
+references, garbage collection, app starts, and scrolling a list. Measure before the change and after it, then compare
 the two result files.
 
 ```sh
@@ -11,6 +11,7 @@ tools/dine ios run                               # the phone runs the bundled ja
 python tests/probes/speed/speed.py phone         # 5 min; the phone alone, nothing else on it
 python tests/probes/speed/speed.py reads         # the phone alone too: defaults read by apps' threads
 python tests/probes/speed/speed.py starts        # 3 min; timed by the phone's own log times
+python tests/probes/speed/speed.py scroll        # 6 min; the phone alone
 python tests/probes/speed/speed.py counts        # Linux, under callgrind; 2.5 min at DINE_JOBS=10
 python tests/probes/speed/speed.py linux         # Linux times, a hint unless the PC is idle
 python tests/probes/speed/speed.py compare out/probes/speed/results/{before,after}.json
@@ -33,7 +34,7 @@ is in one file only.
 | `gc …` | the collections under `allocate`; the pauses are ART's own figures for 20 explicit GCs while another thread allocates |
 
 - On the phone, `instructions` and `cycles` are those of the thread that runs the load
-  (`thread_selfcounts`), without the GC thread's: judge a change by them. The times also hold the
+  (`thread_selfcounts`), without the GC thread's, except `scroll`'s `process …`: judge a change by them. The times also hold the
   phone's lower clock speed once it is warm and any time off the CPU, so loads are short and each VM
   waits 30 s first. `gc longest pause us` is one value of 20 and jumps.
 - WSL2 has no CPU counters, so `counts` takes the difference of two callgrind runs. `allocate` there
@@ -43,6 +44,21 @@ is in one file only.
   `atl vm ready`), the start of each app that the apps suite expects to pass with the VM there (from Dine's `atl app
   start` line to `onResume` and to the first layout), and the start of a second app beside the first one. In a
   file with `vm created` in place of `vm made` the times count from the tap, with the VM's creation in them.
+- `scroll` starts `ScrollSpeedActivity` of the `widgets` test APK, a list that scrolls itself by the same
+  step in each of 1200 frames after a warm-up. The next step waits for the draw pass of the one before,
+  so a slower build does the same work. Per frame:
+  - `app thread …`: the app's main thread, which runs the interpreter. Its instructions judge a change to
+    ART, libcore or ATL's Java.
+  - `process …`: all of Dine, with UIKit's thread and the garbage collector. They judge the whole. What
+    iOS does to put Dine's layers on the screen isn't in it.
+  - `between passes ms`: the median. The iPhone 13's display runs at 60 Hz, so it is about 16.7 ms at
+    best and only gets worse.
+  - `late frames per 1000`: passes that came more than 1.5 display periods after the one before.
+
+  It doesn't cover the way of a real touch into the app.
+- :=multi-app::MA4=: and :=multi-app::B1=: together may cost at most 5 % on the phone in starts, heavy
+  code and scrolling (the user). Judge it by both builds measured in turn with the same rest before every
+  round.
 - The phone's state moves `starts` more than most changes do: one build gave 584 ms right after 20
   minutes of suites and 550 ms after 12 minutes of rest (mean of the medians up to `onResume`,
   2026-12-28). Compare two builds in turn, more than one round each, with the same rest before every
