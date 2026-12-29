@@ -591,8 +591,8 @@ apps, or that no suite reads; each is a line to turn into a check when a stage n
   finger's touch closes (M6b3b-7).
 - Code-path proof only (overhaul A7, A8): a toast's frame on uikit and gtk, uikit's autorelease pools,
   `ATLDialog`'s actions after a free, gtk's panel colours, gtk's one placement per allocation.
-- No test of Gravity FILL_HORIZONTAL on a dialog (M6b2-7); `dialogs:progress-ios` doesn't compare the
-  chrome and nothing reads a panel row's check mark (M6b3a-6).
+- No test of Gravity FILL_HORIZONTAL on a dialog (M6b2-7); nothing compares a ProgressDialog's chrome on
+  iOS or reads a panel row's check mark (M6b3a-6).
 
 ### ATL-166
 
@@ -849,8 +849,6 @@ app's end is dropped at once.
   a `system: by-hand listener 7` with no copy step before it (after a visit to Settings); the share
   sheet's popover on an iPad and a second share while a sheet is up; the right-edge Back with a
   sheet up (a synthesized drag cancelled at 0 pt; a finger's routing unknown); the
-  `share machine atl/atl.share` line of `sharing:main-ios` failing on a mutation (it fails on gtk);
-  `accounts:main-ios` failing on a mutation (its lines are `accounts:main`'s, which failed on theirs);
   the re-read of stored package rows (no `parsed <pkg> again for parse version 2` line showed);
   the share sheet's AirDrop, Messages, Mail, Print and New Quick Note, which no one tapped.
 - gtk: a clipboard read while Dine's window is unfocused; the repair of another client's HTML to
@@ -1639,7 +1637,8 @@ sound after a pause crackles, and a steady tone has a minor noise. At the sound 
 :=atl-port::M7e=:'s scope (2026-12-24): "Also file a ticket for integrating more advanced endecoding
 later". What :=atl-port::M7e=: leaves out by its plan (`notes/done/M7e.md`, "Questions for you"):
 - MediaPlayer on iOS: Opus, webm, mkv, and Ogg streams from the network; they report an error to the app.
-- MediaExtractor on iOS: Ogg.
+- MediaExtractor on iOS: Ogg, and a video's picture track (gtk lists it). `OddFilesTest.testAnOggFilesTrack`, `testAVideosTracks` and
+  `testAVideoWithoutSound` are expected failures there.
 - MediaCodec on iOS and gtk: decoders for Vorbis, AMR and G.711, and every encoder.
 - MediaCodec on iOS and gtk: `audio/raw`, which Android decodes. An app's loop from MediaExtractor to
   MediaCodec fails on a WAV file with `IOException` (:=M7e::T10=:).
@@ -1698,6 +1697,7 @@ never prepares; MediaExtractor and MediaMetadataRetriever copy it in `setDataSou
 `setPlaybackParams` throws `IllegalArgumentException` for a speed outside 0.5 to 2, a pitch other than 1,
 and any speed but 1 for an Ogg file or a live stream on iOS and for a URL that can't seek on gtk. Set
 before the prepare of such a source, the speed is accepted and reads 1 once it is prepared.
+- `SourcesTest.testALiveStreamsSpeed` asks a live stream for 1.5, an expected failure on iOS.
 - Found 2026-12-24 (`notes/done/M7e.md`, default 17).
 - Where: `dine-atl/src/backends/media/`.
 

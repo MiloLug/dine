@@ -5,7 +5,8 @@
 headless build; --ios runs them in Dine on the phone (instrument.py).
 
 Each folder below dine-atl/tests/app-code/ with a manifest is a test APK (a suite), named by its
-path there (isolation/target-25); the runner finds its TestCases in the dex.
+path there (isolation/target-25); the runner finds its TestCases in the dex. A file `targets` beside the
+manifest names those it runs on (headless, gtk, ios), one per line; without one it runs on all.
 Results are `<Class>#<test>` plus `suite:<name>` for the run itself (and `suite:one-vm` for the
 shared VM); each build has its own expectations file.
 """
@@ -29,6 +30,7 @@ OUT = ROOT / "out/tests/app-code"
 JUNIT = (PREFIX / "lib/java/core-junit_classes.jar", PREFIX / "lib/java/junit-runner_classes.jar")
 RUNNER = "android.test.InstrumentationTestRunner"
 TIMEOUT = 120
+TARGETS = ("headless", "gtk", "ios")
 
 STATUS_CODES = {0: "pass", -1: "fail", -2: "fail"}   # -1 error, -2 assertion failure
 MULTILINE = {"stream", "stack"}
@@ -41,6 +43,7 @@ FAILED = re.compile(r"^atl: app failed: |^atl: D02 |JNI DETECTED ERROR")
 
 @dataclass(frozen=True)
 class Build:
+    target: str   # of TARGETS
     dir: Path
     expectations: Path
     jobs: int
@@ -56,11 +59,11 @@ class Build:
         return (self.java_dir / "src/test-runner/test_runner.jar", *JUNIT)
 
 
-HEADLESS = Build(ROOT / "out/linux/build/dine-atl-headless", SUITES / "expectations/linux-x86_64-headless.json",
+HEADLESS = Build("headless", ROOT / "out/linux/build/dine-atl-headless", SUITES / "expectations/linux-x86_64-headless.json",
                  JOBS)
-ONE_PROCESS = Build(ROOT / "out/linux/build/dine-atl-headless-one", HEADLESS.expectations, JOBS, "one-process", HEADLESS.dir)
+ONE_PROCESS = Build("headless", ROOT / "out/linux/build/dine-atl-headless-one", HEADLESS.expectations, JOBS, "one-process", HEADLESS.dir)
 # one suite at a time: their windows share the display
-GTK = Build(ROOT / "out/linux/build/dine-atl", SUITES / "expectations/linux-x86_64-gtk.json", 1)
+GTK = Build("gtk", ROOT / "out/linux/build/dine-atl", SUITES / "expectations/linux-x86_64-gtk.json", 1)
 IOS_EXPECTATIONS = "expectations/ios-arm64-uikit.json"
 
 
@@ -168,6 +171,16 @@ def run_suite(suite: Path, work: Path, build: Build) -> tuple[str, Run, str]:
 
 def suite_id(suite: Path) -> str:
     return suite.relative_to(SUITES).as_posix()
+
+
+def runs_on(suite: Path, target: str) -> bool:
+    file = suite / "targets"
+    if not file.exists():
+        return True
+    names = file.read_text().split()
+    if not names or set(names) - set(TARGETS):
+        sys.exit(f"{file}: want some of {', '.join(TARGETS)}, one per line")
+    return target in names
 
 
 def manifest_package(suite: Path) -> str:
@@ -283,11 +296,12 @@ def main() -> int:
     for f in needed:
         if not f.exists():
             sys.exit(f"missing {f}: run tools/dine linux build")
-    suites = sorted(m.parent for m in SUITES.rglob("AndroidManifest.xml"))
+    target = "ios" if a.ios or a.build else build.target
+    suites = [s for s in sorted(m.parent for m in SUITES.rglob("AndroidManifest.xml")) if runs_on(s, target)]
     if a.filter:
         suites = [d for d in suites if re.search(a.filter, suite_id(d))]
     if not suites:
-        sys.exit(f"no suite in {SUITES} matches")
+        sys.exit(f"no suite in {SUITES} for {target} matches")
     stop_on_signals()
     if a.build:
         return build_for_phone(suites, clean=not a.filter)

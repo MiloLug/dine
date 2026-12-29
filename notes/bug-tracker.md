@@ -3089,6 +3089,68 @@ what else runs. The app gets no error first.
 - Where: `dine-atl/src/api-impl-jni/database/android_database_SQLiteConnection.c` for the known way.
 - Owner: :=multi-app::MA4=: (caps per app).
 
+### ATL-510
+
+**gtk: a SurfaceView's canvas loop can fall to 10 frames a second for the rest of a run.** Seen when an activity ran before it whose
+`OnGlobalLayoutListener` asks for another layout in each call: `SurfaceViewTest.testCanvasPacesALoop` then got 10 fps instead of the 25 and
+more it asks for.
+- State: open, the cause is unknown.
+- Repro (2026-12-29): `FramePassesTest.testLayoutsWithoutEndComeAtTheFrameRate` as a test of the `graphics` suite, `tools/dine test app-code
+  --gtk -f '^graphics$'`. It is in `graphics/passes` now, which runs on headless and the phone.
+- Where: `dine-atl/src/backends/ui/gtk/`, unverified.
+- Owner: none; proposed: :=atl-port::M9=:, which has SurfaceView.
+
+### ATL-511
+
+**Records backends: a layout that a child asks for during its parent's layout isn't done in that pass.** AOSP's
+`ViewRootImpl.requestLayoutDuringLayout` keeps such requests and `performLayout` measures and lays out once more before the global-layout
+listeners and the draw. Here the pass draws the old layout, and a later pass does the request.
+- State: open; found 2026-12-29 by `FramePassesTest.testALayoutAskedForInALayoutIsDoneInThePass`, an expected failure on headless and iOS.
+- Where: `dine-atl/src/api-impl/android/view/View.java` (`requestLayout`), `src/backends/ui/records/ui.c` (`traverse`, `lay_out`).
+- Owner: none; proposed: the step that changes `traverse` next, or a batch of its own after the test rework.
+
+### ATL-512
+
+**A speech listener hears an utterance's progress on the app's main thread.** AOSP's `TextToSpeech` calls the `UtteranceProgressListener`
+on the engine's binder thread; only `onInit` comes on the main thread. An app whose main thread waits for `onDone` hangs here.
+- State: open; found 2026-12-29 against `android-10.0.0_r41`. `TextToSpeechTest.testProgressComesOffTheMainThread` is an expected failure.
+- Where: `dine-atl/src/api-impl/android/speech/tts/TextToSpeech.java` (`hostEvent`), `src/shared/speech_service.c`.
+- Fix: a thread for the events, which `shutdown` ends.
+- Owner: none; proposed: the next batch that touches `media`.
+
+### ATL-513
+
+**MediaExtractor's answers for two files differ from AOSP's.** Read in `android-10.0.0_r41`, no device asked.
+- A QuickTime file without an `ftyp` atom opens; AOSP's `MPEG4Extractor` refuses it. iOS has code of its own for such files.
+- A FLAC file's track is `audio/flac`; AOSP's `FLACExtractor` decodes it and lists `audio/raw`. An app that then asks for a decoder of the
+  track's type gets one of FLAC here, which works, and of `audio/raw` there (:=general-todo::ATL-385=:).
+- State: open; expected failures of `OddFilesTest` on gtk and iOS.
+- Where: `dine-atl/src/backends/media/`.
+- Owner: none; proposed: with :=general-todo::ATL-385=:.
+
+### ATL-514
+
+**MediaCodec goes on behind a broken packet where AOSP's decoders stop, and leaves out its time.** In `android-10.0.0_r41` the MP3, Opus and
+FLAC decoders (`C2Soft*Dec`), and the AAC one for an ADTS header with a wrong length, report an error. The codec then no longer executes: a
+callback gets a `CodecException`, and without one every later dequeue throws a plain `IllegalStateException` (`MediaCodec::setState`). For
+broken AAC data they give a packet of silence. Here the packet is dropped, and what follows comes earlier. Vendors' decoders may differ; none
+was asked.
+- State: open; found 2026-12-29; expected failures of `CodecTest` (`testABroken*`, `testAnAdtsHeader*`).
+- Where: `dine-atl/src/backends/media/`.
+- Owner: none; proposed: with :=general-todo::ATL-385=:.
+
+### ATL-515
+
+**MediaMetadataRetriever's answers differ from AOSP's for some files.** Read in `android-10.0.0_r41`.
+- Length and bit rate: AOSP takes the longest track with its padding, and a single sound track's own bit rate, else the file's size over its
+  length. For the tagged MP3 AOSP says 235 ms and 64000 bits a second; gtk says 200 ms, iOS 82347 bits a second. iOS gives AVFoundation's
+  estimate for an MP4 file, cut off; for our two files that is the `esds` value, which AOSP reads.
+- Year: FLAC and Ogg files with a `DATE` comment and no `YEAR` have a date and no year in AOSP. Here the date is given as the year, and
+  `METADATA_KEY_DATE` as null.
+- State: open; found 2026-12-29; expected failures of `MetadataTest`.
+- Where: `dine-atl/src/backends/media/` (`ios/metadata.m`, `desktop-linux/extractor.c`), `src/slots/media.h` (`struct media_metadata` has no date).
+- Owner: none; proposed: with :=general-todo::ATL-385=:.
+
 ## DINE
 
 ### DINE-1
@@ -3429,10 +3491,10 @@ installed.
 
 **`media:speech` can fail while other suites run beside it.** The headless row read `stopped cut
 true` where it wants `done cut`: the stop came before the end of the utterance it follows.
-- State: open; seen once (2026-12-23, :=M7d::T8=:); alone the row passed 6 of 6. The native test
+- State: open; seen once (2026-12-23, :=M7d::T8=:); alone the row passed 6 of 6. The row is `VoicesTest` of app-code since 2026-12-29. The native test
   `media-speech` failed beside other suites too, once each in :=M7e::T3=:, :=M7e::T10=: and :=M7e::T12=:
   (2026-12-24), and passed alone.
-- Where: `dine-atl/tests/app-ui/media/media.py` (`speech`), the media APK's `SpeechActivity`.
+- Where: `dine-atl/tests/native/`, `media-speech`.
 - Workaround: run the row alone before calling it a regression.
 
 ### TOOL-44
@@ -3528,11 +3590,3 @@ takes over the process's nice value.
 - State: open, reproduced 2026-12-29: 35 of 36 of `-f threads` under `nice -n 10`, 36 of 36 without.
 - Workaround: run `test app-code` without `nice`, and in zsh not as a background job: `&` gives those nice 5.
 - Where: `dine-atl/tests/app-code/threads/src/dev/dine/appcode/threads/ProcessTest.java`.
-
-### TOOL-59
-
-**app-code runs a test on every target, also where it can't check anything.** `TextToSpeechTest#testAHostWithoutSpeechAnswersError` needs
-a host without speech and is an expected failure on the phone. On headless the tests of `BlendModeViewTest` that draw as a view pass
-without a check, since nothing there can read a view's pixels.
-- State: open. Fix: the `targets` file of the test rework's step 8, which names the targets a suite runs on.
-- Where: `dine-atl/tests/app-code/`, `tests/harness/appcode.py`.

@@ -108,7 +108,8 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   `file://` paths.
 - MIME: `MimeTypeMap` is AOSP's on libcore's `MimeUtils`, and a `file://` query answers null, as
   AOSP; upstream's table edits and its `native_query_file_info` (GIO) don't apply. GIO's content
-  type is `src/backends/shell/desktop-linux/mime.c`.
+  type is `src/backends/shell/desktop-linux/mime.c`; a picked file it has no type for gets `MimeTypeMap`'s, then
+  `application/octet-stream`, as AOSP's `FileSystemProvider`.
 - Clipboard: AOSP's `ClipData`, `ClipDescription` and both `ClipboardManager`s, a manager per app
   over `ATLClipboard` and the `system` slot; upstream's GdkClipboard native is
   `src/backends/system/desktop-linux/clipboard.c`. Port its GTK edits there; its Java edits don't

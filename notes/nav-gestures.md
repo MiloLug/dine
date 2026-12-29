@@ -25,7 +25,7 @@ its headless checks (Linux steps 3 to 7). Stage 2 without settings, insets and p
 listener (`task_moved`, `ended`), artbridge, `AppContainerController`, the edge recognizers with
 the default bindings, the launcher's `NavigationStack(path:)`, the placeholder list, the
 accessibility actions, agent `ui action`, the phone's rows `activities:main-ios`, `views:real-app-ios` ending
-with Home and `threads:looper-ios` waiting for the exit dismissal.
+with Home and `sharing:files-end` waiting for the exit dismissal.
 Dialogs follow the task: the app's window registry shows a dialog only while its task is in front
 and its activity is shown, so it hides on back and shows again on front; one shown in the back
 waits for the front, and backend results count only while it is drawn. The activities APK's A shows a list on its third

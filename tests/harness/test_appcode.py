@@ -119,7 +119,7 @@ class MainTest(unittest.TestCase):
         self.out = d / "out"
         self.built = []
         for target, value in (("SUITES", d / "suites"), ("OUT", self.out),
-                              ("GTK", appcode.Build(d / "gtk", d / "gtk.json", 1))):
+                              ("GTK", appcode.Build("gtk", d / "gtk", d / "gtk.json", 1))):
             self.enterContext(mock.patch.object(appcode, target, value))
         self.enterContext(mock.patch.object(appcode.apk, "build", self.build_apk))
 
@@ -157,6 +157,20 @@ class MainTest(unittest.TestCase):
         self.assertEqual("ios-arm64-uikit.json", path.name)
         phone.return_value.end.assert_called_once()
         self.assertEqual([], self.built)
+
+    def test_a_suite_runs_on_its_targets_only(self):
+        (appcode.SUITES / "one/two/targets").write_text("headless\ngtk\n")
+        self.assertEqual(0, self.main("--build"))
+        self.assertEqual(["one"], [name for name, _, _ in self.built])
+        self.assertTrue(appcode.runs_on(appcode.SUITES / "one/two", "gtk"))
+        with self.assertRaisesRegex(SystemExit, "for ios matches"):
+            self.main("--build", "-f", "two")
+
+    def test_an_unknown_target_stops_the_run(self):
+        for text in ("phone\n", ""):
+            (appcode.SUITES / "one/targets").write_text(text)
+            with self.subTest(text=text), self.assertRaisesRegex(SystemExit, "one/targets"):
+                self.main("--build")
 
     def test_ios_abort_grades_nothing(self):
         with mock.patch.object(instrument, "run_suites", side_effect=iosdrive.Abort("no phone")), \
