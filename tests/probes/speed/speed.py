@@ -33,7 +33,6 @@ import apps
 import runios
 from common import JOBS, PREFIX, parallel
 from dine import cli, iosdrive
-from dine.dbg.targets.base import CmdError
 from dine.paths import DineError
 
 OUT = ROOT / "out/probes/speed"
@@ -216,16 +215,6 @@ def starts() -> dict[str, list[float]]:
     return found
 
 
-def start_scroll(run: iosdrive.Run) -> None:
-    """An older Dine, which a newer one is measured against, has the activity in its widgets APK."""
-    try:
-        run.request(iosdrive.start_line("dev/input.apk", "dev/dine/input/ScrollSpeedActivity", "scroll"))
-    except CmdError as e:
-        if "didn't start" not in str(e):
-            raise
-        run.request(iosdrive.start_line("dev/widgets.apk", "dev/dine/widgets/ScrollSpeedActivity", "scroll"))
-
-
 def scroll() -> dict[str, list[float]]:
     cli.on_phone("speed.py scroll", atl=True)
     device = iosdrive.Phone()
@@ -238,7 +227,7 @@ def scroll() -> dict[str, list[float]]:
                 if run.wait(lambda lines: True if any(t == VM_READY for _, t in lines) else None, 60) is None:
                     raise SystemExit("no VM in 60 s")
                 time.sleep(1)
-                start_scroll(run)
+                run.request(iosdrive.start_line("dev/input.apk", "dev/dine/input/ScrollSpeedActivity", "scroll"))
                 end = run.wait(lambda lines: next((t for _, t in lines if SCROLLED.search(t)), None), SCROLL_TIMEOUT)
                 if end is None or "scroll done" not in end:
                     raise SystemExit(f"the list didn't scroll to its end: {run.lost or end or 'no end'}")

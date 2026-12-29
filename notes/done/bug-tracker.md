@@ -600,6 +600,11 @@ a French layout.
 **app-code ran a test on every target, also where it can't check anything.** Fixed 2026-12-29: a `targets` file beside a suite's manifest
 names the builds it runs on.
 
+### TOOL-40
+
+**`screen:immersive-ios` activated right after a log wait, with no wait for the screen.** Fixed 2026-12-29, dine-atl ff7f3b5d: the row waits for
+"windowed" on the screen before it taps it.
+
 ### ATL-236
 
 **`AES/CBC/PKCS5Padding` with a keystore key throws `NullPointerException`.** Discarded 2026-12-29: Android does too (Conscrypt declines a key

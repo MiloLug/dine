@@ -2294,8 +2294,7 @@ a product defect; the audit's id is in brackets.
 - Apps suite: nothing pins the third-party APKs' content, only their file names (framework-r2-6).
 - The app-ui suite's gtk rows: found for `linux smoke`'s gtk checks and not rechecked since
   their port, they inherit the desktop's session bus (all but `keyboard:ime-dialog`), portal
-  night and GTK settings (critic 3); the threads APK never runs on glib, whose worker-thread poll
-  only `loop_test`'s stubs stand in for (smoke-a-r2-6). `test dine-ui` stops at the first failure,
+  night and GTK settings (critic 3). `test dine-ui` stops at the first failure,
   with no option to go on (critic 10).
 - Runtime suite on the phone: a test's `art main returned` ends it with no check that Dine still
   runs (phone-r2-5; the app-ui suite fails `views:real-app-ios` if its app ends by itself). No

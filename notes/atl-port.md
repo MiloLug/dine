@@ -410,7 +410,7 @@ MediaCodec into any Surface: :=general-todo::ATL-301=:. A clip's rotation in its
 | apps | `tests/android-compat/apps` | headless, gtk; on the phone too, each app in a fresh Dine (`test apps --ios`) | reaches `onResume`, no crash, log markers | :=atl-port::M5d=: |
 
 - **Expectations per build:** `linux-x86_64-gtk`, `linux-x86_64-headless`, and `ios-arm64-uikit`
-  for the app-ui and apps suites; the runtime suite's are per platform (`linux-x86_64`,
+  for the app-code, app-ui and apps suites; the runtime suite's are per platform (`linux-x86_64`,
   `ios-arm64`), the toolchain suite's `ios-arm64`. A test that passes on one build and fails on
   another points at a backend.
 - **Headless as the deterministic oracle:** fixed text metrics make view-tree dumps exact, and
@@ -422,8 +422,8 @@ MediaCodec into any Surface: :=general-todo::ATL-301=:. A clip's rotation in its
 - **Ground truth:** an Android 10 x86_64 emulator on `/dev/kvm` (present in WSL; the emulator is
   not installed) for screenshots and view bounds of the same APKs.
 - **Phone runner for the AOSP run-tests** (:=general-todo::TOOL-14=:), shaped by one VM
-  per process, an ART FATAL killing Dine, and no fork. The phone suites above start one fresh Dine
-  per test through its dev control and run no AOSP run-test. The runner:
+  per process, an ART FATAL killing Dine, and no fork. The phone suites above go through
+  Dine's dev control and run no AOSP run-test. The runner:
   - a test mode in Dine, selected with `dvt launch --env`; the free account's 3-app limit rules
     out a separate test app;
   - tests pushed with `pymobiledevice3 apps push`, run in batches in one VM, results written to a

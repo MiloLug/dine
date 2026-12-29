@@ -3336,6 +3336,19 @@ home indicator, and it gets an inset that Android had already used up.
 - Fix: the decor's margins as in `DecorView`, off for the flags that Android names there.
 - Owner: none; proposed: :=atl-port::M8b=:.
 
+### ATL-538
+
+**When iOS's media server restarts, a playing `MediaPlayer` ends with the wrong error.** iOS's `audiomxd` died while Dine was away and was
+back 3 s later. The AVPlayer behind an m4a failed with -11819 (`AVErrorMediaServicesWereReset`) and the app heard `onError(1, 1)`; Android
+tells an app that its media server died with `onError(MEDIA_ERROR_SERVER_DIED = 100)`, after which it makes a new player. The Ogg file, which
+our own engine plays, stopped and then played on, after two failed starts of the engine and the session.
+- State: open; seen once, 2026-12-29, in a whole `test app-ui --ios`, where it failed `media:away-ios`; that row passed 5 of 5 runs right
+  after. Why the daemon died isn't known: the phone's crash reports weren't read.
+- Where: `dine-atl/src/backends/media/ios/player.m` (`error_of`, `fail`), `session.m`: nothing listens to
+  `AVAudioSessionMediaServicesWereLostNotification` or `AVAudioSessionMediaServicesWereResetNotification`.
+- Telling it from a fault of ours: the log has `Received death notification for service: audiomxd` before the row's error.
+- Owner: none; proposed: :=atl-port::M8b=:.
+
 ## DINE
 
 ### DINE-1
@@ -3495,6 +3508,10 @@ afterwards.
   its log ends with `# ... didn't answer` and the capture has no syslog line of any process around it. Rerun the row alone before it
   counts. Only a refused launch, or a link that gives no connection while Dine lives, launches Dine once more: `Dine is launched once
   more: <why>` in the suite's output and `# ...; launched once more` in the row's log.
+- dine-ui's UI steps (`tap`, `activate`, `drag`, `back`) don't repeat an undelivered request, so a stall ends the whole dine-ui run: 2026-12-29,
+  `crash: Close: FAILED`, `no usbmux connection to the app within 8s`, with no syslog line of any process in those 8.0 s; the rest passed
+  when run again. Fix: the debug server's UI commands (`tools/py/dine/dbg/`) send a request once more after `AgentUnreachable`, as
+  `IosSession._agent` does; the command as a whole can't be repeated, its touch may have gone out.
 - Seen on Dine's control too (2026-12-26, `app-ui --ios`, `keyboard:resize-ios`): `minimize` got no answer in 10 s,
   while Dine's UI thread worked on and never ran the request. The harness then gave an unopened connection and a missing
   reply the same text, so that case isn't proven to be the link; the next one tells them apart by the note or the stacks.
@@ -3654,14 +3671,6 @@ installed.
   its rerun installed too.
 - Workaround: rerun once.
 - Where: xtool's provisioning, from `tools/py/dine/ios.py` `cmd_install`.
-
-### TOOL-40
-
-**`screen:immersive-ios` activates right after a log wait, with no wait for the screen.** Its
-`activate("windowed")` follows `nav: container shown screen` with no `shows`, the shape that failed
-`popups:popup-ios` (:=bug-tracker::TOOL-36=:, fixed by a `shows` first).
-- State: unchecked: it passed in every run (:=M7c::T4=:'s reading).
-- Where: `dine-atl/tests/app-ui/screen/bars.py` (`immersive-ios`).
 
 ### TOOL-42
 

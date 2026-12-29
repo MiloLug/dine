@@ -67,7 +67,7 @@ touches. Commands and setup live in `tools/dine <group> --help`, `README.md` and
   `hidden=`, `multiline=`, `autocorrect=`, `tap_focus=`, `tap_keyboard=`, `editable=`), and a field
   with no `editable` answers an edit with `edit: refused`.
 - An authored test APK by hand:
-  `tests/harness/apk.py dine-atl/tests/app-ui/apks/threads out/tests/apks/threads.apk`.
+  `tests/harness/apk.py dine-atl/tests/app-ui/apks/text out/tests/apks/text.apk`.
 
 ## Checks by eye
 
