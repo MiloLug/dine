@@ -2,7 +2,7 @@
 # First run: setting up dine on a new PC
 
 Tested on Arch Linux in WSL2 (Windows 11), iPhone 13 on iOS 27.0.1 (the whole setup) and 27.2
-(builds, installs, smoke runs; not section 6's symbol download), Swift 6.4.1, xtool 1.22.2,
+(builds, installs, `dine-ui` runs; not section 6's symbol download), Swift 6.4.1, xtool 1.22.2,
 Xcode 27. About 45 minutes, mostly unattended (SDK extraction, ART build, symbol download).
 
 Rule for this repo: tools come from a package manager (pacman, paru, uv; cargo only for accord,
@@ -92,11 +92,11 @@ paru -S --needed swift-bin ipsw-bin bsd-compat-headers android-sdk-build-tools j
 - `smali` and `jasmin` only build the runtime tests (`tools/dine test runtime`).
 - `bubblewrap` gives the runtime test `dine-0032-own-kill` a process namespace, and runs the rooms of a clean-room run. Their Claude sessions also need a login token of their own: `claude setup-token`,
   stored as `CLAUDE_CODE_OAUTH_TOKEN=...` in `~/CLAUDE-TOKEN.env` (`tools/cleanroom/README.md`).
-- `sway` and `grim` give the gtk build a hidden display: `test interpreter|framework|apps --gtk` and
+- `sway` and `grim` give the gtk build a hidden display: `test app-ui|app-code|apps --gtk` and
   `dbg start-server --target gtk` run ATL in a headless sway, and `grim` takes the debug server's
   screenshots there.
-- `dbus` gives `test interpreter --gtk` `dbus-run-session`: its `windows:keyboard-dialog` row runs on a
-  private session bus (`dine-atl/tests/interpreter/private-bus.conf`), since the keyboard dialog's
+- `dbus` gives `test app-ui --gtk` `dbus-run-session`: its `windows:keyboard-dialog` row runs on a
+  private session bus (`dine-atl/tests/app-ui/private-bus.conf`), since the keyboard dialog's
   natives take the D-Bus name `sm.puri.OSK0`.
 - `pulseaudio-alsa`, `gst-plugins-base` and `gst-plugins-good` give the gtk build sound on WSL:
   ALSA's `default` (AudioTrack, AudioRecord) goes to WSLg's PulseAudio server (`PULSE_SERVER`),
@@ -276,7 +276,7 @@ are never committed. The tools look for exactly these files:
 
 | File | Used by | From |
 |---|---|---|
-| `demo_app.apk` | `test interpreter` (`demo:main`, `demo:main-480`), the iOS dev payload | atl_test_apks |
+| `demo_app.apk` | `test app-ui` (`demo:main`, `demo:main-480`), the iOS dev payload | atl_test_apks |
 | `org.happysanta.gd_29.apk` | `test apps` (also `--gtk`), the iOS dev payload | atl_test_apks |
 | `AdaptiveIconDemo.apk` | `test apps`, the iOS dev payload | atl_test_apks |
 | `views_widgets_samples_flower_finder.apk` | `test apps`, the iOS dev payload | atl_test_apks |
@@ -398,7 +398,7 @@ source env.sh
 command -v pymobiledevice3 meson xtool               # all inside the repo (.venv, out/tools)
 pymobiledevice3 usbmux list                          # phone visible
 tools/dine ios run                                   # Dine shows the app grid
-tools/dine test smoke                                # every step "ok", then "smoke passed: …"
+tools/dine test dine-ui                                # every step "ok", then "dine-ui passed: …"
 tools/dine test runtime --ios                        # the [ios] runtime tests in Dine: exits 0 (no regressions)
 tools/dine test toolchain                            # Dine's C++ library and asset catalog: exits 0 (no regressions)
 tools/dine test apps --ios                           # the real APKs in Dine on the phone: exits 0 (no regressions)
@@ -408,14 +408,14 @@ tools/dine ios lldb --suspended -- -b -o "b AppLibrary.swift:31" -o c -o "po sel
 tools/dine test unit                                 # harness + tools unit tests (debug server on a fake target)
 tools/dine test native                               # the ATL build's meson tests: exits 0 (no regressions)
 tools/dine test runtime                              # ART run-tests: exits 0 (no regressions)
-tools/dine test framework                            # android.* JUnit suites: exits 0 (no regressions)
-tools/dine test framework --one-vm                   # the same as apps of one process: exits 0 (no regressions)
+tools/dine test app-code                            # android.* JUnit suites: exits 0 (no regressions)
+tools/dine test app-code --one-vm                   # the same as apps of one process: exits 0 (no regressions)
 tools/dine test apps                                 # the real APKs of section 8's table: exits 0 (no regressions)
 tools/dine test package                              # install, query, removal: exits 0 (no regressions)
-tools/dine test interpreter                          # test APKs as scenarios on headless: exits 0 (no regressions)
-tools/dine test interpreter --one-process            # the same, and several apps, in one process: exits 0 (no regressions)
-tools/dine test interpreter --gtk                    # no window opens on Windows: exits 0 (no regressions)
-tools/dine test interpreter --ios                    # the test APKs in Dine on the phone: exits 0 (no regressions)
+tools/dine test app-ui                          # test APKs as scenarios on headless: exits 0 (no regressions)
+tools/dine test app-ui --one-process            # the same, and several apps, in one process: exits 0 (no regressions)
+tools/dine test app-ui --gtk                    # no window opens on Windows: exits 0 (no regressions)
+tools/dine test app-ui --ios                    # the test APKs in Dine on the phone: exits 0 (no regressions)
 tools/dine ios build-art                             # ART as arm64-apple-ios archives in out/ios/lib
 tools/dine ios build-atl                             # dine-atl's uikit build as an archive in out/ios/lib
 ```

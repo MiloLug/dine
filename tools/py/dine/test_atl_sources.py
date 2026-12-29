@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from dine import paths, smoke
+from dine import dineui, paths
 
 SRC = paths.ROOT / "dine-atl/src"
 JNI_CALLS = SRC / "jni_calls"
@@ -52,12 +52,12 @@ class JniCallsTest(unittest.TestCase):
 
 
 class ClearedExceptionLineTest(unittest.TestCase):
-    # the line clear_app_exception prints is what the framework harness and the phone smoke look for
+    # the line clear_app_exception prints is what the app-code harness and the phone's dine-ui look for
     def test_the_instruments_read_the_line_c_prints(self):
         line = "atl: app exception cleared"
         self.assertIn(f'"{line}:\\n"', (SRC / "api-impl-jni/util.c").read_text())
-        self.assertIn(f'CLEARED = "{line}:"', (paths.ROOT / "tests/harness/framework.py").read_text())
-        self.assertIn(line, smoke.FATAL)
+        self.assertIn(f'CLEARED = "{line}:"', (paths.ROOT / "tests/harness/appcode.py").read_text())
+        self.assertIn(line, dineui.FATAL)
 
 
 class ProcessModeTest(unittest.TestCase):

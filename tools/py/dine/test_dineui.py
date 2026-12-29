@@ -4,12 +4,12 @@ import re
 import unittest
 from unittest import mock
 
-from dine import smoke
+from dine import dineui
 from dine.dbg.targets.ios import parked_in_kernel
 
-class SmokeTableTest(unittest.TestCase):
+class DineUiTableTest(unittest.TestCase):
     def test_table_shape(self):
-        scenarios = smoke.table("Dine")
+        scenarios = dineui.table("Dine")
         names = [sc.name for sc in scenarios]
         self.assertEqual(len(names), len(set(names)))
         for sc in scenarios:
@@ -38,17 +38,17 @@ class SmokeTableTest(unittest.TestCase):
 
     def test_fail_hit_reads_the_matched_condition(self):
         fail = ("art main threw", r"atl app main returned (?!0\b)")
-        self.assertEqual(smoke.fail_hit("matched --log-re 'art main threw':\n  #5 …", fail), "art main threw")
-        self.assertIsNone(smoke.fail_hit("matched --log-re 'jni args ok':\n  #5 …", fail))
+        self.assertEqual(dineui.fail_hit("matched --log-re 'art main threw':\n  #5 …", fail), "art main threw")
+        self.assertIsNone(dineui.fail_hit("matched --log-re 'jni args ok':\n  #5 …", fail))
         stale = "warning: the server runs older dbg code: …\nmatched --log-re 'art main threw':\n  #5 …"
-        self.assertEqual(smoke.fail_hit(stale, fail), "art main threw")
+        self.assertEqual(dineui.fail_hit(stale, fail), "art main threw")
         self.assertIsNone(re.search(fail[1], "atl app main returned 0"))
         self.assertIsNotNone(re.search(fail[1], "atl app main returned -1"))
 
 
 
 class FakeServer:
-    """The debug server as smoke.run uses it: a UI action logs the lines scripted for its argument and
+    """The debug server as dineui.run uses it: a UI action logs the lines scripted for its argument and
     shows the labels scripted for it."""
 
     def __init__(self, activations: dict[str, list[str]], screens: dict[str, list[str]] | None = None):
@@ -90,20 +90,20 @@ class WindowRequestTest(unittest.TestCase):
         def reply(*shown):
             return json.dumps({"ok": True, "windows": [{"buttons": ["Close"], "code": c, "title": "x"} for c in shown]},
                               sort_keys=True)
-        self.assertRegex(reply("A01", "A07"), smoke.codes("A01", "A07"))
+        self.assertRegex(reply("A01", "A07"), dineui.codes("A01", "A07"))
         for other in ((), ("A01",), ("A07", "A01"), ("A01", "A07", "A04"), ("A04", "A01", "A07"), ("A01", "A04", "A07")):
-            self.assertNotRegex(reply(*other), smoke.codes("A01", "A07"))
+            self.assertNotRegex(reply(*other), dineui.codes("A01", "A07"))
 
 
-class SmokeRunTest(unittest.TestCase):
-    STEPS = [smoke.Step("go", activate="go", ok=("done",), fail=("bad",)),
-             smoke.Step("quiet", activate="quiet", fail=("bad",)),
-             smoke.Step("back", back=True)]
+class DineUiRunTest(unittest.TestCase):
+    STEPS = [dineui.Step("go", activate="go", ok=("done",), fail=("bad",)),
+             dineui.Step("quiet", activate="quiet", fail=("bad",)),
+             dineui.Step("back", back=True)]
 
     def setUp(self):
-        self.enterContext(mock.patch.object(smoke.iosdrive, "control", return_value={"ok": True, "settled": True}))
+        self.enterContext(mock.patch.object(dineui.iosdrive, "control", return_value={"ok": True, "settled": True}))
 
-    def run_smoke(self, steps=None, screens=None, late=None, fatal=(), **activations) -> tuple[int, str]:
+    def run_dineui(self, steps=None, screens=None, late=None, fatal=(), **activations) -> tuple[int, str]:
         server = FakeServer({"go": ["done"], "quiet": [], **activations}, screens)
         lines = []
 
@@ -111,14 +111,14 @@ class SmokeRunTest(unittest.TestCase):
             if late and cmd.startswith("ui_") and (args or {}).get("arg") in late:
                 server.late = late[args["arg"]]
             return server.call(cmd, args, timeout)
-        with mock.patch.object(smoke.client, "call", call), \
-                mock.patch.object(smoke.time, "sleep"), mock.patch.object(smoke, "GONE_WAIT", 0), \
-                mock.patch.dict(smoke.SCENARIOS, {"T": [smoke.Scenario("s", steps or self.STEPS, fatal=fatal)]}), \
-                mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
-            return smoke.run("T", [], lambda env: 1, out=lines.append), "\n".join(lines)
+        with mock.patch.object(dineui.client, "call", call), \
+                mock.patch.object(dineui.time, "sleep"), mock.patch.object(dineui, "GONE_WAIT", 0), \
+                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", steps or self.STEPS, fatal=fatal)]}), \
+                mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
+            return dineui.run("T", [], lambda env: 1, out=lines.append), "\n".join(lines)
 
     def test_clean_run_passes(self):
-        self.assertEqual(self.run_smoke()[0], 0)
+        self.assertEqual(self.run_dineui()[0], 0)
 
     def test_a_fresh_process_after_another_scenario(self):
         server = FakeServer({"go": ["done"], "quiet": []})
@@ -129,49 +129,49 @@ class SmokeRunTest(unittest.TestCase):
             server.mark = len(server.log)
             server.log.append("loaded 0 apps")
             return len(launches)
-        scenarios = [smoke.Scenario("a", self.STEPS, needs_clean=True), smoke.Scenario("b", self.STEPS),
-                     smoke.Scenario("c", self.STEPS, needs_clean=True, env={"X": "1"}), smoke.Scenario("d", self.STEPS)]
-        with mock.patch.object(smoke.client, "call", server.call), \
-                mock.patch.dict(smoke.SCENARIOS, {"T": scenarios}), mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
-            self.assertEqual(smoke.run("T", [], relaunch, out=lambda _: None), 0)
+        scenarios = [dineui.Scenario("a", self.STEPS, needs_clean=True), dineui.Scenario("b", self.STEPS),
+                     dineui.Scenario("c", self.STEPS, needs_clean=True, env={"X": "1"}), dineui.Scenario("d", self.STEPS)]
+        with mock.patch.object(dineui.client, "call", server.call), \
+                mock.patch.dict(dineui.SCENARIOS, {"T": scenarios}), mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
+            self.assertEqual(dineui.run("T", [], relaunch, out=lambda _: None), 0)
         self.assertEqual(launches, [{}, {"X": "1"}, {}])   # before a, c and d (c's variables would stay), not before b
 
     def run_control(self, says, *replies) -> tuple[int, str]:
-        with mock.patch.object(smoke.iosdrive, "control", side_effect=replies) as sent:
-            result = self.run_smoke([smoke.Step("ask", control="windows", says=says)])
+        with mock.patch.object(dineui.iosdrive, "control", side_effect=replies) as sent:
+            result = self.run_dineui([dineui.Step("ask", control="windows", says=says)])
         self.assertEqual(sent.call_args_list, [mock.call("windows", 10)] * len(replies))
         return result
 
     def test_a_control_request_and_its_reply(self):
         self.assertEqual(self.run_control('"text": "ñ"', {"ok": True, "text": "ñ"})[0], 0)
         self.assertEqual(self.run_control('"text": "n"', {"ok": True, "text": "ñ"})[0], 1)
-        rc, text = self.run_control(None, smoke.iosdrive.CmdError("no such event"))
+        rc, text = self.run_control(None, dineui.iosdrive.CmdError("no such event"))
         self.assertEqual((rc, "s: ask: FAILED: no such event" in text), (1, True))
-        late = smoke.iosdrive.Unsent("no usbmux connection")
+        late = dineui.iosdrive.Unsent("no usbmux connection")
         self.assertEqual(self.run_control(None, late, {"ok": True})[0], 0)   # the link stalls now and then: once more
         self.assertEqual(self.run_control(None, late, late)[0], 1)
 
     def test_missing_ok_line_fails(self):
-        self.assertEqual(self.run_smoke(go=["other"])[0], 1)
+        self.assertEqual(self.run_dineui(go=["other"])[0], 1)
 
     def test_fail_line_before_the_ok_line_fails(self):
-        rc, text = self.run_smoke(go=["bad", "done"])
+        rc, text = self.run_dineui(go=["bad", "done"])
         self.assertEqual((rc, "s: go: FAILED (bad)" in text), (1, True))
 
     def test_fail_line_after_the_ok_line_fails(self):
-        rc, text = self.run_smoke(go=["done", "bad"])
+        rc, text = self.run_dineui(go=["done", "bad"])
         self.assertEqual((rc, "s: go: FAILED ('bad': bad)" in text), (1, True))
 
     def test_fail_line_in_a_step_that_waits_for_nothing_fails(self):
-        rc, text = self.run_smoke(quiet=["bad"])
+        rc, text = self.run_dineui(quiet=["bad"])
         self.assertEqual((rc, "s: quiet: FAILED" in text), (1, True))
 
     def test_fatal_line_fails_the_scenario(self):
-        rc, text = self.run_smoke(quiet=["E/art: java.lang.UnsatisfiedLinkError: No implementation found"])
+        rc, text = self.run_dineui(quiet=["E/art: java.lang.UnsatisfiedLinkError: No implementation found"])
         self.assertEqual((rc, "s: FAILED: 'UnsatisfiedLinkError'" in text), (1, True))
         for line in ("atl: app failed: A01 a.b: java.lang.Error: x", "atl: D02 again, thread x"):
             with self.subTest(line):
-                self.assertEqual(self.run_smoke(quiet=[line])[0], 1)
+                self.assertEqual(self.run_dineui(quiet=[line])[0], 1)
 
     def test_a_fatal_line_as_dine_opens_fails_the_first_scenario(self):
         server = FakeServer({"go": ["done"], "quiet": []})
@@ -181,9 +181,9 @@ class SmokeRunTest(unittest.TestCase):
             server.log += ["atl: app failed: D03 -: no VM", "loaded 0 apps"]
             return 1
         lines = []
-        with mock.patch.object(smoke.client, "call", server.call), \
-                mock.patch.dict(smoke.SCENARIOS, {"T": [smoke.Scenario("s", self.STEPS)]}), mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
-            self.assertEqual(smoke.run("T", [], relaunch, out=lines.append), 1)
+        with mock.patch.object(dineui.client, "call", server.call), \
+                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", self.STEPS)]}), mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
+            self.assertEqual(dineui.run("T", [], relaunch, out=lines.append), 1)
         self.assertIn("s: FAILED: 'atl: app failed: ': atl: app failed: D03 -: no VM", "\n".join(lines))
 
     def test_a_late_fatal_line_of_the_dine_before_is_not_this_ones(self):
@@ -193,9 +193,9 @@ class SmokeRunTest(unittest.TestCase):
         def relaunch(env):
             server.log += [*server.others, "loaded 0 apps"]
             return 1
-        with mock.patch.object(smoke.client, "call", server.call), \
-                mock.patch.dict(smoke.SCENARIOS, {"T": [smoke.Scenario("s", self.STEPS)]}), mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
-            self.assertEqual(smoke.run("T", [], relaunch, out=lambda _: None), 0)
+        with mock.patch.object(dineui.client, "call", server.call), \
+                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", self.STEPS)]}), mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
+            self.assertEqual(dineui.run("T", [], relaunch, out=lambda _: None), 0)
 
     def test_a_log_that_cant_be_read_is_no_pass(self):
         server = FakeServer({"go": ["done"], "quiet": []})
@@ -209,18 +209,18 @@ class SmokeRunTest(unittest.TestCase):
             server.log.append("loaded 0 apps")
             return 1
         said = []
-        with mock.patch.object(smoke.client, "call", call), \
-                mock.patch.dict(smoke.SCENARIOS, {"T": [smoke.Scenario("s", self.STEPS)]}), mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
-            self.assertEqual(smoke.run("T", [], relaunch, out=said.append), 1)
+        with mock.patch.object(dineui.client, "call", call), \
+                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", self.STEPS)]}), mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
+            self.assertEqual(dineui.run("T", [], relaunch, out=said.append), 1)
         self.assertIn("s: FAILED: no look at the log: the log is gone", "\n".join(said))
 
     def test_a_scenario_has_to_print_its_own_fatal_lines_and_no_others(self):
         own = ("atl: app failed: A01 a: ", "FATAL EXCEPTION: ")
         lines = ["FATAL EXCEPTION: main", "atl: app failed: A01 a: x"]
-        self.assertEqual(self.run_smoke(fatal=own, quiet=lines), (0, mock.ANY))
-        rc, text = self.run_smoke(fatal=own, quiet=[*lines, "atl: app failed: A01 b: x"])
+        self.assertEqual(self.run_dineui(fatal=own, quiet=lines), (0, mock.ANY))
+        rc, text = self.run_dineui(fatal=own, quiet=[*lines, "atl: app failed: A01 b: x"])
         self.assertEqual((rc, "s: FAILED: 'atl: app failed: ': atl: app failed: A01 b: x" in text), (1, True))
-        rc, text = self.run_smoke(fatal=own, quiet=lines[:1])
+        rc, text = self.run_dineui(fatal=own, quiet=lines[:1])
         self.assertEqual((rc, "s: FAILED: no line 'atl: app failed: A01 a: '" in text), (1, True))
 
     def test_a_scenario_whose_app_quits(self):
@@ -233,12 +233,12 @@ class SmokeRunTest(unittest.TestCase):
                 server.mark = len(server.log)
                 server.log.append("loaded 0 apps")
                 return len(launches)
-            scenarios = [smoke.Scenario("a", self.STEPS, quits=True), smoke.Scenario("b", self.STEPS)]
-            with mock.patch.object(smoke.client, "call", server.call), mock.patch.object(smoke, "GONE_WAIT", 0), \
-                    mock.patch.object(smoke.time, "sleep"), \
-                    mock.patch.object(smoke.ios, "processes", return_value=[{"pid": 1}] if runs else []), \
-                    mock.patch.dict(smoke.SCENARIOS, {"T": scenarios}), mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
-                self.assertEqual(smoke.run("T", [], relaunch, out=lambda _: None), rc)
+            scenarios = [dineui.Scenario("a", self.STEPS, quits=True), dineui.Scenario("b", self.STEPS)]
+            with mock.patch.object(dineui.client, "call", server.call), mock.patch.object(dineui, "GONE_WAIT", 0), \
+                    mock.patch.object(dineui.time, "sleep"), \
+                    mock.patch.object(dineui.ios, "processes", return_value=[{"pid": 1}] if runs else []), \
+                    mock.patch.dict(dineui.SCENARIOS, {"T": scenarios}), mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
+                self.assertEqual(dineui.run("T", [], relaunch, out=lambda _: None), rc)
             self.assertEqual(len(launches), 1 if runs else 2)   # b gets a process of its own
 
     def test_a_quick_step_taps_where_the_second_label_is_after_the_first_tap(self):
@@ -261,101 +261,101 @@ class SmokeRunTest(unittest.TestCase):
                     opened[0] = not opened[0]
                 log.append(args["arg"])
             return server.call(cmd, args, timeout)
-        steps = [smoke.Step("quick", quick=("Details", "Copy", 200)), *self.STEPS[::2]]
-        with mock.patch.object(smoke.client, "call", call), mock.patch.object(smoke.agent, "request", request), \
-                mock.patch.dict(smoke.SCENARIOS, {"T": [smoke.Scenario("s", steps)]}), \
-                mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
-            self.assertEqual(smoke.run("T", [], lambda env: 1, out=lambda _: None), 0)
+        steps = [dineui.Step("quick", quick=("Details", "Copy", 200)), *self.STEPS[::2]]
+        with mock.patch.object(dineui.client, "call", call), mock.patch.object(dineui.agent, "request", request), \
+                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", steps)]}), \
+                mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
+            self.assertEqual(dineui.run("T", [], lambda env: 1, out=lambda _: None), 0)
         self.assertEqual(log, ["@50,320", "@50,120"])
-        self.assertEqual(sent, [smoke.uidrive.client.gesture_line([[(50, 320, 0), (50, 320, 60)], [(50, 620, 260), (50, 620, 320)]])])
+        self.assertEqual(sent, [dineui.uidrive.client.gesture_line([[(50, 320, 0), (50, 320, 60)], [(50, 620, 260), (50, 620, 320)]])])
 
     def test_an_away_step_leaves_the_app_for_that_long(self):
-        with mock.patch.object(smoke.ios, "away") as away:
-            self.assertEqual(self.run_smoke([smoke.Step("away", away=10), self.STEPS[0], self.STEPS[2]])[0], 0)
+        with mock.patch.object(dineui.ios, "away") as away:
+            self.assertEqual(self.run_dineui([dineui.Step("away", away=10), self.STEPS[0], self.STEPS[2]])[0], 0)
         away.assert_called_once_with("T", 10)
 
     def test_a_forbidden_line_that_comes_during_the_next_step_fails_its_step(self):
-        steps = [smoke.Step("quiet", activate="quiet", fail=("bad",)), smoke.Step("go", activate="go", ok=("done",)),
-                 smoke.Step("back", back=True)]
-        rc, text = self.run_smoke(steps, late={"go": ["bad"]})
+        steps = [dineui.Step("quiet", activate="quiet", fail=("bad",)), dineui.Step("go", activate="go", ok=("done",)),
+                 dineui.Step("back", back=True)]
+        rc, text = self.run_dineui(steps, late={"go": ["bad"]})
         self.assertEqual(rc, 1)
         self.assertIn("s: quiet: FAILED ('bad': bad) by the end of the next step", text)
 
     def test_a_forbidden_line_counts_only_up_to_the_next_step(self):
-        steps = [smoke.Step("quiet", activate="quiet", fail=("bad",)), smoke.Step("go", activate="go", ok=("done",)),
-                 smoke.Step("later", activate="later"), smoke.Step("back", back=True)]
-        self.assertEqual(self.run_smoke(steps, later=["bad"])[0], 0)
+        steps = [dineui.Step("quiet", activate="quiet", fail=("bad",)), dineui.Step("go", activate="go", ok=("done",)),
+                 dineui.Step("later", activate="later"), dineui.Step("back", back=True)]
+        self.assertEqual(self.run_dineui(steps, later=["bad"])[0], 0)
 
     def test_a_label_that_leaves_the_screen_is_gone(self):
-        steps = [smoke.Step("close", activate="close", gone=("back to app",), ui=("Add App",))]
+        steps = [dineui.Step("close", activate="close", gone=("back to app",), ui=("Add App",))]
         screens = {"": ["back to app", "Add App"], "close": ["Add App = 1"]}
-        self.assertEqual(self.run_smoke(steps, screens)[0], 0)
+        self.assertEqual(self.run_dineui(steps, screens)[0], 0)
 
     def test_a_label_that_stays_fails_its_step(self):
-        steps = [smoke.Step("close", activate="close", gone=("back to app",))]
-        rc, text = self.run_smoke(steps, {"": ["back to app", "Add App"]})
+        steps = [dineui.Step("close", activate="close", gone=("back to app",))]
+        rc, text = self.run_dineui(steps, {"": ["back to app", "Add App"]})
         self.assertEqual(rc, 1)
         self.assertIn("s: close: FAILED: 'back to app' is still on screen", text)
 
     def test_gone_is_a_whole_label(self):
-        steps = [smoke.Step("close", activate="close", gone=("back to app",))]
-        self.assertEqual(self.run_smoke(steps, {"close": ["back to app now", "Add"]})[0], 0)
-        self.assertEqual(self.run_smoke(steps, {"close": ["Running apps", "back to app"]})[0], 1)
+        steps = [dineui.Step("close", activate="close", gone=("back to app",))]
+        self.assertEqual(self.run_dineui(steps, {"close": ["back to app now", "Add"]})[0], 0)
+        self.assertEqual(self.run_dineui(steps, {"close": ["Running apps", "back to app"]})[0], 1)
 
     def test_an_empty_screen_is_not_gone(self):
-        steps = [smoke.Step("close", activate="close", gone=("back to app",))]
-        rc, text = self.run_smoke(steps, {"close": []})
+        steps = [dineui.Step("close", activate="close", gone=("back to app",))]
+        rc, text = self.run_dineui(steps, {"close": []})
         self.assertEqual(rc, 1)
         self.assertIn("no screen to read", text)
 
     def test_listing_lines_are_whole_labels(self):
         text = "#0 Toolbar\n#1 Running apps\nunder construction\n#2 Name = Ann = B\n#3 Add App"
-        self.assertEqual(smoke.listed(text), ["Toolbar", "Running apps\nunder construction", "Name", "Add App"])
-        self.assertEqual(smoke.listed("(no accessibility elements)"), [])
+        self.assertEqual(dineui.listed(text), ["Toolbar", "Running apps\nunder construction", "Name", "Add App"])
+        self.assertEqual(dineui.listed("(no accessibility elements)"), [])
 
     def test_a_ui_label_that_never_shows_fails(self):
-        steps = [smoke.Step("open", activate="open", ui=("back to app",))]
-        rc, text = self.run_smoke(steps, {"open": ["Add App"]})
+        steps = [dineui.Step("open", activate="open", ui=("back to app",))]
+        rc, text = self.run_dineui(steps, {"open": ["Add App"]})
         self.assertEqual(rc, 1)
         self.assertIn("s: open: FAILED waiting for 'back to app' on screen", text)
 
     def test_an_action_step_runs_the_named_action(self):
         sent = []
-        steps = [smoke.Step("home", action="Home", ok=("root",), ui=("Add App",))]
+        steps = [dineui.Step("home", action="Home", ok=("root",), ui=("Add App",))]
         server = FakeServer({"Home": ["root"]})
 
         def call(cmd, args=None, timeout=None, max_lines=60):
             sent.append((cmd, args))
             return server.call(cmd, args, timeout)
-        with mock.patch.object(smoke.client, "call", call), \
-                mock.patch.dict(smoke.SCENARIOS, {"T": [smoke.Scenario("s", steps)]}), \
-                mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
-            self.assertEqual(smoke.run("T", [], lambda env: 1, out=lambda _: None), 0)
+        with mock.patch.object(dineui.client, "call", call), \
+                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", steps)]}), \
+                mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
+            self.assertEqual(dineui.run("T", [], lambda env: 1, out=lambda _: None), 0)
         self.assertIn(("ui_action", {"arg": "Home"}), sent)
 
     def test_a_scenario_whose_app_must_stay_up_fails_when_it_is_gone(self):
         for procs, rc in (([{"pid": 1}], 0), ([], 1)):
-            with mock.patch.object(smoke.ios, "processes", return_value=procs), \
-                    mock.patch.object(smoke, "SCENARIOS", {"T": [smoke.Scenario("s", self.STEPS, alive=True)]}):
+            with mock.patch.object(dineui.ios, "processes", return_value=procs), \
+                    mock.patch.object(dineui, "SCENARIOS", {"T": [dineui.Scenario("s", self.STEPS, alive=True)]}):
                 server = FakeServer({"go": ["done"], "quiet": []})
-                with mock.patch.object(smoke.client, "call", server.call), \
-                        mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
-                    self.assertEqual(smoke.run("T", [], lambda env: 1, out=lambda _: None), rc)
+                with mock.patch.object(dineui.client, "call", server.call), \
+                        mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
+                    self.assertEqual(dineui.run("T", [], lambda env: 1, out=lambda _: None), rc)
 
     def test_real_input_waits_for_dines_screen(self):
         moves, stands = {"ok": True, "settled": False}, {"ok": True, "settled": True}
         for touch in ({"tap": "go"}, {"drag": ("@1,1", "@2,2", 100)}, {"quick": ("a", "b", 100)}):
-            steps = [smoke.Step("tap", **touch), self.STEPS[2]]
-            with self.subTest(touch), mock.patch.object(smoke.iosdrive, "control", side_effect=[moves, moves, stands]) as asked, \
-                    mock.patch.object(smoke, "tap_quickly", return_value={"code": 0, "text": ""}):
-                self.assertEqual(self.run_smoke(steps)[0], 0)
+            steps = [dineui.Step("tap", **touch), self.STEPS[2]]
+            with self.subTest(touch), mock.patch.object(dineui.iosdrive, "control", side_effect=[moves, moves, stands]) as asked, \
+                    mock.patch.object(dineui, "tap_quickly", return_value={"code": 0, "text": ""}):
+                self.assertEqual(self.run_dineui(steps)[0], 0)
                 self.assertEqual(asked.call_count, 3)
-        steps = [smoke.Step("tap", tap="go"), self.STEPS[2]]
-        with mock.patch.object(smoke.iosdrive, "control", return_value=moves), mock.patch.object(smoke.iosdrive, "SETTLES", 0.01):
-            rc, text = self.run_smoke(steps)
+        steps = [dineui.Step("tap", tap="go"), self.STEPS[2]]
+        with mock.patch.object(dineui.iosdrive, "control", return_value=moves), mock.patch.object(dineui.iosdrive, "SETTLES", 0.01):
+            rc, text = self.run_dineui(steps)
         self.assertEqual((rc, "s: tap: FAILED: a present or dismiss still ran" in text), (1, True))
-        with mock.patch.object(smoke.iosdrive, "control", side_effect=smoke.iosdrive.NoReply("no answer")):
-            self.assertEqual(self.run_smoke(steps)[0], 1)
+        with mock.patch.object(dineui.iosdrive, "control", side_effect=dineui.iosdrive.NoReply("no answer")):
+            self.assertEqual(self.run_dineui(steps)[0], 1)
 
     def test_tap_and_drag_steps_send_real_input(self):
         server = FakeServer({})
@@ -365,26 +365,26 @@ class SmokeRunTest(unittest.TestCase):
             if cmd.startswith("ui_"):
                 sent.append((cmd, args, timeout))
             return server.call(cmd, args, timeout)
-        steps = [smoke.Step("tap", tap="hello++"), smoke.Step("pop", drag=("@1,420", "@300,420", 2000)),
-                 smoke.Step("back", back=True)]
-        with mock.patch.object(smoke.client, "call", call), \
-                mock.patch.dict(smoke.SCENARIOS, {"T": [smoke.Scenario("s", steps)]}), \
-                mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
-            self.assertEqual(smoke.run("T", [], lambda env: 1, out=lambda _: None), 0)
-            self.assertEqual(smoke.listing("T").splitlines()[1:3],
+        steps = [dineui.Step("tap", tap="hello++"), dineui.Step("pop", drag=("@1,420", "@300,420", 2000)),
+                 dineui.Step("back", back=True)]
+        with mock.patch.object(dineui.client, "call", call), \
+                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", steps)]}), \
+                mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
+            self.assertEqual(dineui.run("T", [], lambda env: 1, out=lambda _: None), 0)
+            self.assertEqual(dineui.listing("T").splitlines()[1:3],
                              ["  tap 'hello++'", "  drag '@1,420' to '@300,420' in 2000 ms"])
         self.assertEqual(sent[:2], [("ui_tap", {"arg": "hello++"}, 30),
                                     ("ui_drag", {"arg": "@1,420", "text": "@300,420", "ms": 2000}, 32)])
 
 
-class SmokeDebugTest(unittest.TestCase):
-    STEPS = [smoke.Step("attach", dbg=("attach", {}), says="attached"),
-             smoke.Step("bp", dbg=("bp", {"op": "add"}), says="breakpoint"),
-             smoke.Step("stop", dbg=("wait", {"at": "f:1"}), says="matched"),
-             smoke.Step("detach", dbg=("detach", {}), says="detached")]
+class DineUiDebugTest(unittest.TestCase):
+    STEPS = [dineui.Step("attach", dbg=("attach", {}), says="attached"),
+             dineui.Step("bp", dbg=("bp", {"op": "add"}), says="breakpoint"),
+             dineui.Step("stop", dbg=("wait", {"at": "f:1"}), says="matched"),
+             dineui.Step("detach", dbg=("detach", {}), says="detached")]
     REPLIES = {"attach": "attached to pid 1", "bp": "breakpoint 4: f:1", "wait": "matched --stop", "detach": "detached"}
 
-    def run_smoke(self, **replies):
+    def run_dineui(self, **replies):
         calls = []
 
         def call(cmd, args=None, timeout=None, max_lines=60):
@@ -392,18 +392,18 @@ class SmokeDebugTest(unittest.TestCase):
             if cmd == "log":
                 return {"code": 0, "text": "0 matches"}
             return {"code": 0, "text": {**self.REPLIES, **replies}.get(cmd, ""), "cursor": 1}
-        with mock.patch.object(smoke.client, "call", call), \
-                mock.patch.dict(smoke.SCENARIOS, {"T": [smoke.Scenario("s", self.STEPS)]}), \
-                mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
-            return smoke.run("T", [], lambda env: 1, out=lambda _: None), calls
+        with mock.patch.object(dineui.client, "call", call), \
+                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", self.STEPS)]}), \
+                mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
+            return dineui.run("T", [], lambda env: 1, out=lambda _: None), calls
 
     def test_a_passing_run_detaches_once(self):
-        rc, calls = self.run_smoke()
+        rc, calls = self.run_dineui()
         self.assertEqual(rc, 0)
         self.assertEqual([c for c, _ in calls].count("detach"), 1)
 
     def test_another_reply_fails_and_lets_the_app_go(self):
-        rc, calls = self.run_smoke(wait="stopped elsewhere")
+        rc, calls = self.run_dineui(wait="stopped elsewhere")
         self.assertEqual(rc, 1)
         self.assertEqual(calls[-2:], [("detach", {}), ("bp", {"op": "rm", "spec": "4"})])
 

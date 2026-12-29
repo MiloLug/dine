@@ -80,13 +80,13 @@ on the 5 files these commits touch, and they apply cleanly.
 1. **Baseline**, on the current install, before any build. Linux and iOS may run in parallel, as
    background tasks.
    - Linux gate (`notes/decisions.md`, "Linux gate after an upstream port"):
-     - `tools/dine test interpreter` and `--gtk`
+     - `tools/dine test app-ui` and `--gtk`
      - `tools/dine test native` and `--gtk`
      - `tools/dine test runtime`
-     - `tools/dine test framework` with `--gtk` and with `--one-vm`
+     - `tools/dine test app-code` with `--gtk` and with `--one-vm`
      - `tools/dine test apps` and `--gtk`
      - `tools/dine test package`
-   - iOS: `tools/dine ios run` (dev), then `tools/dine test smoke` and `tools/dine test runtime --ios`.
+   - iOS: `tools/dine ios run` (dev), then `tools/dine test dine-ui` and `tools/dine test runtime --ios`.
    - Record pass, fail and regression counts and the run times of each suite. A failure here is
      pre-existing.
    - Source edits from steps 2-3 may happen meanwhile. No build runs until the baseline ends.
@@ -127,7 +127,7 @@ on the 5 files these commits touch, and they apply cleanly.
      `expectations/<build>.json` with reason `ART-3`, then `--update-expectations` again. Note it
      in :=bug-tracker::ART-3=:.
    - Any other new failure: stop and report.
-   - Compare the run times of apps and interpreter against the baseline. ICU's first load costs
+   - Compare the run times of apps and app-ui against the baseline. ICU's first load costs
      about 100 ms under `-Xint`.
 6. **Mutation check** (`rules/verify.md`).
    - Save our edit: `git -C dine-art diff -- libcore/ojluni/src/main/java/java/util/IcuTimeZone.java`
@@ -136,7 +136,7 @@ on the 5 files these commits touch, and they apply cleanly.
      equality lines must fail.
    - Re-apply the patch, rebuild, and rerun `-f dine-0011`, which must pass.
 7. **iOS gate.**
-   - `tools/dine ios run` (dev), then `tools/dine test smoke` and
+   - `tools/dine ios run` (dev), then `tools/dine test dine-ui` and
      `tools/dine test runtime --ios --update-expectations`.
    - If `dine-0011` fails on the phone, or anything changes against the iOS baseline: stop and
      report. A failure of ICU4J resource loading on iOS throws from `IcuTimeZone.forId`; it doesn't
@@ -176,7 +176,7 @@ on the 5 files these commits touch, and they apply cleanly.
 - `dine-0011-timezone` on Linux (step 5) and iOS (step 7). It catches zone IDs that don't resolve
   (ICU4J resources not loading, iOS especially) and broken equality for named zones. It fails on
   the pre-port jars (step 3) and without our `equals` (step 6).
-- The Linux gate and the iOS smoke and runtime runs, before and after (steps 1, 5 and 7), graded
+- The Linux gate and the iOS dine-ui and runtime runs, before and after (steps 1, 5 and 7), graded
   against `expectations/`: they catch libcore behaviour the port broke.
 - `db133867`: unverified at runtime, since no path in our build reaches the check.
 

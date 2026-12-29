@@ -114,11 +114,11 @@ class InstalledTest(unittest.TestCase):
             ios.check_installed("App")
 
     def test_install_covers_resources_and_the_payloads_sources(self):
-        for name in ("apps/App/Resources/Assets.xcassets/Contents.json", "dine-atl/tests/interpreter/apks/nav/src/A.java",
+        for name in ("apps/App/Resources/Assets.xcassets/Contents.json", "dine-atl/tests/app-ui/apks/nav/src/A.java",
                      "dine-atl/tests/package/fixtures/driver/src/Main.java", "dine-atl/tests/package/keys/a.p12",
                      "dine-art/tests/runtime/authored/dine-0002-jni-args/src/Main.java",
                      "tests/probes/speed/Speed.java", "tests/probes/speed/natives.cc",
-                     "dine-atl/tests/framework/basics/src/A.java"):
+                     "dine-atl/tests/app-code/basics/src/A.java"):
             with self.subTest(name):
                 (self.tmp / "out/ios/App.installed").write_text(ios.install_fingerprint("App"))
                 (self.tmp / name).parent.mkdir(parents=True, exist_ok=True)
@@ -126,9 +126,9 @@ class InstalledTest(unittest.TestCase):
                 with self.assertRaisesRegex(DineError, "ios run"):
                     ios.check_installed("App")
 
-    def test_the_framework_suites_expectations_arent_bundled(self):
+    def test_the_app_code_suites_expectations_arent_bundled(self):
         (self.tmp / "out/ios/App.installed").write_text(ios.install_fingerprint("App"))
-        expectations = self.tmp / "dine-atl/tests/framework/expectations/ios-arm64-uikit.json"
+        expectations = self.tmp / "dine-atl/tests/app-code/expectations/ios-arm64-uikit.json"
         expectations.parent.mkdir(parents=True)
         expectations.write_text("{}")
         ios.check_installed("App")
@@ -163,10 +163,10 @@ class InstalledTest(unittest.TestCase):
         self.assertTrue(renewed())
 
     def test_a_golden_edit_needs_no_install(self):
-        (self.tmp / "dine-atl/tests/interpreter/apks/nav").mkdir(parents=True)
+        (self.tmp / "dine-atl/tests/app-ui/apks/nav").mkdir(parents=True)
         (self.tmp / "out/ios/App.installed").write_text(ios.install_fingerprint("App"))
-        (self.tmp / "dine-atl/tests/interpreter/goldens").mkdir(parents=True)
-        (self.tmp / "dine-atl/tests/interpreter/goldens/views.viewtree").write_text("viewtree: end")
+        (self.tmp / "dine-atl/tests/app-ui/goldens").mkdir(parents=True)
+        (self.tmp / "dine-atl/tests/app-ui/goldens/views.viewtree").write_text("viewtree: end")
         ios.check_installed("App")
 
 

@@ -353,5 +353,5 @@ Fixed since, except where a code is named:
   - Measured on Linux: the runtime suite's tests give the same verdicts with the JIT, at the default
     threshold and with `-Xjitthreshold:0` (588 pass, 20 expected failures); Gravity Defied on
     headless draws 78,000 frames in 5 s, 5,800 under `-Xint`.
-  - Every suite still passes `-Xint`, the phone's config; the interpreter suite's `jit:main` is the one row
+  - Every suite still passes `-Xint`, the phone's config; the app-ui suite's `jit:main` is the one row
     with the JIT (:=general-todo::TOOL-49=:).

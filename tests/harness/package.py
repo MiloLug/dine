@@ -26,13 +26,13 @@ from pathlib import Path
 import apk
 import common
 import expect
-import framework
+import appcode
 from common import ROOT, new_run_dir, parallel, stop_on_signals
 
 SUITE = ROOT / "dine-atl/tests/package"
 OUT = ROOT / "out/tests/package"
 APKS = OUT / "apks"
-BUILD = framework.HEADLESS
+BUILD = appcode.HEADLESS
 EXPECTATIONS = SUITE / "expectations/linux-x86_64-headless.json"
 TIMEOUT = 120
 
@@ -581,8 +581,8 @@ def run_junit(runs: Path) -> tuple[dict[str, str], list[str]]:
         return {"suite:junit": "fail"}, [f"APK build failed: {e}"]
     prefix = work / "prefix"
     problems = install_fixtures(work, prefix)
-    proc = atl(work, "junit", ["--instrument", framework.RUNNER, str(suite_apk)], prefix)
-    run = framework.parse((work / "junit.stdout").read_text(errors="replace"))
+    proc = atl(work, "junit", ["--instrument", appcode.RUNNER, str(suite_apk)], prefix)
+    run = appcode.parse((work / "junit.stdout").read_text(errors="replace"))
     if proc.returncode != 0:
         run.problems.append(f"exit {proc.returncode}")
     problems += run.problems

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""The framework suite on the phone (tools/dine test framework --ios): the bundled test APKs as instrumented apps
+"""The app-code suite on the phone (tools/dine test app-code --ios): the bundled test APKs as instrumented apps
 of one Dine on the phone, started through its dev control and graded from the VM's output, which the control hands
 over (the syslog loses lines, :=bug-tracker::TOOL-47=:).
 
@@ -14,7 +14,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import framework
+import appcode
 from dine import iosdrive
 from dine.dbg.targets.base import CmdError
 
@@ -59,7 +59,7 @@ class App:
         """Test times and the end code from the whole lines not read yet."""
         end = text.rfind("\n") + 1
         for line in text[self.scanned:end].splitlines():
-            m = framework.PREFIXED.fullmatch(line)
+            m = appcode.PREFIXED.fullmatch(line)
             if not m or m[1] != self.package:
                 continue
             head, _, value = m[2].partition(": ")
@@ -101,7 +101,7 @@ class Runner:
         self.last = ""                     # the app graded last
         self.deaths: list[str] = []
         self.problems: list[str] = []      # the run's own besides the deaths
-        self.done: list[tuple[str, framework.Run, str]] = []
+        self.done: list[tuple[str, appcode.Run, str]] = []
 
     def drop(self) -> None:
         """The next app gets a new Dine."""
@@ -117,7 +117,7 @@ class Runner:
 
     def uncovered(self) -> None:
         """Failures that Dine printed while no app ran in it."""
-        self.problems += framework.stderr_problems(self.text[self.covered:])
+        self.problems += appcode.stderr_problems(self.text[self.covered:])
         self.covered = len(self.text)
 
     def ask(self, line: str) -> dict:
@@ -159,7 +159,7 @@ class Runner:
 
     def start(self, app: App) -> str | None:
         """Its status when it can't start."""
-        line = "instrument " + json.dumps({"apk": app.apk, "runner": framework.RUNNER, "title": app.name})
+        line = "instrument " + json.dumps({"apk": app.apk, "runner": appcode.RUNNER, "title": app.name})
         if self.run:
             try:
                 self.drain()
@@ -315,7 +315,7 @@ class Runner:
                     self.died(f"after {app.name}", e)
         text = self.text[app.start:]
         app.scan(self.text)
-        result = framework.parse(text, app.package)
+        result = appcode.parse(text, app.package)
         # a line that names only the pair's other app is that one's, unless it came after its grading
         others = {p: self.judged.get(p, len(self.text)) for p in self.packages if p != app.package}
         ours, at = "", app.start
@@ -326,7 +326,7 @@ class Runner:
         self.judged[app.package] = len(self.text)
         if not self.running:
             self.covered = len(self.text)
-        result.problems += framework.stderr_problems(ours) + app.problems
+        result.problems += appcode.stderr_problems(ours) + app.problems
         status = status or ("fail" if result.problems else "pass")
         seconds = time.monotonic() - app.asked
         self.done.append((app.name, result, status))
@@ -342,11 +342,11 @@ class Runner:
         self.out(f"{app.name}: {status}, {passed}/{len(result.tests)} tests pass, {seconds:.0f} s")
 
 
-def run_suites(suites: list[Path], work: Path, phone: iosdrive.Phone, out=print) -> list[tuple[str, framework.Run, str]]:
+def run_suites(suites: list[Path], work: Path, phone: iosdrive.Phone, out=print) -> list[tuple[str, appcode.Run, str]]:
     """Each suite's run and status, in the order they ended, then the shared row's. iosdrive.Abort (the phone failed
     the run) goes to the caller."""
     work.mkdir(parents=True)
-    apps = [App(s.name, framework.manifest_package(s)) for s in sorted(suites, key=lambda s: s.name)]
+    apps = [App(s.name, appcode.manifest_package(s)) for s in sorted(suites, key=lambda s: s.name)]
     pair = [a for a in apps if a.name in PAIR]
     groups = [pair if a in pair else [a] for a in apps if a not in pair[1:]]
     runner = Runner(work, phone, out)
@@ -362,4 +362,4 @@ def run_suites(suites: list[Path], work: Path, phone: iosdrive.Phone, out=print)
     finally:
         runner.drop()
     status = "crash" if runner.deaths else "fail" if runner.problems else "pass"
-    return [*runner.done, (SHARED, framework.Run(problems=runner.deaths + runner.problems), status)]
+    return [*runner.done, (SHARED, appcode.Run(problems=runner.deaths + runner.problems), status)]

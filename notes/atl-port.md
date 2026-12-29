@@ -332,7 +332,7 @@ row, its APK in `apps/<pkg>/`), and the launcher reads the registry's rows (`not
 
 **Done when:** the package suite passes on headless (the label and icon columns of the test APKs,
 launcher resolution through the cli host without `-l`); on the phone a dev
-screen imports from the dev payload through the same code (`test smoke`), and a release build
+screen imports from the dev payload through the same code (`test dine-ui`), and a release build
 imports `demo_app.apk` and shows both strings (by hand).
 
 #### M8b: iOS lifecycle
@@ -405,12 +405,12 @@ MediaCodec into any Surface: :=general-todo::ATL-301=:. A clip's rotation in its
 | Suite | Home | Builds | Oracle | From |
 |---|---|---|---|---|
 | runtime | `dine-art/tests/runtime` | Linux; on the phone `corpus.toml`'s `[ios]` list of authored tests, each in a fresh Dine (`test runtime --ios`) | expected output and per-platform expectations | now |
-| framework | `dine-atl/tests/framework` | headless, gtk; not on iOS: Dine's embedded ATL host has no instrumentation (:=general-todo::TOOL-31=:) | JUnit through `--instrument` and `test_runner.jar`; later CTS subsets at Android 10 (graphics, text, content, view) | :=atl-port::M2=: |
-| package | `dine-atl/tests/package` | headless; not on iOS: its CLI rows check host-side files and Dine has no install path before :=atl-port::M8a=: (the interpreter suite's `installer:app-context` runs an in-app install on the phone) | expected parse results | :=multi-app::MA1=: |
+| app-code | `dine-atl/tests/app-code` | headless, gtk; not on iOS: Dine's embedded ATL host has no instrumentation (:=general-todo::TOOL-31=:) | JUnit through `--instrument` and `test_runner.jar`; later CTS subsets at Android 10 (graphics, text, content, view) | :=atl-port::M2=: |
+| package | `dine-atl/tests/package` | headless; not on iOS: its CLI rows check host-side files and Dine has no install path before :=atl-port::M8a=: (the app-ui suite's `installer:app-context` runs an in-app install on the phone) | expected parse results | :=multi-app::MA1=: |
 | apps | `tests/android-compat/apps` | headless, gtk; on the phone too, each app in a fresh Dine (`test apps --ios`) | reaches `onResume`, no crash, log markers | :=atl-port::M5d=: |
 
 - **Expectations per build:** `linux-x86_64-gtk`, `linux-x86_64-headless`, and `ios-arm64-uikit`
-  for the interpreter and apps suites; the runtime suite's are per platform (`linux-x86_64`,
+  for the app-ui and apps suites; the runtime suite's are per platform (`linux-x86_64`,
   `ios-arm64`), the toolchain suite's `ios-arm64`. A test that passes on one build and fails on
   another points at a backend.
 - **Headless as the deterministic oracle:** fixed text metrics make view-tree dumps exact, and

@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tests/harness"))
-import interpreter
+import appui
 from common import new_run_dir
 from dine import cli, iosdrive
 from scenario import HEADLESS_ONE, Scenario, Start, close, ends, minimize, on, pause, renamed, restore, source, start, tap, wait
@@ -86,13 +86,13 @@ def named(stacks: list[tuple]) -> dict[tuple[str, int], str]:
 def linux(most: int) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     subprocess.run(["cc", "-shared", "-fPIC", "-O2", "-o", OUT / "exitdump.so", Path(__file__).with_name("exitdump.c")], check=True)
-    setup = interpreter.setup(HEADLESS_ONE)
+    setup = appui.setup(HEADLESS_ONE)
     runs = new_run_dir(OUT / "runs")
     used = []
     for n in (WARM, most):
         row = apps(n, runs / f"profile-{n}")
-        interpreter.build_apks({row.name: row}, setup)
-        _, status, problem = interpreter.run_row(row.name, row, HEADLESS_ONE, runs / row.name, setup.apks, setup.build, False)
+        appui.build_apks({row.name: row}, setup)
+        _, status, problem = appui.run_row(row.name, row, HEADLESS_ONE, runs / row.name, setup.apks, setup.build, False)
         if status != "pass":
             raise SystemExit(f"{row.name}: {problem}")
         profiles = list(runs.glob(f"profile-{n}.*.heap"))

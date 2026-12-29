@@ -5,10 +5,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import framework
+import appcode
 import instrument
 from dine import iosdrive
-from framework import parse
+from appcode import parse
 
 BLOCK = """INSTRUMENTATION_STATUS: class=a.B
 INSTRUMENTATION_STATUS: current={n}
@@ -94,14 +94,14 @@ class OneVmTest(unittest.TestCase):
         self.assertEqual([], run_b.problems)
 
     def test_cleared_exceptions(self):
-        self.assertEqual([], framework.stderr_problems("java.lang.Error: x\n\tat a.b(c.java:1)\n"))
+        self.assertEqual([], appcode.stderr_problems("java.lang.Error: x\n\tat a.b(c.java:1)\n"))
         self.assertEqual(["2 app exceptions printed and cleared by an upcall (stack in stderr)"],
-                         framework.stderr_problems(f"{framework.CLEARED}\njava.lang.Error: x\n{framework.CLEARED}\n"))
+                         appcode.stderr_problems(f"{appcode.CLEARED}\njava.lang.Error: x\n{appcode.CLEARED}\n"))
 
     def test_a_failure_nobody_waited_for(self):
         for line in ("atl: app failed: D02 -: java.lang.Error: x", "atl: D02 again, 2 times: java.lang.Error: x",
                      "E/x(1): Ends the app: JNI DETECTED ERROR IN APPLICATION: x"):
-            self.assertEqual([f"in stderr: {line}"], framework.stderr_problems(f"ok\n{line}\n"))
+            self.assertEqual([f"in stderr: {line}"], appcode.stderr_problems(f"ok\n{line}\n"))
 
     def test_missing_app(self):
         run = parse(block("t1", 1) + END, "b")
@@ -119,22 +119,22 @@ class MainTest(unittest.TestCase):
         self.out = d / "out"
         self.built = []
         for target, value in (("SUITES", d / "suites"), ("OUT", self.out),
-                              ("GTK", framework.Build(d / "gtk", d / "gtk.json", 1))):
-            self.enterContext(mock.patch.object(framework, target, value))
-        self.enterContext(mock.patch.object(framework.apk, "build", self.build_apk))
+                              ("GTK", appcode.Build(d / "gtk", d / "gtk.json", 1))):
+            self.enterContext(mock.patch.object(appcode, target, value))
+        self.enterContext(mock.patch.object(appcode.apk, "build", self.build_apk))
 
     def build_apk(self, suite, out, classpath, atl):
         self.built.append((suite.name, out, atl.name))
 
     def main(self, *args):
-        with mock.patch.object(sys, "argv", ["framework.py", *args]):
-            return framework.main()
+        with mock.patch.object(sys, "argv", ["appcode.py", *args]):
+            return appcode.main()
 
     def test_build_makes_the_phones_apks_and_runs_nothing(self):
         stale = self.out / "apks-ios/gone.apk"
         stale.parent.mkdir(parents=True)
         stale.write_text("")
-        with mock.patch.object(framework, "run_suite", side_effect=AssertionError):
+        with mock.patch.object(appcode, "run_suite", side_effect=AssertionError):
             self.assertEqual(0, self.main("--build"))
         self.assertEqual([("one", self.out / "apks-ios/one.apk", "gtk"), ("two", self.out / "apks-ios/two.apk", "gtk")],
                          sorted(self.built))
@@ -146,10 +146,10 @@ class MainTest(unittest.TestCase):
                 self.main("--ios", other)
 
     def test_ios_grades_the_phones_runs_against_its_expectations(self):
-        done = [("one", framework.Run({"a.B#t": "pass"}), "pass"), ("two", framework.Run({"a.C#t": "fail"}, ["x"]), "fail")]
+        done = [("one", appcode.Run({"a.B#t": "pass"}), "pass"), ("two", appcode.Run({"a.C#t": "fail"}, ["x"]), "fail")]
         with mock.patch.object(instrument, "run_suites", return_value=done) as run_suites, \
                 mock.patch.object(iosdrive, "Phone") as phone, \
-                mock.patch.object(framework.expect, "settle", return_value=(framework.expect.Comparison(), 1)) as settle:
+                mock.patch.object(appcode.expect, "settle", return_value=(appcode.expect.Comparison(), 1)) as settle:
             self.assertEqual(1, self.main("--ios", "-f", "o"))
         self.assertEqual(["one", "two"], [s.name for s in run_suites.call_args.args[0]])
         results, path = settle.call_args.args
@@ -160,7 +160,7 @@ class MainTest(unittest.TestCase):
 
     def test_ios_abort_grades_nothing(self):
         with mock.patch.object(instrument, "run_suites", side_effect=iosdrive.Abort("no phone")), \
-                mock.patch.object(iosdrive, "Phone"), mock.patch.object(framework.expect, "settle") as settle:
+                mock.patch.object(iosdrive, "Phone"), mock.patch.object(appcode.expect, "settle") as settle:
             self.assertEqual(2, self.main("--ios"))
         settle.assert_not_called()
 

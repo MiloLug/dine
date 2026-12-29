@@ -339,9 +339,9 @@ def install_fingerprint(app: str) -> str:
              paths.APPS / app / "Sources", paths.APPS / app / "Resources", paths.APPS / app / "Package.swift",
              paths.APPS / app / "xtool.yml", paths.ROOT / "native",
              # the dev payload's; the goldens beside them aren't bundled
-             atl_tests / "interpreter/apks",
+             atl_tests / "app-ui/apks",
              atl_tests / "package/fixtures", atl_tests / "package/keys",
-             *(p for p in sorted(atl_tests.glob("framework/*")) if p.name != "expectations"),
+             *(p for p in sorted(atl_tests.glob("app-code/*")) if p.name != "expectations"),
              paths.ROOT / "dine-art/tests/runtime/authored",
              paths.ROOT / "dine-art/tests/runtime/corpus.toml",   # its [ios] list: the bundled jars
              *(paths.ROOT / "tests/probes/speed" / name for name in ("Speed.java", "natives.cc", "build.sh")),

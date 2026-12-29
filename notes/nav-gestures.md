@@ -15,8 +15,8 @@ through the cli host.
 
 Back and Home are implemented with :=atl-port::M2=:, insets, exclusion and immersive mode by :=atl-port::M6b3c=:
 (`notes/done/atl-port.md`); the running apps list is an orange
-"under construction" sheet with a "back to app" button. Linux `test interpreter -f nav`, iOS
-`test interpreter --ios -f '^nav:'` and `test smoke gestures` pass.
+"under construction" sheet with a "back to app" button. Linux `test app-ui -f nav`, iOS
+`test app-ui --ios -f '^nav:'` and `test dine-ui gestures` pass.
 
 **Built:** stage 1 without insets and exclusion: `loop_main_post` returning bool, task state,
 `nav.h` (`atl_nav_back`, `atl_nav_home`, `atl_nav_front`), `host.h` in the three hosts, the Java
@@ -29,12 +29,12 @@ with Home and `looper:main-ios` waiting for the exit dismissal.
 Dialogs follow the task: the app's window registry shows a dialog only while its task is in front
 and its activity is shown, so it hides on back and shows again on front; one shown in the back
 waits for the front, and backend results count only while it is drawn. The nav APK's A shows a list on its third
-`onStop`; the interpreter suite's `nav:main` and `nav:main-ios` check it across front, Home and front.
+`onStop`; the app-ui suite's `nav:main` and `nav:main-ios` check it across front, Home and front.
 
 **Insets and exclusion: built 2026-10-21** ([Insets and exclusion](#insets-and-exclusion), as
 amended there): the window stays full height with no padding; apps get the side strips and the
-home indicator as insets and decide. Linux `test interpreter -f nav` checks the insets on every show and
-the exclusion spans; `framework` has `WindowInsetsTest`; iOS `nav:main-ios` checks B's insets and its
+home indicator as insets and decide. Linux `test app-ui -f nav` checks the insets on every show and
+the exclusion spans; `app-code` has `WindowInsetsTest`; iOS `nav:main-ios` checks B's insets and its
 exclusion span. :=atl-port::M6b3b=: and :=atl-port::M6b3c=: added the status-bar insets for a window that covers the whole
 screen and the insets and exclusion of Dialog and WindowManager roots. Left:
 :=bug-tracker::ATL-3=:, and the check on the phone that the recognizer ignores an excluded
@@ -373,7 +373,7 @@ true, moves the task to the back.
     on the launcher's hosting root view.
 - **`RunningApps`:** an observable list fed by the listener; the running apps list screen and
   AtlView read it.
-- **Log lines** (os_log, category `art`), which the interpreter suite's ios rows wait on (no check
+- **Log lines** (os_log, category `art`), which the app-ui suite's ios rows wait on (no check
   waits on `nav: launcher root`):
   - `nav: container shown <app>`
   - `nav: container dismissed <reason>`, with reason `home`, `back`, `list` or `exit`, once UIKit's
@@ -384,7 +384,7 @@ true, moves the task to the back.
 
 ### Test APK
 
-`dine-atl/tests/interpreter/apks/nav/`, built with `tests/harness/apk.py`: package `dev.dine.nav`, minSdk
+`dine-atl/tests/app-ui/apks/nav/`, built with `tests/harness/apk.py`: package `dev.dine.nav`, minSdk
 29; its manifest lists the activities, among them `MainActivity` (A), `SecondActivity` (B),
 `ImmersiveActivity` (I, whose "windowed" button leaves `cover_top`), `ResultActivity` (R) and
 `AnswerActivity` (S). A starts B once, guarded by a static flag, from its first `onResume`.
@@ -404,7 +404,7 @@ for a result; a tap on S's "answer" sets it and finishes, and R logs `nav: R res
   `touch` and `key` lines go to the headless backend. The loop
   slot has no fd watch, hence the thread. It is opt-in, so runs without it that inherit a
   terminal's stdin are unaffected.
-- **The interpreter suite's `nav` scenarios** (`dine-atl/tests/interpreter/nav.py`) drive the APK through `-c` and check in order. A
+- **The app-ui suite's `nav` scenarios** (`dine-atl/tests/app-ui/nav.py`) drive the APK through `-c` and check in order. A
   command that must do nothing is checked by the next command's lines arriving with nothing between.
   1. B shown: `nav: B insets 0 0 0 0 0 0 0 0 0 0 0 0` (Linux sets no insets at start)
   2. `insets 20 10 20 10 0 10 0 10 0 0 0 10`: `nav: B insets 20 10 20 10 0 10 0 10 0 0 0 10` and
@@ -435,18 +435,18 @@ for a result; a tap on S's "answer" sets it and finishes, and R logs `nav: R res
     queue, stores the JSON text as the key's String value; `null` removes the key.
   - Both set `gBefore`/`gResult` like `activate` and `back`, so `settle` works.
   - Register them in `tools/py/dine/dbg/server.py` and the `cli.py` choices as
-    `tools/dine dbg ui action <name>` and `tools/dine dbg ui defaults <key> <json>`. Smoke `Step`
+    `tools/dine dbg ui action <name>` and `tools/dine dbg ui defaults <key> <json>`. dine-ui `Step`
     gets `action=` and `defaults=` fields.
 - **APK:** `ios run` builds `nav.apk` (`tools/libexec/build-ios-dev.sh`) and dev builds bundle it
   in `dev/`; AtlView's tiles are "nav" (`dev/dine/nav/MainActivity`) and "nav immersive".
 - **ios rows:** `nav:main-ios` (Back, Home, the apps list over the launcher and from the app, A's
   held list) and `nav:immersive-ios` (the window under the status bar and back below it in its
-  second container), in `dine-atl/tests/interpreter/nav.py`
-  (`tools/dine test interpreter --ios -f '^nav:'`). They open the apps list through Dine's dev
+  second container), in `dine-atl/tests/app-ui/nav.py`
+  (`tools/dine test app-ui --ios -f '^nav:'`). They open the apps list through Dine's dev
   control, not the launcher's action.
   :=atl-port::M8c=: adds the `defaults navigation` steps, with a `defaults` verb on the ios target: strips of
   30 pt reach the app as insets, and clearing the key brings 20 back.
-- **The smoke:** `tools/dine test smoke launcher` and `gestures` (`tools/py/dine/smoke.py`) make
+- **dine-ui:** `tools/dine test dine-ui launcher` and `gestures` (`tools/py/dine/dineui.py`) make
   the swipes as real touches at the iPhone 13's points, reach the nav APK from its atl tile and the
   apps list as a person does, run the VoiceOver actions, and check the launcher after Home, Back on
   the task root and an app's exit.
@@ -455,7 +455,7 @@ for a result; a tap on S's "answer" sets it and finishes, and R logs `nav: R res
 
 ### By hand on the phone
 
-`tools/dine test smoke` makes each default binding's swipe, short swipes that cancel, a swipe over
+`tools/dine test dine-ui` makes each default binding's swipe, short swipes that cancel, a swipe over
 the nav APK's excluded span and the apps list's swipe-down (its `launcher` and `gestures`
 scenarios). These stay by hand:
 
@@ -472,12 +472,12 @@ scenarios). These stay by hand:
    the Java edits land in upstream files (`View.java`, `ViewGroup.java`, `WindowInsets.java`,
    `Activity.java`).
    Done when `tools/dine linux build`, `tools/dine test apps --gtk -f '^gd$'`, `tools/dine test
-   interpreter`, `tools/dine test runtime` and `tools/dine ios build-atl` pass.
+   app-ui`, `tools/dine test runtime` and `tools/dine ios build-atl` pass.
 2. **iOS:** the embedded listener, artbridge, the container, settings, recognizers, the running apps
-   list, the agent commands and the smoke changes.
-   Done when `tools/dine test smoke` and `tools/dine test interpreter --ios -f '^nav:'` pass.
+   list, the agent commands and the dine-ui changes.
+   Done when `tools/dine test dine-ui` and `tools/dine test app-ui --ios -f '^nav:'` pass.
 3. **By hand:** the checklist above on the phone.
-4. **Docs:** `CLAUDE.md` (`dbg ui action|defaults`, the nav checks, the smoke
+4. **Docs:** `CLAUDE.md` (`dbg ui action|defaults`, the nav checks, the dine-ui
    lists), `tests/README.md`, and `notes/atl-port.md` where it says the host exports no slot
    functions; `notes/decisions.md` for the upstream files touched.
 

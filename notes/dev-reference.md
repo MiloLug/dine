@@ -7,9 +7,9 @@ touches. Commands and setup live in `tools/dine <group> --help`, `README.md` and
 
 ## Contents
 
-- [Running ATL by hand](#running-atl-by-hand): the gtk and headless builds outside the smoke
+- [Running ATL by hand](#running-atl-by-hand): the gtk and headless builds outside the suites'
   checks, the test-hook env vars, the cli host's `-c` commands, authored test APKs.
-- [Smoke checks by eye](#smoke-checks-by-eye): what `widgets:fullscreen` leaves on the phone to look at.
+- [Checks by eye](#checks-by-eye): what `widgets:fullscreen` leaves on the phone to look at.
 - [UI agent](#ui-agent): how `dbg ui` reaches uidrive's agent in the app, what its walk sees, real
   touches and keys, where `.venv` gets uidrive, the gtk agent. Read before changing a `dbg ui`
   command, how Dine builds or launches the agent, uidrive itself, or the gtk agent.
@@ -41,8 +41,8 @@ touches. Commands and setup live in `tools/dine <group> --help`, `README.md` and
   `ATL_DBG_AGENT=<socket path>` (gtk) starts the gtk agent ([UI agent](#ui-agent));
   `ATL_DBG_ATTACH=1` (the cli host, set by `dbg --target headless`) lets a non-ancestor attach
   under Yama's `ptrace_scope` 1.
-- The test APKs' checks are scenarios of the interpreter suite (`dine-atl/tests/interpreter/`, the
-  APK sources in its `apks/`): `tools/dine test interpreter` on headless, `--one-process` on headless-one, `--gtk` on gtk.
+- The test APKs' checks are scenarios of the app-ui suite (`dine-atl/tests/app-ui/`, the
+  APK sources in its `apks/`): `tools/dine test app-ui` on headless, `--one-process` on headless-one, `--gtk` on gtk.
 - headless-one's `-c` takes `@<n> <command>` for app n, from 1 in the command line's order; without `@` the
   command goes to app 1. It prints `atl: app <n> started: <package>` and `atl: app <n> ended: <package> <status>`
   (an APK that can't be loaded: its path, status 1), and exits with the first status that wasn't 0. `System.exit` and an
@@ -67,11 +67,11 @@ touches. Commands and setup live in `tools/dine <group> --help`, `README.md` and
   `hidden=`, `multiline=`, `autocorrect=`, `tap_focus=`, `tap_keyboard=`, `editable=`), and a field
   with no `editable` answers an edit with `edit: refused`.
 - An authored test APK by hand:
-  `tests/harness/apk.py dine-atl/tests/interpreter/apks/looper out/tests/apks/looper.apk`.
+  `tests/harness/apk.py dine-atl/tests/app-ui/apks/looper out/tests/apks/looper.apk`.
 
-## Smoke checks by eye
+## Checks by eye
 
-`tools/dine test interpreter --ios -f '^widgets:fullscreen$'` runs the widgets APK (a fullscreen
+`tools/dine test app-ui --ios -f '^widgets:fullscreen$'` runs the widgets APK (a fullscreen
 frame, windowed after 5 s), then minimizes it; the run's end kills Dine. For checks by eye on the
 phone (the status bar, the spinner, a bar at 50%, a grey box, the screen kept on) start it from the
 atl screen's `widgets` tile.
@@ -86,12 +86,12 @@ builds it with Dine's toolchain from the agent sources of the installed `uidrive
 `tools/dine ios launch` (and `dbg fresh`, `ios run`, `ios lldb`) starts the app through DVT with
 `DYLD_INSERT_LIBRARIES` naming that file, `UIDRIVE_PORT=47802` and `DINE_CONTROL_PORT=47803` (Dine's
 dev control, `apps/Dine/Sources/Dine/Dev/DevControl.swift`, which the phone suites drive: `test
-interpreter`, `test apps` and `test runtime` with `--ios`, and `test toolchain`), except under
+app-ui`, `test apps` and `test runtime` with `--ios`, and `test toolchain`), except under
 `DINE_RELEASE=1`. The VM's stdout and stderr (every APK's output too) reach the syslog as category
 `output`; artbridge's and the navigation's lines are category `art`.
 Dine makes its VM when it opens, so what the VM or ATL reads at its start has to come with the launch. The suites
-and smoke pass such variables to `iosdrive.Phone.launch`, a smoke scenario as `env`:
-- `DINE_TEST_PREFIX`: a prefix that is empty at each launch. Every suite and smoke run sets it; without it an app
+and dine-ui pass such variables to `iosdrive.Phone.launch`, a dine-ui scenario as `env`:
+- `DINE_TEST_PREFIX`: a prefix that is empty at each launch. Every suite and dine-ui run sets it; without it an app
   started by hand keeps its data in Application Support.
 - `DINE_NO_VM` (`tools/dine ios launch --no-vm`): no VM until an app starts. The art screen and `test runtime --ios`
   need it, since they make a VM of their own.
@@ -144,7 +144,7 @@ the server reaches it through usbmux.
   it fails on the path source.
 - The install stamp of `ios run` covers the agent's sources and the server's code check uidrive's
   Python files, both by path. After an edit to the agent's sources, or a switch of source,
-  `test smoke` and the phone suites refuse until `ios run`; after an edit to the Python files, or a switch, every reply
+  `test dine-ui` and the phone suites refuse until `ios run`; after an edit to the Python files, or a switch, every reply
   starts with the stale-code warning until the server restarts.
 
 The gtk target runs headless sway with the pixman renderer, not Xvfb (GTK's X11 path, while WSLg
@@ -169,7 +169,7 @@ thread on gtk.
   `"window"` (a shown window over the activity hides: a Dialog's, or another's such as a
   drop-down's), `"activity"` (the current one finishes), else null. gtk shows no keyboard, so
   there's no word for one. Back on the root activity ends ATL on gtk, so the `settle` after it may get no reply.
-  The interpreter suite's gtk `back` rows drive it.
+  The app-ui suite's gtk `back` rows drive it.
 - `at N "LABEL"` replies the centre of element N in the app window (px). `touch down|move|up|cancel SEQ
   X Y` feeds one pointer's event at X, Y through `input_pointer`, the function GTK's own pointer
   events reach after `on_pointer_event` read them; SEQ is a made-up handle for the pointer (0: the
@@ -178,7 +178,7 @@ thread on gtk.
   the reply and reply whether Java took the event. `insert N ["LABEL", "TEXT", KEYVAL, KEYCODE]`
   also presses and releases that key in the same main-loop call as the text. `state N "LABEL"` replies
   element N's `sensitive` (`gtk_widget_is_sensitive`) and `focused` (its window's focus widget;
-  `gtk_widget_has_focus` needs an active window, which the hidden display's isn't). The interpreter suite's gtk rows
+  `gtk_widget_has_focus` needs an active window, which the hidden display's isn't). The app-ui suite's gtk rows
   (`input`, `text`) drive them, and `dbg ui tap`, `drag` and `press` send `at`, `touch` and `key`.
   GTK 4 has no public `GdkEvent` constructor, so the events can't be real ones: GTK's own gestures
   (a GtkScrolledWindow's pan) never see them.

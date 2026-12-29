@@ -111,7 +111,7 @@ if __name__ == "__main__":
     p.add_argument("--classpath", type=Path, action="append", default=[])
     p.add_argument("--key", type=Path)
     p.add_argument("--copies", type=int, default=0, metavar="N",
-                   help="also <out>-1.apk to <out>-N.apk, the interpreter suite's renamed() copies")
+                   help="also <out>-1.apk to <out>-N.apk, the app-ui suite's renamed() copies")
     a = p.parse_args()
     copies = [renamed(source(a.src.name), n) for n in range(1, a.copies + 1)]
     build(a.src, a.out, tuple(a.classpath), key=a.key, atl=a.atl,

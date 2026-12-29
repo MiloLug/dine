@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
-"""`tools/dine test smoke`: an app's smoke checks as one deterministic run through the debug server. These
-tables are what "smoke" means; docs point here instead of listing the steps."""
+"""`tools/dine test dine-ui`: an app's dine-ui checks as one deterministic run through the debug server. These
+tables are what "dine-ui" means; docs point here instead of listing the steps."""
 
 import json
 import re
@@ -443,7 +443,7 @@ def listing(app: str) -> str:
 
 def table(app: str) -> list[Scenario]:
     if app not in SCENARIOS or app not in STARTUP:
-        raise DineError(f"no smoke checks for {app} in {__file__}")
+        raise DineError(f"no dine-ui checks for {app} in {__file__}")
     return SCENARIOS[app]
 
 
@@ -519,7 +519,7 @@ def tap_quickly(first: str, second: str, gap: int) -> dict:
         return resp
     if (back := (place(first), place(second))) != closed:
         return {"code": 1, "text": f"{first} and {second} are at {back} after a second tap on {first}, were at {closed}"}
-    client.call("note", {"kind": "smoke", "text": f"{first}, {second}", "mark": True})
+    client.call("note", {"kind": "dine-ui", "text": f"{first}, {second}", "mark": True})
     agent.request(uidrive.client.gesture_line([[(x1, y1, 0), (x1, y1, TAP)], [(x2, y2, TAP + gap), (x2, y2, 2 * TAP + gap)]]))
     return {"code": 0, "text": ""}
 
@@ -551,7 +551,7 @@ def _run(app: str, names: list[str], relaunch: Callable[[dict[str, str]], int], 
     known = {sc.name: sc for sc in scenarios}
     unknown = [n for n in names if n not in known]
     if unknown:
-        raise DineError(f"no smoke scenario {', '.join(unknown)}; there are: {', '.join(known)}")
+        raise DineError(f"no dine-ui scenario {', '.join(unknown)}; there are: {', '.join(known)}")
     chosen = [known[n] for n in names] if names else scenarios
     begin = time.monotonic()
     pid, ran, env = None, False, {}
@@ -591,7 +591,7 @@ def _run(app: str, names: list[str], relaunch: Callable[[dict[str, str]], int], 
                 if st.dbg[0] == "detach":
                     debugged.clear()   # a one-shot breakpoint went at its stop
             elif st.control:
-                client.call("note", {"kind": "smoke", "text": st.title, "mark": True})
+                client.call("note", {"kind": "dine-ui", "text": st.title, "mark": True})
                 try:
                     reply = json.dumps(iosdrive.send(st.control, 10, iosdrive.control, out, lambda: None), ensure_ascii=False, sort_keys=True)
                 except (iosdrive.CmdError, iosdrive.Down) as e:
@@ -619,11 +619,11 @@ def _run(app: str, names: list[str], relaunch: Callable[[dict[str, str]], int], 
                     out(f"{sc.name}: {st.title}: FAILED\n{resp['text']}")
                     return 1
             elif st.away:
-                client.call("note", {"kind": "smoke", "text": st.title, "mark": True})
+                client.call("note", {"kind": "dine-ui", "text": st.title, "mark": True})
                 ios.away(app, st.away)
             else:
                 # it waits for what earlier steps set off: lines from before it would match too early
-                client.call("note", {"kind": "smoke", "text": st.title, "mark": True})
+                client.call("note", {"kind": "dine-ui", "text": st.title, "mark": True})
             for ok in st.ok:
                 resp = client.call("wait", {"log_re": [ok, *st.fail], "since": "mark"}, timeout=st.timeout)
                 hit = fail_hit(resp["text"], st.fail)
@@ -663,6 +663,6 @@ def _run(app: str, names: list[str], relaunch: Callable[[dict[str, str]], int], 
             out(f"{sc.name}: FAILED: {problem}")
             return 1
         ran = True
-    out(f"smoke passed: {', '.join(sc.name for sc in chosen)} ({time.monotonic() - begin:.0f} s)")
+    out(f"dine-ui passed: {', '.join(sc.name for sc in chosen)} ({time.monotonic() - begin:.0f} s)")
     return 0
 

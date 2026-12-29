@@ -3,7 +3,7 @@
 # Build the dev build's bundle payload from its sources and stage it in out/ios/dev (bundled as
 # dev/): uidrive's agent dylib, ATL's test APKs, the third-party APKs AtlView has tiles for, the
 # runtime suite's authored jars, the speed probe's jar, ART's junit boot jars, and the package
-# suite's installer app with the APK it installs (dev/package/), and the framework suite's test APKs
+# suite's installer app with the APK it installs (dev/package/), and the app-code suite's test APKs
 # (dev/app-code/) with ATL's test runner. Needs the Linux builds, whose jars the APKs compile against.
 # DINE_RELEASE=1 leaves it empty.
 set -euo pipefail
@@ -36,11 +36,11 @@ for name in looper dialog nav views widgets windows device system shell media pr
   copies=0
   [[ $name != initializers ]] || copies=2
   [[ $name != crash ]] || copies=23   # crash.py's `twenty`: a package each, as a VM starts one once (:=multi-app::MA4=:)
-  python3 "$HARNESS/apk.py" "$ROOT/dine-atl/tests/interpreter/apks/$name" "$apk" --atl "$ROOT/out/linux/build/dine-atl" --copies "$copies"
+  python3 "$HARNESS/apk.py" "$ROOT/dine-atl/tests/app-ui/apks/$name" "$apk" --atl "$ROOT/out/linux/build/dine-atl" --copies "$copies"
   apks+=("$apk")
   for ((i = 1; i <= copies; i++)); do apks+=("${apk%.apk}-$i.apk"); done
 done
-apks+=("$ROOT/dine-atl/tests/interpreter/apks/broken.apk")
+apks+=("$ROOT/dine-atl/tests/app-ui/apks/broken.apk")
 shopt -s nullglob
 jars=("$ROOT"/out/ios/share/art-junit/*.jar)
 [[ ${#jars[@]} -gt 0 ]] || { echo "no junit jars in out/ios/share/art-junit: run tools/dine ios build-art" >&2; exit 1; }
@@ -60,8 +60,8 @@ done
 jars+=("$ROOT/out/probes/speed/speed.jar")
 python3 "$HARNESS/package.py" --build
 package=("$ROOT"/out/tests/package/apks/{driver,ext}.apk)
-python3 "$HARNESS/framework.py" --build
+python3 "$HARNESS/appcode.py" --build
 install -m644 -t "$DEV" "${real[@]}" "${apks[@]}" "${jars[@]}"
 install -m644 -D -t "$DEV/package" "${package[@]}"
-install -m644 -D -t "$DEV/app-code" "$ROOT"/out/tests/framework/apks-ios/*.apk
+install -m644 -D -t "$DEV/app-code" "$ROOT"/out/tests/app-code/apks-ios/*.apk
 install -m644 "$ROOT/out/linux/build/dine-atl/test_runner.jar" "$DEV/test_runner.jar"

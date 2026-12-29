@@ -12,5 +12,5 @@
   (`dine-atl/src/shared/failure.h`).
 
 The launcher's UI on the phone (Add App's dialog, its swipes, the apps list, Dine's windows with given values and over apps that fail) is `tools/dine test
-smoke`'s (`tools/py/dine/smoke.py`). Adding an app, the library database and the settings have no
+dine-ui`'s (`tools/py/dine/dineui.py`). Adding an app, the library database and the settings have no
 test yet (:=general-todo::DINE-15=:).

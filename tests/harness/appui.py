@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""tools/dine test interpreter: dine-atl's test APKs as scenarios on the headless ATL build over its -c,
+"""tools/dine test app-ui: dine-atl's test APKs as scenarios on the headless ATL build over its -c,
 with --one-process on the headless build for several apps in one process, with --gtk on the gtk build
 through its agent, or with --ios in Dine on the phone.
 
-The scenarios are the modules in dine-atl/tests/interpreter/ (its README has the format); each runs
+The scenarios are the modules in dine-atl/tests/app-ui/ (its README has the format); each runs
 as one ATL process, a row `<module>:<scenario>` graded pass, fail or timeout against the suite's
 expectations/ for the target.
 """
@@ -38,8 +38,8 @@ from dine.paths import ATL_GTK_BUILD, ATL_HEADLESS_BUILD, ATL_HEADLESS_ONE_BUILD
 from scenario import (GOLDENS, GTK, HEADLESS, HEADLESS_ONE, IOS, TARGETS, Apk, At, Command, Ctx, Failed, Scenario, Start, Stream,
                       Sweep, Target, TimedOut)
 
-SUITE = ROOT / "dine-atl/tests/interpreter"
-OUT = ROOT / "out/tests/interpreter"
+SUITE = ROOT / "dine-atl/tests/app-ui"
+OUT = ROOT / "out/tests/app-ui"
 BUILDS = {"headless": ATL_HEADLESS_BUILD, "headless-one": ATL_HEADLESS_ONE_BUILD, "gtk": ATL_GTK_BUILD,
           "ios": ROOT / "out/ios/build/dine-atl"}
 
@@ -47,7 +47,7 @@ BUILDS = {"headless": ATL_HEADLESS_BUILD, "headless-one": ATL_HEADLESS_ONE_BUILD
 def load(suite: Path) -> dict[str, Scenario | Sweep]:
     rows = {}
     for path in sorted(suite.glob("*.py")):
-        spec = importlib.util.spec_from_file_location(f"interpreter_{path.stem}", path)
+        spec = importlib.util.spec_from_file_location(f"appui_{path.stem}", path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         for sc in module.SCENARIOS:
@@ -580,8 +580,8 @@ def run_rows(rows: dict[str, Scenario], run: Callable[[str], tuple], jobs: int) 
     """`serial` rows one at a time after the others: a row whose checks read a clock runs alone."""
     names = sorted(rows)
     together, alone = [n for n in names if not rows[n].serial], [n for n in names if rows[n].serial]
-    return ((parallel(run, together, jobs, "interpreter") if together else [])
-            + (parallel(run, alone, 1, "interpreter (serial)") if alone else []))
+    return ((parallel(run, together, jobs, "app-ui") if together else [])
+            + (parallel(run, alone, 1, "app-ui (serial)") if alone else []))
 
 
 def run_sweeps(sweeps: dict[str, Sweep], run: Callable[[str, Scenario], tuple], runs: Path, jobs: int) -> list[tuple]:
@@ -673,7 +673,7 @@ def main() -> int:
     which.add_argument("--one-process", action="store_true", help="run on the headless build for several apps in one "
                                                                     "process (atl-headless-one)")
     which.add_argument("--gtk", action="store_true", help="run on the gtk build (needs a display; tools/dine test "
-                                                            "interpreter --gtk gives it a hidden one)")
+                                                            "app-ui --gtk gives it a hidden one)")
     which.add_argument("--ios", action="store_true", help="run in Dine on the phone: its dev build (tools/dine ios "
                                                             "run), through the debug server's syslog")
     p.add_argument("-f", "--filter", help="regex on row names (<module>:<scenario>)")
@@ -688,7 +688,7 @@ def main() -> int:
     if not a.ios and not (s.build / "android-translation-layer").exists():
         sys.exit(f"missing {s.build / 'android-translation-layer'}: run tools/dine linux build")
     if a.gtk and not os.environ.get("WAYLAND_DISPLAY"):
-        sys.exit("--gtk needs a display: run it as tools/dine test interpreter --gtk")
+        sys.exit("--gtk needs a display: run it as tools/dine test app-ui --gtk")
     rows = {n: sc for n, sc in load(SUITE).items() if sc.runs_on(s.target)}
     if a.filter:
         rows = {n: sc for n, sc in rows.items() if re.search(a.filter, n)}
@@ -709,14 +709,14 @@ def main() -> int:
         if sweeps:
             done += run_sweeps(sweeps, play, runs, s.jobs)
     except iosdrive.Abort as e:
-        print(f"interpreter (ios): stopped, nothing graded: {e}", file=sys.stderr)
+        print(f"app-ui (ios): stopped, nothing graded: {e}", file=sys.stderr)
         return 2
     finally:
         if IosSession.phone:
             try:
                 IosSession.phone.end()
             except iosdrive.Abort as e:   # raised here, it would replace the run's own end
-                print(f"interpreter (ios): Dine may still run: {e}", file=sys.stderr)
+                print(f"app-ui (ios): Dine may still run: {e}", file=sys.stderr)
 
     results = {}
     for name, status, problem in sorted(done):
@@ -726,7 +726,7 @@ def main() -> int:
     passed = sum(s == "pass" for s in results.values())
     c, rc = expect.settle(results, SUITE / f"expectations/{s.target.expectations}.json", whole=not a.filter,
                           record=a.update_expectations, new_reason="new failure")
-    print(f"interpreter ({s.target.name}): {passed}/{len(results)} pass, {len(c.expected_failures)} expected "
+    print(f"app-ui ({s.target.name}): {passed}/{len(results)} pass, {len(c.expected_failures)} expected "
           f"failures → {runs}")
     return rc
 

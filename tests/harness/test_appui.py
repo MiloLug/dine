@@ -11,7 +11,7 @@ from unittest import mock
 
 import uidrive.client
 
-import interpreter
+import appui
 import scenario
 from dine.dbg.targets.base import CmdError
 from dine.paths import DineError
@@ -88,7 +88,7 @@ class MatcherTest(unittest.TestCase):
     def test_wire(self):
         sent = []
         with tempfile.TemporaryDirectory() as d:
-            session = interpreter.HeadlessSession.__new__(interpreter.HeadlessSession)
+            session = appui.HeadlessSession.__new__(appui.HeadlessSession)
             session._lock, session._log = mock.MagicMock(), open(Path(d) / "log", "wb")
             session.atl = mock.Mock(send=sent.append)
             for cmd in (minimize(), restore(), insets(1, 2)):
@@ -154,17 +154,17 @@ class RunnerTest(unittest.TestCase):
 
     def test_load_names_rows(self):
         (self.dir / "a.py").write_text(SUITE_A)
-        self.assertEqual(sorted(interpreter.load(self.dir)), ["a:x", "a:y"])
+        self.assertEqual(sorted(appui.load(self.dir)), ["a:x", "a:y"])
 
     def test_load_rejects_duplicates(self):
         (self.dir / "a.py").write_text(SUITE_A.replace('"y"', '"x"'))
         with self.assertRaisesRegex(SystemExit, "two scenarios named x"):
-            interpreter.load(self.dir)
+            appui.load(self.dir)
 
     def row(self, script: str):
         sc = Scenario("s", SC, [])
-        with mock.patch.object(interpreter, "command", lambda start, apk: ["sh", "-c", script]):
-            return interpreter.run_row("a:s", sc, HEADLESS, self.dir / "work", Path("x.apk"), self.dir, False)
+        with mock.patch.object(appui, "command", lambda start, apk: ["sh", "-c", script]):
+            return appui.run_row("a:s", sc, HEADLESS, self.dir / "work", Path("x.apk"), self.dir, False)
 
     def test_run_row_passes(self):
         name, status, problem = self.row('read line; echo "viewtree: end"; sleep 5')
@@ -183,8 +183,8 @@ class RunnerTest(unittest.TestCase):
         self.assertIn("in the log: \tat x.y(Z.java:1)", problem)
 
     def row_of(self, sc, script, work="work"):
-        with mock.patch.object(interpreter, "command", lambda start, apk: ["sh", "-c", script]):
-            return interpreter.run_row("a:s", sc, HEADLESS, self.dir / work, Path("x.apk"), self.dir, False)
+        with mock.patch.object(appui, "command", lambda start, apk: ["sh", "-c", script]):
+            return appui.run_row("a:s", sc, HEADLESS, self.dir / work, Path("x.apk"), self.dir, False)
 
     def test_run_row_routes_by_target(self):
         made = []
@@ -199,13 +199,13 @@ class RunnerTest(unittest.TestCase):
             lines = []
 
         sc = Scenario("s", SC, [only("gtk", activate("x")), only("headless", tap("x"))], targets=("headless", "gtk"))
-        with mock.patch.dict(interpreter.SESSIONS, {"gtk": Session}):
-            self.assertEqual(interpreter.run_row("a:s", sc, GTK, self.dir / "w", Path("x.apk"), self.dir, False),
+        with mock.patch.dict(appui.SESSIONS, {"gtk": Session}):
+            self.assertEqual(appui.run_row("a:s", sc, GTK, self.dir / "w", Path("x.apk"), self.dir, False),
                              ("a:s", "pass", None))
         self.assertEqual(made[0].steps, [activate("x")])
 
     def test_setup_per_target(self):
-        gtk, plain = interpreter.setup(GTK), interpreter.setup(HEADLESS)
+        gtk, plain = appui.setup(GTK), appui.setup(HEADLESS)
         self.assertEqual((gtk.target, gtk.build.name, gtk.apks.name, gtk.jobs), (GTK, "dine-atl", "apks-gtk", 1))
         self.assertEqual((plain.target, plain.build.name, plain.apks.name), (HEADLESS, "dine-atl-headless", "apks"))
         self.assertGreaterEqual(plain.jobs, 1)
@@ -555,7 +555,7 @@ class TargetsTest(unittest.TestCase):
 
     def test_wrap(self):
         start = Start(source("windows"), "dev/dine/windows/KeyboardDialogActivity", wrap=("dbus-run-session", "--"))
-        self.assertEqual(interpreter.command((start,), Path("apks"))[:3],
+        self.assertEqual(appui.command((start,), Path("apks"))[:3],
                          ["dbus-run-session", "--", "./android-translation-layer"])
 
 
@@ -607,7 +607,7 @@ class SeveralAppsTest(unittest.TestCase):
         self.assertEqual(self.go(steps, ["up", "viewtree: end", "viewtree: end"], start=SC)[1:], ["@2 back", "@1 dump", "@2 dump"])
         sent = []
         with tempfile.TemporaryDirectory() as d:
-            session = interpreter.HeadlessSession.__new__(interpreter.HeadlessSession)
+            session = appui.HeadlessSession.__new__(appui.HeadlessSession)
             session._lock, session._log, session._apks = mock.MagicMock(), open(Path(d) / "log", "wb"), Path("apks")
             session.atl = mock.Mock(send=sent.append)
             session.send(steps[1])
@@ -661,27 +661,27 @@ class SeveralAppsTest(unittest.TestCase):
         self.assertFalse(Scenario("s", SC, [], targets=("headless-one",)).runs_on(HEADLESS))
 
     def test_command_line(self):
-        self.assertEqual(interpreter.command((dataclasses.replace(SC, back=True), SC2), Path("apks")),
+        self.assertEqual(appui.command((dataclasses.replace(SC, back=True), SC2), Path("apks")),
                          ["./android-translation-layer", "-c", "-b", "apks/nav.apk", "-l", SC.activity,
                           "-l", SC2.activity, "apks/widgets.apk", "-X", "-Xint"])
 
     def test_the_one_process_run_compiles_against_the_headless_jars(self):
-        s = interpreter.setup(HEADLESS_ONE)
+        s = appui.setup(HEADLESS_ONE)
         self.assertEqual((s.build.name, s.java.name), ("dine-atl-headless-one", "dine-atl-headless"))
-        self.assertNotEqual(s.apks, interpreter.setup(HEADLESS).apks)
+        self.assertNotEqual(s.apks, appui.setup(HEADLESS).apks)
         rows = {"a:s": Scenario("s", (SC, SC2), [], targets=("headless-one",))}
-        with mock.patch.object(interpreter.apk, "build") as build:
-            interpreter.build_apks(rows, s)
+        with mock.patch.object(appui.apk, "build") as build:
+            appui.build_apks(rows, s)
         self.assertEqual({(c.args[0].name, c.kwargs["atl"]) for c in build.call_args_list},
                          {("nav", s.java), ("widgets", s.java)})
 
     def test_renamed_copies_are_built_with_their_source(self):
-        s = interpreter.setup(HEADLESS_ONE)
+        s = appui.setup(HEADLESS_ONE)
         copy = scenario.renamed(SC.apk, 2)
         self.assertEqual((copy.name, copy.package, copy.bundled), ("nav-2", f"{SC.apk.package}.n2", "dev/nav-2.apk"))
         rows = {"a:s": Scenario("s", SC2, [start(copy, SC.activity)], targets=("headless-one",))}
-        with mock.patch.object(interpreter.apk, "build") as build:
-            interpreter.build_apks(rows, s)
+        with mock.patch.object(appui.apk, "build") as build:
+            appui.build_apks(rows, s)
         self.assertEqual({c.args[1].name: c.kwargs["copies"] for c in build.call_args_list},
                          {"nav.apk": {copy.package: s.apks / "nav-2.apk"}, "widgets.apk": {}})
 
@@ -776,9 +776,9 @@ class IosFormatTest(unittest.TestCase):
                 self.on = False
 
         slow = Target("slow", "x", frozenset({"dump"}), timeout=0.5)
-        with tempfile.TemporaryDirectory() as d, mock.patch.dict(interpreter.SESSIONS, {"slow": Session}):
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(appui.SESSIONS, {"slow": Session}):
             t = time.monotonic()
-            name, status, problem = interpreter.run_row("a:s", Scenario("s", SC, [wait("never")], targets=("slow",)), slow,
+            name, status, problem = appui.run_row("a:s", Scenario("s", SC, [wait("never")], targets=("slow",)), slow,
                                                        Path(d) / "w", Path("x.apk"), Path(d), False)
         self.assertEqual((status, time.monotonic() - t < 3), ("timeout", True))
 
@@ -793,14 +793,14 @@ class IosFormatTest(unittest.TestCase):
                 return None
 
         phone = Target("phone", "x", frozenset({"dump"}), faults=("atl: no VM",))
-        with tempfile.TemporaryDirectory() as d, mock.patch.dict(interpreter.SESSIONS, {"phone": Session}):
-            name, status, problem = interpreter.run_row("a:s", Scenario("s", SC, [], targets=("phone",)), phone,
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(appui.SESSIONS, {"phone": Session}):
+            name, status, problem = appui.run_row("a:s", Scenario("s", SC, [], targets=("phone",)), phone,
                                                        Path(d) / "w", Path("x.apk"), Path(d), False)
         self.assertEqual(status, "fail")
         self.assertIn("in the log: atl: no VM", problem)
 
 
-class FakePhone(interpreter.iosdrive.Phone):
+class FakePhone(appui.iosdrive.Phone):
     """A phone whose debug-server events file the test writes."""
     subsystem = "dev.dine.Dine"
     out = staticmethod(lambda text: None)
@@ -874,10 +874,10 @@ class IosSessionTest(unittest.TestCase):
             if line.startswith("settle"):
                 return {**self.ls, "ran": True, "settled": True, "result": self.result}
             return {"ok": True}
-        for patch in (mock.patch.object(interpreter, "END_GRACE", 0.3),
-                      mock.patch.object(interpreter.IosSession, "phone", self.phone),
-                      mock.patch.object(interpreter.IosSession, "control", staticmethod(control)),
-                      mock.patch.object(interpreter.IosSession, "request", staticmethod(request))):
+        for patch in (mock.patch.object(appui, "END_GRACE", 0.3),
+                      mock.patch.object(appui.IosSession, "phone", self.phone),
+                      mock.patch.object(appui.IosSession, "control", staticmethod(control)),
+                      mock.patch.object(appui.IosSession, "request", staticmethod(request))):
             patch.start()
             self.addCleanup(patch.stop)
 
@@ -887,7 +887,7 @@ class IosSessionTest(unittest.TestCase):
     def row(self, steps, classes=(tag("nav"),), start=None, work="w", target=QUICK_IOS, **kw):
         sc = Scenario("s", start or Start(source("nav"), "dev/dine/nav/MainActivity", env={"A": "1"}), steps,
                       lines=classes, targets=("ios",), **kw)
-        return interpreter.run_row("a:s", sc, target, self.dir / work, Path("x.apk"), self.dir, False)
+        return appui.run_row("a:s", sc, target, self.dir / work, Path("x.apk"), self.dir, False)
 
     def test_starts_its_apk_through_the_control(self):
         self.assertEqual(self.row([]), ("a:s", "pass", None))
@@ -936,14 +936,14 @@ class IosSessionTest(unittest.TestCase):
         self.front = None
         self.ls = {"labels": [[True, "Cerrar"], [True, "Esperar"]], "frames": [[10, 20, 100, 40], [200, 20, 100, 40]]}
         self.windows = [{"code": "A07", "buttons": ["Cerrar", "Esperar"]}]
-        ask = interpreter.IosSession.request
+        ask = appui.IosSession.request
 
         def request(line, timeout=10):
             if line.startswith("gesture"):
                 self.phone.app("window: none open")
             return ask(line, timeout)
         steps = [minimize(), start(source("widgets"))]
-        with mock.patch.object(interpreter.IosSession, "request", staticmethod(request)):
+        with mock.patch.object(appui.IosSession, "request", staticmethod(request)):
             self.assertEqual(self.row([*steps, *close_window()]), ("a:s", "pass", None))
         self.assertEqual([a for a in self.asked if a.startswith("gesture")], [uidrive.client.gesture_line([[(60, 40, 0), (60, 40, 60)]])])
         self.assertIn("no app is in front", self.row([*steps, on(2, tap("Cerrar"))], work="w2")[2])
@@ -962,7 +962,7 @@ class IosSessionTest(unittest.TestCase):
                 self.phone.app("viewtree: end")
                 self.phone.app("artbridge: dump done")
             return {"ok": True, "settled": True}
-        with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
+        with mock.patch.object(appui.IosSession, "control", staticmethod(control)):
             self.assertEqual(self.row([], start=(SC, SC2)), ("a:s", "pass", None))
         self.assertEqual([l.split(" {")[0] for l in self.sent],
                          ["start", "minimize dev/nav.apk", "settled", "start", "dump dev/nav.apk", "dump dev/widgets.apk"])
@@ -981,7 +981,7 @@ class IosSessionTest(unittest.TestCase):
                     self.phone.app("viewtree: end")
                     self.phone.app("artbridge: dump done")
                 return {"ok": True, "settled": True}
-            with self.subTest(line), mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
+            with self.subTest(line), mock.patch.object(appui.IosSession, "control", staticmethod(control)):
                 got = self.row(steps, work=f"w-{line}")
                 self.assertEqual(got[1], "fail" if problem else "pass", got)
                 self.assertIn(problem or "", got[2] or "")
@@ -1010,38 +1010,38 @@ class IosSessionTest(unittest.TestCase):
             self.assertEqual(self.sent.count("settled"), 3, step.verb)
             self.assertGreaterEqual(self.asked.index(sent), self.settled_at[-1], step.verb)
         self.settles = iter(lambda: False, True)
-        with mock.patch.object(interpreter.iosdrive, "SETTLES", 0.2):
+        with mock.patch.object(appui.iosdrive, "SETTLES", 0.2):
             name, status, problem = self.row([tap("PUSH")], work="w-never")
         self.assertIn("a present or dismiss still ran", problem)
 
     def test_an_unsent_agent_request_is_sent_again_once(self):
-        request = interpreter.IosSession.request
+        request = appui.IosSession.request
         fails = {"n": 1}
 
         def flaky(line, timeout=10):
             if line == "ls" and fails["n"]:
                 fails["n"] -= 1
-                raise interpreter.agent.AgentUnreachable("no usbmux connection to the app within 10s")
+                raise appui.agent.AgentUnreachable("no usbmux connection to the app within 10s")
             return request(line, timeout)
-        with mock.patch.object(interpreter.IosSession, "request", staticmethod(flaky)):
+        with mock.patch.object(appui.IosSession, "request", staticmethod(flaky)):
             self.assertEqual(self.row([activate("PUSH")])[1], "pass")
             self.assertEqual(self.asked.count("ls"), 1)
             fails["n"] = 2
-            with self.assertRaisesRegex(interpreter.iosdrive.Abort, "twice"):
+            with self.assertRaisesRegex(appui.iosdrive.Abort, "twice"):
                 self.row([activate("PUSH")], work="w2")
 
     def failing(self, verb, *errors):
         """The control, whose first replies to `verb` are these errors."""
-        control, left = interpreter.IosSession.control, list(errors)
+        control, left = appui.IosSession.control, list(errors)
 
         def fails(line, timeout=10):
             if line.split(" ", 1)[0] == verb and left:
                 raise left.pop(0)
             return control(line, timeout)
-        return mock.patch.object(interpreter.IosSession, "control", staticmethod(fails))
+        return mock.patch.object(appui.IosSession, "control", staticmethod(fails))
 
     def test_an_unsent_control_request_is_sent_again_once(self):
-        unsent = interpreter.iosdrive.Unsent("no usbmux connection to Dine's control within 10 s")
+        unsent = appui.iosdrive.Unsent("no usbmux connection to Dine's control within 10 s")
         for verb, step in (("back", back()), ("settled", tap("PUSH"))):
             with self.subTest(verb), self.failing(verb, unsent):
                 self.sent = []
@@ -1049,12 +1049,12 @@ class IosSessionTest(unittest.TestCase):
                 self.assertEqual(self.sent.count(verb), 1)
                 self.assertIn(f"\n# {unsent}: `{verb}` once more\n", (self.dir / f"w-{verb}/log").read_text())
             with self.subTest(verb, twice=True), self.failing(verb, unsent, unsent):
-                with self.assertRaisesRegex(interpreter.iosdrive.Abort, f"`{verb}`: no usbmux .*, twice"):
+                with self.assertRaisesRegex(appui.iosdrive.Abort, f"`{verb}`: no usbmux .*, twice"):
                     self.row([step], work=f"w2-{verb}")
 
     def test_an_unsent_start_goes_to_the_same_dine(self):
         self.phone.launch = mock.Mock(return_value=(42, 0))
-        unsent = interpreter.iosdrive.Unsent("no usbmux connection")
+        unsent = appui.iosdrive.Unsent("no usbmux connection")
         with self.failing("start", unsent):
             self.assertEqual(self.row([])[1], "pass")
         self.assertEqual(self.phone.launch.call_count, 1)
@@ -1063,7 +1063,7 @@ class IosSessionTest(unittest.TestCase):
         self.assertEqual(self.phone.launch.call_count, 3)
 
     def test_a_control_request_without_a_reply_fails_the_row_and_leaves_the_stacks(self):
-        with self.failing("back", interpreter.iosdrive.NoReply("Dine's control didn't answer `back` within 10 s")):
+        with self.failing("back", appui.iosdrive.NoReply("Dine's control didn't answer `back` within 10 s")):
             name, status, problem = self.row([back()])
         self.assertEqual(status, "fail")
         self.assertIn("didn't answer `back` within 10 s", problem)
@@ -1091,7 +1091,7 @@ class IosSessionTest(unittest.TestCase):
                 self.phone.app("nav: app ended widgets 3")
                 self.phone.app("nav: container dismissed exit")
             return {"ok": True, "settled": True}
-        with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
+        with mock.patch.object(appui.IosSession, "control", staticmethod(control)):
             t = time.monotonic()
             self.assertEqual(self.row([start(source("widgets")), expect("nav: second"), ends(3)]),
                              ("a:s", "pass", None))
@@ -1103,7 +1103,7 @@ class IosSessionTest(unittest.TestCase):
             self.phone.app("nav: app ending nav")
             self.phone.app("nav: app ended nav 0")
             return {"ok": True}
-        with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
+        with mock.patch.object(appui.IosSession, "control", staticmethod(control)):
             t = time.monotonic()
             self.assertEqual(self.row([ends(0)], target=dataclasses.replace(QUICK_IOS, line_timeout=3)), ("a:s", "pass", None))
             self.assertGreater(time.monotonic() - t, 1.5)
@@ -1114,7 +1114,7 @@ class IosSessionTest(unittest.TestCase):
             for text in ("nav: app ending nav", "nav: container dismissed exit", "nav: app ended nav 0"):
                 self.phone.app(text)
             return {"ok": True}
-        with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
+        with mock.patch.object(appui.IosSession, "control", staticmethod(control)):
             t = time.monotonic()
             self.assertEqual(self.row([ends(0)]), ("a:s", "pass", None))
             self.assertLess(time.monotonic() - t, 1.9)   # END_GRACE, not the 2 s for a container
@@ -1134,7 +1134,7 @@ class IosSessionTest(unittest.TestCase):
                 self.phone.app("viewtree: end")
                 self.phone.app("artbridge: dump done")
             return {"ok": True}
-        with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
+        with mock.patch.object(appui.IosSession, "control", staticmethod(control)):
             name, status, problem = self.row([])
         self.assertEqual(status, "fail")
         self.assertIn("the navigation stack will not be updated", problem)
@@ -1147,7 +1147,7 @@ class IosSessionTest(unittest.TestCase):
             self.phone.app("nav: container dismissed exit")
             self.phone.is_dead = True
             return {"ok": True}
-        with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
+        with mock.patch.object(appui.IosSession, "control", staticmethod(control)):
             name, status, problem = self.row([ends(0)])
         self.assertEqual(status, "fail")
         self.assertIn("Dine's process is gone", problem)
@@ -1160,7 +1160,7 @@ class IosSessionTest(unittest.TestCase):
             self.phone.app("nav: container dismissed exit")
             threading.Timer(0.1, self.phone.app, ("Runtime aborting...",)).start()
             return {"ok": True}
-        with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
+        with mock.patch.object(appui.IosSession, "control", staticmethod(control)):
             name, status, problem = self.row([ends(0)])
         self.assertEqual(status, "fail")
         self.assertIn("Runtime aborting", problem)
@@ -1178,7 +1178,7 @@ class IosSessionTest(unittest.TestCase):
                         self.phone.app(text)
                 threading.Timer(0.3, later).start()
             return {"ok": True}
-        with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
+        with mock.patch.object(appui.IosSession, "control", staticmethod(control)):
             name, status, problem = self.row([wait("nav: A onResume")], forbid=("nav: bad",))
         self.assertEqual(status, "fail")
         self.assertIn("nav: bad", problem)
@@ -1187,15 +1187,15 @@ class IosSessionTest(unittest.TestCase):
         def control(line, timeout=10):
             self.sent.append(line)
             return {"ok": True}
-        with (mock.patch.object(interpreter.IosSession, "control", staticmethod(control)),
-              mock.patch.object(interpreter, "DUMP_ARRIVES", 0.3)):
+        with (mock.patch.object(appui.IosSession, "control", staticmethod(control)),
+              mock.patch.object(appui, "DUMP_ARRIVES", 0.3)):
             name, status, problem = self.row([])
         self.assertIn("didn't reach the syslog", problem)
 
     def test_a_refused_first_start_fails_the_row(self):
         def control(line, timeout=10):
             raise CmdError("usage: start {…}")
-        with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
+        with mock.patch.object(appui.IosSession, "control", staticmethod(control)):
             name, status, problem = self.row([])
         self.assertEqual(status, "fail")
         self.assertIn("usage: start", problem)
@@ -1208,23 +1208,23 @@ class IosSessionTest(unittest.TestCase):
         def control(line, timeout=10):
             self.phone.app("dies")
             raise raised
-        with (mock.patch.object(interpreter.IosSession, "control", staticmethod(control)),
-              mock.patch.object(interpreter.iosdrive.Run, "GONE_GRACE", 0.3)):
+        with (mock.patch.object(appui.IosSession, "control", staticmethod(control)),
+              mock.patch.object(appui.iosdrive.Run, "GONE_GRACE", 0.3)):
             try:
                 return self.row([], work=work), len(launches), said
-            except interpreter.iosdrive.Abort as e:
+            except appui.iosdrive.Abort as e:
                 return e, len(launches), said
 
     def test_an_unsent_first_start_relaunches_once_then_aborts(self):
-        ended, launches, said = self.first_start(interpreter.iosdrive.Unsent("no usbmux connection"), "w")
+        ended, launches, said = self.first_start(appui.iosdrive.Unsent("no usbmux connection"), "w")
         self.assertRegex(str(ended), "no usbmux connection, twice")
         self.assertEqual(launches, 2)
         self.assertRegex("".join(said), "launched once more: Dine pid 42 never got its first request: no usbmux connection")
         self.assertIn("launched once more", (self.dir / "w/log").read_text())
 
     def test_an_unanswered_first_start_fails_the_row_with_what_dine_logged(self):
-        for name, raised in (("down", interpreter.iosdrive.Down("no answer to `start`")),
-                             ("silent", interpreter.iosdrive.NoReply("no answer to `start`"))):
+        for name, raised in (("down", appui.iosdrive.Down("no answer to `start`")),
+                             ("silent", appui.iosdrive.NoReply("no answer to `start`"))):
             with self.subTest(name):
                 (_, status, problem), launches, said = self.first_start(raised, name)
                 self.assertEqual((status, launches, said), ("fail", 1, []))
@@ -1233,15 +1233,15 @@ class IosSessionTest(unittest.TestCase):
 
     def test_a_run_whose_phone_went_away_stops_ungraded(self):
         def gone(*_):
-            raise interpreter.iosdrive.Abort("the phone's process list failed: tunneld has no device")
+            raise appui.iosdrive.Abort("the phone's process list failed: tunneld has no device")
         self.phone.alive = self.phone.end = gone   # main's cleanup fails as the row did
         sc = Scenario("s", SC, [], targets=("ios",))
-        with (mock.patch.object(interpreter, "load", lambda suite: {"a:s": sc}),
-              mock.patch.object(interpreter, "OUT", self.dir),
-              mock.patch.object(interpreter, "stop_on_signals", lambda: None),
-              mock.patch.object(interpreter.iosdrive, "Phone", lambda: self.phone),
-              mock.patch("sys.argv", ["interpreter.py", "--ios"])):
-            self.assertEqual(interpreter.main(), 2)
+        with (mock.patch.object(appui, "load", lambda suite: {"a:s": sc}),
+              mock.patch.object(appui, "OUT", self.dir),
+              mock.patch.object(appui, "stop_on_signals", lambda: None),
+              mock.patch.object(appui.iosdrive, "Phone", lambda: self.phone),
+              mock.patch("sys.argv", ["appui.py", "--ios"])):
+            self.assertEqual(appui.main(), 2)
 
     def test_the_captures_end_ends_the_row(self):
         def control(line, timeout=10):
@@ -1250,13 +1250,13 @@ class IosSessionTest(unittest.TestCase):
             return {"ok": True}
         made = []
 
-        class Kept(interpreter.IosSession):   # held here, the session's log can't close by collection
+        class Kept(appui.IosSession):   # held here, the session's log can't close by collection
             def __init__(self, *args):
                 made.append(self)
                 super().__init__(*args)
-        with (mock.patch.object(interpreter.IosSession, "control", staticmethod(control)),
-              mock.patch.dict(interpreter.SESSIONS, {"ios": Kept})):
-            with self.assertRaisesRegex(interpreter.iosdrive.Abort, r"syslog capture ended \(exit 1\)"):
+        with (mock.patch.object(appui.IosSession, "control", staticmethod(control)),
+              mock.patch.dict(appui.SESSIONS, {"ios": Kept})):
+            with self.assertRaisesRegex(appui.iosdrive.Abort, r"syslog capture ended \(exit 1\)"):
                 self.row([expect("nav: never")])
         self.assertTrue(made[0]._log.closed)
 
@@ -1265,12 +1265,12 @@ class SpawnFailTest(unittest.TestCase):
     def test_a_failed_spawn_leaves_no_open_log_and_no_socket_dir(self):
         made = []
 
-        class Kept(interpreter.GtkSession):   # held here, the log can't close by collection
+        class Kept(appui.GtkSession):   # held here, the log can't close by collection
             def __init__(self, *args):
                 made.append(self)
                 super().__init__(*args)
         with (tempfile.TemporaryDirectory() as d,
-              mock.patch.object(interpreter.common, "spawn", side_effect=OSError("no binary")),
+              mock.patch.object(appui.common, "spawn", side_effect=OSError("no binary")),
               self.assertRaisesRegex(OSError, "no binary")):
             Kept(Scenario("s", SC, [], targets=("gtk",)), Path(d), Path(d) / "x.apk", Path(d))
         self.assertTrue(made[0]._log.closed)
@@ -1279,7 +1279,7 @@ class SpawnFailTest(unittest.TestCase):
 
 class SuiteTest(unittest.TestCase):
     def test_every_row_loads_on_each_of_its_targets(self):
-        rows = interpreter.load(interpreter.SUITE)
+        rows = appui.load(appui.SUITE)
         for name, sc in rows.items():
             for t in filter(sc.runs_on, scenario.TARGETS.values()):
                 with self.subTest(name, target=t.name):
@@ -1287,7 +1287,7 @@ class SuiteTest(unittest.TestCase):
         self.assertTrue(any("ios" in sc.targets for sc in rows.values()))
 
     def test_rows_catch_the_lines_they_forbid(self):
-        rows = interpreter.load(interpreter.SUITE)
+        rows = appui.load(appui.SUITE)
         for line, names in (("I/ends    (3031982): ends ready", r"ends:(closed-(prepare|bound|join|looper|application|activity)"
                                                                 r"|(crash|exit)-(attach|provider|application|constructor|create|resume))"),
                             ("I/ends    (3031982): ends went on after its exit", "ends:(exit|status|both|garbage-exited|hooks-ios)"),
@@ -1302,13 +1302,13 @@ class SuiteTest(unittest.TestCase):
     def test_dines_bundle_has_each_renamed_copy(self):
         script = (scenario.ROOT / "tools/libexec/build-ios-dev.sh").read_text()
         copies = {name: int(n) for name, n in re.findall(r"!= (\w+) \]\] \|\| copies=(\d+)", script)}
-        used = {a.bundled for sc in interpreter.load(interpreter.SUITE).values() if "ios" in sc.targets for a in sc.apks}
+        used = {a.bundled for sc in appui.load(appui.SUITE).values() if "ios" in sc.targets for a in sc.apks}
         self.assertEqual({b for b in used if b and re.fullmatch(r"dev/\w+-\d+\.apk", b)},
                          {f"dev/{name}-{n}.apk" for name, last in copies.items() for n in range(1, last + 1)})
 
     def test_each_ios_system_verb_waits_for_what_it_did(self):
         # Dine's control replies once it asked: the row's next wait is the verb's check
-        for name, sc in interpreter.load(interpreter.SUITE).items():
+        for name, sc in appui.load(appui.SUITE).items():
             if "ios" not in sc.targets:
                 continue
             steps = list(sc.for_target(IOS).steps)
@@ -1340,7 +1340,7 @@ class SweepTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, mock.patch("builtins.print") as printed:
             self.dir = Path(d)
             sweep = Sweep("s", SC, kind, (), [back()], at_least)
-            [row] = interpreter.run_sweeps({"m:s": sweep}, play, self.dir, 2)
+            [row] = appui.run_sweeps({"m:s": sweep}, play, self.dir, 2)
             self.left = sorted(p.name for p in (self.dir / "m-s").iterdir())
         self.tally = printed.call_args.args[0]
         return row, played
@@ -1376,7 +1376,7 @@ class SweepTest(unittest.TestCase):
         self.assertEqual(self.tally, "m:s: 3 calls: 1 cleared, 2 reported; 1 tried again")
         row, played = self.sweep(runs={2: [moved]})
         self.assertEqual(row[2], "2 (a/A.two): b/B.<init> failed, not a/A.two")
-        self.assertEqual(played.count("m:s/2"), interpreter.SWEEP_TRIES)
+        self.assertEqual(played.count("m:s/2"), appui.SWEEP_TRIES)
 
     def test_a_call_that_never_came(self):
         row, _ = self.sweep(runs={3: [["atl: fail: 2 calls, not hit"]]})
@@ -1440,7 +1440,7 @@ class SerialTest(unittest.TestCase):
 
         rows = {"a": Scenario("a", SC, []), "s1": Scenario("s1", SC, [], serial=True),
                 "b": Scenario("b", SC, []), "s2": Scenario("s2", SC, [], serial=True)}
-        interpreter.run_rows(rows, fake_row, jobs=4)
+        appui.run_rows(rows, fake_row, jobs=4)
         self.assertEqual(sorted(order[:2]), ["a", "b"])
         self.assertEqual(sorted(order[2:]), ["s1", "s2"])
         self.assertEqual(peak[0], 1)

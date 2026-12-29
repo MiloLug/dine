@@ -74,7 +74,7 @@ file either (:=bug-tracker::ART-23=:).
 - the hidden-API warning gate, the sentinel fault page left out on Apple arm64 and the invoke
   stub's 32-bit frame size: arm64 or log-only, with no output a test compares;
 - `dine_atl_open` with a directory it can't use or a thread it can't start, and `dine_atl_run` after the art screen made
-  the VM: no smoke step reaches them;
+  the VM: no dine-ui step reaches them;
 - `tests/probes/multi-app/` (`run.sh`: storm, juclock): no `tools/dine` command runs it;
 - `parkNanos` and `parkUntil` with MAX_VALUE on Apple: `dine-0004` guards the clamp, and no build
   without it was ever run;
@@ -405,13 +405,13 @@ hop (unverified on iOS 27).
 **gtk prints no `viewfreed:` line.** `ATL_DUMP_VIEWTREE` makes the records backends print a
 `viewfreed:` line for each view freed, which `views:main` checks on headless; gtk's `ui_view_free`
 prints nothing, so a wrapper that is never unreffed fails no check.
-- Where: `dine-atl/src/backends/ui/gtk/view.c`, `dine-atl/tests/interpreter/views.py`.
+- Where: `dine-atl/src/backends/ui/gtk/view.c`, `dine-atl/tests/app-ui/views.py`.
 - Found 2026-11-20 (overhaul A5a, audit A5-17's last clause).
 
 ### ATL-144
 
 **Hand checks on the phone that no run makes: input, and looks and facts no step reads.** Input:
-`test smoke` makes finger taps and edge swipes on Dine's own UI, the ios row `lists:scroll` a list
+`test dine-ui` makes finger taps and edge swipes on Dine's own UI, the ios row `lists:scroll` a list
 scroll, and `text:main-ios` presses Return in a field. Automatable: `dbg ui tap` and `drag` make
 real touches and `press` hardware key events (uidrive); the checks are later work. iOS's own system
 gestures (the home indicator, Control Center) stay by hand. The last bullets (looks and facts) are
@@ -527,17 +527,17 @@ claim some stage's notes make that no check would fail without; none shows a def
   subtree (`gtk/dump.c`, overhaul A8-7): a shape compare needs those first.
 - `fitsSystemWindows` from the XML attribute and `requestApplyInsets` have no test
   (`WindowInsetsTest` covers the setter), and AppCompat's subdecor padding was never seen in an
-  apps-suite APK (nav-9, PreM4-M4a-16): a framework case that inflates `android:fitsSystemWindows`,
+  apps-suite APK (nav-9, PreM4-M4a-16): an app-code case that inflates `android:fitsSystemWindows`,
   one that calls `requestApplyInsets`, and a flower_finder marker for the padding.
 - `ViewConfiguration`'s scaled values are dp, and every touch test runs at 160 dpi
-  (PreM4-M4a-18): a framework test of `getScaledTouchSlop() == round(8 * density)` run once with
+  (PreM4-M4a-18): an app-code test of `getScaledTouchSlop() == round(8 * density)` run once with
   `-d 480`.
 - `View.atlDraw` clears the canvas after the draw so a kept Canvas draws nothing (M5a-4): a
-  framework test that keeps the Canvas, draws on it after the pass and after a second draw, under
+  app-code test that keeps the Canvas, draws on it after the pass and after a second draw, under
   `MALLOC_PERTURB_`.
 - The text-measure cache's hit count (`text measures N cached M`) is read by no check, and a key
   that loses a field fails nothing (M6b1-7): `lists:main` requires cached above 0 after the
-  scroll; a framework test of two TextViews that differ only in runs or max lines.
+  scroll; an app-code test of two TextViews that differ only in runs or max lines.
 - The release library must hold no test line (M6b3a-14): a release-build step that greps the built
   library for the known test-line prefixes (`DEV_MARKERS` reads three names of the test hooks only).
 - The drop-down's registry entry has no gtk run (M6b3b-4): a step that opens the drop-down through
@@ -550,12 +550,12 @@ claim some stage's notes make that no check would fail without; none shows a def
   waiting for both apps' markers and exit 0 after the last one, and the same APK twice expecting
   exit 1.
 - gtk's portal path for night (`settings_changed_cb`, `display.c`) is driven by nothing; the gtk
-  framework run sets night through `ATLTestHooks.setNight` (M6b3c-13).
+  app-code run sets night through `ATLTestHooks.setNight` (M6b3c-13).
 - A translated frame on gtk is read by nothing (A5a), and GTK's own placement of a popup neither
   (smoke-c-r2-8).
 - gtk's hover exit after a delivery (A5b: code-path proof only, no feed makes GTK's pointer motion)
   and GtkScrolledWindow's own pan against a child's refusal (never read or run).
-- gtk's keypad Enter reaching Java as 160 (M6a-9): the interpreter suite's `input` rows can feed
+- gtk's keypad Enter reaching Java as 160 (M6a-9): the app-ui suite's `input` rows can feed
   `GDK_KEY_KP_Enter` (`gdkkey`).
 - A `touch` line before headless's first shown layout is dropped (A5b): the scripts sync with a
   `dump` first.
@@ -627,10 +627,10 @@ uid. Recorded in `notes/decisions.md`.
 **No run drives the gtk-only paths :=multi-app::MA2a=: moved to the app's handle or Context:** D-Bus actions
 (`src/main-executable/actions.c`), `intent_deserialize` (`src/backends/host/gtk/intents.c`), UnifiedPush's D-Bus connector
 (`src/backends/system/desktop-linux/push.c`, exported from `ATLPush.export`; driven by hand with
-`gdbus call` once in :=M7c::T4=:, no row). A check: one D-Bus action on the gtk build, as an interpreter
+`gdbus call` once in :=M7c::T4=:, no row). A check: one D-Bus action on the gtk build, as an app-ui
 suite row on gtk (hidden display). Notifications and MPRIS have theirs since
 :=ATL-clean-18-12-26::C10=:: `settings:notifications`.
-- Where: as named; `dine-atl/tests/interpreter/`.
+- Where: as named; `dine-atl/tests/app-ui/`.
 
 ### ATL-175
 
@@ -1298,7 +1298,7 @@ or ignore the value.
 **No gtk row drives a SeekBar, a Spinner, a WebView or a drag of a ScrollView.** It takes test activities
 that show them, and an agent touch that GTK's own gestures see: today's reaches only `input.c`.
 - Found 2026-12-21 (:=ATL-clean-18-12-26::C7=:).
-- Where: `dine-atl/tests/interpreter/`, `dine-atl/src/backends/ui/gtk/input.c`.
+- Where: `dine-atl/tests/app-ui/`, `dine-atl/src/backends/ui/gtk/input.c`.
 
 ### ATL-321
 
@@ -1566,7 +1566,7 @@ running.
 **`PopupWindow.setTouchModal` has no test.** The gtk scenario `input:popup-outside` covers a popup that
 lets an outside touch through; none covers a modal one, or the setter.
 - Found 2026-12-21 (:=ATL-clean-18-12-26::C7=:).
-- Where: `dine-atl/tests/interpreter/`, `dine-atl/src/api-impl/android/widget/PopupWindow.java`.
+- Where: `dine-atl/tests/app-ui/`, `dine-atl/src/api-impl/android/widget/PopupWindow.java`.
 
 ### ATL-379
 
@@ -1619,7 +1619,7 @@ decodes it. On both, all apps of the VM share 128 voices, and a play beyond them
   (only the count is checked); a ducking loser that targets SDK 25 or lower; the media APK's guard
   that it records only after its own question.
 - Found 2026-12-13 to 2026-12-23 (:=M7d::T3=: to :=M7d::T8=:, their result files' unverified lists).
-- Where: `dine-atl/src/backends/media/`, `src/api-impl/android/media/`, `tests/interpreter/media.py`.
+- Where: `dine-atl/src/backends/media/`, `src/api-impl/android/media/`, `tests/app-ui/media.py`.
 
 ### ATL-384
 
@@ -2025,7 +2025,7 @@ apps can get JIT through StikDebug from iOS 17.4; iOS 26.4 broke it for some use
 - the safe-area values Dine sends on the iPhone;
 - the iOS 26+ full-content pop gesture.
 
-The settings check waits for :=atl-port::M8c=:. `test smoke` checks: a short swipe cancels on both axes, a swipe
+The settings check waits for :=atl-port::M8c=:. `test dine-ui` checks: a short swipe cancels on both axes, a swipe
 over the nav APK's excluded span fires nothing, the apps list's swipe-down returns to the app
 (`gestures`) and to the launcher (`launcher`).
 
@@ -2083,7 +2083,7 @@ F-Droid have the licence F-Droid lists in their rows, most of them GPL-3.0, whic
 
 ### DINE-15
 
-**A launcher test.** No step adds an app or reads a launcher tile: `test smoke launcher` opens Add
+**A launcher test.** No step adds an app or reads a launcher tile: `test dine-ui launcher` opens Add
 App's dialog and cancels it (:=new-test-suite::TS4=:, the user: "Open and cancel only"), since a row added stays in the
 phone's list and nothing deletes it; the relaunch waits for `loaded N apps`, which an empty table
 passes. Wanted, once :=atl-port::M8a=:'s launcher lists the registry's
@@ -2116,14 +2116,14 @@ android phones do this, at least samsungs".
 - Trap: UIKit drops a path change made during the dismissal of a container with an alert over it,
   and the path then claims a root that doesn't show. Unverified: whether it takes one while the
   container covers the launcher and nothing moves, which the early reset needs, with an alert, a
-  menu or the keyboard up too. Smoke `atl-dialog-late` and `atl-two-apps` showed the refusal; their
+  menu or the keyboard up too. `dine-ui` `atl-dialog-late` and `atl-two-apps` showed the refusal; their
   ios rows `dialog:late-ios` and `apps:two-apps` go Home with the alert up but wait only for
-  `nav: container dismissed home` and `- onStop - yay!`; `test smoke gestures` checks the launcher
+  `nav: container dismissed home` and `- onStop - yay!`; `test dine-ui gestures` checks the launcher
   after a Home with the nav APK's alert up and the atl screen pushed (`nav: launcher root`, `Add
   App`). There the order before the fix (the path reset right as the dismissal starts) went
   through as well (:=new-test-suite::TS4=:, 2026-11-30): that alert doesn't bring the refusal back.
 - Changes with it: `notes/nav-gestures.md` "Actions" ("Back on the root activity is Home"), and
-  `test smoke gestures`'s "Back on the task root" step, which waits for `nav: launcher root` and
+  `test dine-ui gestures`'s "Back on the task root" step, which waits for `nav: launcher root` and
   `Add App` (the launcher's "Recent apps" works only at its root). `nav:main-ios`'s back on the task root waits only for
   `nav: A onStop` and `nav: container dismissed back`, and its `restore()` opens the apps list
   through Dine's dev control.
@@ -2145,7 +2145,7 @@ four layers (Swift, artbridge, ATL C, Java) go with it, each marked "Temporary (
   `src/api-impl/android/atl/ATLPermissions.java` (`takeReset`), `ATLInstaller.java`
   (`resetPermissions`), `ATLRegistry.java` (`deleteAllPermissions`), `ATLTestHooks.java`, the
   tests that write the marker (`RuntimePermissionsTest`, the `device` suite's `LocationTest`) and
-  `doc/Architecture.md`'s `src/shared/` line; `tools/py/dine/smoke.py` opens the menu and its
+  `doc/Architecture.md`'s `src/shared/` line; `tools/py/dine/dineui.py` opens the menu and its
   confirmation, then dismisses it.
 - Found 2026-12-08 (:=M7c::T6=:).
 
@@ -2202,18 +2202,18 @@ Linux-only (`dine-art/tests/runtime/README.md`, "On the phone", has each with it
 ### TOOL-15
 
 **`dbg ui` reaches only the tiles of the atl screen that are on the screen.** The grid is lazy
-(`LazyVGrid`) and `dbg ui` lists only built elements with a frame on the screen, so a smoke step
+(`LazyVGrid`) and `dbg ui` lists only built elements with a frame on the screen, so a dine-ui step
 can't activate a tile further down (seen 2026-11-21, overhaul A7: with a 29th tile before `config`
 the `atl-keyboard-dialog` step found no `keyboard dialog`). Workaround: five columns, so the iPhone
 13 shows the 36 tiles at once (seen 2026-11-22), with the tiles the scenarios use first in
-`AtlView.swift`. `test smoke gestures` taps `nav` and `looper`; the interpreter and apps suites
+`AtlView.swift`. `test dine-ui gestures` taps `nav` and `looper`; the app-ui and apps suites
 start their APKs through Dine's dev control. :=atl-port::M7a=:'s `device` and `device by hand` tiles are the 37th
 and 38th, last: eight rows of five, and `dbg ui` reached `device by hand` without a scroll
 (2026-11-30, :=M7a::T6=:).
-- Fix: a smoke `drag` step that scrolls the grid to the tile (untried: the grid fits the screen
+- Fix: a dine-ui `drag` step that scrolls the grid to the tile (untried: the grid fits the screen
   today), or a scroll action in the agent. A grid that builds every tile isn't enough: the walk
   skips what is off the screen.
-- Where: `apps/Dine/Sources/Dine/Dev/AtlView.swift`, `tools/py/dine/smoke.py`.
+- Where: `apps/Dine/Sources/Dine/Dev/AtlView.swift`, `tools/py/dine/dineui.py`.
 
 ### TOOL-16
 
@@ -2241,13 +2241,13 @@ broken (found 2026-11-14 to 2026-11-21: the instruments audit, the A9 review, th
 - `AppStateTest` (`--one-vm`) checks receivers, preferences and installer sessions per app; jobs and
   providers aren't (an authority can't be shared; graphics has no job service).
 - Multidex, per-ABI native libraries (:=general-todo::ATL-106=:) and broken zips have no fixture.
-- The framework suites pin targetSdkVersion 27: api-impl's branches for 28 and up never run.
+- The app-code suites pin targetSdkVersion 27: api-impl's branches for 28 and up never run.
 - The draw golden: `drawLines` runs with offset 0 and the whole array only, and nothing calls `drawOval`
   (`DrawActivity`).
 - Code-path proof only (overhaul A9): the session's sync, the two-process races of an uninstall's
   put-back against an install, a second `Session.commit`.
 - Where: `tests/harness/package.py`, `tests/harness/test_package.py`, `dine-atl/tests/package/`,
-  `dine-atl/tests/framework/*/AndroidManifest.xml`, `dine-atl/tests/interpreter/apks/` (DrawActivity).
+  `dine-atl/tests/app-code/*/AndroidManifest.xml`, `dine-atl/tests/app-ui/apks/` (DrawActivity).
 
 ### TOOL-17
 
@@ -2258,7 +2258,7 @@ broken (found 2026-11-14 to 2026-11-21: the instruments audit, the A9 review, th
   never run (MA0-MA1-14).
 - The parts of `tools/dine ios` that need no phone have no test: `sync-ios-icons.sh` with a
   missing icon, `cmd_lldb`'s arguments, `tunnel_status`'s text (app-tools-17).
-- `smoke.run` (`tools/py/dine/smoke.py`): the relaunch rule, a declined activation and the
+- `dineui.run` (`tools/py/dine/dineui.py`): the relaunch rule, a declined activation and the
   still-alive check have no unit test (app-tools-8).
 - gtk's debug target: no check attaches lldb, sets a breakpoint and reads an expression
   (app-tools-3).
@@ -2279,21 +2279,21 @@ a product defect; the audit's id is in brackets.
   build is one of them (grading-r1-7); a test that expects a non-zero exit can't pass, and the 14
   custom-run-script tests never run (grading-r3-1).
 - Apps suite: nothing pins the third-party APKs' content, only their file names (framework-r2-6).
-- The interpreter suite's gtk rows: found for `linux smoke`'s gtk checks and not rechecked since
+- The app-ui suite's gtk rows: found for `linux smoke`'s gtk checks and not rechecked since
   their port, they inherit the desktop's session bus (all but `windows:keyboard-dialog`), portal
   night and GTK settings (critic 3); the looper APK never runs on glib, whose worker-thread poll
-  only `loop_test`'s stubs stand in for (smoke-a-r2-6). `test smoke` stops at the first failure,
+  only `loop_test`'s stubs stand in for (smoke-a-r2-6). `test dine-ui` stops at the first failure,
   with no option to go on (critic 10).
 - Runtime suite on the phone: a test's `art main returned` ends it with no check that Dine still
-  runs (phone-r2-5; the interpreter suite fails `demo:main-ios` if its app ends by itself). No
+  runs (phone-r2-5; the app-ui suite fails `demo:main-ios` if its app ends by itself). No
   check reads the art probe's `art probe …` lines, which the art screen logs when it opens
   (phone-r2-1).
-- `test smoke`: a step's `ok` lines pass in any order (critic 4); a run leaves no scenario, pattern
+- `test dine-ui`: a step's `ok` lines pass in any order (critic 4); a run leaves no scenario, pattern
   or verdict in the session log (phone-r3-7). The ios rows ported from it: `nav:immersive-ios`
   compares Java's `nav: I size` with nothing, only the surface with Dine's size (phone-r3-5);
   `views:main-ios` doesn't read `views createFromPath missing` (phone-r2-1).
 - gtk's debug target: the unit tests stub ATL and the agent, so `dbg ui` against a real ATL
-  (`insert`, `back`) runs in no check; the interpreter suite's gtk rows drive the agent directly
+  (`insert`, `back`) runs in no check; the app-ui suite's gtk rows drive the agent directly
   (phone-r2-3, app-tools-4).
 - CLI: no test runs `cli.main` for `test` or `linux`, and it turns a handler's non-int result into
   exit 0 (dispatch-r1-4); `test_server.py` takes 0.5 s for "the server is busy" (phone-r1-14).
@@ -2333,7 +2333,7 @@ press down|tab` moved nothing in Gravity Defied's Options; only the app's own ke
 
 ### TOOL-31
 
-**The framework suite doesn't run on the phone.** Its JUnit APKs run through ATL's `--instrument`
+**The app-code suite doesn't run on the phone.** Its JUnit APKs run through ATL's `--instrument`
 and `test_runner.jar`; Dine's embedded ATL host has no instrumentation (`atl_embedded_config` has
 no such field), and Dine's bundle has no `test_runner.jar` (`out/ios/share/atl` holds the other
 jars and `framework-res.apk` only).
@@ -2344,7 +2344,7 @@ jars and `framework-res.apk` only).
 
 ### TOOL-33
 
-**Build the interpreter suite's `IosSession` on `iosdrive.Run`.** Both launch a fresh Dine, send it
+**Build the app-ui suite's `IosSession` on `iosdrive.Run`.** Both launch a fresh Dine, send it
 one control request and launch Dine once more when the request wasn't delivered (`Abort` after the second miss; `Dead` when it was delivered and nothing answers), follow
 the capture with a reader thread over `iosdrive.read`, write a row log, and check the process list:
 `IosSession` once in `stop()`, `END_GRACE` 1.5 s after the row's last app ended; `Run` in `wait()`,
@@ -2352,7 +2352,7 @@ every `ALIVE_EVERY` 2 s while it finds nothing, with `GONE_GRACE` 1 s for a dead
 `IosSession` adds the row's stream and its close at an app's end, the started apps' titles, an
 error reply that fails the row (`Run` keeps it in `error`), the dumps and the agent's input.
 - Found 2026-11-30 (the final review of `notes/done/new-test-suite.md`'s run).
-- Where: `tests/harness/interpreter.py` (`IosSession._launch`, `_read`, `_take`, `note`, `stop`),
+- Where: `tests/harness/appui.py` (`IosSession._launch`, `_read`, `_take`, `note`, `stop`),
   `tools/py/dine/iosdrive.py` (`Run`).
 - Then: `IosSession` takes `Run`'s launch, reader and log and keeps its stream and end rules;
   whether one grace serves both waits is unchecked.
@@ -2360,7 +2360,7 @@ error reply that fails the row (`Run` keeps it in `error`), the dumps and the ag
 ### TOOL-41
 
 **The package suite doesn't run on the phone.** Its CLI rows check host-side files, and Dine has
-no install path before :=atl-port::M8a=:; on the phone only the interpreter suite's
+no install path before :=atl-port::M8a=:; on the phone only the app-ui suite's
 `installer:app-context` installs, in the app.
 - Owner: none yet; waits on :=atl-port::M8a=:'s APK import.
 - Found 2026-11-29 (:=new-test-suite::TS5=:).

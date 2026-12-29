@@ -8,8 +8,8 @@ out=$1; mkdir -p "$out" || exit 2; : > "$out/summary"
 t() { local n=$1; shift; local s=$SECONDS
   "$@" > "$out/$n.log" 2>&1 < /dev/null; local c=$?; echo "$c $n $((SECONDS-s))s" | tee -a "$out/summary"; return $c; }
 if [[ ${2:-} != no-install ]]; then t run tools/dine ios run || exit 1; fi
-t smoke tools/dine test smoke
-t interpreter tools/dine test interpreter --ios
+t dine-ui tools/dine test dine-ui
+t app-ui tools/dine test app-ui --ios
 t apps tools/dine test apps --ios
 t runtime tools/dine test runtime --ios --network
 t toolchain tools/dine test toolchain

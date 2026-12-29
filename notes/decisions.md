@@ -291,8 +291,8 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - An app exception that reaches C where Android's main loop would see it goes to
   `exit_on_exception` (`src/shared/app_end.c`), the thread's uncaught handler. The ones Android logs
   (a SQL function, text-to-speech) and those of ATL's own code go through `clear_app_exception`, whose `atl: app exception
-  cleared:` line fails a framework run and a run on the phone (`test interpreter --ios`, `test apps
-  --ios`, `test smoke`). In ported upstream code that describes an exception and goes on, call
+  cleared:` line fails an app-code run and a run on the phone (`test app-ui --ios`, `test apps
+  --ios`, `test dine-ui`). In ported upstream code that describes an exception and goes on, call
   `exit_on_exception` instead.
 - Rotations from degrees go through `matrix_init_rotate` (`src/shared/matrix.h`), Skia's snap of a
   sin or cos near 0; upstream's graphene rotate calls in Matrix and the record canvas are gone.
@@ -308,7 +308,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
 - Ours, no upstream counterpart: the gtk agent (`src/backends/ui/gtk/agent.c`, test hooks,
   `ATL_DBG_AGENT`, started from `main.c`'s window-ready poll) and `input_tap` in gtk `input.c`. Its
   `dump` prints `ui_window_dump` from a DEFAULT_IDLE idle reposted while
-  `g_main_context_pending`, at most 1 s: the interpreter suite's barrier on gtk.
+  `g_main_context_pending`, at most 1 s: the app-ui suite's barrier on gtk.
 - Upstream's `android.atl.GskCanvas` is `android.atl.ATLCanvas`; its `snapshot` field is `handle`,
   a `struct gfx_canvas` (gsk: the GtkSnapshot). Save, restore, the transforms, rect, round rect and
   lines, `drawBitmap` and `clipRect` are shared natives behind `gfx_canvas_*`
@@ -824,7 +824,7 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   would refuse a jar the cached build doesn't rewrite. A release `ios run` takes no lock.
 - Min iOS 17.4 (os_sync): `env.sh` for scripts and CMake, `apps/Dine/Package.swift` for Swift.
   Never equal to the SDK version (compatibility mode).
-- Linux gate after an upstream port: `tools/dine test interpreter` and `tools/dine test native` (headless, `--gtk`) +
-  `tools/dine test runtime` + `tools/dine test framework` (headless, `--gtk`, `--one-vm`) +
+- Linux gate after an upstream port: `tools/dine test app-ui` and `tools/dine test native` (headless, `--gtk`) +
+  `tools/dine test runtime` + `tools/dine test app-code` (headless, `--gtk`, `--one-vm`) +
   `tools/dine test apps` (headless, `--gtk`) + `tools/dine test package`; iOS gate:
-  `tools/dine test smoke`.
+  `tools/dine test dine-ui`.

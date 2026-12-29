@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""The interpreter suite's scenario format (dine-atl/tests/interpreter/README.md) and the matcher that
+"""The app-ui suite's scenario format (dine-atl/tests/app-ui/README.md) and the matcher that
 plays one scenario against a target's output stream."""
 
 import dataclasses
@@ -14,9 +14,9 @@ from typing import Any, Callable, Protocol, Sequence
 from common import ROOT
 from dine.viewtree import Tree
 
-APKS = ROOT / "dine-atl/tests/interpreter/apks"         # the test APKs' sources
+APKS = ROOT / "dine-atl/tests/app-ui/apks"         # the test APKs' sources
 PACKAGE = ROOT / "dine-atl/tests/package"
-GOLDENS = ROOT / "dine-atl/tests/interpreter/goldens"   # the files scenarios compare against
+GOLDENS = ROOT / "dine-atl/tests/app-ui/goldens"   # the files scenarios compare against
 TIMEOUT = 60        # s a row may take
 LINE_TIMEOUT = 30   # s of quiet before a wanted line fails
 FAULTS = re.compile(r"^\tat |UnsatisfiedLinkError|JNI DETECTED ERROR|Runtime aborting|FATAL EXCEPTION"

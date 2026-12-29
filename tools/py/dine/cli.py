@@ -11,7 +11,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import display, ios, iosdrive, linux, paths, smoke
+from . import dineui, display, ios, iosdrive, linux, paths
 from .dbg import client, session
 from .dbg.targets import LINUX_TARGETS, TARGETS
 from .paths import DineError
@@ -154,11 +154,11 @@ def _test(sub):
     t = s.add_parser("runtime", help="ART run-tests on dalvikvm -Xint, --ios the phone's list in Dine on the phone "
                                      "(after ios run); args go to the harness (tools/dine test runtime -- --help)")
     t.set_defaults(func=_test_runtime, passthrough="all")
-    t = s.add_parser("framework", help="android.* JUnit suites in-VM on the headless build, --gtk on the gtk one on a "
+    t = s.add_parser("app-code", help="android.* JUnit suites in-VM on the headless build, --gtk on the gtk one on a "
                                        "hidden display, --one-vm side by side on the one-process one (after "
                                        "linux build), --ios in Dine on the phone (after ios run); args go to "
-                                       "tests/harness/framework.py")
-    t.set_defaults(func=lambda a: _test_phone("framework.py", a), passthrough="all")
+                                       "tests/harness/appcode.py")
+    t.set_defaults(func=lambda a: _test_phone("appcode.py", a), passthrough="all")
     t = s.add_parser("apps", help="real APKs (tests/android-compat/apps) to their log markers on the headless build, "
                                   "--gtk on the gtk one on a hidden display (after linux build), --ios in Dine on the "
                                   "phone (after ios run); args go to tests/harness/apps.py")
@@ -166,10 +166,10 @@ def _test(sub):
     t = s.add_parser("package", help="package install, query and removal on the headless build (after linux "
                                      "build); args go to tests/harness/package.py")
     t.set_defaults(func=lambda a: _test_harness("package.py", a), passthrough="all")
-    t = s.add_parser("interpreter", help="the interpreter suite: dine-atl's test APKs as scenarios on the headless "
+    t = s.add_parser("app-ui", help="the app-ui suite: dine-atl's test APKs as scenarios on the headless "
                                          "build, --one-process on the one for several apps in a process, --gtk on the gtk one on a hidden display (after linux build), --ios "
-                                         "in Dine on the phone (after ios run); args go to tests/harness/interpreter.py")
-    t.set_defaults(func=lambda a: _test_phone("interpreter.py", a), passthrough="all")
+                                         "in Dine on the phone (after ios run); args go to tests/harness/appui.py")
+    t.set_defaults(func=lambda a: _test_phone("appui.py", a), passthrough="all")
     t = s.add_parser("native", help="an ATL build's meson tests (the loop slot, the pointer tracker) on the headless "
                                     "build, --gtk on the gtk one (after linux build); args go to "
                                     "tests/harness/native.py")
@@ -177,11 +177,11 @@ def _test(sub):
     t = s.add_parser("toolchain", help="Dine's native C++ library and asset catalog, checked in Dine on the phone "
                                        "(after ios run); args go to tests/harness/toolchain.py")
     t.set_defaults(func=_test_toolchain, passthrough="all")
-    t = s.add_parser("smoke", help="Dine's own checks on the phone through its UI (after ios run; starts the debug "
+    t = s.add_parser("dine-ui", help="Dine's own checks on the phone through its UI (after ios run; starts the debug "
                                    "server when none runs), one line per step; --list shows them")
     t.add_argument("names", nargs="*", metavar="scenario", help="default: all, in table order")
     t.add_argument("--list", action="store_true")
-    t.set_defaults(func=_test_smoke)
+    t.set_defaults(func=_test_dineui)
     t = s.add_parser("unit", help="unit tests: tests/harness and tools/py")
     t.set_defaults(func=_test_unit)
 
@@ -207,7 +207,7 @@ def _test_harness(script, a):
     """A suite on an ATL build: a headless one, or the gtk one on a hidden display."""
     gtk, one = "--gtk" in a.extra, bool({"--one-vm", "--one-process"} & set(a.extra))
     build, stage = (paths.ATL_GTK_BUILD, "atl") if gtk else (paths.ATL_HEADLESS_BUILD, "atl-headless")
-    runner = ("test_runner.jar",) if script in ("framework.py", "package.py") else ()
+    runner = ("test_runner.jar",) if script in ("appcode.py", "package.py") else ()
     cmd = [sys.executable, str(paths.ROOT / "tests/harness" / script), *a.extra]
     if "-h" in a.extra or "--help" in a.extra:
         return subprocess.run(cmd).returncode
@@ -237,7 +237,7 @@ def _test_phone(script, a):
     """A suite on an ATL build, or with --ios in Dine on the phone."""
     if "--ios" not in a.extra or "-h" in a.extra or "--help" in a.extra:
         return _test_harness(script, a)
-    on_phone(f"tools/dine test {script.removesuffix('.py')} --ios", atl=True)
+    on_phone(f"tools/dine test {a.action} --ios", atl=True)
     return _harness([sys.executable, str(paths.ROOT / "tests/harness" / script), *a.extra])
 
 
@@ -255,14 +255,14 @@ def _test_toolchain(a):
     return _harness(cmd)
 
 
-def _test_smoke(a) -> int:
+def _test_dineui(a) -> int:
     if a.list:
-        print(smoke.listing(iosdrive.APP))
+        print(dineui.listing(iosdrive.APP))
         return 0
-    on_phone("tools/dine test smoke", atl=True)
+    on_phone("tools/dine test dine-ui", atl=True)
     iosdrive.Phone()   # the debug server's ios session; refuses one that is stale, attached or another target's
     st = client.call("status", timeout=10)
-    return smoke.run(st["app"], a.names, lambda env: _relaunch(st, env={**iosdrive.TEST_ENV, **env}))
+    return dineui.run(st["app"], a.names, lambda env: _relaunch(st, env={**iosdrive.TEST_ENV, **env}))
 
 
 def _test_unit(a):

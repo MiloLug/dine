@@ -700,8 +700,8 @@ among Java's defaults stays with the threads of no app, but a custom `java.util.
 
 **gtk startup prints `gdk_monitor_get_geometry: assertion 'GDK_IS_MONITOR (monitor)' failed`.**
 - State: open, seen on views-gtk runs on WSLg; cause not traced. A views-gtk run on the hidden
-  sway display doesn't print it; WSLg not rechecked. The interpreter suite's gtk rows keep ATL's
-  output in their logs (`out/tests/interpreter/runs/`); none of 2026-11-29's has it.
+  sway display doesn't print it; WSLg not rechecked. The app-ui suite's gtk rows keep ATL's
+  output in their logs (`out/tests/app-ui/runs/`); none of 2026-11-29's has it.
 
 ### ATL-3
 
@@ -1191,7 +1191,7 @@ that mixes the two in a dialog is off by the window's origin.
 **A context's resources resolve at the configuration any context of the app set last.** An app's
 Resources share one AssetManager, and each new Resources and `updateConfiguration` writes its
 configuration into it.
-- Language, since :=bug-tracker::ATL-171=: (2026-12-17, seen in a framework test written for it and
+- Language, since :=bug-tracker::ATL-171=: (2026-12-17, seen in an app-code test written for it and
   removed): after `updateConfiguration` to German, `createConfigurationContext` with Hebrew makes the
   first context's `getString` answer Hebrew. From the code, a new activity or service does the same with
   the app's own language, so an app that set another one falls back to English.
@@ -1325,20 +1325,20 @@ its Paint only `view->text_size`: a size span doesn't change the measured width.
 
 ### ATL-115
 
-**A gtk framework run can die with SIGSEGV on a `blocking-1` thread.** The thread name is
+**A gtk app-code run can die with SIGSEGV on a `blocking-1` thread.** The thread name is
 glycin's (`libglycin-2.so.0`, Rust `blocking` crate), and the test is
 `BackgroundPaddingTest#testColorAfterImageLaysOutAgain`, which decodes a JPEG through gdk-pixbuf
 (`gsk/bitmap.c`; gdk-pixbuf 2.44.8, glycin 2.2.4). The report shows `pthread_mutex_lock(NULL)`
 called from an unnamed frame, and no more.
 - Trigger: a longer `text` suite run next to `graphics`; which part of it, unchecked. Counts on
-  2026-11-09, `tools/dine test framework --gtk -f 'text|graphics'`, 14 runs each:
+  2026-11-09, `tools/dine test app-code --gtk -f 'text|graphics'`, 14 runs each:
   - dine-atl 263452a9 with one 4 s sleep test added to `text`: 2 crashes;
   - 263452a9 as committed: 0 (and 0 of 16 earlier gtk runs);
   - 263452a9 as committed, with 16 busy loops: 0;
   - `graphics` alone, with the bugs step's changes, 6 runs: 0.
   Counts on 2026-11-21, dine-atl at overhaul area A6, which adds 24 tests to `text` (the trigger
   above) and an `ImageView.setImageDrawable` that requests a layout:
-  - full gtk runs (`tools/dine test framework --gtk`, 7 suites): 4 crashes in about 9 runs, each
+  - full gtk runs (`tools/dine test app-code --gtk`, 7 suites): 4 crashes in about 9 runs, each
     in `testColorAfterImageLaysOutAgain` with this signature (SIGSEGV in `pthread_mutex_lock` on
     `blocking-1`; run dirs `out/tests/framework/runs/20261121-133529-516919` and
     `20261121-135409-544789`; each rerun was green);
@@ -1348,7 +1348,7 @@ called from an unnamed frame, and no more.
     `out/tests/framework/runs/20261121-140733-569545`).
   - three more full gtk runs after the A6 correction rounds: 2 crashes with the same signature
     (run dirs `20261121-142451-582338` and `20261121-142525-583517`), the third green.
-  - the ImageView relayout, measured on 2026-11-21 (A6 correction round 3, `tools/dine test framework
+  - the ImageView relayout, measured on 2026-11-21 (A6 correction round 3, `tools/dine test app-code
     --gtk`, 7 suites, no `--update-expectations`, `out/handoff/overhaul/a6/c3-gtk-*-summary.txt`): the
     final tree 6 runs, 0 crashes; the same tree with the `requestLayout()` and `invalidate()` of
     `ImageView.setImageDrawable` taken out 6 runs, 0 crashes (each of those runs had the one
@@ -1511,7 +1511,7 @@ HorizontalScrollView takes a drag whatever its content.
   with `delaysContentTouches = NO` so Java gets the DOWN at once as on Android. The race between
   the DOWN and the pan stays.
 - State: open; found 2026-11-20 (overhaul A5b, audit A5-4); needs a run that drags on the phone
-  (`dbg ui drag`, a smoke `drag` step).
+  (`dbg ui drag`, a dine-ui `drag` step).
 - Where: `dine-atl/src/backends/ui/uikit/view.m` (`ATLScrollView`, `ui_scroll_disallow_intercept`).
 
 ### ATL-145
@@ -1649,7 +1649,7 @@ before the pan, and the pan changes no scroll that would align it again (AOSP's 
 dispatch one either). Where AOSP puts it is not settled here.
 - State: open; found 2026-11-21 (overhaul A7, the `PopupKeyboardActivity` golden), unchecked on the phone.
 - Repro: `keyboard-popup.viewtree` (`window panel 0,417`) and `keyboard-popup-pan.viewtree` (`window
-  panel 0,300`, the field at 323), `dine-atl/tests/interpreter/keyboard.py` (`keyboard:popupkeyboard`).
+  panel 0,300`, the field at 323), `dine-atl/tests/app-ui/keyboard.py` (`keyboard:popupkeyboard`).
 - Where: `dine-atl/src/api-impl/android/widget/PopupWindow.java` (`alignToAnchor`),
   `src/api-impl/android/view/Window.java` (`updatePan`).
 
@@ -1675,7 +1675,7 @@ pauses it and keeps it behind a centred wrap-content card.
   activity's layout params and its dim, the activity below kept drawn), or leave the gap.
 - Where: `dine-atl/src/api-impl/android/view/Window.java` (`layoutChanged`, `styleBars`),
   `src/backends/ui/records/ui.c`, `src/shared/activity.c`;
-  `tests/framework/windows/.../WindowAttributesTest.java:28` still says gtk sizes the top-level from
+  `tests/app-code/windows/.../WindowAttributesTest.java:28` still says gtk sizes the top-level from
   `setLayout`.
 
 ### ATL-165
@@ -1687,7 +1687,7 @@ overlap the new frame (and the window a pan for the old one) until the `requestI
 `atlSetFrame` settles it. An `OnApplyWindowInsetsListener` or a global layout listener of a dialog
 reads the stale value; the window line of the dump is right after the next pass.
 - State: open; found 2026-11-21 (overhaul A7 correction round 1), not fixed.
-- Repro: `dine-atl/tests/interpreter/keyboard.py`, the rows after the comment naming :=bug-tracker::ATL-165=: (`dialogpan ime 65 ... top -45`,
+- Repro: `dine-atl/tests/app-ui/keyboard.py`, the rows after the comment naming :=bug-tracker::ATL-165=: (`dialogpan ime 65 ... top -45`,
   then `ime 0 ... top 20`; the same for `dialogbottom`, `dialogtall`, `dialogover`, `dialogresize`).
 - Fix: clip the insets after the placement, in the pass that places the window, or place before dispatching.
 - Where: `dine-atl/src/api-impl/android/view/Window.java` (`dispatchInsets`, `atlSetFrame`),
@@ -2191,7 +2191,7 @@ before keeps drawing the old pixels, and `getNativeInstance()` changes; AOSP rec
 that window and gave the cause as the VM having no tzdata.
 - State: unchecked here: seen once in the clean room. Found 2026-12-21. The VM has zones since 2026-12-25 (:=bug-tracker::ART-3=:); no run in
   that window since.
-- Where: `dine-atl/tests/framework/text/src/dev/dine/framework/text/DateUtilsTest.java`
+- Where: `dine-atl/tests/app-code/text/src/dev/dine/appcode/text/DateUtilsTest.java`
   (`isToday` asserts), placed with :=ATL-clean-18-12-26::C4=:.
 
 ### ATL-319
@@ -2792,7 +2792,7 @@ queue item.
 
 **all: `Resources.getValue` never fills `TypedValue.changingConfigurations`.** It keeps the constructor's -1, and
 `ResourcesImpl` hands it on to drawables and complex colors, so their `getChangingConfigurations` answers with every bit.
-- State: open, seen 2026-12-25 in a framework run (`getValue` of an `mcc`-qualified string).
+- State: open, seen 2026-12-25 in an app-code run (`getValue` of an `mcc`-qualified string).
 - Fix: the native writes the value's configuration bits, and `getResourceValue` converts them with
   `ActivityInfo.activityInfoConfigNativeToJava`, as AOSP's does; `TypedArray` does this already.
 - The same lookup lacks `density`: :=bug-tracker::ATL-24=:.
@@ -2836,10 +2836,10 @@ started service, a thread or a receiver works until the system needs the memory.
 
 ### ATL-488
 
-**The interpreter row `text:main` fails under heavy load: "keyboard: on" comes a second time after Back**, where the row waits for
+**The app-ui row `text:main` fails under heavy load: "keyboard: on" comes a second time after Back**, where the row waits for
 "text capped". 4 of 18 runs before :=MA3::T9=: and 3 of 18 after it, with a load average near 80; alone it passes.
 - State: open; nobody has looked whether ATL shows the keyboard twice or the row's step comes too early.
-- Repro: `tools/dine test interpreter -f text:main`, several at once beside a full suite.
+- Repro: `tools/dine test app-ui -f text:main`, several at once beside a full suite.
 
 ### ATL-489
 
@@ -2949,7 +2949,7 @@ java.lang.IllegalStateException: ...". The app ends either way. Only the creatio
 **A provider whose `onCreate` or constructor fails is logged, and the app starts without it.** Android ends the app: "Unable to get provider
 <class>: <exception>" (`ActivityThread.installProvider`). In ATL an app may start only because of this, for example when a provider needs
 something ATL lacks; no such app is known: no kept log of an app has the line.
-- State: open (:=MA3::T14=:, 2026-12-27; answer 9 keeps it logged). `ends:exit-provider` and the note in `tests/interpreter/ends.py` show it.
+- State: open (:=MA3::T14=:, 2026-12-27; answer 9 keeps it logged). `ends:exit-provider` and the note in `tests/app-ui/ends.py` show it.
 - Where: `dine-atl/src/api-impl/android/atl/ATLProvider.java`.
 - Fix: `throw ATLLoadedApp.unable("get provider " + className, e)`, once the apps at hand start with it; the row `ends:crash-provider` then exists.
 
@@ -3035,7 +3035,7 @@ throws the NullPointerException on `setAllowRunningAsynchronously`. `AnimatorSet
 keeps a line whole on the way there: `println` writes the text and the line's end one after the other, and each app has a `System.out` and
 `System.err` of its own, so no lock covers two of them. A person who reads the log meets it too: the error text of one app runs into another's
 line. On Android each app is a process of its own.
-- Seen 2026-12-28 on the phone, once in three runs of `interpreter --ios`: `crash:twenty` failed on "crash in the
+- Seen 2026-12-28 on the phone, once in three runs of `app-ui --ios`: `crash:twenty` failed on "crash in the
   handlerdrawablefreed: record". The other line there is a test hook's; the fault is in the sharing, not in the test.
 - State: open. That two apps cut each other's lines is by reading.
 - Where: `dine-art/libcore/ojluni/src/main/java/java/io/PrintStream.java` `write(String)`, `newLine` (each flushes);
@@ -3167,7 +3167,7 @@ no frame hook.
 
 ### TOOL-12
 
-**Small open defects of `tools/dine test smoke`.**
+**Small open defects of `tools/dine test dine-ui`.**
 - `ios launch`, and so `ios run`, takes any attached debug server for the iOS one: a gtk session
   attached to ATL blocks the phone's launch (`tools/py/dine/cli.py` `_launch`; A10-16).
 - State: open; found 2026-11-14 (instruments audit).
@@ -3184,39 +3184,39 @@ no frame hook.
 **A request to the UI agent fails now and then with `no usbmux connection to the app within 10s`.** `art: run
 hello: FAILED` with it (`dbg smoke art --network`, run alone), and the server showed no process
 afterwards.
-- State: unchecked; seen in 1 of 5 runs on 2026-11-14, right after a full smoke run. The syslog of
+- State: unchecked; seen in 1 of 5 runs on 2026-11-14, right after a full dine-ui run. The syslog of
   that launch ends with `art probe ... done` and holds no crash, abort or signal line; crash reports
   on the phone were not read. Seen again on 2026-11-25 in a full `dbg smoke`: `atl-installer: atl:
   FAILED` with the same message, on the first request after a relaunch whose own `ls` wait had
   reached the agent; not in the 8 `atl-installer` runs after it. Seen on 2026-11-29 in `tools/dine
-  test interpreter --ios` (TS3): `controls:main-ios: uidrive `settle`: no usbmux connection to the
+  test app-ui --ios` (TS3): `controls:main-ios: uidrive `settle`: no usbmux connection to the
   app within 8s`, and twice more in the 10 min after it (`controls:main-ios`, `dialog:alerts-ios`);
   none in the about 390 ios rows before. Each time the capture got no syslog line from any process
   for 10-12 s around the failed connect (the debug server's events.jsonl): a device-link stall,
   unconfirmed.
 - A request that usbmux didn't deliver, to the UI agent (`IosSession._agent`) or to Dine's control (`iosdrive.send`:
-  interpreter, apps, runtime, toolchain), goes out once more and is noted in the row's log; twice undelivered stops the
-  run ungraded, but a start launches Dine once more first. A smoke scenario's control step repeats it too (seen there on 2026-12-26).
+  app-ui, apps, runtime, toolchain), goes out once more and is noted in the row's log; twice undelivered stops the
+  run ungraded, but a start launches Dine once more first. A dine-ui scenario's control step repeats it too (seen there on 2026-12-26).
 - A request that was sent and got no reply fails the row, a start and a suite's first request too, and leaves every thread's stack
   in `stacks-<pid>` beside the log: another launch would hide a Dine that hangs. So a link stall behind a delivered request fails a row:
   its log ends with `# ... didn't answer` and the capture has no syslog line of any process around it. Rerun the row alone before it
   counts. Only a refused launch, or a link that gives no connection while Dine lives, launches Dine once more: `Dine is launched once
   more: <why>` in the suite's output and `# ...; launched once more` in the row's log.
-- Seen on Dine's control too (2026-12-26, `interpreter --ios`, `keyboard:resize-ios`): `minimize` got no answer in 10 s,
+- Seen on Dine's control too (2026-12-26, `app-ui --ios`, `keyboard:resize-ios`): `minimize` got no answer in 10 s,
   while Dine's UI thread worked on and never ran the request. The harness then gave an unopened connection and a missing
   reply the same text, so that case isn't proven to be the link; the next one tells them apart by the note or the stacks.
 - Where: the saved lines are in `out/handoff/overhaul/a0/phone/art-fail-syslog.txt` (gitignored).
 
 ### TOOL-20
 
-**`test smoke` fails a step on every reply that starts with the server's stale-code warning.**
+**`test dine-ui` fails a step on every reply that starts with the server's stale-code warning.**
 `logged` takes a fail pattern as found when the log query's reply doesn't start with `0 matches`;
 after an edit under `tools/py/dine` or uidrive's Python files every reply starts with `warning: the
 server runs older dbg code`, so the first fail pattern counts as found (`atl-controls: run controls:
 FAILED ('atl is still starting': 0 matches)`).
-- State: open; found 2026-11-25 (a file rewritten during a smoke run); `test smoke` refuses a server
+- State: open; found 2026-11-25 (a file rewritten during a dine-ui run); `test dine-ui` refuses a server
   that is stale when it starts, not one that goes stale during the run.
-- Where: `tools/py/dine/smoke.py` (`logged`).
+- Where: `tools/py/dine/dineui.py` (`logged`).
 - Workaround: `tools/dine dbg stop-server; tools/dine dbg start-server` after such an edit.
 
 ### TOOL-21
@@ -3231,7 +3231,7 @@ another toolchain's or source dir's cache (CMake refuses another source dir ther
 
 ### TOOL-23
 
-**`test smoke lldb`'s `back` right after `detach` can leave HelloView on screen.** `lldb: back:
+**`test dine-ui lldb`'s `back` right after `detach` can leave HelloView on screen.** `lldb: back:
 FAILED waiting for 'Add App' on screen` / `timeout after 60s waiting for --ui 'Add App'`: the
 `ui back` reply came 0.55-0.65 s after `detach` with `went back (escape handled by
 SwiftUI.UIKitNavigationBar)` but still listed HelloView, and the launcher never showed. A `dbg ui
@@ -3239,10 +3239,10 @@ back` afterwards went to the launcher.
 - State: open, cause unknown; seen in 2 of 14 runs of the `lldb` scenario with the UI agent
   injected (2026-11-25), both on a fresh server whose first `expression` took 2.66 s and 2.8 s
   (three fresh-server runs that passed: 1.8-1.9 s). A run without the UI agent injected gave the
-  same early reply once, and its navigation finished. 2026-11-30 (:=M7a::T6=:): 2 of 4 `test smoke` runs,
-  `expression` 2.2-2.3 s. 2026-12-08 and 09 (:=M7c::T3=:, :=M7c::T6=:, :=M7c::T10=:): once each in a full `test smoke`;
-  `test smoke lldb` passed on the rerun. 2026-12-13 (:=M7d::T1=:): the same, `expression` 2.9 s.
-- Where: `tools/py/dine/smoke.py` (the `lldb` scenario), Dine's navigation after a detach.
+  same early reply once, and its navigation finished. 2026-11-30 (:=M7a::T6=:): 2 of 4 `test dine-ui` runs,
+  `expression` 2.2-2.3 s. 2026-12-08 and 09 (:=M7c::T3=:, :=M7c::T6=:, :=M7c::T10=:): once each in a full `test dine-ui`;
+  `test dine-ui lldb` passed on the rerun. 2026-12-13 (:=M7d::T1=:): the same, `expression` 2.9 s.
+- Where: `tools/py/dine/dineui.py` (the `lldb` scenario), Dine's navigation after a detach.
 - Workaround: rerun.
 
 ### TOOL-24
@@ -3277,9 +3277,9 @@ key.** A usbmux connect that times out (:=bug-tracker::TOOL-13=:), or an lldb st
 ### TOOL-29
 
 **`tools/dine test <suite> --help` prints tools/dine's own usage, never the suite runner's flags.**
-`tools/dine test interpreter -- --help` fails with `unrecognized arguments: -- --help`.
+`tools/dine test app-ui -- --help` fails with `unrecognized arguments: -- --help`.
 - State: open; found 2026-11-28 (:=new-test-suite::TS1=: review).
-- Repro: `tools/dine test package --help`, `tools/dine test interpreter --help`.
+- Repro: `tools/dine test package --help`, `tools/dine test app-ui --help`.
 - Where: `tools/py/dine/cli.py`: the subparsers' own `-h` answers first, so `_test_harness`'s
   `-h`/`--help` branch is never reached; only `test runtime` is in `PASSTHROUGH`.
 - Workaround: `python tests/harness/<runner>.py --help` (after `source env.sh`).
@@ -3307,7 +3307,7 @@ a child answers 0.3 s later; on a busy machine it isn't.
   (:=M7e::T1=:), beside other suites; the rerun passed. The same day
   `test_run_row_fails_on_a_fault_after_the_last_step` failed once beside other suites (:=M7e::T7=:) and
   passed twice alone. That one again 2026-12-26 (:=MA3::T2=:), beside other suites; 8 of 8 passed alone.
-- Where: `tests/harness/test_interpreter.py` (`RunnerTest`): its shell exits at once and its child
+- Where: `tests/harness/test_appui.py` (`RunnerTest`): its shell exits at once and its child
   prints the barrier line 0.3 s later. Cause unverified: a timing race in `run_row` is suspected.
 
 ### TOOL-35
@@ -3323,12 +3323,12 @@ app's `lost 103`; the path losing `pdp_ip0`).
 
 ### TOOL-37
 
-**`test smoke` can fail at its lldb attach.** `lldb: attach: FAILED server closed the connection
+**`test dine-ui` can fail at its lldb attach.** `lldb: attach: FAILED server closed the connection
 without answering`, after every touch, launcher and gestures step passed; each rerun passed.
 - State: unchecked, seen three times: :=M7b::T9=:, while `test runtime` ran on Linux; :=M7c::T4=:, right
   after a `test apps --ios` run, the server logging `attaching to pid 26330` and nothing after;
-  :=M7c::T6=:, after the smoke started a stopped debug server.
-- Where: `tools/py/dine/smoke.py` (the `lldb` steps), `tools/dine dbg`.
+  :=M7c::T6=:, after dine-ui started a stopped debug server.
+- Where: `tools/py/dine/dineui.py` (the `lldb` steps), `tools/dine dbg`.
 
 ### TOOL-38
 
@@ -3368,7 +3368,7 @@ installed.
 `activate("windowed")` follows `nav: container shown nav` with no `shows`, the shape that failed
 `windows:popup-ios` (:=bug-tracker::TOOL-36=:, fixed by a `shows` first).
 - State: unchecked: it passed in every run (:=M7c::T4=:'s reading).
-- Where: `dine-atl/tests/interpreter/nav.py` (`immersive-ios`).
+- Where: `dine-atl/tests/app-ui/nav.py` (`immersive-ios`).
 
 ### TOOL-42
 
@@ -3386,7 +3386,7 @@ true` where it wants `done cut`: the stop came before the end of the utterance i
 - State: open; seen once (2026-12-23, :=M7d::T8=:); alone the row passed 6 of 6. The native test
   `media-speech` failed beside other suites too, once each in :=M7e::T3=:, :=M7e::T10=: and :=M7e::T12=:
   (2026-12-24), and passed alone.
-- Where: `dine-atl/tests/interpreter/media.py` (`speech`), the media APK's `SpeechActivity`.
+- Where: `dine-atl/tests/app-ui/media.py` (`speech`), the media APK's `SpeechActivity`.
 - Workaround: run the row alone before calling it a regression.
 
 ### TOOL-44
@@ -3440,16 +3440,16 @@ app's `libc.so` and `libstdc++.so` are looked up among the host's libraries.
 (lane L9), with the blue that `testSelectorChildrenAreOwn` sets. It passed in the other runs.
 - State: open. Suspected, not proven: the two tests share a child's state through the drawable cache until the
   garbage collector drops it. Found 2026-12-25 (:=GPL-parallel::P12=:).
-- Where: `dine-atl/tests/framework/graphics/`.
+- Where: `dine-atl/tests/app-code/graphics/`.
 
 ### TOOL-53
 
-**Interpreter `dialog:choice` fails now and then on gtk.** It failed once each for the authors of the rooms P11 and Z and
+**app-ui `dialog:choice` fails now and then on gtk.** It failed once each for the authors of the rooms P11 and Z and
 passed on the rerun. In room P11 the log had `choice single 2` and no `choice single shown 0`.
 - State: open, the cause not looked for. Found 2026-12-25 (:=GPL-parallel::P12=:). Again 2026-12-26 (:=MA3::T3=:), once in the
   whole `--gtk` run, then 6 of 6 runs of `-f '^dialog:'` passed; that log ends with `no scripted answer for "Pick one"` after
   `choice single 2`. The same in both points on 2026-12-28 (:=MA3::T20=:), then 6 of 6 of the row alone.
-- Where: `dine-atl/tests/interpreter/dialog.py`.
+- Where: `dine-atl/tests/app-ui/dialog.py`.
 
 ### TOOL-54
 

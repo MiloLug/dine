@@ -71,7 +71,7 @@ tools set `DINE_PREFIX`, not `ANDROID_APP_DATA_DIR`. The rows below stay as the 
 Code: `dine-atl/src/shared/startup.c`, `startup.h`, `ATLPaths.java`, `main-executable/main.c:415`
 (passed on by `--install`), `backends/host/embedded/atl_embedded.h` (contract line),
 `native/artbridge/artbridge.cpp`. Tests and tools: `tests/harness/apps.py:66`,
-`tests/harness/framework.py:113`, `tools/py/dine/dbg/targets/gtk.py:99`, nine
+`tests/harness/appcode.py:113`, `tools/py/dine/dbg/targets/gtk.py:99`, nine
 `dine-atl/tests/headless/run-*.sh`. Docs: `README.md`, `dine-atl/README.md`, `dine-atl/doc/Envs.md`,
 `notes/dev-reference.md`, `notes/multi-app-support/design.md`, `findings-hosting.md`. C
 

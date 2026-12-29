@@ -245,7 +245,7 @@ the equal-lines case. `unguarded-input` and `foreign-message` mean that the guar
 **Suites**
 - Start them from bash: zsh runs `&` jobs at nice 5, which a priority test sees.
 - In the checkout suites don't wait for a slot by themselves; `gate.sh` takes slots. `slots.py run --all -- COMMAND` waits for all of them.
-- `framework -f` takes suite names, no classes. `--update-expectations` adds no new tests in a filtered run.
+- `app-code -f` takes suite names, no classes. `--update-expectations` adds no new tests in a filtered run.
 - Two sides of a contract that both changed fail only in the merged tree.
 
 **Phone**

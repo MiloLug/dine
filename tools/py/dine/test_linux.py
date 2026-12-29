@@ -55,7 +55,7 @@ class SuiteFreshnessTest(unittest.TestCase):
     def test_one_process_checks_its_build_and_what_it_takes_from_headless(self):
         jars = {"api-impl.jar", "gstub.jar", "ghax.jar", "jni_calls.h"}
         for (script, option, taken), stale in itertools.product(
-                (("framework.py", "--one-vm", jars | {"test_runner.jar"}), ("interpreter.py", "--one-process", jars)),
+                (("appcode.py", "--one-vm", jars | {"test_runner.jar"}), ("appui.py", "--one-process", jars)),
                 (paths.ATL_HEADLESS_BUILD, paths.ATL_HEADLESS_ONE_BUILD)):
             def fresh(build_dir, rebuild, *targets, default=True):
                 if build_dir == stale:
@@ -66,3 +66,10 @@ class SuiteFreshnessTest(unittest.TestCase):
                 with self.assertRaisesRegex(DineError, "run tools/dine linux build atl-headless-one"):
                     cli._test_harness(script, argparse.Namespace(extra=[option]))
                 harness.assert_not_called()
+
+    def test_a_phone_suites_refusal_names_the_command_that_was_run(self):
+        for suite in ("app-code", "app-ui"):
+            with self.subTest(suite), mock.patch.object(cli, "on_phone") as on_phone, \
+                    mock.patch.object(cli, "_harness", return_value=0):
+                self.assertEqual(cli.main(["test", suite, "--ios"]), 0)
+            on_phone.assert_called_once_with(f"tools/dine test {suite} --ios", atl=True)

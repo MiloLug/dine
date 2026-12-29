@@ -9,7 +9,7 @@ import UIKit
 
 private let log = Logger(subsystem: "dev.dine.Dine", category: "art")
 
-/// The phone suites' control of Dine (tests/harness: interpreter, apps, runtime, toolchain, framework): one
+/// The phone suites' control of Dine (tests/harness: app-ui, apps, runtime, toolchain, app-code): one
 /// request line, one JSON reply per connection on 127.0.0.1:$DINE_CONTROL_PORT (usbmux). Its verbs
 /// run Dine's own paths: the tiles' start, the gestures' Back and Home, the apps list's return, the
 /// dev screens' runs. `start`, `instrument`, `hello`, `probe` and `art` leave their results to the log. `output` reads

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""The phone suites' driver of Dine (tests/harness: interpreter, apps, runtime, toolchain, framework): Dine's dev
+"""The phone suites' driver of Dine (tests/harness: app-ui, apps, runtime, toolchain, app-code): Dine's dev
 control (apps/Dine/Sources/Dine/Dev/DevControl.swift) and uidrive's agent, both over usbmux, and the
 debug server's capture of Dine's syslog."""
 

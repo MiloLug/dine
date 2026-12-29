@@ -61,13 +61,13 @@ symbols, ATL build, and a verification checklist.
 | `tools/dine dbg …` | the debug server: see [Debug server](#debug-server) |
 | `tools/dine linux build [stage…]` | bionic_translation → dine-art → libopensles → dine-atl → `out/linux/prefix`, then headless dine-atl in `out/linux/build/dine-atl-headless` and, for several apps in one process, `dine-atl-headless-one` beside it |
 | `tools/dine test runtime [fetch\|build\|run\|all] [-f REGEX] [--ios] [--update-expectations]` | ART run-tests on the local `dalvikvm -Xint` (suite `dine-art/tests/runtime`, engine `tests/harness`), or with `--ios` the suite's `[ios]` list in Dine on the phone (its dev build, after `ios run`; each test in a fresh Dine, started through Dine's dev control, graded from the VM's output in the syslog); `tools/dine test runtime -- --help` lists every option |
-| `tools/dine test framework [-f REGEX] [--gtk \| --one-vm] [--update-expectations]` | `android.*` JUnit suites in-VM on the headless ATL build, the gtk one with `--gtk`, or side by side as apps of one VM on the one-process headless build with `--one-vm` (suite `dine-atl/tests/framework`, after `linux build`) |
+| `tools/dine test app-code [-f REGEX] [--gtk \| --one-vm] [--update-expectations]` | `android.*` JUnit suites in-VM on the headless ATL build, the gtk one with `--gtk`, or side by side as apps of one VM on the one-process headless build with `--one-vm` (suite `dine-atl/tests/app-code`, after `linux build`) |
 | `tools/dine test apps [-f REGEX] [--gtk \| --ios] [--update-expectations]` | real APKs (`tests/android-compat/apps/apps.toml` lists them) to their log markers on the headless ATL build, the gtk one with `--gtk` (after `linux build`), or in Dine on the phone with `--ios` (its dev build, after `ios run`; each app in a fresh Dine, started through Dine's dev control) |
 | `tools/dine test package [-f REGEX] [--update-expectations]` | package install, query and removal on the headless ATL build: CLI installs graded on the registry's rows, a JUnit suite of `PackageManager` queries, and an installer app's sessions and intents with scripted dialog answers (suite `dine-atl/tests/package`, after `linux build`) |
-| `tools/dine test interpreter [-f REGEX] [--gtk \| --one-process \| --ios] [--update-expectations] [--update-goldens]` | test APKs as scenarios on the headless ATL build through its `-c`, on the headless one for several apps in one process with `--one-process`, on the gtk one through its debug agent with `--gtk` (on a hidden display), or in Dine on the phone with `--ios` (its dev build, after `ios run`; the APK starts through Dine's dev control, input goes through the UI agent, output is the debug server's syslog): system verbs, input, lines checked in order, view-tree goldens (suite and format `dine-atl/tests/interpreter`, after `linux build`) |
+| `tools/dine test app-ui [-f REGEX] [--gtk \| --one-process \| --ios] [--update-expectations] [--update-goldens]` | test APKs as scenarios on the headless ATL build through its `-c`, on the headless one for several apps in one process with `--one-process`, on the gtk one through its debug agent with `--gtk` (on a hidden display), or in Dine on the phone with `--ios` (its dev build, after `ios run`; the APK starts through Dine's dev control, input goes through the UI agent, output is the debug server's syslog): system verbs, input, lines checked in order, view-tree goldens (suite and format `dine-atl/tests/app-ui`, after `linux build`) |
 | `tools/dine test native [-f REGEX] [--gtk] [--update-expectations]` | the headless ATL build's meson tests (the loop slot, the pointer tracker, the device, system and shell slots' parts), the gtk one's with `--gtk` (suite `dine-atl/tests/native`, after `linux build`) |
 | `tools/dine test toolchain [-f REGEX] [--update-expectations]` | what Dine's iOS toolchain built, in Dine on the phone (its dev build, after `ios run`): the native C++ library and accord's asset catalog, started through Dine's dev control and graded from the syslog (suite `tests/toolchain`) |
-| `tools/dine test smoke [scenario…] [--list]` | Dine's own checks through its UI on the phone (its dev build, after `ios run`; the debug server starts when none runs): `touch`, `launcher`, `gestures`, `windows` (Dine's windows with given values), `failures` (apps that crash or hang), `stuck`, `stuck-quits` (a stuck VM), `no-vm-options`, `no-vm-setup`, `no-vm-waiting` (a VM that can't be made), `no-thread` (no thread for an app), `outside-early` (a failure before any app), `night-dark`, `night-light` (the appearance changed before the first app), `lldb`, pass/fail, one line per step (table `tools/py/dine/smoke.py`) |
+| `tools/dine test dine-ui [scenario…] [--list]` | Dine's own checks through its UI on the phone (its dev build, after `ios run`; the debug server starts when none runs): `touch`, `launcher`, `gestures`, `windows` (Dine's windows with given values), `failures` (apps that crash or hang), `stuck`, `stuck-quits` (a stuck VM), `no-vm-options`, `no-vm-setup`, `no-vm-waiting` (a VM that can't be made), `no-thread` (no thread for an app), `outside-early` (a failure before any app), `night-dark`, `night-light` (the appearance changed before the first app), `lldb`, pass/fail, one line per step (table `tools/py/dine/dineui.py`) |
 | `tools/dine test unit` | unit tests of `tests/harness` and `tools/py`, and those of `tests/launcher` (the edge classifier, the queue of Dine's windows and the stuck one's time), built with swiftc |
 
 ## Device connection
@@ -129,8 +129,8 @@ is `stop-server`, then `start-server --target …`.
 ```sh
 tools/dine ios tunnel status
 tools/dine dbg start-server                       # fails if one already runs
-tools/dine test smoke                             # Dine's own UI checks (launcher, gestures, windows, failing apps, lldb); --list
-tools/dine test interpreter --ios                 # the test APKs in Dine, graded (dine-atl/tests/interpreter)
+tools/dine test dine-ui                             # Dine's own UI checks (launcher, gestures, windows, failing apps, lldb); --list
+tools/dine test app-ui --ios                 # the test APKs in Dine, graded (dine-atl/tests/app-ui)
 tools/dine test runtime --ios                     # also test apps --ios, test toolchain: graded, no UI step
 tools/dine dbg fresh                              # syslog on, relaunch, wait until the UI answers
 tools/dine dbg ui activate hello                  # prints the screen it led to; ui ls, tap, insert
@@ -190,8 +190,8 @@ in ATL's test hooks (`dine-atl/src/backends/ui/gtk/agent.c`): uidrive's protocol
 differences uidrive's `PROTOCOL.md` lists.
 
 ```sh
-# the gtk test APKs come from tools/dine test interpreter --gtk
-tools/dine dbg start-server --target gtk --app out/tests/interpreter/apks-gtk/widgets.apk
+# the gtk test APKs come from tools/dine test app-ui --gtk
+tools/dine dbg start-server --target gtk --app out/tests/app-ui/apks-gtk/widgets.apk
 tools/dine dbg fresh --activity dev/dine/widgets/TextActivity   # default: the APK's launcher activity
 tools/dine dbg ui insert name hi                  # an EditText's label is its hint, then "hint: text"
 tools/dine dbg ui activate fill                   # prints the screen it led to
@@ -212,7 +212,7 @@ tools/dine dbg attach                             # local, about 1 s; bp, step, 
   through the agent to Java's dispatch, at a label's centre (the agent's `at`) or a point in the
   app window's px, the space of `ui screenshot` (the header bar included). A drag reaches Java,
   not GTK: it doesn't scroll a ScrollView, which GTK pans. `windows`, `action` and `appearance`
-  are iOS only, as is `test smoke` (the gtk checks: `tools/dine test interpreter --gtk`).
+  are iOS only, as is `test dine-ui` (the gtk checks: `tools/dine test app-ui --gtk`).
 - The app's data dir lives in the session dir and survives `fresh`.
 - lldb on gtk has no guard for threads waiting in the kernel and passes signals with lldb's
   defaults: under `-Xint` ART raises no SIGSEGV of its own (`notes/art-findings.md`, Signals).
@@ -221,12 +221,12 @@ tools/dine dbg attach                             # local, about 1 s; bp, step, 
 
 `--target headless` debugs ATL's headless build (`out/linux/build/dine-atl-headless`, from
 `tools/dine linux build atl-headless`): no display. The server runs ATL under the cli host's `-c`
-through the interpreter suite's driver (`tools/py/dine/headless.py`); ATL's output is the log, and
+through the app-ui suite's driver (`tools/py/dine/headless.py`); ATL's output is the log, and
 `ui` commands are `-c` lines placed by the view-tree dump.
 
 ```sh
-tools/dine test interpreter -f '^widgets:'        # builds out/tests/interpreter/apks/widgets.apk
-tools/dine dbg start-server --target headless --app out/tests/interpreter/apks/widgets.apk
+tools/dine test app-ui -f '^widgets:'        # builds out/tests/app-ui/apks/widgets.apk
+tools/dine dbg start-server --target headless --app out/tests/app-ui/apks/widgets.apk
 tools/dine dbg fresh --activity dev/dine/widgets/MainActivity
 tools/dine dbg ui tap tap                         # `tap <text>`: tapped 'tap' at 480,205, or "off screen"
 tools/dine dbg ui drag one tap --ms 300           # touch down, a move every 16 ms, up
@@ -240,8 +240,8 @@ tools/dine dbg attach                             # local, as on gtk
   says). `ui insert` is the toolkit's own tap on the field (`text tap`), then `text commit`; `ui
   press` takes uidrive's key names; `ui back` sends Back and prints the host's `host: task` lines.
   Each action ends with the screen once two dumps 0.1 s apart agree (3 s at most).
-- `ui windows`, `action`, `appearance` and `screenshot` aren't on headless, nor is `test smoke` (its
-  checks: `tools/dine test interpreter`).
+- `ui windows`, `action`, `appearance` and `screenshot` aren't on headless, nor is `test dine-ui` (its
+  checks: `tools/dine test app-ui`).
 - The app's data dir lives in the session dir and survives `fresh`.
 
 ## Interactive lldb
@@ -314,14 +314,14 @@ DINE_PREFIX=$PWD/out/linux/appdata \
 
 Third-party test APKs: `third_party/apks`, never committed (`docs/first-run.md` lists them).
 
-`linux build` holds a lock on the Linux builds; `test framework|apps|package|interpreter|native` and
-`ios build-atl` share it, so a build never runs beside them. Those runs, `ios run`, `test smoke`,
-`test interpreter --ios` and `test apps --ios` stop when a build dir is behind its sources
+`linux build` holds a lock on the Linux builds; `test app-code|apps|package|app-ui|native` and
+`ios build-atl` share it, so a build never runs beside them. Those runs, `ios run`, `test dine-ui`,
+`test app-ui --ios` and `test apps --ios` stop when a build dir is behind its sources
 (`ninja -n`) and name the build command to run.
 
 Run by hand, ATL's gtk build opens its window on WSLg (Wayland). On WSL `env.sh` sets
 `GALLIUM_DRIVER=llvmpipe`: with Mesa's d3d12 driver, a first frame with many textures (Flower
-Finder) hangs and the window never shows. `test interpreter|framework|apps|native
+Finder) hangs and the window never shows. `test app-ui|app-code|apps|native
 --gtk` and the [gtk debug target](#gtk-target) run it on a hidden display instead: a headless sway
 of their own (1920x1080, windows floating at ATL's size, no input devices) that nothing on the
 Windows desktop shows, closed when they finish. ART here builds with gcc for x86_64;
@@ -330,7 +330,7 @@ Windows desktop shows, closed when they finish. ART here builds with gcc for x86
 ## Tests
 
 `tests/README.md` describes the test worlds and every suite. The graded suites (`test runtime`,
-`test framework`, `test apps`, `test package`, `test interpreter`, `test native`, `test toolchain`)
+`test app-code`, `test apps`, `test package`, `test app-ui`, `test native`, `test toolchain`)
 exit 1 on a regression against the `expectations/` beside each suite; their rules:
 `tests/harness/README.md` "Baselines".
 

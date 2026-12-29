@@ -84,7 +84,7 @@ HALs and system apps, with one slot per kind:
   item). Which thread each framework needs is checked in its item.
 - Target: the item's section of a test APK (the `device` APK for `device`'s items), graded on
   headless against `none`'s answers and checked on the phone with `ios`: an ios row of the
-  interpreter suite (`tools/dine test interpreter --ios`) where the UI agent sees the result, by
+  app-ui suite (`tools/dine test app-ui --ios`) where the UI agent sees the result, by
   hand otherwise. gtk's answers depend on the machine (clipboard contents, `/dev/input`, portals, an
   IIO sensor), so a gtk row grades only that the sections run without a fault, and the answers are
   checked by hand. The gtk Gravity Defied smoke and the runtime suite keep passing.

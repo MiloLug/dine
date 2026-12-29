@@ -58,7 +58,7 @@ atl_headless_setup() {
 atl_headless_stage() {
   atl_headless_setup dine-atl-headless -Dprocess_mode=per-process
   meson compile -C "$BUILD/dine-atl-headless" -j "$JOBS"
-  # not built by default: the framework tests' --instrument runner
+  # not built by default: the app-code tests' --instrument runner
   meson compile -C "$BUILD/dine-atl-headless" -j "$JOBS" test_runner.jar
 }
 
@@ -98,7 +98,7 @@ for s in "${stages[@]}"; do
     art)      art_stage ;;
     opensles) meson_stage "$SRC/libopensles-standalone" ;;
     atl)      submodule dine-atl; meson_stage "$ROOT/dine-atl"
-              # not built by default: the --instrument runner of the framework tests' --gtk runs
+              # not built by default: the --instrument runner of the app-code tests' --gtk runs
               meson compile -C "$BUILD/dine-atl" -j "$JOBS" test_runner.jar ;;
     atl-headless) submodule dine-atl; atl_headless_stage ;;
     atl-headless-one) submodule dine-atl; atl_headless_one_stage ;;
