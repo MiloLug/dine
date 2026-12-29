@@ -27,10 +27,10 @@ from dine import cli, iosdrive
 from scenario import HEADLESS_ONE, Scenario, Start, close, ends, minimize, on, pause, renamed, restore, source, start, tap, wait
 
 OUT = ROOT / "out/probes/memory"
-WATCH = Start(source("watch"), "dev/dine/watch/MainActivity")
-ACTIVITY = "dev/dine/crash/CallbacksActivity"
+WATCH = Start(source("bystander"), "dev/dine/bystander/MainActivity")
+ACTIVITY = "dev/dine/crashes/CallbacksActivity"
 WARM = 4   # apps before the first count: what shared code keeps from its first use isn't an app's
-MOST = 23   # copies of the crash APK in Dine's dev bundle
+MOST = 23   # copies of the crashes APK in Dine's dev bundle
 IDLE = 12   # s: shared code's threads for a run leave after 10 s without work
 SAMPLE = 12   # jemalloc notes one allocation in 2^SAMPLE bytes
 LEAST = 3 * 2**SAMPLE   # bytes a stack must grow by to be shown: fewer than three notes can be chance
@@ -44,7 +44,7 @@ def apps(n: int, profile: Path) -> Scenario:
            "MALLOC_CONF": f"prof:true,lg_prof_sample:{SAMPLE},prof_prefix:{profile}"}
     steps = [wait("^watch ready$")]
     for k in range(1, n + 1):
-        steps += [on(1, minimize()), start(renamed(source("crash"), k), ACTIVITY, "crash"), wait("^crash callbacks ready$"),
+        steps += [on(1, minimize()), start(renamed(source("crashes"), k), ACTIVITY, "crash"), wait("^crash callbacks ready$"),
                   on(k + 1, close()), on(k + 1, ends(0)), on(1, restore())]
         for _ in range(2):   # what a finalizer let go is garbage in the second one
             steps += [on(1, tap("garbage")), wait("^watch garbage: all of it$")]
@@ -138,7 +138,7 @@ def phone(most: int) -> None:
     cli.on_phone("memory.py phone", atl=True)
     OUT.mkdir(parents=True, exist_ok=True)
     device = iosdrive.Phone()
-    run = iosdrive.Run(device, iosdrive.start_line("dev/watch.apk", WATCH.activity, "watch"), OUT / "phone.log")
+    run = iosdrive.Run(device, iosdrive.start_line("dev/bystander.apk", WATCH.activity, "bystander"), OUT / "phone.log")
 
     def then(request: str, line: str) -> str:
         n = len(run.snapshot())
@@ -157,10 +157,10 @@ def phone(most: int) -> None:
         for k in range(1, most + 1):
             time.sleep(1)
             then("minimize", "nav: container dismissed home")
-            then(iosdrive.start_line(f"dev/crash-{k}.apk", ACTIVITY, "crash"), "crash callbacks ready")
+            then(iosdrive.start_line(f"dev/crashes-{k}.apk", ACTIVITY, "crash"), "crash callbacks ready")
             time.sleep(1)
-            then(f"close dev/crash-{k}.apk", "nav: container dismissed exit")
-            then("restore dev/watch.apk", "nav: container shown watch")
+            then(f"close dev/crashes-{k}.apk", "nav: container dismissed exit")
+            then("restore dev/bystander.apk", "nav: container shown bystander")
             time.sleep(1)
             for _ in range(2):
                 left = then("garbage", "watch garbage: ")

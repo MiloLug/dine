@@ -6,6 +6,8 @@ from unittest import mock
 
 from dine import dineui
 from dine.dbg.targets.ios import parked_in_kernel
+from dine.paths import ROOT
+
 
 class DineUiTableTest(unittest.TestCase):
     def test_table_shape(self):
@@ -35,6 +37,28 @@ class DineUiTableTest(unittest.TestCase):
                     for rx in st.fail:
                         self.assertIsNone(re.search(rx, ok), f"{sc.name}: {after.title}: {ok!r} is forbidden by "
                                                              f"{st.title!r}")
+
+    def test_a_step_names_only_apps_that_dine_has(self):
+        view = (ROOT / "apps/Dine/Sources/Dine/Dev/AtlView.swift").read_text()
+        tiles = {m[2] or m[1] for m in re.finditer(r'tile\("([^"]+)".*?(?:title: "([^"]+)")?\)?$', view, re.M)}
+        for sc in dineui.table("Dine"):
+            started = [json.loads(st.control.removeprefix("start ")) for st in sc.steps if (st.control or "").startswith("start ")]
+            names = {s["title"] for s in started} | {st.tap for st in sc.steps if st.tap in tiles}
+            bundled = {s["apk"].removeprefix("dev/") for s in started}
+            for s in started:
+                source = re.sub(r"(-\d+)?\.apk$", "", s["apk"].removeprefix("dev/"))
+                self.assertTrue((ROOT / "dine-atl/tests/app-ui/apks" / source / "src" / f"{s['activity']}.java").exists(), s)
+            for st, after in zip(sc.steps, sc.steps[1:]):
+                if st.tap == "atl":
+                    self.assertIn(after.tap, tiles, f"{sc.name}: {after.title}")
+            for st in sc.steps:
+                with self.subTest(sc.name, step=st.title):
+                    for rx in st.ok:
+                        name = (re.match(r"nav: app (?:ended|ending) (.+?)(?: \d+)?$", rx) or re.match(r"nav: container shown (.+)", rx)
+                                or re.match(r"nav: (.+) runs already", rx))
+                        self.assertTrue(name is None or name[1] in names, rx)
+                    said = (st.says or "").replace("\\", "") + (st.control if (st.control or "").startswith(("close ", "restore ")) else "")
+                    self.assertLessEqual(set(re.findall(r"[\w-]+\.apk", said)), bundled)
 
     def test_fail_hit_reads_the_matched_condition(self):
         fail = ("art main threw", r"atl app main returned (?!0\b)")

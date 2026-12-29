@@ -266,7 +266,7 @@ void DevVmArgs(const std::string &resource_dir, std::string &boot_class_path, st
 }
 
 void DevAtlVmStarts() {
-  // the first layout's dump and the freed lines, for the phone's rows (demo:main-ios, views:main-ios)
+  // the first layout's dump and the freed lines, for the phone's rows (views:real-app-ios, views:main-ios)
   setenv("ATL_DUMP_VIEWTREE", "1", 1);
   AtlProbe("before vm");
   if (const char *seconds = getenv("DINE_HOLD_VM")) {

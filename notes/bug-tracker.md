@@ -574,7 +574,7 @@ throws as erroneous for the whole process. The app may catch its error, but ever
   thread (:=bug-tracker::ART-91=:). See
   :=bug-tracker::ART-77=: for a JNI error and :=bug-tracker::ART-78=: for classes that catch the error themselves.
 - Owner: :=multi-app::MA4=:.
-- A shared initializer runs no app code (`dine-0024-shared-initializers` for the boot jars, `initializers:early` for api-impl), so an app
+- A shared initializer runs no app code (`dine-0024-shared-initializers` for the boot jars, `isolation:initializers-early` for api-impl), so an app
   can't use up the stack reserve inside one.
 - What a fix takes: an allocation limit per app, so that the app that fills the heap is not the one that a shared initializer fails for,
   and a heap reserve that only shared initializers may use. The same error while a shared class is loaded or linked needs the same reserve.
@@ -1179,7 +1179,7 @@ that mixes the two in a dialog is off by the window's origin.
 - A `setView` toast draws under a presented plain alert.
 - A text toast whose app comes back to the front mid-toast stays hidden.
 - A toast made while the app is in the back shows once the app is in front, at its turn in the queue
-  (`android_widget_Toast.c`), and `windows:toast`'s absence check of it cannot fail.
+  (`android_widget_Toast.c`), and `popups:toast`'s absence check of it cannot fail.
 - On gtk a toast's label goes above an application overlay (AOSP keeps toasts under them).
 - A popup that goes with its removed dialog keeps its tree observers on the app window.
 - State: open; from :=atl-port::M6b3b=:'s Open line in `notes/done/atl-port.md`, not checked in code.
@@ -1497,7 +1497,7 @@ per frame.
 
 **On uikit a scroll node's pan can't be refused, and a child's `requestDisallowInterceptTouchEvent`
 never reaches it.** headless and Android's rules are carried (`ui_scroll_disallow_intercept`,
-`pan:main`); uikit's `ATLScrollView` is a `UIScrollView` whose pan takes a drag past the
+`input:pan`); uikit's `ATLScrollView` is a `UIScrollView` whose pan takes a drag past the
 slop from a child that asked for the whole gesture. `alwaysBounceVertical` is off for a vertical
 node, so one whose content fits starts no pan (UIScrollView leaves a fitting drag to the child:
 unverified on the phone); a horizontal node keeps `alwaysBounceHorizontal`, as
@@ -1525,7 +1525,7 @@ HorizontalScrollView takes a drag whatever its content.
   then disagree (uikit moves `bounds.origin`).
 - `can_target` is off on the GtkButton of a push or toggle control (`gtk/widgets.c`), so GTK's
   `:hover` styling is lost on controls (:=atl-port::M4b=:'s by-hand check).
-- The widgets APK's controls were never checked by hand for their look on gtk (:=atl-port::M4b=:'s Status:
+- The controls APK's controls were never checked by hand for their look on gtk (:=atl-port::M4b=:'s Status:
   "Not checked by hand"); a tap reaching Java, the shown checked state and the border dropped under
   a background (`gtk/widgets.c`, `button_set_has_background`) have no gtk run either (`linux smoke
   controls` is headless only; `input-gtk` doesn't reach them).
@@ -1649,7 +1649,7 @@ before the pan, and the pan changes no scroll that would align it again (AOSP's 
 dispatch one either). Where AOSP puts it is not settled here.
 - State: open; found 2026-11-21 (overhaul A7, the `PopupKeyboardActivity` golden), unchecked on the phone.
 - Repro: `keyboard-popup.viewtree` (`window panel 0,417`) and `keyboard-popup-pan.viewtree` (`window
-  panel 0,300`, the field at 323), `dine-atl/tests/app-ui/keyboard.py` (`keyboard:popupkeyboard`).
+  panel 0,300`, the field at 323), `dine-atl/tests/app-ui/keyboard/keyboard.py` (`keyboard:popupkeyboard`).
 - Where: `dine-atl/src/api-impl/android/widget/PopupWindow.java` (`alignToAnchor`),
   `src/api-impl/android/view/Window.java` (`updatePan`).
 
@@ -1687,7 +1687,7 @@ overlap the new frame (and the window a pan for the old one) until the `requestI
 `atlSetFrame` settles it. An `OnApplyWindowInsetsListener` or a global layout listener of a dialog
 reads the stale value; the window line of the dump is right after the next pass.
 - State: open; found 2026-11-21 (overhaul A7 correction round 1), not fixed.
-- Repro: `dine-atl/tests/app-ui/keyboard.py`, the rows after the comment naming :=bug-tracker::ATL-165=: (`dialogpan ime 65 ... top -45`,
+- Repro: `dine-atl/tests/app-ui/keyboard/keyboard.py`, the rows after the comment naming :=bug-tracker::ATL-165=: (`dialogpan ime 65 ... top -45`,
   then `ime 0 ... top 20`; the same for `dialogbottom`, `dialogtall`, `dialogover`, `dialogresize`).
 - Fix: clip the insets after the placement, in the pass that places the window, or place before dispatching.
 - Where: `dine-atl/src/api-impl/android/view/Window.java` (`dispatchInsets`, `atlSetFrame`),
@@ -1744,7 +1744,7 @@ key types nothing into it.** UIKit's first responder is then ATL's root view (UI
 `responder:<ATLView …> requiresKB:N`), so a key event goes to the key window and no text reaches
 the field; whether it reaches the view's `pressesBegan:` is unmeasured. Keys tagged with
 `UITextEffectsWindow` type nothing either. With the keyboard shown, the same keys type.
-- State: open; found 2026-11-25 with uidrive's `key` on the widgets APK's text activity (iOS 27.2).
+- State: open; found 2026-11-25 with uidrive's `key` on the text APK's activity (iOS 27.2).
 - Where: `dine-atl/src/backends/ui/uikit/` (the first responder once the keyboard hides).
 
 ### ATL-199
@@ -1796,7 +1796,7 @@ holds other values than AOSP's `core/res/res/values/config.xml` at android-secur
 
 ### ATL-208
 
-**glib's `loop_main_post` callbacks were seen out of posting order.** In the gtk `system:main` row,
+**glib's `loop_main_post` callbacks were seen out of posting order.** In the gtk `accounts:main` row,
 four deliveries posted from one main-thread callback (two for one count, then two for the next)
 ran as the first, the third, the fourth, then the second. `loop_main_post` adds a `g_idle_add`
 each; why they reorder was not looked into. A poster that assumes FIFO (one service's notices in
@@ -1861,7 +1861,7 @@ package's activity; implicit starts skip other packages until then.
 
 ### ATL-221
 
-**On gtk the `system` APK's `ByHandActivity` heard a clipboard change at its start with no copy.**
+**On gtk the `accounts` APK's `ByHandActivity` heard a clipboard change at its start with no copy.**
 `system: by-hand listener 1` showed once at the start of a WSLg run before any copy. The
 desktop-linux backend's first fill moves the count but calls no upcall: a delivery that reads the
 count after it, for another refresh's upcall, may count it as a change (a lead, unchecked).
@@ -2645,7 +2645,7 @@ The game logs `DISABLING SOUND!` and crashes in `SfxMan::PlayTone` on the player
 program with a `GtkDropDown` does the same (seen by the user 2026-12-25; microsoft/wslg issue 1299). Other desktops (sway) are fine.
 - State: open upstream. A new `wl_surface` for each opening was tried on 2026-12-25 and is no cure. What is left on our side is a list drawn
   inside the window, which isn't planned.
-- Not bugs, though both looked so by hand in `widgets.apk`'s `PickersActivity`: the test switches off "Venus" (no hover, no pick), and the slider
+- Not bugs, though both looked so by hand in `controls.apk`'s `PickersActivity`: the test switches off "Venus" (no hover, no pick), and the slider
   once it is past 8.
 
 ### ATL-456
@@ -2924,8 +2924,8 @@ java.lang.IllegalStateException: ...". The app ends either way. Only the creatio
     without the exception's text (`LoadedApk.java` 1561)
   - `ContentProvider.onCreate`: "Unable to get provider <class>" (6987), :=bug-tracker::ATL-498=:
   - `JobServiceEngine`'s `onStartJob` and `onStopJob`: a `RuntimeException` made of the exception alone (`JobServiceEngine.java` 112)
-- Rows that expect the bare text: `crash:create`, `start`, `resume`, `pause`, `destroy`, each `crash:beside-` row of these and `crash:twenty`;
-  `ends:crash-application`, `crash-create`, `crash-resume`; `failures:crash-main`, `crash-desktop-main`.
+- Rows that expect the bare text: `crashes:create`, `start`, `resume`, `pause`, `destroy`, each `crashes:beside-` row of these and `crashes:twenty`;
+  `exits:crash-application`, `crash-create`, `crash-resume`; `crashes:window-main`, `window-desktop-main`.
 - Where: `dine-atl/src/api-impl/android/app/Activity.java`, `dine-atl/src/shared/activity.c`, `dine-atl/src/shared/startup.c`,
   `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` (`unable` makes the words).
 - State: open (:=MA3::T14=:, 2026-12-27).
@@ -2949,9 +2949,9 @@ java.lang.IllegalStateException: ...". The app ends either way. Only the creatio
 **A provider whose `onCreate` or constructor fails is logged, and the app starts without it.** Android ends the app: "Unable to get provider
 <class>: <exception>" (`ActivityThread.installProvider`). In ATL an app may start only because of this, for example when a provider needs
 something ATL lacks; no such app is known: no kept log of an app has the line.
-- State: open (:=MA3::T14=:, 2026-12-27; answer 9 keeps it logged). `ends:exit-provider` and the note in `tests/app-ui/ends.py` show it.
+- State: open (:=MA3::T14=:, 2026-12-27; answer 9 keeps it logged). `exits:exit-provider` and the note in `tests/app-ui/exits/exits.py` show it.
 - Where: `dine-atl/src/api-impl/android/atl/ATLProvider.java`.
-- Fix: `throw ATLLoadedApp.unable("get provider " + className, e)`, once the apps at hand start with it; the row `ends:crash-provider` then exists.
+- Fix: `throw ATLLoadedApp.unable("get provider " + className, e)`, once the apps at hand start with it; the row `exits:crash-provider` then exists.
 
 ### ATL-499
 
@@ -3035,7 +3035,7 @@ throws the NullPointerException on `setAllowRunningAsynchronously`. `AnimatorSet
 keeps a line whole on the way there: `println` writes the text and the line's end one after the other, and each app has a `System.out` and
 `System.err` of its own, so no lock covers two of them. A person who reads the log meets it too: the error text of one app runs into another's
 line. On Android each app is a process of its own.
-- Seen 2026-12-28 on the phone, once in three runs of `app-ui --ios`: `crash:twenty` failed on "crash in the
+- Seen 2026-12-28 on the phone, once in three runs of `app-ui --ios`: `crashes:twenty` failed on "crash in the
   handlerdrawablefreed: record". The other line there is a test hook's; the fault is in the sharing, not in the test.
 - State: open. That two apps cut each other's lines is by reading.
 - Where: `dine-art/libcore/ojluni/src/main/java/java/io/PrintStream.java` `write(String)`, `newLine` (each flushes);
@@ -3190,7 +3190,7 @@ afterwards.
   FAILED` with the same message, on the first request after a relaunch whose own `ls` wait had
   reached the agent; not in the 8 `atl-installer` runs after it. Seen on 2026-11-29 in `tools/dine
   test app-ui --ios` (TS3): `controls:main-ios: uidrive `settle`: no usbmux connection to the
-  app within 8s`, and twice more in the 10 min after it (`controls:main-ios`, `dialog:alerts-ios`);
+  app within 8s`, and twice more in the 10 min after it (`controls:main-ios`, `dialogs:alerts-ios`);
   none in the about 390 ios rows before. Each time the capture got no syslog line from any process
   for 10-12 s around the failed connect (the debug server's events.jsonl): a device-link stall,
   unconfirmed.
@@ -3364,11 +3364,11 @@ installed.
 
 ### TOOL-40
 
-**`nav:immersive-ios` activates right after a log wait, with no wait for the screen.** Its
-`activate("windowed")` follows `nav: container shown nav` with no `shows`, the shape that failed
-`windows:popup-ios` (:=bug-tracker::TOOL-36=:, fixed by a `shows` first).
+**`screen:immersive-ios` activates right after a log wait, with no wait for the screen.** Its
+`activate("windowed")` follows `nav: container shown screen` with no `shows`, the shape that failed
+`popups:popup-ios` (:=bug-tracker::TOOL-36=:, fixed by a `shows` first).
 - State: unchecked: it passed in every run (:=M7c::T4=:'s reading).
-- Where: `dine-atl/tests/app-ui/nav.py` (`immersive-ios`).
+- Where: `dine-atl/tests/app-ui/screen/bars.py` (`immersive-ios`).
 
 ### TOOL-42
 
@@ -3386,7 +3386,7 @@ true` where it wants `done cut`: the stop came before the end of the utterance i
 - State: open; seen once (2026-12-23, :=M7d::T8=:); alone the row passed 6 of 6. The native test
   `media-speech` failed beside other suites too, once each in :=M7e::T3=:, :=M7e::T10=: and :=M7e::T12=:
   (2026-12-24), and passed alone.
-- Where: `dine-atl/tests/app-ui/media.py` (`speech`), the media APK's `SpeechActivity`.
+- Where: `dine-atl/tests/app-ui/media/media.py` (`speech`), the media APK's `SpeechActivity`.
 - Workaround: run the row alone before calling it a regression.
 
 ### TOOL-44
@@ -3444,12 +3444,12 @@ app's `libc.so` and `libstdc++.so` are looked up among the host's libraries.
 
 ### TOOL-53
 
-**app-ui `dialog:choice` fails now and then on gtk.** It failed once each for the authors of the rooms P11 and Z and
+**app-ui `dialogs:choice` fails now and then on gtk.** It failed once each for the authors of the rooms P11 and Z and
 passed on the rerun. In room P11 the log had `choice single 2` and no `choice single shown 0`.
 - State: open, the cause not looked for. Found 2026-12-25 (:=GPL-parallel::P12=:). Again 2026-12-26 (:=MA3::T3=:), once in the
-  whole `--gtk` run, then 6 of 6 runs of `-f '^dialog:'` passed; that log ends with `no scripted answer for "Pick one"` after
+  whole `--gtk` run, then 6 of 6 runs of `-f '^dialogs:'` passed; that log ends with `no scripted answer for "Pick one"` after
   `choice single 2`. The same in both points on 2026-12-28 (:=MA3::T20=:), then 6 of 6 of the row alone.
-- Where: `dine-atl/tests/app-ui/dialog.py`.
+- Where: `dine-atl/tests/app-ui/dialogs/dialogs.py`.
 
 ### TOOL-54
 

@@ -31,11 +31,12 @@ for f in "${real[@]}"; do
   [[ -f $f ]] || { echo "missing $f: docs/first-run.md lists the APKs" >&2; exit 1; }
 done
 apks=()
-for name in looper dialog nav views widgets windows device system shell media process failures initializers crash ends fail hang watch; do
+for name in dialogs popups keyboard text controls views input screen graphics activities sharing media device background threads isolation \
+            isolation-initializers accounts crashes crashes-native crashes-report hangs exits bystander; do
   apk="$ROOT/out/tests/apks/$name.apk"
   copies=0
-  [[ $name != initializers ]] || copies=2
-  [[ $name != crash ]] || copies=23   # crash.py's `twenty`: a package each, as a VM starts one once (:=multi-app::MA4=:)
+  [[ $name != isolation-initializers ]] || copies=2
+  [[ $name != crashes ]] || copies=23   # crashes.py's `twenty`: a package each, as a VM starts one once (:=multi-app::MA4=:)
   python3 "$HARNESS/apk.py" "$ROOT/dine-atl/tests/app-ui/apks/$name" "$apk" --atl "$ROOT/out/linux/build/dine-atl" --copies "$copies"
   apks+=("$apk")
   for ((i = 1; i <= copies; i++)); do apks+=("${apk%.apk}-$i.apk"); done

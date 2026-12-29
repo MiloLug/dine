@@ -44,7 +44,7 @@ is in one file only.
   `atl vm ready`), the start of each app that the apps suite expects to pass with the VM there (from Dine's `atl app
   start` line to `onResume` and to the first layout), and the start of a second app beside the first one. In a
   file with `vm created` in place of `vm made` the times count from the tap, with the VM's creation in them.
-- `scroll` starts `ScrollSpeedActivity` of the `widgets` test APK, a list that scrolls itself by the same
+- `scroll` starts `ScrollSpeedActivity` of the `input` test APK, a list that scrolls itself by the same
   step in each of 1200 frames after a warm-up. The next step waits for the draw pass of the one before,
   so a slower build does the same work. Per frame:
   - `app thread …`: the app's main thread, which runs the interpreter. Its instructions judge a change to

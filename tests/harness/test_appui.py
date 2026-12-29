@@ -21,8 +21,8 @@ from scenario import (GTK, HEADLESS, HEADLESS_ONE, IOS, Failed, Scenario, Start,
                       restore, seek, settle, shows, source, start, state, strip, tag, tap, text, third_party, touch,
                       tree, unsupported, wait)
 
-SC = Start(source("nav"), "dev/dine/nav/MainActivity")
-SC2 = Start(source("widgets"), "dev/dine/widgets/TextActivity")
+SC = Start(source("activities"), "dev/dine/activities/MainActivity")
+SC2 = Start(source("text"), "dev/dine/text/TextActivity")
 
 
 class Fake:
@@ -139,7 +139,7 @@ class MatcherTest(unittest.TestCase):
 
 SUITE_A = """
 from scenario import Scenario, Start, expect, source
-S = Start(source("nav"), "dev/dine/nav/MainActivity")
+S = Start(source("activities"), "dev/dine/activities/MainActivity")
 SCENARIOS = [Scenario("x", S, [expect("nav: A")]), Scenario("y", S, [])]
 """
 
@@ -152,13 +152,25 @@ class RunnerTest(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def module(self, path: str, text: str) -> None:
+        (self.dir / path).parent.mkdir(exist_ok=True)
+        (self.dir / path).write_text(text)
+
     def test_load_names_rows(self):
-        (self.dir / "a.py").write_text(SUITE_A)
-        self.assertEqual(sorted(appui.load(self.dir)), ["a:x", "a:y"])
+        self.module("a/one.py", SUITE_A)
+        self.module("b/one.py", SUITE_A)
+        self.module("goldens/tool.py", "a folder that is no area")
+        self.assertEqual(sorted(appui.load(self.dir)), ["a:x", "a:y", "b:x", "b:y"])
 
     def test_load_rejects_duplicates(self):
-        (self.dir / "a.py").write_text(SUITE_A.replace('"y"', '"x"'))
-        with self.assertRaisesRegex(SystemExit, "two scenarios named x"):
+        self.module("a/one.py", SUITE_A.replace('"y"', '"x"'))
+        with self.assertRaisesRegex(SystemExit, "a second scenario a:x"):
+            appui.load(self.dir)
+
+    def test_load_rejects_duplicates_across_an_areas_modules(self):
+        self.module("a/one.py", SUITE_A)
+        self.module("a/two.py", SUITE_A)
+        with self.assertRaisesRegex(SystemExit, r"two\.py: a second scenario a:x"):
             appui.load(self.dir)
 
     def row(self, script: str):
@@ -528,17 +540,17 @@ class TargetsTest(unittest.TestCase):
             run([touch("down", 0, kept("gone"))], [])
 
     def test_golden_of_selected_lines(self):
-        pattern = r"^displaylist:.*|widgets draw .*"
-        log = ["displaylist: a", "I/widgets (    1): widgets draw 1", "I/widgets (    1): widgets other"]
+        pattern = r"^displaylist:.*|graphics draw .*"
+        log = ["displaylist: a", "I/graphics (    1): graphics draw 1", "I/graphics (    1): graphics other"]
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "d.list"
-            path.write_text("displaylist: a\nwidgets draw 1\n")
+            path.write_text("displaylist: a\ngraphics draw 1\n")
             run([ends(0), golden("d.list", pattern)], log, out=(), status=0, goldens=Path(d))
-            path.write_text("displaylist: b\nwidgets draw 1\n")
+            path.write_text("displaylist: b\ngraphics draw 1\n")
             with self.assertRaisesRegex(Failed, r"d\.list differs from the run's lines"):
                 run([ends(0), golden("d.list", pattern)], log, out=(), status=0, goldens=Path(d))
             run([ends(0), golden("d.list", pattern)], log, out=(), status=0, goldens=Path(d), update=True)
-            self.assertEqual(path.read_text(), "displaylist: a\nwidgets draw 1\n")
+            self.assertEqual(path.read_text(), "displaylist: a\ngraphics draw 1\n")
 
     def test_ends_fails_a_class_line_after_the_steps(self):
         with self.assertRaisesRegex(Failed, 'got "nav: b" after the last step'):
@@ -554,7 +566,7 @@ class TargetsTest(unittest.TestCase):
                                           "gdkkey down 65289 23 0", "state name", "settle 3000", "dump"])
 
     def test_wrap(self):
-        start = Start(source("windows"), "dev/dine/windows/KeyboardDialogActivity", wrap=("dbus-run-session", "--"))
+        start = Start(source("keyboard"), "dev/dine/keyboard/KeyboardDialogActivity", wrap=("dbus-run-session", "--"))
         self.assertEqual(appui.command((start,), Path("apks"))[:3],
                          ["dbus-run-session", "--", "./android-translation-layer"])
 
@@ -614,7 +626,7 @@ class SeveralAppsTest(unittest.TestCase):
             with self.assertRaisesRegex(Failed, "names no activity"):
                 session.send(start(SC2.apk))
             session._log.close()
-        self.assertEqual(sent, [f"start {SC2.activity} apks/widgets.apk"])
+        self.assertEqual(sent, [f"start {SC2.activity} apks/text.apk"])
 
     def test_apps_of_a_tuple_start_together(self):
         self.assertEqual(Scenario("s", (SC, SC2), [back()]).for_target(HEADLESS_ONE).steps, [back()])
@@ -662,8 +674,8 @@ class SeveralAppsTest(unittest.TestCase):
 
     def test_command_line(self):
         self.assertEqual(appui.command((dataclasses.replace(SC, back=True), SC2), Path("apks")),
-                         ["./android-translation-layer", "-c", "-b", "apks/nav.apk", "-l", SC.activity,
-                          "-l", SC2.activity, "apks/widgets.apk", "-X", "-Xint"])
+                         ["./android-translation-layer", "-c", "-b", "apks/activities.apk", "-l", SC.activity,
+                          "-l", SC2.activity, "apks/text.apk", "-X", "-Xint"])
 
     def test_the_one_process_run_compiles_against_the_headless_jars(self):
         s = appui.setup(HEADLESS_ONE)
@@ -673,22 +685,22 @@ class SeveralAppsTest(unittest.TestCase):
         with mock.patch.object(appui.apk, "build") as build:
             appui.build_apks(rows, s)
         self.assertEqual({(c.args[0].name, c.kwargs["atl"]) for c in build.call_args_list},
-                         {("nav", s.java), ("widgets", s.java)})
+                         {("activities", s.java), ("text", s.java)})
 
     def test_renamed_copies_are_built_with_their_source(self):
         s = appui.setup(HEADLESS_ONE)
         copy = scenario.renamed(SC.apk, 2)
-        self.assertEqual((copy.name, copy.package, copy.bundled), ("nav-2", f"{SC.apk.package}.n2", "dev/nav-2.apk"))
+        self.assertEqual((copy.name, copy.package, copy.bundled), ("activities-2", f"{SC.apk.package}.n2", "dev/activities-2.apk"))
         rows = {"a:s": Scenario("s", SC2, [start(copy, SC.activity)], targets=("headless-one",))}
         with mock.patch.object(appui.apk, "build") as build:
             appui.build_apks(rows, s)
         self.assertEqual({c.args[1].name: c.kwargs["copies"] for c in build.call_args_list},
-                         {"nav.apk": {copy.package: s.apks / "nav-2.apk"}, "widgets.apk": {}})
+                         {"activities.apk": {copy.package: s.apks / "activities-2.apk"}, "text.apk": {}})
 
 
 class IosFormatTest(unittest.TestCase):
     def test_ios_verbs(self):
-        steps = [start(source("widgets"), "dev/dine/widgets/TextActivity", "text"), on(1, restore()), restore(),
+        steps = [start(source("text"), "dev/dine/text/TextActivity", "text"), on(1, restore()), restore(),
                  declined("Yes"), tap("enter"), drag((195, 650), (195, 250), 300), press("return"), appearance("dark"),
                  activate("PUSH"), insert("name", "hi"), shows("PUSH"), gone("move"), back(), minimize()]
         self.assertIsNone(unsupported(Scenario("s", SC, steps, targets=("ios",)), IOS))
@@ -702,7 +714,7 @@ class IosFormatTest(unittest.TestCase):
         sc = Scenario("s", SC, steps[:8] + steps[11:12], targets=("ios",))
         scenario.play(sc, Rec(Stream.of(["viewtree: end"] * 2), []), Path("/x"), Path("/x"), time.monotonic() + 5, False)
         self.assertEqual([(c.verb, c.args) for c in sent], [
-            ("start", (source("widgets"), "dev/dine/widgets/TextActivity", "text")), ("restore", ()),
+            ("start", (source("text"), "dev/dine/text/TextActivity", "text")), ("restore", ()),
             ("restore", ()), ("declined", ("Yes",)), ("tap", ("enter",)), ("drag", (195, 650, 195, 250, 300)),
             ("press", ("return",)), ("appearance", ("dark",)), ("ls", ()), ("dump", ()), ("dump", ())])
 
@@ -742,8 +754,8 @@ class IosFormatTest(unittest.TestCase):
             run([field("name", "ho", timeout=0.3)], [], replies=ls)
 
     def test_bundled_paths(self):
-        self.assertEqual([a.bundled for a in (source("widgets"), third_party("demo_app.apk"), package_fixture("driver"))],
-                         ["dev/widgets.apk", "dev/demo_app.apk", "dev/package/driver.apk"])
+        self.assertEqual([a.bundled for a in (source("text"), third_party("demo_app.apk"), package_fixture("driver"))],
+                         ["dev/text.apk", "dev/demo_app.apk", "dev/package/driver.apk"])
 
     def test_target_faults_are_allowable(self):
         lines = ["atl: no VM: why"]
@@ -848,7 +860,7 @@ class IosSessionTest(unittest.TestCase):
                    "frames": [[0, 0, 10, 10], [10, 20, 100, 40], [0, 100, 50, 20]]}
         self.result = True
         self.settles, self.settled_at = iter(()), []
-        self.front, self.windows = "dev/nav.apk", []
+        self.front, self.windows = "dev/activities.apk", []
 
         def control(line, timeout=10):
             self.sent.append(line)
@@ -859,7 +871,7 @@ class IosSessionTest(unittest.TestCase):
                 return {"ok": True, "windows": self.windows}
             if line == "apps":
                 return {"ok": True, "apps": [{"apk": a, "name": a, "front": a == self.front}
-                                             for a in ("dev/nav.apk", "dev/widgets.apk")]}
+                                             for a in ("dev/activities.apk", "dev/text.apk")]}
             if line.startswith("dump"):
                 self.phone.app("viewtree: end")
                 self.phone.app("artbridge: dump done")
@@ -885,14 +897,14 @@ class IosSessionTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def row(self, steps, classes=(tag("nav"),), start=None, work="w", target=QUICK_IOS, **kw):
-        sc = Scenario("s", start or Start(source("nav"), "dev/dine/nav/MainActivity", env={"A": "1"}), steps,
+        sc = Scenario("s", start or Start(source("activities"), "dev/dine/activities/MainActivity", env={"A": "1"}), steps,
                       lines=classes, targets=("ios",), **kw)
         return appui.run_row("a:s", sc, target, self.dir / work, Path("x.apk"), self.dir, False)
 
     def test_starts_its_apk_through_the_control(self):
         self.assertEqual(self.row([]), ("a:s", "pass", None))
         self.assertEqual(json.loads(self.sent[0].removeprefix("start ")),
-                         {"apk": "dev/nav.apk", "activity": "dev/dine/nav/MainActivity", "title": "nav"})
+                         {"apk": "dev/activities.apk", "activity": "dev/dine/activities/MainActivity", "title": "activities"})
         self.assertEqual(self.sent[1:], ["dump"])
 
     def test_reads_the_launched_pids_lines_of_its_subsystem(self):
@@ -912,24 +924,24 @@ class IosSessionTest(unittest.TestCase):
         self.assertEqual(self.sent[1:], ["back", "minimize", "restore", "wait", "close", "dump"])
 
     def test_verbs_name_their_app(self):
-        self.assertEqual(self.row([minimize(), start(source("widgets"), "a/B", "t"), on(2, minimize()), on(1, restore()),
+        self.assertEqual(self.row([minimize(), start(source("text"), "a/B", "t"), on(2, minimize()), on(1, restore()),
                                    on(2, dump())])[1], "pass")
-        self.assertEqual(self.sent[1], "minimize dev/nav.apk")
+        self.assertEqual(self.sent[1], "minimize dev/activities.apk")
         self.assertEqual(self.sent[2], "settled")   # the start waits for the first app's container to go
         self.assertEqual(json.loads(self.sent[3].removeprefix("start ")),
-                         {"apk": "dev/widgets.apk", "activity": "a/B", "title": "t"})
-        self.assertEqual(self.sent[4:], ["minimize dev/widgets.apk", "restore dev/nav.apk", "dump dev/widgets.apk",
-                                         "dump dev/nav.apk", "dump dev/widgets.apk"])
+                         {"apk": "dev/text.apk", "activity": "a/B", "title": "t"})
+        self.assertEqual(self.sent[4:], ["minimize dev/text.apk", "restore dev/activities.apk", "dump dev/text.apk",
+                                         "dump dev/activities.apk", "dump dev/text.apk"])
 
     def test_input_for_an_app_that_isnt_in_front_fails_the_row(self):
-        self.front = "dev/widgets.apk"
-        steps = [minimize(), start(source("widgets"))]
+        self.front = "dev/text.apk"
+        steps = [minimize(), start(source("text"))]
         self.assertEqual(self.row([*steps, on(2, activate("PUSH"))])[1], "pass")
         self.asked.clear()
         name, status, problem = self.row([*steps, on(1, activate("PUSH"))], work="w2")
-        self.assertIn("activate for app 1, dev/nav.apk, but dev/widgets.apk is in front", problem)
+        self.assertIn("activate for app 1, dev/activities.apk, but dev/text.apk is in front", problem)
         self.assertEqual(self.asked, [])
-        name, status, problem = self.row([on(2, minimize()), start(source("widgets"))], work="w3")
+        name, status, problem = self.row([on(2, minimize()), start(source("text"))], work="w3")
         self.assertIn("app 2 hasn't started", problem)
 
     def test_dines_own_window_takes_a_tap_with_no_app_in_front(self):
@@ -942,7 +954,7 @@ class IosSessionTest(unittest.TestCase):
             if line.startswith("gesture"):
                 self.phone.app("window: none open")
             return ask(line, timeout)
-        steps = [minimize(), start(source("widgets"))]
+        steps = [minimize(), start(source("text"))]
         with mock.patch.object(appui.IosSession, "request", staticmethod(request)):
             self.assertEqual(self.row([*steps, *close_window()]), ("a:s", "pass", None))
         self.assertEqual([a for a in self.asked if a.startswith("gesture")], [uidrive.client.gesture_line([[(60, 40, 0), (60, 40, 60)]])])
@@ -965,11 +977,11 @@ class IosSessionTest(unittest.TestCase):
         with mock.patch.object(appui.IosSession, "control", staticmethod(control)):
             self.assertEqual(self.row([], start=(SC, SC2)), ("a:s", "pass", None))
         self.assertEqual([l.split(" {")[0] for l in self.sent],
-                         ["start", "minimize dev/nav.apk", "settled", "start", "dump dev/nav.apk", "dump dev/widgets.apk"])
+                         ["start", "minimize dev/activities.apk", "settled", "start", "dump dev/activities.apk", "dump dev/text.apk"])
 
     def test_an_apps_end_is_read_by_its_name(self):
-        steps = [minimize(), start(source("widgets"), None, "t"), on(1, ends(0))]
-        for line, problem in (("nav: app ended nav 0", None), ("nav: app ended nav 10", "app 1 ended with status 10, want 0"),
+        steps = [minimize(), start(source("text"), None, "t"), on(1, ends(0))]
+        for line, problem in (("nav: app ended activities 0", None), ("nav: app ended activities 10", "app 1 ended with status 10, want 0"),
                               ("nav: app ended t 0", "before the end of app 1")):
             starts = []
             def control(sent, timeout=10):
@@ -1082,26 +1094,26 @@ class IosSessionTest(unittest.TestCase):
         def control(line, timeout=10):
             self.sent.append(line)
             if line.startswith("start") and len(self.sent) == 3:
-                self.phone.app("nav: app ending nav")   # the first app ends, the second runs
-                self.phone.app("nav: app ended nav 0")
+                self.phone.app("nav: app ending activities")   # the first app ends, the second runs
+                self.phone.app("nav: app ended activities 0")
                 self.phone.app("nav: container dismissed exit")
                 time.sleep(0.2)
                 self.phone.app("I/nav     (1): nav: second")
-                self.phone.app("nav: app ending widgets")
-                self.phone.app("nav: app ended widgets 3")
+                self.phone.app("nav: app ending text")
+                self.phone.app("nav: app ended text 3")
                 self.phone.app("nav: container dismissed exit")
             return {"ok": True, "settled": True}
         with mock.patch.object(appui.IosSession, "control", staticmethod(control)):
             t = time.monotonic()
-            self.assertEqual(self.row([start(source("widgets")), expect("nav: second"), ends(3)]),
+            self.assertEqual(self.row([start(source("text")), expect("nav: second"), ends(3)]),
                              ("a:s", "pass", None))
             self.assertLess(time.monotonic() - t, 1.5)
 
     def test_ends_two_seconds_after_the_end_without_a_container(self):
         def control(line, timeout=10):
             self.sent.append(line)
-            self.phone.app("nav: app ending nav")
-            self.phone.app("nav: app ended nav 0")
+            self.phone.app("nav: app ending activities")
+            self.phone.app("nav: app ended activities 0")
             return {"ok": True}
         with mock.patch.object(appui.IosSession, "control", staticmethod(control)):
             t = time.monotonic()
@@ -1111,7 +1123,7 @@ class IosSessionTest(unittest.TestCase):
     def test_ends_with_a_container_that_went_before(self):
         def control(line, timeout=10):
             self.sent.append(line)
-            for text in ("nav: app ending nav", "nav: container dismissed exit", "nav: app ended nav 0"):
+            for text in ("nav: app ending activities", "nav: container dismissed exit", "nav: app ended activities 0"):
                 self.phone.app(text)
             return {"ok": True}
         with mock.patch.object(appui.IosSession, "control", staticmethod(control)):
@@ -1142,8 +1154,8 @@ class IosSessionTest(unittest.TestCase):
     def test_a_dine_that_died_after_its_app_ended_fails_the_row(self):
         def control(line, timeout=10):
             self.sent.append(line)
-            self.phone.app("nav: app ending nav")
-            self.phone.app("nav: app ended nav 0")
+            self.phone.app("nav: app ending activities")
+            self.phone.app("nav: app ended activities 0")
             self.phone.app("nav: container dismissed exit")
             self.phone.is_dead = True
             return {"ok": True}
@@ -1155,8 +1167,8 @@ class IosSessionTest(unittest.TestCase):
     def test_lines_after_the_end_reach_the_faults(self):
         def control(line, timeout=10):
             self.sent.append(line)
-            self.phone.app("nav: app ending nav")
-            self.phone.app("nav: app ended nav 0")
+            self.phone.app("nav: app ending activities")
+            self.phone.app("nav: app ended activities 0")
             self.phone.app("nav: container dismissed exit")
             threading.Timer(0.1, self.phone.app, ("Runtime aborting...",)).start()
             return {"ok": True}
@@ -1288,11 +1300,11 @@ class SuiteTest(unittest.TestCase):
 
     def test_rows_catch_the_lines_they_forbid(self):
         rows = appui.load(appui.SUITE)
-        for line, names in (("I/ends    (3031982): ends ready", r"ends:(closed-(prepare|bound|join|looper|application|activity)"
+        for line, names in (("I/ends    (3031982): ends ready", r"exits:(closed-(prepare|bound|join|looper|application|activity)"
                                                                 r"|(crash|exit)-(attach|provider|application|constructor|create|resume))"),
-                            ("I/ends    (3031982): ends went on after its exit", "ends:(exit|status|both|garbage-exited|hooks-ios)"),
-                            ("I/ends    (3031982): ends hook runs", "ends:(halt|kill)-ios"),
-                            ("I/crash   (3031982): crash hook ran", "crash:(beside-)?(create|builtin-hook)|crash:twenty")):
+                            ("I/ends    (3031982): ends went on after its exit", "exits:(exit|status|both|garbage-exited|hooks-ios)"),
+                            ("I/ends    (3031982): ends hook runs", "exits:(halt|kill)-ios"),
+                            ("I/crash   (3031982): crash hook ran", "crashes:(beside-)?(create|builtin-hook)|crashes:twenty")):
             found = [name for name in rows if re.fullmatch(names, name)]
             self.assertTrue(found, names)
             for name in found:
@@ -1301,9 +1313,9 @@ class SuiteTest(unittest.TestCase):
 
     def test_dines_bundle_has_each_renamed_copy(self):
         script = (scenario.ROOT / "tools/libexec/build-ios-dev.sh").read_text()
-        copies = {name: int(n) for name, n in re.findall(r"!= (\w+) \]\] \|\| copies=(\d+)", script)}
+        copies = {name: int(n) for name, n in re.findall(r"!= ([\w-]+) \]\] \|\| copies=(\d+)", script)}
         used = {a.bundled for sc in appui.load(appui.SUITE).values() if "ios" in sc.targets for a in sc.apks}
-        self.assertEqual({b for b in used if b and re.fullmatch(r"dev/\w+-\d+\.apk", b)},
+        self.assertEqual({b for b in used if b and re.fullmatch(r"dev/[\w-]+-\d+\.apk", b)},
                          {f"dev/{name}-{n}.apk" for name, last in copies.items() for n in range(1, last + 1)})
 
     def test_each_ios_system_verb_waits_for_what_it_did(self):

@@ -14,9 +14,11 @@ from typing import Any, Callable, Protocol, Sequence
 from common import ROOT
 from dine.viewtree import Tree
 
-APKS = ROOT / "dine-atl/tests/app-ui/apks"         # the test APKs' sources
+SUITE = ROOT / "dine-atl/tests/app-ui"
+APKS = SUITE / "apks"         # the test APKs' sources
 PACKAGE = ROOT / "dine-atl/tests/package"
-GOLDENS = ROOT / "dine-atl/tests/app-ui/goldens"   # the files scenarios compare against
+GOLDENS = SUITE / "goldens"   # the files scenarios compare against
+PRIVATE_BUS = SUITE / "private-bus.conf"   # of a row that needs a D-Bus session bus of its own
 TIMEOUT = 60        # s a row may take
 LINE_TIMEOUT = 30   # s of quiet before a wanted line fails
 FAULTS = re.compile(r"^\tat |UnsatisfiedLinkError|JNI DETECTED ERROR|Runtime aborting|FATAL EXCEPTION"

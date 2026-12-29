@@ -7,7 +7,7 @@ import OSLog
 
 private let log = Logger(subsystem: "dev.dine.Dine", category: "art")
 
-/// The atl tiles' and the dev control's start of a bundled APK (`dev/widgets.apk`) in ATL's VM: false
+/// The atl tiles' and the dev control's start of a bundled APK (`dev/text.apk`) in ATL's VM: false
 /// when it didn't reach the navigator (its log line says why). `scenario`: the driver app's
 /// DINE_TEST_SCENARIO, whose fixtures are the APKs beside it. `runner`: an Instrumentation's class, run in place of
 /// an activity.

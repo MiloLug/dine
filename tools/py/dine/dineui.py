@@ -12,7 +12,7 @@ import uidrive.client
 
 from . import ios, iosdrive
 from .dbg import agent, client
-from .paths import DineError
+from .paths import ROOT, DineError
 
 
 @dataclass
@@ -68,7 +68,7 @@ LEFT_DOWN_SHORT = (f"@{LEFT},300", f"@{LEFT},370", 700)
 RIGHT_IN = (f"@{RIGHT},400", "@300,400", 300)
 RIGHT_IN_SHORT = (f"@{RIGHT},400", "@350,400", 500)
 RIGHT_DOWN = (f"@{RIGHT},300", f"@{RIGHT},420", 300)
-# the nav APK's B excludes 200-540 px of its window's right edge: 114-227 pt on the screen
+# the activities APK's B excludes 200-540 px of its window's right edge: 114-227 pt on the screen
 RIGHT_IN_EXCLUDED = (f"@{RIGHT},170", "@300,170", 300)
 SHEET_DOWN = ("@195,67", "@195,800", 300)  # the apps list's sheet, from just under its top (47 pt)
 
@@ -104,21 +104,23 @@ def codes(*shown: str) -> str:
 
 
 def start(name: str, activity: str, title: str) -> str:
-    """The dev control's start of a test APK."""
-    return iosdrive.start_line(f"dev/{name}.apk", f"dev/dine/{name.partition('-')[0]}/{activity}", title)
+    """The dev control's start of a test APK, or of its n-th copy <name>-<n>."""
+    manifest = ROOT / "dine-atl/tests/app-ui/apks" / re.sub(r"-\d+$", "", name) / "AndroidManifest.xml"
+    package = re.search(r'package="([^"]+)"', manifest.read_text())[1]
+    return iosdrive.start_line(f"dev/{name}.apk", f"{package.replace('.', '/')}/{activity}", title)
 
 
 def crash(n: int, activity: str) -> str:
-    """An activity of the crash APK's n-th copy: a VM starts a package once (:=multi-app::MA4=:)."""
-    return start(f"crash-{n}", activity, f"crash {n}")
+    """An activity of the crashes APK's n-th copy: a VM starts a package once (:=multi-app::MA4=:)."""
+    return start(f"crashes-{n}", activity, f"crash {n}")
 
 
 HOME = Step("Home", action="Home", ok=("nav: container dismissed home", "nav: launcher root"), ui=("Add App",), timeout=QUICK)
 CLOSE = Step("Close", tap="Close", ok=("window: none open",), timeout=QUICK)
 NO_WINDOW = Step("no window", control="windows", says=codes())
 QUESTION = ("window: open A07 hang isn't responding",)
-CRASH = r"atl: app failed: {} dev\.dine\.crash\.n{}: "
-HUNG = (r"atl: hung: dev\.dine\.hang input", r"atl: app failed: A07 dev\.dine\.hang: ")
+CRASH = r"atl: app failed: {} dev\.dine\.crashes\.n{}: "
+HUNG = (r"atl: hung: dev\.dine\.hangs input", r"atl: app failed: A07 dev\.dine\.hangs: ")
 
 
 VM = Step("the VM", dbg=("wait", {"log_re": ["atl vm ready"], "since": "mark"}))   # a first step: from the launch on
@@ -133,7 +135,7 @@ def no_vm(step: str, why: str) -> Scenario:
              ui=("Something Dine needs failed to start. Close Dine and open it again.", "Details", "Close")),
         Step("its report", control="windows", says=rf'"report": "code: D03\\n[^"]*summary: {why}\\n'),
         CLOSE,
-        Step("an app", control=start("widgets", "TextActivity", "text"), ok=("window: open D03 ",), fail=("nav: container shown", "atl app start"),
+        Step("an app", control=start("text", "TextActivity", "text"), ok=("window: open D03 ",), fail=("nav: container shown", "atl app start"),
              timeout=QUICK),
         Step("Close again", tap="Close", ok=("window: none open",), ui=("Add App",), timeout=QUICK),
     ], needs_clean=True, env={"DINE_HOLD_VM": "4", "DINE_FAIL_VM": step}, fatal=(f"atl: app failed: D03 -: {why}", f"atl: no VM: {why}"))
@@ -144,7 +146,7 @@ def night(style: str, bits: int) -> Scenario:
     return Scenario(f"night-{style}", [
         VM,
         Step(style, dbg=("ui_appearance", {"arg": style})),
-        Step("the first app", control=start("windows", "ConfigActivity", "config"), ok=(f"night at the start: own {bits}, system {bits}$",),
+        Step("the first app", control=start("screen", "ConfigActivity", "config"), ok=(f"night at the start: own {bits}, system {bits}$",),
              timeout=QUICK),
         Step("the phone's own", dbg=("ui_appearance", {"arg": "system"})),
         HOME,
@@ -177,11 +179,11 @@ SCENARIOS = {
             Step("Recent apps", action="Recent apps", ok=("nav: apps list shown",), ui=("back to app",), timeout=QUICK),
             Step("swipe it away again", drag=SHEET_DOWN, ui=("Add App",), gone=("back to app",), timeout=QUICK),
         ]),
-        # The nav APK's A starts B and shows an alert at its third onStop: every move runs on B, A gets
+        # The activities APK's A starts B and shows an alert at its third onStop: every move runs on B, A gets
         # only the last Back and Home. Its statics need a fresh process.
         Scenario("gestures", [
-            Step("atl", tap="atl", ui=("nav",), timeout=QUICK),
-            Step("nav", tap="nav", ok=("nav: container shown nav", "nav: B onResume", "nav: exclusion left 0 right 1"),
+            Step("atl", tap="atl", ui=("activities",), timeout=QUICK),
+            Step("activities", tap="activities", ok=("nav: container shown activities", "nav: B onResume", "nav: exclusion left 0 right 1"),
                  timeout=QUICK),
             Step("short Back swipe", drag=RIGHT_IN_SHORT, ok=("nav: swipe right inward cancels",),
                  fail=("nav: B onDestroy",), timeout=QUICK),
@@ -193,46 +195,46 @@ SCENARIOS = {
             Step("apps list by the left edge", drag=LEFT_IN,
                  ok=("nav: swipe left inward commits", "nav: container dismissed list", "nav: apps list shown"),
                  ui=("back to app",), timeout=QUICK),
-            Step("swipe the list away", drag=SHEET_DOWN, ok=("nav: container shown nav", "nav: B onResume"), timeout=QUICK),
+            Step("swipe the list away", drag=SHEET_DOWN, ok=("nav: container shown activities", "nav: B onResume"), timeout=QUICK),
             Step("Home by the left edge", drag=LEFT_DOWN,
                  ok=("nav: swipe left down commits", "nav: container dismissed home", "nav: launcher root"),
                  ui=("Add App",), timeout=QUICK),
             Step("apps list from the launcher", drag=LEFT_IN, ok=("nav: apps list shown",), ui=("back to app",),
                  timeout=QUICK),
-            Step("back to app", tap="back to app", ok=("nav: container shown nav", "nav: B onResume"), timeout=QUICK),
+            Step("back to app", tap="back to app", ok=("nav: container shown activities", "nav: B onResume"), timeout=QUICK),
             Step("Recent apps", action="Recent apps", ok=("nav: container dismissed list", "nav: apps list shown"),
                  ui=("back to app",), timeout=QUICK),
-            Step("back to app again", tap="back to app", ok=("nav: container shown nav",), timeout=QUICK),
+            Step("back to app again", tap="back to app", ok=("nav: container shown activities",), timeout=QUICK),
             Step("Home", action="Home", ok=("nav: container dismissed home", "nav: launcher root"), ui=("Add App",),
                  timeout=QUICK),
-            Step("atl again", tap="atl", ui=("nav",), timeout=QUICK),
-            Step("nav's tile again", tap="nav",
-                 ok=("nav: nav runs already: front", "nav: container shown nav", "nav: B onResume"), timeout=QUICK),
+            Step("atl again", tap="atl", ui=("activities",), timeout=QUICK),
+            Step("its tile again", tap="activities",
+                 ok=("nav: activities runs already: front", "nav: container shown activities", "nav: B onResume"), timeout=QUICK),
             Step("Back by the right edge", drag=RIGHT_IN,
                  ok=("nav: swipe right inward commits", "nav: B onDestroy", "nav: A onResume"), timeout=QUICK),
             # resets the launcher as Home does until :=general-todo::DINE-16=: tells them apart
             Step("Back on the task root", action="Back",
                  ok=("nav: A onStop", "nav: container dismissed back", "nav: launcher root"), ui=("Add App",),
                  timeout=QUICK),
-            Step("atl for looper", tap="atl", ui=("looper",), timeout=QUICK),
+            Step("atl for isolation", tap="atl", ui=("isolation",), timeout=QUICK),
             # it ends by itself, and its exit leaves the atl screen up
-            Step("looper", tap="looper", ok=("nav: container dismissed exit",), ui=("looper",), timeout=QUICK),
-            Step("nav from the atl screen", tap="nav", ok=("nav: nav runs already: front", "nav: container shown nav"),
+            Step("isolation", tap="isolation", ok=("nav: container dismissed exit",), ui=("isolation",), timeout=QUICK),
+            Step("activities from the atl screen", tap="activities", ok=("nav: activities runs already: front", "nav: container shown activities"),
                  timeout=QUICK),
             # A's third onStop: its list shows at the next front
             Step("Home", action="Home", ok=("nav: A onStop", "nav: launcher root"), ui=("Add App",), timeout=QUICK),
-            Step("atl for A's list", tap="atl", ui=("nav",), timeout=QUICK),
-            Step("nav's tile: A's list", tap="nav",
-                 ok=("nav: nav runs already: front", "nav: container shown nav", "dialog: presented"), timeout=QUICK),
+            Step("atl for A's list", tap="atl", ui=("activities",), timeout=QUICK),
+            Step("its tile: A's list", tap="activities",
+                 ok=("nav: activities runs already: front", "nav: container shown activities", "dialog: presented"), timeout=QUICK),
             # :=general-todo::DINE-16=:'s trap: a path change during the dismissal of a container with an alert over it
             Step("Home with the alert up", action="Home", ok=("nav: container dismissed home", "nav: launcher root"),
                  ui=("Add App",), timeout=QUICK),
         ], needs_clean=True),
-        # Dine's own windows with given values, over the nav APK's B: its Back swipe is the touch that must not
+        # Dine's own windows with given values, over the activities APK's B: its Back swipe is the touch that must not
         # reach the app under them.
         Scenario("windows", [
-            Step("atl", tap="atl", ui=("nav",), timeout=QUICK),
-            Step("nav", tap="nav", ok=("nav: container shown nav", "nav: B onResume"), timeout=QUICK),
+            Step("atl", tap="atl", ui=("activities",), timeout=QUICK),
+            Step("activities", tap="activities", ok=("nav: container shown activities", "nav: B onResume"), timeout=QUICK),
             Step("English", control=window("override", language="en")),
             Step("a crash", control=window("failed", app="a", name="Notes", code="A01", report=crash_report(str(RUN))),
                  ok=("window: open A01 Notes has stopped",),
@@ -295,18 +297,18 @@ SCENARIOS = {
             Step("a crash over the launcher", control=window("failed", app="a", name="Notes", code="A01"),
                  ok=("window: open A01 ",), timeout=QUICK),
             # its container and its alert go on the window with the apps, not on the key one
-            Step("an app starts under it", control=iosdrive.start_line("dev/dialog.apk", "dev/dine/dialog/LateActivity", "dialog"),
-                 ok=("nav: container shown dialog", 'dialog: presented "Late test"'), ui=("Notes has stopped",)),
+            Step("an app starts under it", control=iosdrive.start_line("dev/dialogs.apk", "dev/dine/dialogs/LateActivity", "dialogs"),
+                 ok=("nav: container shown dialogs", 'dialog: presented "Late test"'), ui=("Notes has stopped",)),
             Step("Close: the app's alert", tap="Close", ok=("window: none open",), ui=("Late test", "Later"), timeout=QUICK),
             Step("the phone's language", control=window("override")),
-            Step("the alert's button", tap="Later", ok=("nav: app ended dialog 0", "nav: container dismissed exit"), ui=("Add App",),
+            Step("the alert's button", tap="Later", ok=("nav: app ended dialogs 0", "nav: container dismissed exit"), ui=("Add App",),
                  timeout=QUICK),
         ], needs_clean=True),
         # Apps that fail. The watch app is the one that goes on.
         Scenario("failures", [
             Step("English", control=window("override", language="en")),
-            Step("the watch app", control=start("watch", "MainActivity", "watch"),
-                 ok=("nav: container shown watch", "watch ready")),
+            Step("the watch app", control=start("bystander", "MainActivity", "bystander"),
+                 ok=("nav: container shown bystander", "watch ready")),
             HOME,
             Step("a crash on the screen", control=crash(1, "CreateActivity"), ok=("window: open A01 crash 1 has stopped",),
                  ui=("The app closed because of an error.", "Details", "Copy", "Close")),
@@ -318,7 +320,7 @@ SCENARIOS = {
             CLOSE,
             Step("one for the back", control=crash(3, "BackActivity"), ok=("nav: container shown crash 3", 'dialog: presented "Crash test"')),
             HOME,
-            Step("the watch app again", control="restore dev/watch.apk", ok=("nav: container shown watch",), ui=("go",), timeout=QUICK),
+            Step("the watch app again", control="restore dev/bystander.apk", ok=("nav: container shown bystander",), ui=("go",), timeout=QUICK),
             Step("a crash in the back", tap="go", ok=("window: open A01 crash 3 has stopped",), fail=("nav: container dismissed",),
                  ui=("crash 3 has stopped",), timeout=QUICK),
             CLOSE,
@@ -328,18 +330,18 @@ SCENARIOS = {
             HOME,
             Step("out of memory in the back", ok=("nav: app ended crash 4 10",), fail=("window: open",), timeout=30),
             NO_WINDOW,
-            Step("the stopped apps", control="apps", says=r'crash-1\.apk[^}]*"stopped": "A01".*crash-4\.apk[^}]*"stopped": "A02"'),
+            Step("the stopped apps", control="apps", says=r'crashes-1\.apk[^}]*"stopped": "A01".*crashes-4\.apk[^}]*"stopped": "A02"'),
             Step("an app's own handler", control=crash(5, "OwnExitActivity"), ok=("window: open A03 crash 5 has stopped",)),   # a dev build's
             CLOSE,
             Step("a stopped app's tile", control=crash(1, "CreateActivity"), ok=("nav: crash 1 has stopped",), timeout=QUICK),
-            Step("an app with failures of no app", control=start("fail", "EndsActivity", "fail"), ok=("nav: container shown fail", "fail ready ends")),
+            Step("an app with failures of no app", control=start("crashes-native", "EndsActivity", "fail"), ok=("nav: container shown fail", "fail ready ends")),
             Step("eight of the like", tap="outside", ok=("window: open D02 Error in Dine",), timeout=QUICK),
             Step("one window", control="windows", says=codes("D02")),
             CLOSE,
             Step("the app goes on", tap="alive", ok=("fail alive",), timeout=QUICK),
             HOME,
             # under the watch app's limits: they are the process's
-            Step("an app that hangs", control=start("hang", "MainActivity", "hang"), ok=("nav: container shown hang", "hang ready")),
+            Step("an app that hangs", control=start("hangs", "MainActivity", "hang"), ok=("nav: container shown hang", "hang ready")),
             Step("for a while", tap="hang a while", ok=QUESTION, ui=("Wait", "Close"), timeout=QUICK),
             Step("it answers", ok=("hang went on", "window: none open"), timeout=QUICK),
             Step("for good", tap="hang", ok=("hang in a click",), timeout=QUICK),
@@ -353,7 +355,7 @@ SCENARIOS = {
             Step("the question again", ok=QUESTION, timeout=QUICK),
             Step("Close it", tap="Close", ok=("window: A07 answered Close", "nav: app ended hang 10"), timeout=30),
             NO_WINDOW,
-            Step("it left the list", control="apps", says=r"^(?!.*dev/hang\.apk)", ui=("Add App",)),
+            Step("it left the list", control="apps", says=r"^(?!.*dev/hangs\.apk)", ui=("Add App",)),
         ], needs_clean=True, env={"ATL_WATCH_LIMITS": "7000,30000"}, fatal=(
             CRASH.format("A01", 1) + ".*crash in onCreate", CRASH.format("A01", 2) + ".*crash after a stop", CRASH.format("A01", 3) + ".*crash in the back",
             CRASH.format("A02", 4), CRASH.format("A03", 5), "FATAL EXCEPTION: ",
@@ -361,7 +363,7 @@ SCENARIOS = {
         # the VM is held for 9 s, and the app hangs on after that
         Scenario("stuck", [
             Step("English", control=window("override", language="en")),
-            Step("hang", control=start("hang", "MainActivity", "hang"), ok=("nav: container shown hang", "hang ready")),
+            Step("hang", control=start("hangs", "MainActivity", "hang"), ok=("nav: container shown hang", "hang ready")),
             Step("the VM stuck", tap="hold collection", ok=("window: open D01 Dine isn't responding",), ui=("Quit Dine", "Wait"), timeout=QUICK),
             Step("Wait", tap="Wait", ok=("window: D01 answered Wait", "window: none open"), timeout=QUICK),
             Step("the VM answers, the app doesn't", ok=("atl: vm answers", *QUESTION), fail=("window: open D01",), timeout=30),
@@ -370,19 +372,19 @@ SCENARIOS = {
         *(no_vm(step, why) for step, why in (("options", "the VM's options can't be made"), ("setup", "ATL can't be set up in the VM"))),
         Scenario("no-vm-waiting", [
             Step("English", control=window("override", language="en")),
-            Step("an app before the VM", control=start("widgets", "TextActivity", "text"), ok=("nav: container shown text",), timeout=QUICK),
+            Step("an app before the VM", control=start("text", "TextActivity", "text"), ok=("nav: container shown text",), timeout=QUICK),
             Step("in the back", control="minimize", ok=("nav: container dismissed home",), timeout=QUICK),
-            Step("a second", control=start("dialog", "LateActivity", "late"), ok=("nav: container shown late",), timeout=QUICK),
-            Step("closed", control="close dev/dialog.apk", ok=("nav: app ending late", "nav: container dismissed exit"), timeout=QUICK),
-            Step("a third", control=start("watch", "MainActivity", "watch"), ok=("nav: container shown watch",), timeout=QUICK),
-            Step("no VM", ok=("window: open D03 ", "nav: app ended text 0", "nav: app ended late 0", "nav: app ended watch 0"), timeout=QUICK),
+            Step("a second", control=start("dialogs", "LateActivity", "late"), ok=("nav: container shown late",), timeout=QUICK),
+            Step("closed", control="close dev/dialogs.apk", ok=("nav: app ending late", "nav: container dismissed exit"), timeout=QUICK),
+            Step("a third", control=start("bystander", "MainActivity", "bystander"), ok=("nav: container shown bystander",), timeout=QUICK),
+            Step("no VM", ok=("window: open D03 ", "nav: app ended text 0", "nav: app ended late 0", "nav: app ended bystander 0"), timeout=QUICK),
             Step("one window", control="windows", says=codes("D03")),
             Step("Close", tap="Close", ok=("window: none open",), ui=("Add App",), timeout=QUICK),
         ], needs_clean=True, env={"DINE_HOLD_VM": "15", "DINE_FAIL_VM": "setup"}, fatal=NO_VM),
         Scenario("no-thread", [
             VM,
             Step("English", control=window("override", language="en")),
-            Step("an app", control=start("widgets", "TextActivity", "text"), ok=("window: open A10 ", "nav: app ended text 1"), timeout=QUICK),
+            Step("an app", control=start("text", "TextActivity", "text"), ok=("window: open A10 ", "nav: app ended text 1"), timeout=QUICK),
             Step("Close", tap="Close", ok=("window: none open",), ui=("Add App",), timeout=QUICK),
         ], needs_clean=True, env={"DINE_FAIL_VM": "app-thread"}, fatal=(r"atl: app failed: A10 ",)),
         # a failure on a thread of no app, before any app
@@ -396,7 +398,7 @@ SCENARIOS = {
         # held for 20 s
         Scenario("stuck-quits", [
             Step("English", control=window("override", language="en")),
-            Step("hang", control=start("hang", "MainActivity", "hang"),
+            Step("hang", control=start("hangs", "MainActivity", "hang"),
                  ok=("nav: container shown hang", "hang ready")),
             Step("the VM stuck", tap="hold long", ok=("window: open D01 ",), timeout=QUICK),
             Step("its report", control="reports", says=r"code: D01\\n"),

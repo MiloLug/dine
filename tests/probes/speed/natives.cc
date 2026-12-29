@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT */
-// The natives of Speed and of the widgets APK's ScrollSpeedActivity, built as a Linux .so and into Dine's dev
+// The natives of Speed and of the input APK's ScrollSpeedActivity, built as a Linux .so and into Dine's dev
 // builds (JNI_OnLoad renamed to JNI_OnLoad_dinespeed).
 
 #include <jni.h>
@@ -102,7 +102,7 @@ JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *) {
     env->ExceptionClear();
     methods = kScrollMethods;
     count = sizeof(kScrollMethods) / sizeof(kScrollMethods[0]);
-    cls = env->FindClass("dev/dine/widgets/ScrollSpeedActivity");
+    cls = env->FindClass("dev/dine/input/ScrollSpeedActivity");
   }
 #endif
   if (cls == nullptr || env->RegisterNatives(cls, methods, count) != JNI_OK) return JNI_ERR;

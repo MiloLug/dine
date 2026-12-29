@@ -405,13 +405,13 @@ hop (unverified on iOS 27).
 **gtk prints no `viewfreed:` line.** `ATL_DUMP_VIEWTREE` makes the records backends print a
 `viewfreed:` line for each view freed, which `views:main` checks on headless; gtk's `ui_view_free`
 prints nothing, so a wrapper that is never unreffed fails no check.
-- Where: `dine-atl/src/backends/ui/gtk/view.c`, `dine-atl/tests/app-ui/views.py`.
+- Where: `dine-atl/src/backends/ui/gtk/view.c`, `dine-atl/tests/app-ui/views/views.py`.
 - Found 2026-11-20 (overhaul A5a, audit A5-17's last clause).
 
 ### ATL-144
 
 **Hand checks on the phone that no run makes: input, and looks and facts no step reads.** Input:
-`test dine-ui` makes finger taps and edge swipes on Dine's own UI, the ios row `lists:scroll` a list
+`test dine-ui` makes finger taps and edge swipes on Dine's own UI, the ios row `input:lists-scroll` a list
 scroll, and `text:main-ios` presses Return in a field. Automatable: `dbg ui tap` and `drag` make
 real touches and `press` hardware key events (uidrive); the checks are later work. iOS's own system
 gestures (the home indicator, Control Center) stay by hand. The last bullets (looks and facts) are
@@ -429,12 +429,12 @@ checks the phone's steps and ios rows would need a new line or agent output for.
   inside `gtk_editable_insert_text`, focus leave on window deactivation. A keyboard shown with an
   empty `inputView` (a field with no `tap_keyboard`) was seen on iOS 27 (overhaul A6): no keyboard,
   the caret stays.
-- Drags through the real touch path beyond `lists:scroll`'s one-finger drag: UITouch ids 0 and 1 for
+- Drags through the real touch path beyond `input:lists-scroll`'s one-finger drag: UITouch ids 0 and 1 for
   two fingers, `delaysContentTouches`, the scroll pan against a child
   (:=bug-tracker::ATL-142=:).
 - A press on a selector row on the phone and on gtk (:=atl-port::M5b=:); the redraw `View.invalidateDrawable` asks
-  for is graded nowhere (`widgets:main` reads `getCurrent()`; display lists are dumped by
-  `draw:main` only).
+  for is graded nowhere (`input:main` reads `getCurrent()`; display lists are dumped by
+  `graphics:draw` only).
 - The three cases of `ATLOutsideWatch` (:=atl-port::M6b3b=:): a tap on a second field closes an open drop-down, a
   touch-modal window without a dim catches the touches outside it, a NOT_TOUCHABLE one lets them
   through. `dbg ui activate` never passes through UIKit's hit test; `dbg ui tap` does.
@@ -446,11 +446,11 @@ checks the phone's steps and ios rows would need a new line or agent output for.
   own (a scroll report with no touch after `insert` into `ResizeActivity`'s field); the stage's
   Status records neither the result nor an Open line, and `view.m` has no suppression.
 - `Configuration`'s keyboard fields (late fix `76313409`): no phone scenario reads them
-  (`config:appearance` matches night lines; `text:main-ios` has no Back or Next step), so they stay
+  (`screen:appearance` matches night lines; `text:main-ios` has no Back or Next step), so they stay
   unverified on iOS; the code is shared with headless, where `KeyboardConfigTest` covers it.
 - Looks and facts no phone step reads (overhaul A5b, round 1): `nav: frame` prints neither the
-  frame's color nor its light flag (M3-4: `demo:main-ios` could wait for `1a1b20`,
-  `nav:main-ios` for B's `2196f3` light; both seen in screenshots 2026-11-22); a TextView's
+  frame's color nor its light flag (M3-4: `views:real-app-ios` could wait for `1a1b20`,
+  `activities:main-ios` for B's `2196f3` light; both seen in screenshots 2026-11-22); a TextView's
   background color and padding on UILabel (M3-7: the agent's `ui ls`
   prints neither); the release of the surface when a window closes (M3-12: no line, no count); a
   field changed in kind while it edits, two changes before a delivery, a field's deferred first
@@ -458,7 +458,7 @@ checks the phone's steps and ios rows would need a new line or agent output for.
   `replace_native`'s hand-over (M5b-5); the capped field's growth and its last lines on the phone
   (M5c-2: `text:main-ios` inserts into `name` and `calc` only); a Button with a background and
   padding keeping no UIKit insets (M6b3a-5: no `framed` step in `controls:main-ios`); VoiceOver
-  staying in the topmost modal window (M6b3a-7: an absence check in `dialog:content-ios` if the
+  staying in the topmost modal window (M6b3a-7: an absence check in `dialogs:content-ios` if the
   agent's walk honours `accessibilityViewIsModal`); the uikit panel's room after a window
   resize (M6b3c-13).
 - Code-path proof only on uikit (overhaul A4 to A8): the edit refusal (`editable`; the agent's
@@ -487,7 +487,7 @@ it.
   backend fails nothing (M3-8): a `textstyle:` line in `records/dump.c` and a bold TextView in
   `controls:main`. Likewise the alignment (`ui_text_set_alignment`, M4b-6): a dump word and the
   `centered` TextView.
-- `HorizontalScrollView` has no test of its scroll (PreM4-M4a-7; `pan:main` drags one whose content fits):
+- `HorizontalScrollView` has no test of its scroll (PreM4-M4a-7; `input:pan` drags one whose content fits):
   a ScrollTest case (clamp, echo).
 - Inflated controls and fields (M4b-7, M4c-4, M5c-6, M5c-11): no test APK inflates a ToggleButton
   with `textOn`, a CheckBox with `checked`, an EditText with `inputType`, `maxLength`, `digits`,
@@ -536,7 +536,7 @@ claim some stage's notes make that no check would fail without; none shows a def
   app-code test that keeps the Canvas, draws on it after the pass and after a second draw, under
   `MALLOC_PERTURB_`.
 - The text-measure cache's hit count (`text measures N cached M`) is read by no check, and a key
-  that loses a field fails nothing (M6b1-7): `lists:main` requires cached above 0 after the
+  that loses a field fails nothing (M6b1-7): `input:lists` requires cached above 0 after the
   scroll; an app-code test of two TextViews that differ only in runs or max lines.
 - The release library must hold no test line (M6b3a-14): a release-build step that greps the built
   library for the known test-line prefixes (`DEV_MARKERS` reads three names of the test hooks only).
@@ -591,7 +591,7 @@ apps, or that no suite reads; each is a line to turn into a check when a stage n
   finger's touch closes (M6b3b-7).
 - Code-path proof only (overhaul A7, A8): a toast's frame on uikit and gtk, uikit's autorelease pools,
   `ATLDialog`'s actions after a free, gtk's panel colours, gtk's one placement per allocation.
-- No test of Gravity FILL_HORIZONTAL on a dialog (M6b2-7); `dialog:progress-ios` doesn't compare the
+- No test of Gravity FILL_HORIZONTAL on a dialog (M6b2-7); `dialogs:progress-ios` doesn't compare the
   chrome and nothing reads a panel row's check mark (M6b3a-6).
 
 ### ATL-166
@@ -599,7 +599,7 @@ apps, or that no suite reads; each is a line to turn into a check when a stage n
 **uikit: present only the topmost plain alert.** UIKit stacks `UIAlertController`s in the order they
 present, so `dialog.m` puts an alert under another by taking the upper one down and presenting it
 again (`uppers_of`, the lift in `present`, `take_down`), which blinks. On the phone (2026-11-21,
-windows APK `AlertsActivity`): "Show second" shows Second, First flashes on top for a moment, then
+dialogs APK `AlertsActivity`): "Show second" shows Second, First flashes on top for a moment, then
 goes under it. "Later" (First rebuilt at 1.5 s and dismissed at 6 s, under Second) blinks Second
 twice. The order is right in each case. Plan, chosen over drawing every alert ourselves (that would
 mean rebuilding UIAlertController's accessibility, Dynamic Type, keys, iPad popover and system look):
@@ -629,7 +629,7 @@ uid. Recorded in `notes/decisions.md`.
 (`src/backends/system/desktop-linux/push.c`, exported from `ATLPush.export`; driven by hand with
 `gdbus call` once in :=M7c::T4=:, no row). A check: one D-Bus action on the gtk build, as an app-ui
 suite row on gtk (hidden display). Notifications and MPRIS have theirs since
-:=ATL-clean-18-12-26::C10=:: `settings:notifications`.
+:=ATL-clean-18-12-26::C10=:: `background:notifications`.
 - Where: as named; `dine-atl/tests/app-ui/`.
 
 ### ATL-175
@@ -647,7 +647,7 @@ with them, build only for the desktop build.
 **Measure typing lag under `-Xint`.** :=atl-port::M4c=: left it unmeasured: each edit of a field runs Java's
 filters, watchers and a snapshot back to the toolkit. Wanted: the time on the phone from an inserted
 character to the `text after` line and to the field showing Java's text, in a plain and in a
-filtered field of the widgets APK's TextActivity, for one character and for a held key.
+filtered field of the text APK's TextActivity, for one character and for a held key.
 - State: open; found 2026-11-22 (overhaul stage row M4c-12). Owner: none.
 - Where: `dine-atl/src/backends/ui/uikit/view.m` (the field's edit path),
   `src/api-impl/android/widget/EditText.java`.
@@ -849,8 +849,8 @@ app's end is dropped at once.
   a `system: by-hand listener 7` with no copy step before it (after a visit to Settings); the share
   sheet's popover on an iPad and a second share while a sheet is up; the right-edge Back with a
   sheet up (a synthesized drag cancelled at 0 pt; a finger's routing unknown); the
-  `share machine atl/atl.share` line of `shell:main-ios` failing on a mutation (it fails on gtk);
-  `system:main-ios` failing on a mutation (its lines are `system:main`'s, which failed on theirs);
+  `share machine atl/atl.share` line of `sharing:main-ios` failing on a mutation (it fails on gtk);
+  `accounts:main-ios` failing on a mutation (its lines are `accounts:main`'s, which failed on theirs);
   the re-read of stored package rows (no `parsed <pkg> again for parse version 2` line showed);
   the share sheet's AirDrop, Messages, Mail, Print and New Quick Note, which no one tapped.
 - gtk: a clipboard read while Dine's window is unfocused; the repair of another client's HTML to
@@ -1619,7 +1619,7 @@ decodes it. On both, all apps of the VM share 128 voices, and a play beyond them
   (only the count is checked); a ducking loser that targets SDK 25 or lower; the media APK's guard
   that it records only after its own question.
 - Found 2026-12-13 to 2026-12-23 (:=M7d::T3=: to :=M7d::T8=:, their result files' unverified lists).
-- Where: `dine-atl/src/backends/media/`, `src/api-impl/android/media/`, `tests/app-ui/media.py`.
+- Where: `dine-atl/src/backends/media/`, `src/api-impl/android/media/`, `tests/app-ui/media/media.py`.
 
 ### ATL-384
 
@@ -2026,7 +2026,7 @@ apps can get JIT through StikDebug from iOS 17.4; iOS 26.4 broke it for some use
 - the iOS 26+ full-content pop gesture.
 
 The settings check waits for :=atl-port::M8c=:. `test dine-ui` checks: a short swipe cancels on both axes, a swipe
-over the nav APK's excluded span fires nothing, the apps list's swipe-down returns to the app
+over the activities APK's excluded span fires nothing, the apps list's swipe-down returns to the app
 (`gestures`) and to the launcher (`launcher`).
 
 ### DINE-8
@@ -2117,14 +2117,14 @@ android phones do this, at least samsungs".
   and the path then claims a root that doesn't show. Unverified: whether it takes one while the
   container covers the launcher and nothing moves, which the early reset needs, with an alert, a
   menu or the keyboard up too. `dine-ui` `atl-dialog-late` and `atl-two-apps` showed the refusal; their
-  ios rows `dialog:late-ios` and `apps:two-apps` go Home with the alert up but wait only for
+  ios rows `dialogs:late-ios` and `isolation:two-apps` go Home with the alert up but wait only for
   `nav: container dismissed home` and `- onStop - yay!`; `test dine-ui gestures` checks the launcher
-  after a Home with the nav APK's alert up and the atl screen pushed (`nav: launcher root`, `Add
+  after a Home with the activities APK's alert up and the atl screen pushed (`nav: launcher root`, `Add
   App`). There the order before the fix (the path reset right as the dismissal starts) went
   through as well (:=new-test-suite::TS4=:, 2026-11-30): that alert doesn't bring the refusal back.
 - Changes with it: `notes/nav-gestures.md` "Actions" ("Back on the root activity is Home"), and
   `test dine-ui gestures`'s "Back on the task root" step, which waits for `nav: launcher root` and
-  `Add App` (the launcher's "Recent apps" works only at its root). `nav:main-ios`'s back on the task root waits only for
+  `Add App` (the launcher's "Recent apps" works only at its root). `activities:main-ios`'s back on the task root waits only for
   `nav: A onStop` and `nav: container dismissed back`, and its `restore()` opens the apps list
   through Dine's dev control.
 
@@ -2206,7 +2206,7 @@ Linux-only (`dine-art/tests/runtime/README.md`, "On the phone", has each with it
 can't activate a tile further down (seen 2026-11-21, overhaul A7: with a 29th tile before `config`
 the `atl-keyboard-dialog` step found no `keyboard dialog`). Workaround: five columns, so the iPhone
 13 shows the 36 tiles at once (seen 2026-11-22), with the tiles the scenarios use first in
-`AtlView.swift`. `test dine-ui gestures` taps `nav` and `looper`; the app-ui and apps suites
+`AtlView.swift`. `test dine-ui gestures` taps `activities` and `isolation`; the app-ui and apps suites
 start their APKs through Dine's dev control. :=atl-port::M7a=:'s `device` and `device by hand` tiles are the 37th
 and 38th, last: eight rows of five, and `dbg ui` reached `device by hand` without a scroll
 (2026-11-30, :=M7a::T6=:).
@@ -2235,7 +2235,7 @@ broken (found 2026-11-14 to 2026-11-21: the instruments audit, the A9 review, th
   components, so no check reads the index tables after one.
 - `PackageContextTest` loads no class or resource through a package context.
 - A foreground service whose last client unbinds: nothing checks that its notification goes (`ATLLoadedApp`, the second
-  `atlDestroyed()`; the end through `stopService` has `settings:notifications`).
+  `atlDestroyed()`; the end through `stopService` has `background:notifications`).
 - No run reaches a commit that throws: `ATLInstaller.end`'s `landed` reads for an install and an
   uninstall are code-path proof only (no failure can be planted there without a product hook).
 - `AppStateTest` (`--one-vm`) checks receivers, preferences and installer sessions per app; jobs and
@@ -2281,16 +2281,16 @@ a product defect; the audit's id is in brackets.
   custom-run-script tests never run (grading-r3-1).
 - Apps suite: nothing pins the third-party APKs' content, only their file names (framework-r2-6).
 - The app-ui suite's gtk rows: found for `linux smoke`'s gtk checks and not rechecked since
-  their port, they inherit the desktop's session bus (all but `windows:keyboard-dialog`), portal
-  night and GTK settings (critic 3); the looper APK never runs on glib, whose worker-thread poll
+  their port, they inherit the desktop's session bus (all but `keyboard:ime-dialog`), portal
+  night and GTK settings (critic 3); the threads APK never runs on glib, whose worker-thread poll
   only `loop_test`'s stubs stand in for (smoke-a-r2-6). `test dine-ui` stops at the first failure,
   with no option to go on (critic 10).
 - Runtime suite on the phone: a test's `art main returned` ends it with no check that Dine still
-  runs (phone-r2-5; the app-ui suite fails `demo:main-ios` if its app ends by itself). No
+  runs (phone-r2-5; the app-ui suite fails `views:real-app-ios` if its app ends by itself). No
   check reads the art probe's `art probe …` lines, which the art screen logs when it opens
   (phone-r2-1).
 - `test dine-ui`: a step's `ok` lines pass in any order (critic 4); a run leaves no scenario, pattern
-  or verdict in the session log (phone-r3-7). The ios rows ported from it: `nav:immersive-ios`
+  or verdict in the session log (phone-r3-7). The ios rows ported from it: `screen:immersive-ios`
   compares Java's `nav: I size` with nothing, only the surface with Dine's size (phone-r3-5);
   `views:main-ios` doesn't read `views createFromPath missing` (phone-r2-1).
 - gtk's debug target: the unit tests stub ATL and the agent, so `dbg ui` against a real ATL
@@ -2301,9 +2301,9 @@ a product defect; the audit's id is in brackets.
 - No Linux build compiles the side without `test_hooks`; only the iOS release build does
   (critic 5).
 - `DispatchCostTest#testMoveCost` asserts nothing (critic 7).
-- gtk rows: only `draw:main` fails on a GLib critical, and only a Gtk or Gsk one
+- gtk rows: only `graphics:draw` fails on a GLib critical, and only a Gtk or Gsk one
   (smoke-a-r2-2).
-- Headless rows: `windows:*` skip a stray "menu item" or "popup row" line (smoke-c-r1-4); no
+- Headless rows: `popups:*` skip a stray "menu item" or "popup row" line (smoke-c-r1-4); no
   run shows a light panel alert's show line (smoke-b-r2-4); the dialog chrome's dp at another density
   has no check (smoke-b-r3-2).
 - A0's fixes that no run proved: children ended on a signal, test APKs renamed into place, markers
@@ -2379,7 +2379,7 @@ gaps.
 
 ### TOOL-49
 
-**A runtime suite run with the JIT.** Every suite passes `-Xint`, so only `jit:main` covers compiled code. The
+**A runtime suite run with the JIT.** Every suite passes `-Xint`, so only `threads:jit` covers compiled code. The
 runtime suite's tests pass with it as they do without (2026-12-25, a scratch script).
 - Found 2026-12-25 (:=bug-tracker::ATL-425=:).
 - Then: a `--jit` run that leaves `-Xint` and `-Xusejit:false` out of the corpus's `vm_args` and takes

@@ -191,8 +191,8 @@ differences uidrive's `PROTOCOL.md` lists.
 
 ```sh
 # the gtk test APKs come from tools/dine test app-ui --gtk
-tools/dine dbg start-server --target gtk --app out/tests/app-ui/apks-gtk/widgets.apk
-tools/dine dbg fresh --activity dev/dine/widgets/TextActivity   # default: the APK's launcher activity
+tools/dine dbg start-server --target gtk --app out/tests/app-ui/apks-gtk/text.apk
+tools/dine dbg fresh --activity dev/dine/text/TextActivity   # default: the APK's launcher activity
 tools/dine dbg ui insert name hi                  # an EditText's label is its hint, then "hint: text"
 tools/dine dbg ui activate fill                   # prints the screen it led to
 tools/dine dbg ui screenshot                      # PNG cropped to ATL's windows
@@ -225,9 +225,9 @@ through the app-ui suite's driver (`tools/py/dine/headless.py`); ATL's output is
 `ui` commands are `-c` lines placed by the view-tree dump.
 
 ```sh
-tools/dine test app-ui -f '^widgets:'        # builds out/tests/app-ui/apks/widgets.apk
-tools/dine dbg start-server --target headless --app out/tests/app-ui/apks/widgets.apk
-tools/dine dbg fresh --activity dev/dine/widgets/MainActivity
+tools/dine test app-ui -f '^input:'          # builds out/tests/app-ui/apks/input.apk
+tools/dine dbg start-server --target headless --app out/tests/app-ui/apks/input.apk
+tools/dine dbg fresh --activity dev/dine/input/MainActivity
 tools/dine dbg ui tap tap                         # `tap <text>`: tapped 'tap' at 480,205, or "off screen"
 tools/dine dbg ui drag one tap --ms 300           # touch down, a move every 16 ms, up
 tools/dine dbg attach                             # local, as on gtk

@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Memory probe
 
-What apps that ended leave in malloc. It opens copies of the crash test APK one after the other beside the
-watch test APK, in one VM; each is closed and collected before the next starts.
+What apps that ended leave in malloc. It opens copies of the crashes test APK one after the other beside the
+bystander test APK, in one VM; each is closed and collected before the next starts.
 
 ```sh
 source env.sh

@@ -95,7 +95,7 @@ paru -S --needed swift-bin ipsw-bin bsd-compat-headers android-sdk-build-tools j
 - `sway` and `grim` give the gtk build a hidden display: `test app-ui|app-code|apps --gtk` and
   `dbg start-server --target gtk` run ATL in a headless sway, and `grim` takes the debug server's
   screenshots there.
-- `dbus` gives `test app-ui --gtk` `dbus-run-session`: its `windows:keyboard-dialog` row runs on a
+- `dbus` gives `test app-ui --gtk` `dbus-run-session`: its `keyboard:ime-dialog` row runs on a
   private session bus (`dine-atl/tests/app-ui/private-bus.conf`), since the keyboard dialog's
   natives take the D-Bus name `sm.puri.OSK0`.
 - `pulseaudio-alsa`, `gst-plugins-base` and `gst-plugins-good` give the gtk build sound on WSL:
@@ -276,7 +276,7 @@ are never committed. The tools look for exactly these files:
 
 | File | Used by | From |
 |---|---|---|
-| `demo_app.apk` | `test app-ui` (`demo:main`, `demo:main-480`), the iOS dev payload | atl_test_apks |
+| `demo_app.apk` | `test app-ui` (`views:real-app`, `views:real-app-480`), the iOS dev payload | atl_test_apks |
 | `org.happysanta.gd_29.apk` | `test apps` (also `--gtk`), the iOS dev payload | atl_test_apks |
 | `AdaptiveIconDemo.apk` | `test apps`, the iOS dev payload | atl_test_apks |
 | `views_widgets_samples_flower_finder.apk` | `test apps`, the iOS dev payload | atl_test_apks |

@@ -4,8 +4,8 @@
 with --one-process on the headless build for several apps in one process, with --gtk on the gtk build
 through its agent, or with --ios in Dine on the phone.
 
-The scenarios are the modules in dine-atl/tests/app-ui/ (its README has the format); each runs
-as one ATL process, a row `<module>:<scenario>` graded pass, fail or timeout against the suite's
+The scenarios are the modules in the area folders of dine-atl/tests/app-ui/ (its README has the format);
+each runs as one ATL process, a row `<area>:<scenario>` graded pass, fail or timeout against the suite's
 expectations/ for the target.
 """
 
@@ -35,25 +35,31 @@ from dine import gtkdrive, headless, iosdrive
 from dine.dbg import agent
 from dine.dbg.targets.base import CmdError
 from dine.paths import ATL_GTK_BUILD, ATL_HEADLESS_BUILD, ATL_HEADLESS_ONE_BUILD, DineError
-from scenario import (GOLDENS, GTK, HEADLESS, HEADLESS_ONE, IOS, TARGETS, Apk, At, Command, Ctx, Failed, Scenario, Start, Stream,
+from scenario import (GOLDENS, GTK, HEADLESS, HEADLESS_ONE, IOS, SUITE, TARGETS, Apk, At, Command, Ctx, Failed, Scenario, Start, Stream,
                       Sweep, Target, TimedOut)
 
-SUITE = ROOT / "dine-atl/tests/app-ui"
 OUT = ROOT / "out/tests/app-ui"
 BUILDS = {"headless": ATL_HEADLESS_BUILD, "headless-one": ATL_HEADLESS_ONE_BUILD, "gtk": ATL_GTK_BUILD,
           "ios": ROOT / "out/ios/build/dine-atl"}
 
 
+NO_AREAS = {"apks", "desktop", "expectations", "goldens"}   # the suite's folders without row modules
+
+
 def load(suite: Path) -> dict[str, Scenario | Sweep]:
+    """The rows of every module in an area folder, as <area>:<name>."""
     rows = {}
-    for path in sorted(suite.glob("*.py")):
-        spec = importlib.util.spec_from_file_location(f"appui_{path.stem}", path)
+    if str(suite) not in sys.path:
+        sys.path.insert(0, str(suite))   # the modules' `shared`
+    for path in sorted(p for p in suite.glob("*/*.py") if p.parent.name not in NO_AREAS):
+        area = path.parent.name
+        spec = importlib.util.spec_from_file_location(f"appui_{area}_{path.stem}", path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         for sc in module.SCENARIOS:
-            name = f"{path.stem}:{sc.name}"
+            name = f"{area}:{sc.name}"
             if name in rows:
-                sys.exit(f"{path}: two scenarios named {sc.name}")
+                sys.exit(f"{path}: a second scenario {name}")
             for t in sc.targets:
                 if t not in TARGETS:
                     sys.exit(f"{path}: {sc.name} names target {t}; there are: {', '.join(TARGETS)}")
@@ -676,7 +682,7 @@ def main() -> int:
                                                             "app-ui --gtk gives it a hidden one)")
     which.add_argument("--ios", action="store_true", help="run in Dine on the phone: its dev build (tools/dine ios "
                                                             "run), through the debug server's syslog")
-    p.add_argument("-f", "--filter", help="regex on row names (<module>:<scenario>)")
+    p.add_argument("-f", "--filter", help="regex on row names (<area>:<scenario>)")
     p.add_argument("--update-expectations", action="store_true",
                    help="drop the entries of rows that pass now and list the rows that ran; refused while a "
                         "regression stands")

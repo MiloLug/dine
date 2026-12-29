@@ -339,23 +339,23 @@ imports `demo_app.apk` and shows both strings (by hand).
 
 - Dine leaving the front calls `atl_nav_home` and coming back calls `atl_nav_front` (for every
   running app with several apps: :=multi-app::MA8=:): onPause and onStop, then onRestart, onStart and
-  onResume, the paths the `nav` scenarios grade on headless. The
+  onResume, the paths the `activities` rows grade on headless. The
   container stays presented, a background task (`beginBackgroundTask`) keeps Dine running until
   the Android thread has run them, and Dine remembers whether the app was in front.
 - The Dialogs and Home race: :=bug-tracker::DINE-1=:.
 - A pause without a stop (`willResignActive`: Control Center, the app switcher) would be new task
-  state in `src/shared/activity.c`, with a cli `-c` command and a `nav` scenario step: decided here.
-- Phone check known so far: the nav APK's lifecycle lines around an iOS background and foreground.
+  state in `src/shared/activity.c`, with a cli `-c` command and a step of the `activities` rows: decided here.
+- Phone check known so far: the activities APK's lifecycle lines around an iOS background and foreground.
   The harness verb `away(seconds)` makes that trip (`dvt launch` of Settings, then of Dine with
   `--no-kill-existing`: the same process goes on); `media:away-ios` uses it since :=M7e::T16=:.
 
 #### M8c: navigation settings store
 
 - `notes/nav-gestures.md` Settings: the `navigation` store, the observable `NavigationSettings`
-  model, agent `ui defaults`, `nav:main-ios`'s `defaults` steps (a verb the ios target lacks
+  model, agent `ui defaults`, `activities:main-ios`'s `defaults` steps (a verb the ios target lacks
   today), and the Dine setting that hides the home indicator for every app over :=atl-port::M6b3=:'s immersive
   mode.
-- Phone check known so far: the settings steps of `nav:main-ios` (`notes/nav-gestures.md` Tests).
+- Phone check known so far: the settings steps of `activities:main-ios` (`notes/nav-gestures.md` Tests).
 
 #### M8d: background probes
 
@@ -418,7 +418,7 @@ MediaCodec into any Surface: :=general-todo::ATL-301=:. A clip's rotation in its
   Rasterizers get their own golden images with a tolerance (anti-aliasing differs between GSK,
   CoreGraphics and Skia).
 - **Test-APK tool:** builds authored APKs from a manifest, resources and Java with `aapt2`,
-  `javac` and `d8`, in the harness. Its first users are `looper.apk` (:=atl-port::M1=:) and :=atl-port::M2=:'s dialog APK.
+  `javac` and `d8`, in the harness. Its first users are `threads.apk` (:=atl-port::M1=:) and :=atl-port::M2=:'s dialogs APK.
 - **Ground truth:** an Android 10 x86_64 emulator on `/dev/kvm` (present in WSL; the emulator is
   not installed) for screenshots and view bounds of the same APKs.
 - **Phone runner for the AOSP run-tests** (:=general-todo::TOOL-14=:), shaped by one VM

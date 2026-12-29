@@ -9,7 +9,7 @@ touches. Commands and setup live in `tools/dine <group> --help`, `README.md` and
 
 - [Running ATL by hand](#running-atl-by-hand): the gtk and headless builds outside the suites'
   checks, the test-hook env vars, the cli host's `-c` commands, authored test APKs.
-- [Checks by eye](#checks-by-eye): what `widgets:fullscreen` leaves on the phone to look at.
+- [Checks by eye](#checks-by-eye): what the `screen` and `input` test APKs show on the phone to look at.
 - [UI agent](#ui-agent): how `dbg ui` reaches uidrive's agent in the app, what its walk sees, real
   touches and keys, where `.venv` gets uidrive, the gtk agent. Read before changing a `dbg ui`
   command, how Dine builds or launches the agent, uidrive itself, or the gtk agent.
@@ -67,14 +67,13 @@ touches. Commands and setup live in `tools/dine <group> --help`, `README.md` and
   `hidden=`, `multiline=`, `autocorrect=`, `tap_focus=`, `tap_keyboard=`, `editable=`), and a field
   with no `editable` answers an edit with `edit: refused`.
 - An authored test APK by hand:
-  `tests/harness/apk.py dine-atl/tests/app-ui/apks/looper out/tests/apks/looper.apk`.
+  `tests/harness/apk.py dine-atl/tests/app-ui/apks/threads out/tests/apks/threads.apk`.
 
 ## Checks by eye
 
-`tools/dine test app-ui --ios -f '^widgets:fullscreen$'` runs the widgets APK (a fullscreen
-frame, windowed after 5 s), then minimizes it; the run's end kills Dine. For checks by eye on the
-phone (the status bar, the spinner, a bar at 50%, a grey box, the screen kept on) start it from the
-atl screen's `widgets` tile.
+`tools/dine test app-ui --ios -f '^screen:fullscreen$'` runs the screen APK's `FullscreenActivity` (a
+fullscreen frame, windowed after 5 s), then minimizes it; the run's end kills Dine. For checks by eye on the
+phone (the spinner, a bar at 50%, a grey box, the screen kept on) start the atl screen's `input` tile.
 
 ## UI agent
 
