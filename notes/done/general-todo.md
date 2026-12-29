@@ -6,6 +6,10 @@ Entries of `notes/general-todo.md` that are done, in its namespace `general-todo
 
 ## Done
 
+### TOOL-31
+
+**The app-code suite on the phone.** 2026-12-29: `tools/dine test app-code --ios` (dine-atl 50fc13db, dine fa7b659).
+
 ### DINE-9
 
 **The AtlView dev screen's run states.** 2026-12-29: no button needs one, since an ended app starts again.

@@ -216,7 +216,7 @@ class Failure:
 
 @dataclass(frozen=True)
 class Ends:
-    status: Value
+    status: Value   # None: any
     app: int | None = None   # None: the process
     failure: Failure | None = None
 
@@ -573,8 +573,8 @@ def in_order(*patterns: str) -> Check:
     return check(look)
 
 
-def ends(status: int) -> Ends:
-    """ATL ends by itself with this exit status: read to the end of its output, then wait for it; a line
+def ends(status: int | None) -> Ends:
+    """ATL ends by itself with this exit status (None: any): read to the end of its output, then wait for it; a line
     of the classes read after the steps fails. No closing barrier; only logged, absent, check and golden
     may follow. As on(n, ends(status)) app n ends with it and the others go on: reads on to its end
     unless that was read already; a line of the classes before it fails."""
@@ -881,7 +881,7 @@ class _Expected:
         self._failures = [(package, step.failure) for package, step in ends if step.failure]
         self._reports, self._traces = list(self._failures), [f for f in self._failures if f[1].thread or f[1].trace]
         self._jni = sum(failure.code == "A04" for _, failure in self._failures)
-        self._returns = [step.status for _, step in ends if isinstance(step.status, int)]
+        self._returns = [step.status for _, step in ends if step.status is None or isinstance(step.status, int)]
         self._open: tuple[str, Failure] | None = None   # its trace may go on
         self._framed = False   # a frame of it came
         self._late: list[tuple[str, Failure]] = []   # reported without their trace
@@ -910,9 +910,11 @@ class _Expected:
         if "JNI DETECTED ERROR" in line and self._jni:
             self._jni -= 1
             return True
-        if (m := _RETURNED.match(line)) and int(m[1]) in self._returns:
-            self._returns.remove(int(m[1]))
-            return True
+        if m := _RETURNED.match(line):
+            for status in (int(m[1]), None):
+                if status in self._returns:
+                    self._returns.remove(status)
+                    return True
         if self._open and self._framed and _THROWN.match(line):   # another trace
             self._open = None
         if self._open and line.startswith("\tat "):
@@ -1097,7 +1099,7 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
                 if amiss(got):
                     raise Failed(f'got "{got}", want the end of app {step.app}')
             hits = [hit]
-        if int(hits[0][1]) != (want := resolve(step.status, ctx)):
+        if (want := resolve(step.status, ctx)) not in (None, int(hits[0][1])):
             raise Failed(f"app {step.app} ended with status {hits[0][1]}, want {want}")
         if step.failure:
             reported(step, read)
@@ -1200,7 +1202,7 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
             rc = session.wait(max(min(quiet, deadline - time.monotonic()), 0))
             if rc is None:
                 raise Failed("ATL closed its output but still runs")
-            if rc != (want := resolve(step.status, ctx)):
+            if (want := resolve(step.status, ctx)) not in (None, rc):
                 raise Failed(f"exit status {rc}, want {want}")
             if step.failure:
                 reported(step, None)

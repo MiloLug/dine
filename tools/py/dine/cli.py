@@ -11,7 +11,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import dineui, display, ios, iosdrive, linux, paths
+from . import dineui, display, ios, iosdrive, linux, paths, phone
 from .dbg import client, session
 from .dbg.targets import LINUX_TARGETS, TARGETS
 from .paths import DineError
@@ -179,9 +179,15 @@ def _test(sub):
     t.set_defaults(func=_test_toolchain, passthrough="all")
     t = s.add_parser("dine-ui", help="Dine's own checks on the phone through its UI (after ios run; starts the debug "
                                    "server when none runs), one line per step; --list shows them")
-    t.add_argument("names", nargs="*", metavar="scenario", help="default: all, in table order")
+    t.add_argument("names", nargs="*", metavar="scenario|area", help="default: all, in table order")
     t.add_argument("--list", action="store_true")
     t.set_defaults(func=_test_dineui)
+    t = s.add_parser("phone", help="every suite that runs on the phone, one after another, or only these areas of them (after ios run)")
+    t.add_argument("names", nargs="*", metavar="area", help="an area, or a suite without areas (runtime, toolchain, apps); default: all")
+    t.add_argument("--fresh", action="store_true", help="app-ui: a Dine for each row")
+    t.add_argument("--blank", action="store_true", help="end with a fresh Dine under a black window that keeps the phone awake, after a failure too")
+    t.add_argument("--list", action="store_true", help="the areas and which suites have them")
+    t.set_defaults(func=_run_phone)
     t = s.add_parser("unit", help="unit tests: tests/harness and tools/py")
     t.set_defaults(func=_test_unit)
 
@@ -263,6 +269,14 @@ def _test_dineui(a) -> int:
     iosdrive.Phone()   # the debug server's ios session; refuses one that is stale, attached or another target's
     st = client.call("status", timeout=10)
     return dineui.run(st["app"], a.names, lambda env: _relaunch(st, env={**iosdrive.TEST_ENV, **env}))
+
+
+def _run_phone(a) -> int:
+    if a.list:
+        print(phone.listing(phone.areas()))
+        return 0
+    on_phone("tools/dine test phone", atl=True)
+    return phone.run(a.names, a.fresh, a.blank)
 
 
 def _test_unit(a):

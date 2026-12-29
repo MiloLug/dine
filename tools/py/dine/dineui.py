@@ -39,6 +39,7 @@ class Step:
 @dataclass
 class Scenario:
     name: str
+    area: str   # what a task that changes it runs: a folder of app-ui and app-code, `windows`, `launcher` or `debugger`
     steps: list[Step]
     needs_clean: bool = False  # starts in a fresh process
     env: dict[str, str] = field(default_factory=dict)  # its launch's; only with needs_clean
@@ -124,7 +125,7 @@ CRASH = r"atl: app failed: {} dev\.dine\.crashes: "
 HUNG = (r"atl: hung: dev\.dine\.hangs input", r"atl: app failed: A07 dev\.dine\.hangs: ")
 
 
-HANGS_AFTER = 2   # s an input may wait in `failures` and `stuck`; Dine's own limit is longer (watchdog.c)
+HANGS_AFTER = 2   # s an input may wait in `hang` and `stuck`; Dine's own limit is longer (watchdog.c)
 LIMITS = f"{HANGS_AFTER * 1000},30000"   # no start is to hang in them
 
 
@@ -134,7 +135,7 @@ NO_VM = (r"atl: app failed: D03 -: ATL can't be set up in the VM", "atl: no VM: 
 
 def no_vm(step: str, why: str) -> Scenario:
     """The VM can't be made: DINE_FAIL_VM's step fails."""
-    return Scenario(f"no-vm-{step}", [
+    return Scenario(f"no-vm-{step}", "startup", [
         Step("English", control=window("override", language="en")),
         Step("no VM", ok=("window: open D03 Dine can't run apps",), timeout=QUICK,
              ui=("Something Dine needs failed to start. Close Dine and open it again.", "Details", "Close")),
@@ -148,7 +149,7 @@ def no_vm(step: str, why: str) -> Scenario:
 
 def night(style: str, bits: int) -> Scenario:
     """The appearance changes between the VM's making and the first app's start, in Dine's window only: the agent overrides its style."""
-    return Scenario(f"night-{style}", [
+    return Scenario(f"night-{style}", "screen", [
         VM,
         Step(style, dbg=("ui_appearance", {"arg": style})),
         Step("the first app", control=start("screen", "ConfigActivity", "config"), ok=(f"night at the start: own {bits}, system {bits}$",),
@@ -160,13 +161,13 @@ def night(style: str, bits: int) -> Scenario:
 
 SCENARIOS = {
     "Dine": [
-        Scenario("touch", [
+        Scenario("touch", "input", [
             Step("hello++ by a finger tap", tap="hello++", ok=(r"Dine native: Hello from C\+\+",)),
             # iOS's own pop: the launcher's swipe is off while a dev screen is pushed
             Step("back swipe", drag=("@1,420", "@300,420", 250), ui=("Add App",)),
         ]),
         # no app runs yet; Add App's dialog is only opened: a row added stays in the phone's list (:=general-todo::DINE-15=:)
-        Scenario("launcher", [
+        Scenario("launcher", "launcher", [
             Step("Add App", tap="Add App", ui=("Name", "Cancel"), timeout=QUICK),
             Step("Cancel", tap="Cancel", ui=("Add App",), gone=("Cancel",), timeout=QUICK),
             # Temporary (:=general-todo::DINE-18=:): only opened; a Reset would delete the phone's stored answers. The
@@ -186,7 +187,7 @@ SCENARIOS = {
         ]),
         # The activities APK's A starts B and shows an alert at its third onStop: every move runs on B, A gets
         # only the last Back and Home. Its statics need a fresh process.
-        Scenario("gestures", [
+        Scenario("gestures", "screen", [
             Step("atl", tap="atl", ui=("activities",), timeout=QUICK),
             Step("activities", tap="activities", ok=("nav: container shown activities", "nav: B onResume", "nav: exclusion left 0 right 1"),
                  timeout=QUICK),
@@ -235,7 +236,7 @@ SCENARIOS = {
         ], needs_clean=True),
         # Dine's own windows with given values, over the activities APK's B: its Back swipe is the touch that must not
         # reach the app under them.
-        Scenario("windows", [
+        Scenario("windows", "windows", [
             Step("atl", tap="atl", ui=("activities",), timeout=QUICK),
             Step("activities", tap="activities", ok=("nav: container shown activities", "nav: B onResume"), timeout=QUICK),
             Step("English", control=window("override", language="en")),
@@ -313,7 +314,7 @@ SCENARIOS = {
                  timeout=QUICK),
         ], needs_clean=True),
         # A tap on the tile of an app that is still ending. Its spinner shows until the last run is over.
-        Scenario("again", [
+        Scenario("again", "exits", [
             Step("an app", control=start("exits", "AgainActivity", "exits"), ok=("nav: container shown exits", "ends ready"), ui=("hook four seconds",)),
             Step("its long end", tap="hook four seconds", ok=("nav: app ending exits",), timeout=QUICK),
             Step("its tile", control=start("exits", "AgainActivity", "exits 2"),
@@ -325,7 +326,7 @@ SCENARIOS = {
             Step("the end", tap="finish", ok=("nav: app ended exits 2 0", "nav: container dismissed exit"), ui=("Add App",), timeout=QUICK),
         ], needs_clean=True),
         # An app that ended under an alert which is still coming in: its container covers the launcher until that has.
-        Scenario("start-under-alert", [
+        Scenario("start-under-alert", "exits", [
             Step("an app", control=start("exits", "AgainActivity", "exits"), ok=("nav: container shown exits", "ends ready"), ui=("end under a new alert",)),
             Step("its end", tap="end under a new alert"),
             Step("the next app", control=start("bystander", "MainActivity", "bystander"), busy="is in front", says='"covered": true',
@@ -333,7 +334,7 @@ SCENARIOS = {
             HOME,
         ], needs_clean=True),
         # Its last run never ends: the new one gives up, and starts once that is over.
-        Scenario("again-never", [
+        Scenario("again-never", "exits", [
             Step("English", control=window("override", language="en")),
             Step("the watch app", control=start("bystander", "MainActivity", "watch"), ok=("nav: container shown watch", "watch ready")),
             HOME,
@@ -352,8 +353,9 @@ SCENARIOS = {
             Step("no stopped entry", control="apps", says=r'^(?!.*"stopped": ")'),
             Step("the end", tap="finish", ok=("nav: app ended exits 3 0", "nav: container dismissed exit"), ui=("Add App",), timeout=QUICK),
         ], needs_clean=True, fatal=(r"atl: app failed: A01 dev\.dine\.exits: .*with its end held", "FATAL EXCEPTION: ", r"atl: app failed: A11 ")),
-        # Apps that fail. The watch app is the one that goes on.
-        Scenario("failures", [
+        # An app that crashes, on the screen and in the back; the watch app goes on. Which failure opens a window is WindowPolicy's
+        # (tests/launcher/window_queue_test.swift), what an open window does `windows`'.
+        Scenario("crash", "crashes", [
             Step("English", control=window("override", language="en")),
             Step("the watch app", control=start("bystander", "MainActivity", "bystander"),
                  ok=("nav: container shown bystander", "watch ready")),
@@ -362,39 +364,44 @@ SCENARIOS = {
                  ui=("The app closed because of an error.", "Details", "Copy", "Close")),
             Step("its report", control="windows", says=r'"report": "[^"]*IllegalStateException: crash in onCreate'),
             CLOSE,
-            Step("one that crashes later", control=crash(2, "StopActivity"), ok=("nav: container shown crash 2", "crash waits for a stop")),
-            HOME,
-            Step("on the launcher", ok=("window: open A01 crash 2 has stopped",), ui=("crash 2 has stopped",), timeout=QUICK),
-            CLOSE,
-            Step("one for the back", control=crash(3, "BackActivity"), ok=("nav: container shown crash 3", 'dialog: presented "Crash test"')),
+            Step("one for the back", control=crash(2, "BackActivity"), ok=("nav: container shown crash 2", 'dialog: presented "Crash test"')),
             HOME,
             Step("the watch app again", control="restore dev/bystander.apk", ok=("nav: container shown bystander",), ui=("go",), timeout=QUICK),
-            Step("a crash in the back", tap="go", ok=("window: open A01 crash 3 has stopped",), fail=("nav: container dismissed",),
-                 ui=("crash 3 has stopped",), timeout=QUICK),
+            Step("a crash in the back", tap="go", ok=("window: open A01 crash 2 has stopped",), fail=("nav: container dismissed",),
+                 ui=("crash 2 has stopped",), timeout=QUICK),
             CLOSE,
             Step("the watch app goes on", tap="net", ok=("watch event 1 available",), timeout=QUICK),
             HOME,
-            Step("one for the memory", control=crash(4, "StopMemoryActivity"), ok=("nav: container shown crash 4", "crash waits for a stop")),
+            # Navigation.swift tells the window whether the app was on the screen: only this kind shows a wrong answer
+            Step("one for the memory", control=crash(3, "StopMemoryActivity"), ok=("nav: container shown crash 3", "crash waits for a stop")),
             HOME,
-            Step("out of memory in the back", ok=("nav: app ended crash 4 10",), fail=("window: open",), timeout=30),
+            Step("out of memory in the back", ok=("nav: app ended crash 3 10",), fail=("window: open",), timeout=30),
             NO_WINDOW,
             # one entry, its last run's
             Step("the stopped app", control="apps", says=r'^(?!.*"stopped".*"stopped").*"dev/crashes\.apk"[^}]*"stopped": "A02"'),
-            Step("an app's own handler", control=crash(5, "OwnExitActivity"), ok=("window: open A03 crash 5 has stopped",)),   # a dev build's
-            CLOSE,
-            Step("a stopped app's tile", control=crash(6, "PostActivity"), ok=("nav: container shown crash 6", "window: open A01 crash 6 has stopped")),
-            Step("its entry again", control="apps", says=r'^(?!.*"stopped".*"stopped").*"dev/crashes\.apk"[^}]*"stopped": "A01"'),
-            Step("once more under its window", control=crash(7, "PostActivity"), ok=("nav: app ended crash 7 10",)),
-            Step("a window for each run", control="windows", says=codes("A01", "A01")),
-            Step("Close the first", tap="Close", ok=("window: open A01 crash 7 has stopped",), timeout=QUICK),
-            CLOSE,
+            # its own handler ends it: told in a dev build only
+            Step("a stopped app's tile", control=crash(4, "OwnExitActivity"), ok=("nav: container shown crash 4", "window: open A03 crash 4 has stopped")),
+            Step("its entry again", control="apps", says=r'^(?!.*"stopped".*"stopped").*"dev/crashes\.apk"[^}]*"stopped": "A03"'),
+            Step("once more under its window", control=crash(5, "PostActivity"), ok=("nav: app ended crash 5 10",)),
+            Step("a window for each run", control="windows", says=codes("A03", "A01")),
+            Step("Close the first", tap="Close", ok=("window: open A01 crash 5 has stopped",), timeout=QUICK),
+            Step("Close", tap="Close", ok=("window: none open",), ui=("Add App",), timeout=QUICK),
+        ], needs_clean=True, fatal=(
+            CRASH.format("A01") + ".*crash in onCreate", CRASH.format("A01") + ".*crash in the back", CRASH.format("A01") + ".*crash in a posted Runnable",
+            CRASH.format("A02"), CRASH.format("A03"), "FATAL EXCEPTION: ")),
+        # A thread of no app fails again and again beside an app: told once, and the app goes on.
+        Scenario("outside", "crashes", [
+            Step("English", control=window("override", language="en")),
             Step("an app with failures of no app", control=start("crashes-native", "EndsActivity", "fail"), ok=("nav: container shown fail", "fail ready ends")),
             Step("eight of the like", tap="outside", ok=("window: open D02 Error in Dine",), timeout=QUICK),
             Step("one window", control="windows", says=codes("D02")),
             CLOSE,
             Step("the app goes on", tap="alive", ok=("fail alive",), timeout=QUICK),
             HOME,
-            # under the watch app's limits: they are the process's
+        ], needs_clean=True, fatal=("FATAL EXCEPTION: ", r"atl: app failed: D02 -: .*in a delivery", r"atl: D02 again, [248] times: .*in a delivery")),
+        # An app that hangs. Time with Dine off the screen doesn't count, whether iOS suspends it or not.
+        Scenario("hang", "hangs", [
+            Step("English", control=window("override", language="en")),
             Step("one that hangs and crashes", control=start("hangs", "MainActivity", "hang 1"), ok=("nav: container shown hang 1", "hang ready")),
             Step("its question", tap="hang, crash", ok=("window: open A07 hang 1 isn't responding",), timeout=QUICK),
             Step("the question goes with the app", ok=("window: open A01 hang 1 has stopped",), ui=("hang 1 has stopped",), timeout=QUICK),
@@ -417,12 +424,9 @@ SCENARIOS = {
             NO_WINDOW,
             Step("it left the list", control="apps", says=r"^(?!.*dev/hangs\.apk)", ui=("Add App",)),
         ], needs_clean=True, env={"ATL_WATCH_LIMITS": LIMITS}, fatal=(
-            CRASH.format("A01") + ".*crash in onCreate", CRASH.format("A01") + ".*crash after a stop", CRASH.format("A01") + ".*crash in the back",
-            CRASH.format("A01") + ".*crash in a posted Runnable",
-            CRASH.format("A02"), CRASH.format("A03"), r"atl: app failed: A01 dev\.dine\.hangs: .*crash beside a hang", "FATAL EXCEPTION: ",
-            r"atl: app failed: D02 -: .*in a delivery", r"atl: D02 again, [248] times: .*in a delivery", *HUNG)),
+            r"atl: app failed: A01 dev\.dine\.hangs: .*crash beside a hang", "FATAL EXCEPTION: ", *HUNG)),
         # the VM is held for 9 s, and the app hangs on after that
-        Scenario("stuck", [
+        Scenario("stuck", "hangs", [
             Step("English", control=window("override", language="en")),
             Step("hang", control=start("hangs", "MainActivity", "hang"), ok=("nav: container shown hang", "hang ready")),
             Step("the VM stuck", tap="hold collection", ok=("window: open D01 Dine isn't responding",), ui=("Quit Dine", "Wait"), timeout=QUICK),
@@ -431,7 +435,7 @@ SCENARIOS = {
             Step("Close", tap="Close", ok=("window: A07 answered Close", "nav: app ended hang 10"), ui=("Add App",), timeout=30),
         ], needs_clean=True, env={"ATL_WATCH_LIMITS": LIMITS}, fatal=(r"atl: app failed: D01 -: the VM hasn't answered", *HUNG)),
         *(no_vm(step, why) for step, why in (("options", "the VM's options can't be made"), ("setup", "ATL can't be set up in the VM"))),
-        Scenario("no-vm-waiting", [
+        Scenario("no-vm-waiting", "startup", [
             Step("English", control=window("override", language="en")),
             Step("an app before the VM", control=start("text", "TextActivity", "text"), ok=("nav: container shown text",), timeout=QUICK),
             Step("in the back", control="minimize", ok=("nav: container dismissed home",), timeout=QUICK),
@@ -442,14 +446,14 @@ SCENARIOS = {
             Step("one window", control="windows", says=codes("D03")),
             Step("Close", tap="Close", ok=("window: none open",), ui=("Add App",), timeout=QUICK),
         ], needs_clean=True, env={"DINE_HOLD_VM": "15", "DINE_FAIL_VM": "setup"}, fatal=NO_VM),
-        Scenario("no-thread", [
+        Scenario("no-thread", "startup", [
             VM,
             Step("English", control=window("override", language="en")),
             Step("an app", control=start("text", "TextActivity", "text"), ok=("window: open A10 ", "nav: app ended text 1"), timeout=QUICK),
             Step("Close", tap="Close", ok=("window: none open",), ui=("Add App",), timeout=QUICK),
         ], needs_clean=True, env={"DINE_FAIL_VM": "app-thread"}, fatal=(r"atl: app failed: A10 ",)),
         # a failure on a thread of no app, before any app
-        Scenario("outside-early", [
+        Scenario("outside-early", "startup", [
             VM,
             Step("English", control=window("override", language="en")),
             Step("a thread throws", control="throw", ok=("window: open D02 Error in Dine",), ui=("Details", "Close"), timeout=QUICK),
@@ -457,7 +461,7 @@ SCENARIOS = {
         ], needs_clean=True, fatal=("FATAL EXCEPTION: ", r"atl: app failed: D02 -: .*thrown by the dev control")),
         *(night(style, bits) for style, bits in (("dark", 32), ("light", 16))),
         # held for 20 s
-        Scenario("stuck-quits", [
+        Scenario("stuck-quits", "hangs", [
             Step("English", control=window("override", language="en")),
             Step("hang", control=start("hangs", "MainActivity", "hang"),
                  ok=("nav: container shown hang", "hang ready")),
@@ -468,7 +472,7 @@ SCENARIOS = {
             Step("no answer", ok=("window: D01 unanswered", "nav: Dine quits: the VM is stuck"), timeout=QUICK),
         ], needs_clean=True, env={"ATL_WATCH_LIMITS": LIMITS, "DINE_STUCK_LIMIT": "5"}, quits=True, fatal=(r"atl: app failed: D01 -: the VM hasn't answered",)),
         # last, in a process of its own: the server's lldb on the running app
-        Scenario("lldb", [
+        Scenario("lldb", "debugger", [
             Step("attach", dbg=("attach", {}), says="attached to pid", timeout=120),
             Step("breakpoint", dbg=("bp", {"op": "add", "spec": "HelloView.swift:23", "once": True}),
                  says=r"breakpoint \d+: .*HelloView\.swift:23"),
@@ -490,7 +494,7 @@ def listing(app: str) -> str:
     lines = []
     for sc in table(app):
         flags = [f for f, on in (("fresh process", sc.needs_clean), ("app stays up", sc.alive), ("app quits", sc.quits)) if on]
-        lines.append(f"{sc.name}" + (f" ({', '.join(flags)})" if flags else ""))
+        lines.append(f"{sc.name} [{sc.area}]" + (f" ({', '.join(flags)})" if flags else ""))
         for st in sc.steps:
             what = " ".join((st.dbg[0], *map(str, st.dbg[1].values()))) if st.dbg else \
                 f"control {st.control}" if st.control else f"activate {st.activate!r}" if st.activate else \
@@ -508,6 +512,15 @@ def table(app: str) -> list[Scenario]:
     if app not in SCENARIOS or app not in STARTUP:
         raise DineError(f"no dine-ui checks for {app} in {__file__}")
     return SCENARIOS[app]
+
+
+def pick(scenarios: list[Scenario], names: list[str]) -> list[Scenario]:
+    """Those of these names and areas, in table order; no names: all."""
+    known = {n for sc in scenarios for n in (sc.name, sc.area)}
+    if unknown := [n for n in names if n not in known]:
+        raise DineError(f"no dine-ui scenario or area {', '.join(unknown)}; there are: {', '.join(sc.name for sc in scenarios)}; "
+                        f"areas: {', '.join(sorted({sc.area for sc in scenarios}))}")
+    return [sc for sc in scenarios if not names or sc.name in names or sc.area in names]
 
 
 def listed(text: str) -> list[str]:
@@ -623,11 +636,7 @@ def run(app: str, names: list[str], relaunch: Callable[[dict[str, str]], int], o
 
 def _run(app: str, names: list[str], relaunch: Callable[[dict[str, str]], int], out, debugged: list[tuple[str, dict]]) -> int:
     scenarios = table(app)
-    known = {sc.name: sc for sc in scenarios}
-    unknown = [n for n in names if n not in known]
-    if unknown:
-        raise DineError(f"no dine-ui scenario {', '.join(unknown)}; there are: {', '.join(known)}")
-    chosen = [known[n] for n in names] if names else scenarios
+    chosen = pick(scenarios, names)
     begin = time.monotonic()
     pid, ran, env = None, False, {}
     for sc in chosen:

@@ -38,6 +38,19 @@ class DineUiTableTest(unittest.TestCase):
                         self.assertIsNone(re.search(rx, ok), f"{sc.name}: {after.title}: {ok!r} is forbidden by "
                                                              f"{st.title!r}")
 
+    def test_scenarios_by_name_and_area(self):
+        a, b, c = (dineui.Scenario(name, area, []) for name, area in (("a", "x"), ("b", "y"), ("c", "x")))
+        for names, want in (([], [a, b, c]), (["x"], [a, c]), (["y", "a"], [a, b]), (["a", "x"], [a, c])):
+            with self.subTest(names):
+                self.assertEqual(dineui.pick([a, b, c], names), want)
+        with self.assertRaisesRegex(dineui.DineError, "area z; there are: a, b, c; areas: x, y"):
+            dineui.pick([a, b, c], ["a", "z"])
+
+    def test_an_area_is_one_of_the_suites_or_dines_own(self):
+        tests = ROOT / "dine-atl/tests"
+        folders = {p.name for suite in ("app-ui", "app-code") for p in (tests / suite).iterdir() if p.is_dir()}
+        self.assertLessEqual({sc.area for sc in dineui.table("Dine")}, folders | {"windows", "launcher", "debugger"})
+
     def test_a_step_names_only_apps_that_dine_has(self):
         view = (ROOT / "apps/Dine/Sources/Dine/Dev/AtlView.swift").read_text()
         tiles = {m[2] or m[1] for m in re.finditer(r'tile\("([^"]+)".*?(?:title: "([^"]+)")?\)?$', view, re.M)}
@@ -137,7 +150,7 @@ class DineUiRunTest(unittest.TestCase):
             return server.call(cmd, args, timeout)
         with mock.patch.object(dineui.client, "call", call), \
                 mock.patch.object(dineui.time, "sleep"), mock.patch.object(dineui, "GONE_WAIT", 0), \
-                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", steps or self.STEPS, fatal=fatal)]}), \
+                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", "x", steps or self.STEPS, fatal=fatal)]}), \
                 mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
             return dineui.run("T", [], lambda env: 1, out=lines.append), "\n".join(lines)
 
@@ -153,8 +166,8 @@ class DineUiRunTest(unittest.TestCase):
             server.mark = len(server.log)
             server.log.append("loaded 0 apps")
             return len(launches)
-        scenarios = [dineui.Scenario("a", self.STEPS, needs_clean=True), dineui.Scenario("b", self.STEPS),
-                     dineui.Scenario("c", self.STEPS, needs_clean=True, env={"X": "1"}), dineui.Scenario("d", self.STEPS)]
+        scenarios = [dineui.Scenario("a", "x", self.STEPS, needs_clean=True), dineui.Scenario("b", "x", self.STEPS),
+                     dineui.Scenario("c", "x", self.STEPS, needs_clean=True, env={"X": "1"}), dineui.Scenario("d", "x", self.STEPS)]
         with mock.patch.object(dineui.client, "call", server.call), \
                 mock.patch.dict(dineui.SCENARIOS, {"T": scenarios}), mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
             self.assertEqual(dineui.run("T", [], relaunch, out=lambda _: None), 0)
@@ -213,7 +226,7 @@ class DineUiRunTest(unittest.TestCase):
             return 1
         lines = []
         with mock.patch.object(dineui.client, "call", server.call), \
-                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", self.STEPS)]}), mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
+                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", "x", self.STEPS)]}), mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
             self.assertEqual(dineui.run("T", [], relaunch, out=lines.append), 1)
         self.assertIn("s: FAILED: 'atl: app failed: ': atl: app failed: D03 -: no VM", "\n".join(lines))
 
@@ -225,7 +238,7 @@ class DineUiRunTest(unittest.TestCase):
             server.log += [*server.others, "loaded 0 apps"]
             return 1
         with mock.patch.object(dineui.client, "call", server.call), \
-                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", self.STEPS)]}), mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
+                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", "x", self.STEPS)]}), mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
             self.assertEqual(dineui.run("T", [], relaunch, out=lambda _: None), 0)
 
     def test_a_log_that_cant_be_read_is_no_pass(self):
@@ -241,7 +254,7 @@ class DineUiRunTest(unittest.TestCase):
             return 1
         said = []
         with mock.patch.object(dineui.client, "call", call), \
-                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", self.STEPS)]}), mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
+                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", "x", self.STEPS)]}), mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
             self.assertEqual(dineui.run("T", [], relaunch, out=said.append), 1)
         self.assertIn("s: FAILED: no look at the log: the log is gone", "\n".join(said))
 
@@ -264,7 +277,7 @@ class DineUiRunTest(unittest.TestCase):
                 server.mark = len(server.log)
                 server.log.append("loaded 0 apps")
                 return len(launches)
-            scenarios = [dineui.Scenario("a", self.STEPS, quits=True), dineui.Scenario("b", self.STEPS)]
+            scenarios = [dineui.Scenario("a", "x", self.STEPS, quits=True), dineui.Scenario("b", "x", self.STEPS)]
             with mock.patch.object(dineui.client, "call", server.call), mock.patch.object(dineui, "GONE_WAIT", 0), \
                     mock.patch.object(dineui.time, "sleep"), \
                     mock.patch.object(dineui.ios, "processes", return_value=[{"pid": 1}] if runs else []), \
@@ -294,7 +307,7 @@ class DineUiRunTest(unittest.TestCase):
             return server.call(cmd, args, timeout)
         steps = [dineui.Step("quick", quick=("Details", "Copy", 200)), *self.STEPS[::2]]
         with mock.patch.object(dineui.client, "call", call), mock.patch.object(dineui.agent, "request", request), \
-                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", steps)]}), \
+                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", "x", steps)]}), \
                 mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
             self.assertEqual(dineui.run("T", [], lambda env: 1, out=lambda _: None), 0)
         self.assertEqual(log, ["@50,320", "@50,120"])
@@ -359,7 +372,7 @@ class DineUiRunTest(unittest.TestCase):
             sent.append((cmd, args))
             return server.call(cmd, args, timeout)
         with mock.patch.object(dineui.client, "call", call), \
-                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", steps)]}), \
+                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", "x", steps)]}), \
                 mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
             self.assertEqual(dineui.run("T", [], lambda env: 1, out=lambda _: None), 0)
         self.assertIn(("ui_action", {"arg": "Home"}), sent)
@@ -367,7 +380,7 @@ class DineUiRunTest(unittest.TestCase):
     def test_a_scenario_whose_app_must_stay_up_fails_when_it_is_gone(self):
         for procs, rc in (([{"pid": 1}], 0), ([], 1)):
             with mock.patch.object(dineui.ios, "processes", return_value=procs), \
-                    mock.patch.object(dineui, "SCENARIOS", {"T": [dineui.Scenario("s", self.STEPS, alive=True)]}):
+                    mock.patch.object(dineui, "SCENARIOS", {"T": [dineui.Scenario("s", "x", self.STEPS, alive=True)]}):
                 server = FakeServer({"go": ["done"], "quiet": []})
                 with mock.patch.object(dineui.client, "call", server.call), \
                         mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
@@ -399,7 +412,7 @@ class DineUiRunTest(unittest.TestCase):
         steps = [dineui.Step("tap", tap="hello++"), dineui.Step("pop", drag=("@1,420", "@300,420", 2000)),
                  dineui.Step("back", back=True)]
         with mock.patch.object(dineui.client, "call", call), \
-                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", steps)]}), \
+                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", "x", steps)]}), \
                 mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
             self.assertEqual(dineui.run("T", [], lambda env: 1, out=lambda _: None), 0)
             self.assertEqual(dineui.listing("T").splitlines()[1:3],
@@ -424,7 +437,7 @@ class DineUiDebugTest(unittest.TestCase):
                 return {"code": 0, "text": "0 matches"}
             return {"code": 0, "text": {**self.REPLIES, **replies}.get(cmd, ""), "cursor": 1}
         with mock.patch.object(dineui.client, "call", call), \
-                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", self.STEPS)]}), \
+                mock.patch.dict(dineui.SCENARIOS, {"T": [dineui.Scenario("s", "x", self.STEPS)]}), \
                 mock.patch.dict(dineui.STARTUP, {"T": "loaded"}):
             return dineui.run("T", [], lambda env: 1, out=lambda _: None), calls
 

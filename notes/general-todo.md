@@ -2344,17 +2344,6 @@ press down|tab` moved nothing in Gravity Defied's Options; only the app's own ke
 - Fix: an agent verb that moves the adjustments of the GtkScrolledWindow under a point, as a
   wheel does (its `value-changed` reports to Java), behind a `dbg ui` verb.
 
-### TOOL-31
-
-**The app-code suite doesn't run on the phone.** Its JUnit APKs run through ATL's `--instrument`
-and `test_runner.jar`; Dine's embedded ATL host has no instrumentation (`atl_embedded_config` has
-no such field), and Dine's bundle has no `test_runner.jar` (`out/ios/share/atl` holds the other
-jars and `framework-res.apk` only).
-- Found 2026-11-29 (:=new-test-suite::TS5=: of `notes/done/new-test-suite.md`).
-- Where: `dine-atl/src/backends/host/embedded/atl_embedded.h` (`atl_embedded_config`),
-  `tools/libexec/build-ios-atl.sh` (the jars of `out/ios/share/atl`).
-- Owner: none yet; :=general-todo::TOOL-14=:'s phone runner could carry it.
-
 ### TOOL-33
 
 **Build the app-ui suite's `IosSession` on `iosdrive.Run`.** Both launch a fresh Dine, send it

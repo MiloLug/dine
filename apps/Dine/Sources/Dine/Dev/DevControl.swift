@@ -9,6 +9,16 @@ import UIKit
 
 private let log = Logger(subsystem: "dev.dine.Dine", category: "art")
 
+private final class BlackController: UIViewController {
+    override var prefersStatusBarHidden: Bool { true }
+    override var prefersHomeIndicatorAutoHidden: Bool { true }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .black
+    }
+}
+
 /// The phone suites' control of Dine (tests/harness: app-ui, apps, runtime, toolchain, app-code): one
 /// request line, one JSON reply per connection on 127.0.0.1:$DINE_CONTROL_PORT (usbmux). Its verbs
 /// run Dine's own paths: the tiles' start, the gestures' Back and Home, the apps list's return, the
@@ -18,9 +28,11 @@ private let log = Logger(subsystem: "dev.dine.Dine", category: "art")
 /// `minimize`, `restore`, `close`, `wait` and `dump` take an app, its APK's path in the bundle, all but `close`
 /// and `wait` else mean the current one. `close` and `wait` press the button of the app's open question; `close` without
 /// one is the user's from elsewhere; what a person can't do on Dine's screen, as Back in an app that isn't in front, is an error.
+/// `blank` puts a black window over everything, until Dine quits, and keeps the phone awake.
 /// `reset` leaves a Dine for the next row: no app runs, no window is open, and what the apps stored is gone, but for their installs.
 enum DevControl {
     @MainActor private static var navigator: Navigator?
+    @MainActor private static var black: UIWindow?
     @MainActor private static var awake = UIBackgroundTaskIdentifier.invalid
 
     /// Whether the VM is made when Dine opens. DINE_NO_VM at launch: only by the first app's start, since an `art` run
@@ -179,6 +191,8 @@ enum DevControl {
                 let bar = UIApplication.shared.appsWindow?.windowScene?.statusBarManager
                 return ["ok": true, "statusBar": bar?.isStatusBarHidden == false, "staysOn": UIApplication.shared.isIdleTimerDisabled]
             }
+        case "blank":
+            return onMain { _ in blank() } ? ["ok": true] : ["error": "Dine has no window"]
         case "clipboard":  // after Dine's own copy: iOS asks before another app's is read
             return ["ok": true, "text": onMain { _ in UIPasteboard.general.string } ?? ""]
         case "stay":  // iOS suspends Dine about a second after it leaves the screen
@@ -207,6 +221,17 @@ enum DevControl {
         default:
             return ["error": "unknown verb \"\(verb.prefix(32))\""]
         }
+    }
+
+    @MainActor private static func blank() -> Bool {
+        guard let scene = UIApplication.shared.appsWindow?.windowScene else { return false }
+        let window = UIWindow(windowScene: scene)
+        window.windowLevel = UIWindow.Level(3000)  // above Dine's own windows
+        window.rootViewController = BlackController()
+        window.isHidden = false
+        black = window
+        UIApplication.shared.isIdleTimerDisabled = true
+        return true
     }
 
     /// Seconds an app's end may take here: one that takes longer leaves something behind.

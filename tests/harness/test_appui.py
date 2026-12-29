@@ -337,6 +337,7 @@ class FormatTest(unittest.TestCase):
         self.assertEqual(run([ends(10), logged("bye")], ["x", "bye"], out=(), status=10), [])
         with self.assertRaisesRegex(Failed, "exit status 0, want 10"):
             run([ends(10)], [], out=(), status=0)
+        self.assertEqual(run([ends(None)], [], out=(), status=9), [])
         with self.assertRaisesRegex(Failed, "still runs"):
             run([ends(0)], [], out=(), status=None)
 
@@ -441,6 +442,8 @@ class FormatTest(unittest.TestCase):
         self.assertIsNone(faults(lines, extra=IOS.faults, ends=two))
         self.assertEqual(faults([*lines, lines[1]], extra=IOS.faults, ends=two), lines[1])
         self.assertEqual(faults(lines, extra=IOS.faults, ends=two[:1]), lines[0])
+        self.assertIsNone(faults(lines, extra=IOS.faults, ends=[two[0], ("c", ends(None))]))
+        self.assertEqual(faults(lines, extra=IOS.faults, ends=[("c", ends(None))]), lines[1])
 
     def test_the_ends_of_a_row(self):
         name = SC.apk.package
@@ -691,6 +694,8 @@ class SeveralAppsTest(unittest.TestCase):
         self.assertEqual(self.go(steps, ["app 1 ended 3", "app 2 ended 0"], status=3), [])
         with self.assertRaisesRegex(Failed, "exit status 0, want 3"):
             self.go(steps, ["app 1 ended 3", "app 2 ended 0"], status=0)
+        any_status = [on(2, ends(None)), on(1, ends(3)), ends(None)]
+        self.assertEqual(self.go(any_status, ["app 1 ended 3", "app 2 ended 9"], status=3), [])
 
     def test_what_a_target_refuses(self):
         def problem(steps, target=HEADLESS_ONE, start=(SC, SC2), targets=("headless-one", "gtk", "headless", "ios")):
