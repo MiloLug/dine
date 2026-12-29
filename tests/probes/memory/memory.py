@@ -24,13 +24,13 @@ sys.path.insert(0, str(ROOT / "tests/harness"))
 import appui
 from common import new_run_dir
 from dine import cli, iosdrive
-from scenario import HEADLESS_ONE, Scenario, Start, close, ends, minimize, on, pause, renamed, restore, source, start, tap, wait
+from scenario import HEADLESS_ONE, Scenario, Start, close, ends, minimize, on, pause, restore, source, start, tap, wait
 
 OUT = ROOT / "out/probes/memory"
 WATCH = Start(source("bystander"), "dev/dine/bystander/MainActivity")
 ACTIVITY = "dev/dine/crashes/CallbacksActivity"
-WARM = 4   # apps before the first count: what shared code keeps from its first use isn't an app's
-MOST = 23   # copies of the crashes APK in Dine's dev bundle
+WARM = 4   # runs before the first count: what shared code keeps from its first use isn't a run's
+RUNS = 24
 IDLE = 12   # s: shared code's threads for a run leave after 10 s without work
 SAMPLE = 12   # jemalloc notes one allocation in 2^SAMPLE bytes
 LEAST = 3 * 2**SAMPLE   # bytes a stack must grow by to be shown: fewer than three notes can be chance
@@ -39,12 +39,12 @@ PLUMBING = re.compile(r"art::|Execute|^art_|artQuick|^operator|allocat|DoCall|In
 
 
 def apps(n: int, profile: Path) -> Scenario:
-    """n copies of an app, each closed and collected before the next starts."""
+    """n runs of an app, each closed and collected before the next starts."""
     env = {"LD_PRELOAD": f"{OUT / 'exitdump.so'} libjemalloc.so.2",
            "MALLOC_CONF": f"prof:true,lg_prof_sample:{SAMPLE},prof_prefix:{profile}"}
     steps = [wait("^watch ready$")]
     for k in range(1, n + 1):
-        steps += [on(1, minimize()), start(renamed(source("crashes"), k), ACTIVITY, "crash"), wait("^crash callbacks ready$"),
+        steps += [on(1, minimize()), start(source("crashes"), ACTIVITY), wait("^crash callbacks ready$"),
                   on(k + 1, close()), on(k + 1, ends(0)), on(1, restore())]
         for _ in range(2):   # what a finalizer let go is garbage in the second one
             steps += [on(1, tap("garbage")), wait("^watch garbage: all of it$")]
@@ -107,7 +107,7 @@ def linux(most: int) -> None:
     for stack, size in changed.items():
         frames = [names[f] for f in stack if "jemalloc" not in f[0] and not PLUMBING.search(names[f])][:SHOWN]
         per_app[" < ".join(f[:60] for f in frames)] += size
-    print(f"{sum(grown.values()) / (most - WARM) / 1024:.1f} KB per app, by stack (bytes per app):")
+    print(f"{sum(grown.values()) / (most - WARM) / 1024:.1f} KB per run, by stack (bytes per run):")
     shown = {stack: size for stack, size in per_app.items() if abs(size) >= LEAST}
     for stack, size in sorted(shown.items(), key=lambda x: -abs(x[1])):
         print(f"{size / (most - WARM):8.0f}  {stack}")
@@ -157,32 +157,32 @@ def phone(most: int) -> None:
         for k in range(1, most + 1):
             time.sleep(1)
             then("minimize", "nav: container dismissed home")
-            then(iosdrive.start_line(f"dev/crashes-{k}.apk", ACTIVITY, "crash"), "crash callbacks ready")
+            then(iosdrive.start_line("dev/crashes.apk", ACTIVITY, "crash"), "crash callbacks ready")
             time.sleep(1)
-            then(f"close dev/crashes-{k}.apk", "nav: container dismissed exit")
+            then("close dev/crashes.apk", "nav: container dismissed exit")
             then("restore dev/bystander.apk", "nav: container shown bystander")
             time.sleep(1)
             for _ in range(2):
                 left = then("garbage", "watch garbage: ")
             if not left.endswith("all of it"):
-                raise SystemExit(f"app {k}: {left}")
+                raise SystemExit(f"run {k}: {left}")
             if k >= WARM:
                 time.sleep(IDLE)
                 counts.append(in_use())
-                print(f"after {k} apps: {counts[-1]:.0f} KB in use", flush=True)
+                print(f"after {k} runs: {counts[-1]:.0f} KB in use", flush=True)
     finally:
         run.close()
         device.end()
-    print(f"{statistics.linear_regression(range(len(counts)), counts).slope:.1f} KB per app")
+    print(f"{statistics.linear_regression(range(len(counts)), counts).slope:.1f} KB per run")
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("where", choices=("linux", "phone"))
-    p.add_argument("-n", type=int, default=MOST, help=f"apps, at most {MOST} on the phone")
+    p.add_argument("-n", type=int, default=RUNS, help="runs of the app")
     a = p.parse_args()
-    if not WARM < a.n or (a.where == "phone" and a.n > MOST):
-        p.error(f"-n: from {WARM + 1} on, at most {MOST} on the phone")
+    if a.n < WARM + 2:   # a line needs two counts
+        p.error(f"-n: from {WARM + 2} on")
     {"linux": linux, "phone": phone}[a.where](a.n)
 
 

@@ -153,7 +153,7 @@ enum DevControl {
         case "close", "wait":
             return onMain { navigator in
                 guard let app = navigator.devApps.first(where: { bundled($0.apk) == rest }) else { return ["error": "\(rest) doesn't run"] }
-                switch navigator.windows.devAnswer(app.apk, wait: verb == "wait") {
+                switch navigator.windows.devAnswer(app.id, wait: verb == "wait") {
                 case .answered: break
                 case .waits: return ["error": "\(rest)'s question waits behind another window"]
                 case .none:

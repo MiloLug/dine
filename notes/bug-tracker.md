@@ -394,8 +394,10 @@ without Java code.
 
 **Two class loaders that load one native library share its C globals.** `JNI_OnLoad` runs once per loader, and what it
 stores (a cached `jclass`, `jmethodID`) belongs to the last one; the first loader's natives then use the other's classes.
-Android gives each process its own copy. Needs an app that loads a package's code with libraries while that package runs;
-no APK in `third_party/apks` does. It can happen only on Linux today: on iOS no library of an APK loads.
+Android gives each process its own copy. A package's next run in the same process gets there too, and after an update it would get the old
+version's code: the linker finds a loaded library by its file name alone (`third_party/bionic_translation/linker/linker.c`).
+Not reached today: only the gtk host extracts an APK's libraries (`src/main-executable/main.c` `extract_libraries`), with one app per
+process, and on iOS no library of an APK loads.
 - State: open, a present limit, by reading (:=MA3::T7=:); dine-art's loader takes a library once per class loader.
 - Owner: :=multi-app::MA4=:.
 - Where: `dine-art/art/runtime/java_vm_ext.cc` `LoadNativeLibrary`.
@@ -693,6 +695,36 @@ among Java's defaults stays with the threads of no app, but a custom `java.util.
   `thread.cc` `Thread::Attach`.
 - Fix, to be decided: the attach takes the run of the thread that made the pthread.
 - Owner: :=multi-app::B1=:
+
+### ART-97
+
+**`dine-0036-app-stop-juc` printed one line too many, once.** `IdleScheduled: 1 workers, the next is number 5`, after `IdleScheduled:
+ended before the deadline`: the pool of the ended app still counted one worker, where the test wants none.
+- State: open, the cause isn't known. Seen once, on Linux on 2026-12-29, in a full `tools/dine test runtime` round on dine-art 8edf2390;
+  the test alone passed 5 of 5 on the same build.
+- Where: `dine-art/tests/runtime/authored/dine-0036-app-stop-juc/src/Main.java` `IdleScheduled`.
+
+### ART-98
+
+**What a run that is left over keeps from its package's next run.** A thread that couldn't be ended keeps its run in memory, so nothing that any
+thread of that run had open is closed: a database in the middle of a transaction, a `FileLock`, a bound port. The next run starts, but can't write
+that database (`SQLiteDatabaseLockedException`) nor take that lock or port, until the thread goes or Dine quits. The same holds without such a
+thread for a run that a static of shared code still holds (:=bug-tracker::ATL-503=:), and for raw descriptors (`android.system.Os`), which no
+collection closes.
+- By reading: a thread stuck inside a file write can still finish that one write or rename; `SharedPreferencesImpl.writeToFile` could delete the
+  next run's backup file so.
+- State: open, a present limit; shown by `exits:again-left-over-open` (2026-12-29).
+- Fix: the ledger of descriptors per app, which makes most such threads end.
+- Owner: :=multi-app::MA4=:.
+
+### ART-99
+
+**What another thread's collection found can reach the finalizers after `Runtime.gc()` has returned.** `Heap::CollectGarbageInternal` calls
+`FinishGC` before it hands over the cleared references, so a `gc()` that waited for that collection can end first. `CleanupWorker.awaitCleaned`
+then answers for its own collection only, and a package's next run could find a database of the last one still open.
+- State: open, by reading (2026-12-29), never seen: the other thread has a few instructions left where `gc()` runs a whole collection.
+- Where: `dine-art/art/runtime/gc/heap.cc` `CollectGarbageInternal`.
+- Owner: none.
 
 ## ATL
 
@@ -1066,6 +1098,8 @@ still owns it and uses it again. The goal: lost memory goes to zero; caches that
   goes only at an uninstall; SQLite's pages, 8 KB (`PRAGMA shrink_memory` would free them, nothing runs it).
 - Unnamed: the phone's malloc grows by 53 KB per app, Linux's by 25 KB (2026-12-28, each app opened once, so first runs of a package).
   What the other 28 KB are, and which kind, isn't known.
+- One more run of the same package (2026-12-29, 20 runs of a test APK, each closed): 40 KB of malloc on the phone, 7 KB on Linux, where the
+  process grows by about 115 KB in all. A run that a thread is left over from keeps about 460 KB on Linux, and the thread.
 - Unnamed, and larger: eleven different real apps opened and closed in one Dine raised its footprint from 32.5 to 56.9 MiB (2026-12-28,
   each figure after a collection, no Java object of an ended app left). Only about 1 MiB of it has a name; the rest may be caches, the
   allocator or loss. The same eleven opened a second time would tell growth per run from a first use.
@@ -1074,7 +1108,7 @@ still owns it and uses it again. The goal: lost memory goes to zero; caches that
 - State: open; found 2026-11-09. The app's own manager, 125 KB per run, is freed since :=MA3::T20=:.
 - Where: `dine-atl/src/api-impl-jni/android_content_res_AssetManager.c` `sources`, `dine-atl/src/libandroid/asset_manager.c`,
   `dine-atl/src/shared/app.c`, `ATLRegistry.entries`.
-- Measure: `tests/probes/memory/`; the same app opened again and again needs :=multi-app::MA4=:.
+- Measure: `tests/probes/memory/`, which opens the same app again and again.
 - Owner: :=multi-app::MA4=:.
 
 ### ATL-83
@@ -3102,6 +3136,17 @@ resources too (`atl_night_apply` in `src/shared/night.c`, called by `startup.c`)
 - State: open, a present limit, by reading (:=MA3::T20=:, 2026-12-28); before it they were those of the first app's start.
 - Owner: none.
 
+### DINE-27
+
+**An app started while the container of one that has just ended is still up doesn't start.** `atl: no window to size the app's window from` is
+all that comes: the launcher's view has no window under a full-screen container, and an alert over the container keeps it up for about a second.
+A person can't tap a tile then; Dine's dev control can, so `suite:permissions/legacy` of `test app-code --ios` got no app once.
+- State: open. Seen once (2026-12-29, a whole phone round): 190 ms after an app had ended with its permission question just presented. The
+  suites `^permissions` in the same order passed right after it. That the view has no window is by reading.
+- Where: `apps/Dine/Sources/Dine/Navigation.swift` `run`, `rootController?.view.window`.
+- Fix: `UIApplication.shared.appsWindow`, which doesn't depend on what is presented.
+- Owner: none.
+
 ## TOOL
 
 ### TOOL-1
@@ -3474,3 +3519,11 @@ The phone then gets a new libart with old jars.
 - Workaround: build dine-art for Linux after a Java change, then `tools/dine ios build-art`.
 - Fix: build the jars, or stop with a message, as `ios run` does for dine-atl (`tools/py/dine/linux.py`).
 - Where: `tools/libexec/build-ios-art.sh`.
+
+### TOOL-58
+
+**The app-code test `ProcessTest#testANewThreadsPriority` fails when the suite runs under `nice`.** It expects priority 0 of a new thread, which
+takes over the process's nice value.
+- State: open, reproduced 2026-12-29: 35 of 36 of `-f threads` under `nice -n 10`, 36 of 36 without.
+- Workaround: run `test app-code` without `nice`, and in zsh not as a background job: `&` gives those nice 5.
+- Where: `dine-atl/tests/app-code/threads/src/dev/dine/appcode/threads/ProcessTest.java`.

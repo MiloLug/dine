@@ -2034,13 +2034,6 @@ over the activities APK's excluded span fires nothing, the apps list's swipe-dow
 **A navigation settings screen bound to the `NavigationSettings` model.** :=atl-port::M8c=: builds the store,
 the model and the agent command, not a screen (`notes/nav-gestures.md` "Settings").
 
-### DINE-9
-
-**The AtlView dev screen's run states:** a button whose app runs brings it to the front, and the
-others start their apps beside it (`notes/nav-gestures.md` "Behaviour"). A package that ran and
-ended can't start again in this process (an app starts once per VM until :=multi-app::MA4=:'s drop):
-its button stays enabled, and a tap only writes a log line. It should be disabled with a footer that says why. :=atl-port::M8a=: builds the same states on the launcher's tiles only.
-
 ### DINE-10
 
 **Licensing checks for a packaged app** (`licensing/app-store.md`):

@@ -19,10 +19,11 @@ final class Navigator: ObservableObject {
         case stopped(code: String, report: String?, status: Int32)  // after a failure; the report file's path
     }
 
-    /// An app ATL runs in Dine's VM, or one that failed there.
+    /// A run of an app in Dine's VM, or one that failed there. While a run ends the app's next one can be there already.
     private struct RunningApp {
+        let id: String  // the run's
         let name: String
-        let apk: String  // its package starts once per VM, a present limit (:=multi-app::MA4=:)
+        let apk: String
         let handle: OpaquePointer  // ATL's (dine_atl_app_new), which nav calls take
         var surface: (view: AppSurfaceView, size: CGSize)  // its window, at its current size
         var state = AppState.starting
@@ -34,6 +35,9 @@ final class Navigator: ObservableObject {
         var insetsSent: [Float] = []
         var wasInFront = false  // when it began to end
         var closed = false  // by the user
+
+        var isLive: Bool { state == .starting || state == .running }
+        var isStopped: Bool { if case .stopped = state { true } else { false } }
     }
 
     /// There is no VM and won't be: no app can run.
@@ -42,7 +46,7 @@ final class Navigator: ObservableObject {
     }
 
     private var apps: [RunningApp] = []
-    private var over: Set<String> = []  // the APKs that left the list (a second start: :=multi-app::MA4=:)
+    private var runs = 0
     private var current: OpaquePointer?  // the app the container, Back and Home act on; never one that ends or has ended
     private var container: AppContainerController?
     private var appsList: AppsListController?
@@ -64,12 +68,11 @@ final class Navigator: ObservableObject {
     #if DEBUG
     // the dev control's (Dev/DevControl.swift)
     var devCurrentApp: OpaquePointer? { handle }
-    var devApps: [(apk: String, name: String, handle: OpaquePointer, front: Bool)] {
-        apps.filter { $0.state == .starting || $0.state == .running }
-            .map { ($0.apk, $0.name, $0.handle, $0.handle == current && container != nil) }
+    var devApps: [(id: String, apk: String, name: String, handle: OpaquePointer, front: Bool)] {
+        apps.filter { $0.isLive && !atl_app_has_ended($0.handle) }.map { ($0.id, $0.apk, $0.name, $0.handle, $0.handle == current && container != nil) }
     }
     /// Those whose end has begun and isn't over.
-    var devEnding: [String] { apps.filter { $0.state == .ending }.map(\.apk) }
+    var devEnding: [String] { apps.filter { $0.state == .ending || $0.isLive && atl_app_has_ended($0.handle) }.map(\.apk) }
     /// Those that failed: the list's stopped entries.
     var devStopped: [(apk: String, name: String, code: String)] {
         apps.compactMap { if case .stopped(let code, _, _) = $0.state { ($0.apk, $0.name, code) } else { nil } }
@@ -189,19 +192,14 @@ final class Navigator: ObservableObject {
     }
 
     /// `start` runs ATL with the app's window; on success the app's container comes up. An `apk`
-    /// that runs already comes to the front instead.
+    /// that runs already comes to the front instead; one that is still ending starts once it has ended.
     func run(_ app: String, apk: String, start: (UnsafePointer<dine_atl_window>, OpaquePointer) -> Int32) {
         openVM()
         if let noVM {
             return windows.noVM(report: noVM.report)
         }
-        if over.contains(apk) {
-            return log.notice("nav: \(app, privacy: .public) has ended")
-        }
-        if let running = apps.first(where: { $0.apk == apk }) {
-            guard running.state == .starting || running.state == .running else {
-                return log.notice("nav: \(app, privacy: .public) \(running.state == .ending ? "is ending" : "has stopped", privacy: .public)")
-            }
+        // asked of ATL too: an end is heard of only on a later turn
+        if let running = apps.first(where: { $0.apk == apk && $0.isLive && !atl_app_has_ended($0.handle) }) {
             current = running.handle
             log.notice("nav: \(app, privacy: .public) runs already: front")
             front()
@@ -223,7 +221,8 @@ final class Navigator: ObservableObject {
         let handle = dine_atl_app_new(&listener)!
         log.notice("nav: app window \(window.width)x\(window.height)")
         let previous = current
-        apps.append(RunningApp(name: app, apk: apk, handle: handle, surface: (view, size)))
+        runs += 1
+        apps.append(RunningApp(id: String(runs), name: app, apk: apk, handle: handle, surface: (view, size)))
         current = handle
         sendInsets(safeArea: appsWindow.safeAreaInsets)
         let started = withUnsafePointer(to: window) { start($0, handle) }
@@ -232,6 +231,8 @@ final class Navigator: ObservableObject {
             current = previous
             return
         }
+        apps.removeAll { $0.apk == apk && $0.isStopped }
+        dismissContainer("exit")  // of a run whose end is still to be heard of
         showContainer()
     }
 
@@ -313,6 +314,9 @@ final class Navigator: ObservableObject {
         }
     }
 
+    /// How long a start shows nothing, in seconds: usual ones take less, and a spinner would only flash.
+    private static let startUnseen = 0.5
+
     private var rootController: UIViewController? {
         UIApplication.shared.appsWindow?.rootViewController
     }
@@ -339,7 +343,14 @@ final class Navigator: ObservableObject {
     private func showContainer() {
         guard let app, let surface, container == nil else { return }
         let controller = AppContainerController(surface: surface.view, size: surface.size, navigator: self)
+        controller.title = app
         container = controller
+        if currentIndex.map({ apps[$0].state }) == .starting {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.startUnseen) { [weak controller] in
+                guard let controller, self.container === controller, self.currentIndex.map({ self.apps[$0].state }) == .starting else { return }
+                controller.showsStart = true
+            }
+        }
         updateIdleTimer()
         log.notice("nav: container shown \(app, privacy: .public)")
         afterTransitions { [self] in
@@ -421,6 +432,9 @@ final class Navigator: ObservableObject {
 
     private func started(_ app: OpaquePointer?) {
         update(app) { if $0.state == .starting { $0.state = .running } }
+        if app == current {
+            container?.showsStart = false
+        }
     }
 
     private func ending(_ app: OpaquePointer?) {
@@ -428,7 +442,7 @@ final class Navigator: ObservableObject {
         log.notice("nav: app ending \(self.apps[index].name, privacy: .public)")
         apps[index].state = .ending
         apps[index].wasInFront = app == current && container != nil
-        windows.answered(apps[index].apk)
+        windows.answered(apps[index].id)
         guard app == current else { return }
         current = nil
         dismissContainer("exit")
@@ -436,18 +450,18 @@ final class Navigator: ObservableObject {
 
     private func failed(_ app: OpaquePointer?, _ code: atl_failure_code, report: String?) {
         guard let failed = apps.first(where: { $0.handle == app }), !failed.closed else { return }
-        windows.failed(.init(id: failed.apk, name: failed.name), code, report: report, inFront: failed.wasInFront)
+        windows.failed(.init(id: failed.id, name: failed.name), code, report: report, inFront: failed.wasInFront)
     }
 
     private func hung(_ app: OpaquePointer?, starting: Bool) {
-        guard let app, let hung = apps.first(where: { $0.handle == app }), hung.state == .starting || hung.state == .running else { return }
-        windows.hung(.init(id: hung.apk, name: hung.name), starting: starting, inFront: app == current && container != nil,
+        guard let app, let hung = apps.first(where: { $0.handle == app }), hung.isLive else { return }
+        windows.hung(.init(id: hung.id, name: hung.name), starting: starting, inFront: app == current && container != nil,
                      wait: { atl_app_wait(app) }, close: { [self] in close(app) })
     }
 
     private func answered(_ app: OpaquePointer?) {
         guard let app = apps.first(where: { $0.handle == app }) else { return }
-        windows.answered(app.apk)
+        windows.answered(app.id)
     }
 
     /// Not `exit`: the VM's threads still run, and its static objects would be destroyed under them.
@@ -456,14 +470,14 @@ final class Navigator: ObservableObject {
         _exit(0)
     }
 
-    /// After `ending`. An app that failed stays in the list as stopped, unless the user closed it.
+    /// After `ending`. An app that failed stays in the list as stopped, unless the user closed it or started it again.
     private func ended(_ app: OpaquePointer?, status: Int32, code: String?, report: String?) {
         guard let index = apps.firstIndex(where: { $0.handle == app }) else { return }
         log.notice("nav: app ended \(self.apps[index].name, privacy: .public) \(status)")
-        if let code, !apps[index].closed {
+        let apk = apps[index].apk
+        if let code, !apps[index].closed, !apps[(index + 1)...].contains(where: { $0.apk == apk }) {
             apps[index].state = .stopped(code: code, report: report, status: status)
         } else {
-            over.insert(apps[index].apk)
             apps.remove(at: index)
         }
     }
@@ -588,6 +602,28 @@ final class AppContainerController: UIViewController {
     private var edges: EdgeGestureRecognizer?
     private var surfaceTop: NSLayoutConstraint?
     private var coversTop = false
+    private lazy var spinner = UIActivityIndicatorView(style: .large)
+
+    /// A spinner over the app's window, which is empty while the app starts.
+    var showsStart = false {
+        didSet {
+            if showsStart != oldValue, isViewLoaded { updateSpinner() }
+        }
+    }
+
+    private func updateSpinner() {
+        guard showsStart else { return spinner.removeFromSuperview() }
+        spinner.isUserInteractionEnabled = false
+        spinner.accessibilityLabel = "Starting \(title ?? "")"
+        spinner.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(spinner)
+        NSLayoutConstraint.activate([
+            spinner.centerXAnchor.constraint(equalTo: surface.centerXAnchor),
+            spinner.centerYAnchor.constraint(equalTo: surface.centerYAnchor),
+        ])
+        spinner.startAnimating()
+        log.notice("nav: spinner shown \(self.title ?? "", privacy: .public)")
+    }
 
     init(surface: AppSurfaceView, size: CGSize, navigator: Navigator) {
         self.surface = surface
@@ -633,6 +669,7 @@ final class AppContainerController: UIViewController {
         surface.setWindowSize(size)
         coversTop = surface.coverTop
         pinSurfaceTop()
+        if showsStart { updateSpinner() }
         let navigator = navigator, surface = surface
         edges = EdgeGestureRecognizer(on: view, allows: { _ in true }, perform: { navigator.perform($0) },
                                       exclusion: { navigator.exclusion }, windowTop: { surface.frame.minY })
@@ -743,7 +780,7 @@ final class EscapeView: UIView {
     }
 }
 
-/// The running apps list: a placeholder until there is more than one app to list.
+/// The running apps list: a placeholder until :=atl-port::M8a=: builds it.
 final class AppsListController: UIViewController, UIAdaptivePresentationControllerDelegate {
     private unowned let navigator: Navigator
     private let appRuns: Bool

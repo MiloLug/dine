@@ -104,22 +104,22 @@ def codes(*shown: str) -> str:
 
 
 def start(name: str, activity: str, title: str) -> str:
-    """The dev control's start of a test APK, or of its n-th copy <name>-<n>."""
-    manifest = ROOT / "dine-atl/tests/app-ui/apks" / re.sub(r"-\d+$", "", name) / "AndroidManifest.xml"
+    """The dev control's start of a test APK."""
+    manifest = ROOT / "dine-atl/tests/app-ui/apks" / name / "AndroidManifest.xml"
     package = re.search(r'package="([^"]+)"', manifest.read_text())[1]
     return iosdrive.start_line(f"dev/{name}.apk", f"{package.replace('.', '/')}/{activity}", title)
 
 
 def crash(n: int, activity: str) -> str:
-    """An activity of the crashes APK's n-th copy: a VM starts a package once (:=multi-app::MA4=:)."""
-    return start(f"crashes-{n}", activity, f"crash {n}")
+    """An activity of the crashes APK in its n-th run, titled so."""
+    return start("crashes", activity, f"crash {n}")
 
 
 HOME = Step("Home", action="Home", ok=("nav: container dismissed home", "nav: launcher root"), ui=("Add App",), timeout=QUICK)
 CLOSE = Step("Close", tap="Close", ok=("window: none open",), timeout=QUICK)
 NO_WINDOW = Step("no window", control="windows", says=codes())
 QUESTION = ("window: open A07 hang isn't responding",)
-CRASH = r"atl: app failed: {} dev\.dine\.crashes\.n{}: "
+CRASH = r"atl: app failed: {} dev\.dine\.crashes: "
 HUNG = (r"atl: hung: dev\.dine\.hangs input", r"atl: app failed: A07 dev\.dine\.hangs: ")
 
 
@@ -304,6 +304,36 @@ SCENARIOS = {
             Step("the alert's button", tap="Later", ok=("nav: app ended dialogs 0", "nav: container dismissed exit"), ui=("Add App",),
                  timeout=QUICK),
         ], needs_clean=True),
+        # A tap on the tile of an app that is still ending. Its spinner shows until the last run is over.
+        Scenario("again", [
+            Step("an app", control=start("exits", "AgainActivity", "exits"), ok=("nav: container shown exits", "ends ready"), ui=("hook four seconds",)),
+            Step("its long end", tap="hook four seconds", ok=("nav: app ending exits",), timeout=QUICK),
+            Step("its tile", control=start("exits", "AgainActivity", "exits 2"),
+                 ok=("nav: container shown exits 2", "nav: spinner shown exits 2"), ui=("Starting exits 2",), timeout=QUICK),
+            Step("it starts", control="apps", ok=("nav: app ended exits 3", "ends again run 2 rows 2"), ui=("finish",)),
+            Step("once more", control=start("exits", "AgainActivity", "exits 2"), ok=("nav: exits 2 runs already",), timeout=QUICK),
+            Step("the end", tap="finish", ok=("nav: app ended exits 2 0", "nav: container dismissed exit"), ui=("Add App",), timeout=QUICK),
+        ], needs_clean=True),
+        # Its last run never ends: the new one gives up, and starts once that is over.
+        Scenario("again-never", [
+            Step("English", control=window("override", language="en")),
+            Step("the watch app", control=start("bystander", "MainActivity", "watch"), ok=("nav: container shown watch", "watch ready")),
+            HOME,
+            Step("an app", control=start("exits", "AgainActivity", "exits"), ok=("nav: container shown exits", "ends ready"), ui=("crash held",)),
+            Step("its held end", tap="crash held", ok=("nav: app ending exits", "window: open A01 exits has stopped"), timeout=QUICK),
+            CLOSE,
+            Step("its tile", control=start("exits", "AgainActivity", "exits 2"), ok=("nav: container shown exits 2", "window: open A11 exits 2 couldn't be started"),
+                 ui=("Close",), timeout=40),
+            CLOSE,
+            Step("its entry", control="apps", says=r'^(?!.*"stopped".*"stopped").*"dev/exits\.apk"[^}]*"stopped": "A11"'),
+            Step("the watch app again", control="restore dev/bystander.apk", ok=("nav: container shown watch",), ui=("unblock",), timeout=QUICK),
+            Step("the end goes on", tap="unblock", ok=("nav: app ended exits 10",), timeout=QUICK),
+            Step("still the one entry", control="apps", says=r'^(?!.*"stopped".*"stopped").*"dev/exits\.apk"[^}]*"stopped": "A11"'),
+            HOME,
+            Step("its tile again", control=start("exits", "AgainActivity", "exits 3"), ok=("nav: container shown exits 3", "ends again run 2 rows 2"), ui=("finish",)),
+            Step("no stopped entry", control="apps", says=r'^(?!.*"stopped": ")'),
+            Step("the end", tap="finish", ok=("nav: app ended exits 3 0", "nav: container dismissed exit"), ui=("Add App",), timeout=QUICK),
+        ], needs_clean=True, fatal=(r"atl: app failed: A01 dev\.dine\.exits: .*with its end held", "FATAL EXCEPTION: ", r"atl: app failed: A11 ")),
         # Apps that fail. The watch app is the one that goes on.
         Scenario("failures", [
             Step("English", control=window("override", language="en")),
@@ -330,10 +360,16 @@ SCENARIOS = {
             HOME,
             Step("out of memory in the back", ok=("nav: app ended crash 4 10",), fail=("window: open",), timeout=30),
             NO_WINDOW,
-            Step("the stopped apps", control="apps", says=r'crashes-1\.apk[^}]*"stopped": "A01".*crashes-4\.apk[^}]*"stopped": "A02"'),
+            # one entry, its last run's
+            Step("the stopped app", control="apps", says=r'^(?!.*"stopped".*"stopped").*"dev/crashes\.apk"[^}]*"stopped": "A02"'),
             Step("an app's own handler", control=crash(5, "OwnExitActivity"), ok=("window: open A03 crash 5 has stopped",)),   # a dev build's
             CLOSE,
-            Step("a stopped app's tile", control=crash(1, "CreateActivity"), ok=("nav: crash 1 has stopped",), timeout=QUICK),
+            Step("a stopped app's tile", control=crash(6, "PostActivity"), ok=("nav: container shown crash 6", "window: open A01 crash 6 has stopped")),
+            Step("its entry again", control="apps", says=r'^(?!.*"stopped".*"stopped").*"dev/crashes\.apk"[^}]*"stopped": "A01"'),
+            Step("once more under its window", control=crash(7, "PostActivity"), ok=("nav: app ended crash 7 10",)),
+            Step("a window for each run", control="windows", says=codes("A01", "A01")),
+            Step("Close the first", tap="Close", ok=("window: open A01 crash 7 has stopped",), timeout=QUICK),
+            CLOSE,
             Step("an app with failures of no app", control=start("crashes-native", "EndsActivity", "fail"), ok=("nav: container shown fail", "fail ready ends")),
             Step("eight of the like", tap="outside", ok=("window: open D02 Error in Dine",), timeout=QUICK),
             Step("one window", control="windows", says=codes("D02")),
@@ -357,8 +393,9 @@ SCENARIOS = {
             NO_WINDOW,
             Step("it left the list", control="apps", says=r"^(?!.*dev/hangs\.apk)", ui=("Add App",)),
         ], needs_clean=True, env={"ATL_WATCH_LIMITS": "7000,30000"}, fatal=(
-            CRASH.format("A01", 1) + ".*crash in onCreate", CRASH.format("A01", 2) + ".*crash after a stop", CRASH.format("A01", 3) + ".*crash in the back",
-            CRASH.format("A02", 4), CRASH.format("A03", 5), "FATAL EXCEPTION: ",
+            CRASH.format("A01") + ".*crash in onCreate", CRASH.format("A01") + ".*crash after a stop", CRASH.format("A01") + ".*crash in the back",
+            CRASH.format("A01") + ".*crash in a posted Runnable",
+            CRASH.format("A02"), CRASH.format("A03"), "FATAL EXCEPTION: ",
             r"atl: app failed: D02 -: .*in a delivery", r"atl: D02 again, [248] times: .*in a delivery", *HUNG)),
         # the VM is held for 9 s, and the app hangs on after that
         Scenario("stuck", [

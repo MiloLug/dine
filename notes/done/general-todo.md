@@ -6,6 +6,10 @@ Entries of `notes/general-todo.md` that are done, in its namespace `general-todo
 
 ## Done
 
+### DINE-9
+
+**The AtlView dev screen's run states.** 2026-12-29: no button needs one, since an ended app starts again.
+
 ### ATL-148
 
 **Callbacks that printed an app's exception and went on.** 2026-12-27, :=MA3::T14=:: they end the app, as on Android.

@@ -11,8 +11,7 @@ second VM from bundled ART copies is rejected ("too complicated").
 
 - Dine makes ATL's VM when it opens (`dine_atl_open`), and each app starts in that VM; one tapped before the VM
   is there waits for it. When the art screen made the VM, no app starts (`atl: this process's VM isn't ATL's`):
-  that VM lacks ATL's class and library paths. A package runs once per VM, a limit until
-  :=multi-app::MA4=:: Dine answers a second start with a log line, and ATL itself refuses it (`ATLLoadedAppManager.prepare`).
+  that VM lacks ATL's class and library paths. A package can run again there once it has ended.
 - ART allows one runtime per process: `Runtime::Create` fails while `Runtime::instance_` is set,
   whichever thread calls it. There is no VM per thread.
 - On Linux each ATL launch is its own process, so the limit never shows. iOS apps can't spawn

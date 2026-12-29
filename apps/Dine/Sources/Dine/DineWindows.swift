@@ -18,7 +18,7 @@ extension UIApplication {
 @MainActor
 final class DineWindows {
     struct App {
-        let id: String  // the same for each run of the app
+        let id: String  // the run's: another run of the app has its own windows
         let name: String
     }
 

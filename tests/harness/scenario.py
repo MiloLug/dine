@@ -26,6 +26,7 @@ FAULTS = re.compile(r"^\tat |UnsatisfiedLinkError|JNI DETECTED ERROR|Runtime abo
 LOG_PREFIX = re.compile(r"^[VDIWEFA]/[^(]*\(\s*\d+\): ")   # ANDROID_PRINTF_LOG=brief
 LOG_TAG = re.compile(r"^[VDIWEFA]/([^(]*?) *\(\s*\d+\): ")
 POLL_EVERY = 0.2    # s between a poll's queries
+NO_PACKAGE = ("A10", "A11")   # failures of an app that has no package yet: a report names its APK
 DUMP_END = "viewtree: end"
 DUMP_LINES = ("viewtree:", "textcolor: ", "textruns:")
 
@@ -38,10 +39,18 @@ class Apk:
     bundled: str | None = None   # its path in Dine's dev bundle (tools/libexec/build-ios-dev.sh)
     package: str | None = None   # as a failure's report names it; None: by its file's name
     key: Path | None = None   # signs what the runner builds
+    version: int | None = None   # the version code it is built with; None: the manifest's
 
     @property
     def reported_as(self) -> str:
-        return self.package or (self.file.name if self.file else Path(self.bundled or f"{self.name}.apk").name)
+        return self.package or self.file_name
+
+    @property
+    def file_name(self) -> str:
+        return self.file.name if self.file else Path(self.bundled or f"{self.name}.apk").name
+
+    def reported_for(self, failure: "Failure | None") -> str:
+        return self.file_name if failure and failure.code in NO_PACKAGE else self.reported_as
 
 
 def source(name: str) -> Apk:
@@ -49,10 +58,9 @@ def source(name: str) -> Apk:
     return Apk(name, src=APKS / name, bundled=f"dev/{name}.apk", package=package)
 
 
-def renamed(apk: Apk, n: int) -> Apk:
-    """The n-th copy of a source() APK, from 1, under a package name of its own: a VM starts a package
-    once (:=multi-app::MA4=:)."""
-    return dataclasses.replace(apk, name=f"{apk.name}-{n}", bundled=f"dev/{apk.name}-{n}.apk", package=f"{apk.package}.n{n}")
+def update(apk: Apk, version: int) -> Apk:
+    """A source() APK with a version code, for the targets whose APKs the runner builds."""
+    return dataclasses.replace(apk, name=f"{apk.name}-v{version}", bundled=None, version=version)
 
 
 def third_party(file: str) -> Apk:
@@ -764,8 +772,7 @@ def unsupported(sc: Scenario, target: Target) -> str | None:
     apps = len(sc.apks)
     over: set[int] = set()   # apps that ended
     ended = False
-    if target.one_at_a_time and len(set(sc.apks)) < apps:
-        return f"two apps of one APK: target {target.name} tells them apart by it"
+    started = len(sc.starts)
     for step in sc.steps:
         verb = (step.verb if isinstance(step, Command) else step.cmd.verb if isinstance(step, Poll)
                 else "dump" if isinstance(step, Dump) and step.send else None)
@@ -779,6 +786,10 @@ def unsupported(sc: Scenario, target: Target) -> str | None:
                 return f"{verb} is no one app's: without on()"
             if not 1 <= app <= apps:
                 return f"on({app}, …): the scenario starts {apps} app{'s' if apps > 1 else ''}"
+            if verb and target.one_at_a_time and sc.apks[app - 1] in sc.apks[app:started]:
+                return f"{verb} for app {app}, whose APK has started again: target {target.name} takes an app by its APK"
+        if verb == "start":
+            started += 1
         if (verb and verb not in NO_APP or isinstance(step, Ends) and app) and (app or 1) in over:
             return f"{verb or 'ends'} for app {app or 1}, which has ended"
         if ended and not isinstance(step, CHECKS):
@@ -811,7 +822,7 @@ def strip(line: str) -> str:
 def endings(sc: Scenario) -> list[tuple[str, Ends]]:
     """The ends its steps wait for, each with the package that ends."""
     apks = sc.apks
-    return [(apks[(step.app or 1) - 1].reported_as, step) for step in sc.steps
+    return [(apks[(step.app or 1) - 1].reported_for(step.failure), step) for step in sc.steps
             if isinstance(step, Ends) and (step.app or len(apks) == 1)]
 
 
@@ -948,6 +959,7 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
     quiet = LINE_TIMEOUT if line_timeout is None else line_timeout
     row_s = round(deadline - time.monotonic())
     several = len(sc.apks) > 1
+    reports: dict[str, int] = {}   # how many of a package's were read: each of its runs may have one
 
     def take(wait_s: float) -> str | None:
         """The next line, or None: none came in wait_s, the stream ended, or the deadline passed."""
@@ -1019,11 +1031,14 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
 
     def reported(step: Ends, read: Callable[[str], str] | None) -> None:
         """The app's report: read already or, on ios, where Dine's own lines may come first, still to come."""
-        package, failure = sc.apks[(step.app or 1) - 1].reported_as, step.failure
+        failure = step.failure
+        package = sc.apks[(step.app or 1) - 1].reported_for(failure)
         want = f"the report {failure.code} of {package}"
         pattern = rf"^atl: app failed: (\S+) {re.escape(package)}: (.*)$"
-        if hits := ctx.matches(pattern):
-            hit = hits[0]
+        before = reports.get(package, 0)
+        reports[package] = before + 1
+        if len(hits := ctx.matches(pattern)) > before:
+            hit = hits[before]
         elif not read:
             raise Failed(f"no line of {want}")
         else:

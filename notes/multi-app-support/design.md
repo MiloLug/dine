@@ -83,8 +83,8 @@ With several apps in the process, a thread that an app makes in a group without 
 still belongs to its creator's app, so the end of the app reaches it (`Thread.runGroup`).
 
 What ends is one run of an app, not its package: a run has its own `ATLLoadedApp`, `ThreadGroup`, `struct atl_app` and
-`CleanupDomain`, and the struct's address names the run in ART's thread list and reference tables. Present limit: a package
-runs once until Dine quits; :=multi-app::MA4=: removes it.
+`CleanupDomain`, and the struct's address names the run in ART's thread list and reference tables. A package can run any number of times
+([A package's next run](#a-packages-next-run)).
 - A thread joins the group of the thread that constructs it (Java's rule). A pool's worker takes the
   group of the thread that creates it, so pools of shared code are each app's own (`java.lang.ref.PerApp`: ForkJoin's
   common pool, `CompletableFuture`'s delayer, the default channel group, okhttp's connection pools, okio's
@@ -174,6 +174,7 @@ changes its meaning.
 | a start that doesn't finish | A08 | the same |
 | an uncaught exception because the app's native code is missing or can't run here | A09 | the app ends, and the window says why |
 | a package that can't be loaded | A10 | the app doesn't start |
+| its last run doesn't finish ending | A11 | the app doesn't start |
 | the whole VM stands still | D01 | Dine's own window, without Java: Quit Dine or Wait |
 | an exception on a thread of no app | D02 | reported, the apps go on; when a thread that every app needs is lost for good, Dine ends |
 | the VM can't be made | D03 | Dine says that it can't run apps |
@@ -268,6 +269,20 @@ Decided, not built; :=multi-app::MA4=: builds it for left-over threads, :=multi-
 - Later: a way for an object to undo a half-done change (:=general-todo::ART-25=:).
 
 The user: "for now option 1. I guess we can build 25 once we replace jdk with something more open-licensed".
+
+### A package's next run
+
+Two runs of a package never go on at once, since both would write the same data.
+- A start claims its package (`ATLLoadedAppManager.claim`) before anything of it is installed or loaded. It is refused while the package runs. While the
+  last run is ending it waits until that is over: the host has heard its `ended`, and what isn't left over is let go of (`atl_app.over`).
+- The wait lasts at most the sum of the end's own limits and 3 s, 20 s in all. Then the start fails with A11. It ends at once when the new run
+  itself is closed. The time in which the process is suspended doesn't count, and the watch for hangs counts from the end of the wait.
+- An ended run closes no file: the stop takes its frames without their `finally`, and the app's own finalizers no longer run. So the next start of the package makes one collection and waits up
+  to 3 s for the ended runs' finalizers (`CleanupWorker.awaitCleaned`). That closes databases with an open transaction, file locks and bound ports, as the
+  end of an Android process does.
+- The new run gets a `Package` and `ApplicationInfo` of its own, since apps get those without a copy.
+- A left-over thread doesn't hold up the next run. Present limit: what its run had open stays open while it is there
+  (:=bug-tracker::ART-98=:).
 
 ### Memory after an app's end
 

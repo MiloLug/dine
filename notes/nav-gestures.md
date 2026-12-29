@@ -48,8 +48,7 @@ store, the observable `NavigationSettings`, today a constant value with the defa
 :=multi-app::MA8=:), and [Immersive mode](#immersive-mode)'s Dine-wide setting
 (:=atl-port::M8c=:; the mode itself was built in :=atl-port::M6b3c=:). The by-hand default
 bindings fire their actions; the other phone checks are :=general-todo::DINE-7=: and :=atl-port::M8c=:'s
-settings steps. Open elsewhere: :=bug-tracker::DINE-1=: (Dialogs and Home),
-:=general-todo::DINE-9=: (the AtlView run states).
+settings steps. Open elsewhere: :=bug-tracker::DINE-1=: (Dialogs and Home).
 
 **Corrections from building it:**
 - The container's escape is on its view (`EscapeView`), not on the view controller: escape and
@@ -128,13 +127,13 @@ Every binding is a setting (see [Settings](#settings)).
   labelled with its name. Opening it from an app moves the app to the back. Tapping an entry brings
   that app to the front and presents its container. Dismissing the running apps list returns to the
   app that was in front, else to the launcher. Today the screen is a placeholder with one button, "back to app"; :=atl-port::M8a=: builds the entries.
-  An app that failed stays among the apps as stopped (`RunningApp.state`), one that ended by itself leaves them.
-  There is no close action yet: an app starts once per Dine
-  process, so a closed one couldn't start again. :=multi-app::MA4=: removes that limit and adds Close;
+  An app that failed stays among the apps as stopped (`RunningApp.state`) until it starts again, one that ended by itself leaves them.
+  There is no close action yet: :=multi-app::MA4=: adds it;
   with :=multi-app::MA8=: the list has one entry per task with its app's state, frozen included.
 - **Runs:** ATL runs several apps in Dine's one VM. While an app runs, its AtlView button brings it
-  to the front; another button starts its own app. A package that ran and ended can't start again
-  in this process (:=general-todo::DINE-9=:).
+  to the front; another button starts its own app. The button of an app that has ended, in whatever way, starts it afresh; while its last
+  run is still ending, the new one waits in its own window (`multi-app-support/design.md` "A package's next run").
+- **Start:** an app's window is empty while it starts, and shows a spinner from 0.5 s on. Usual starts take less, so it doesn't flash.
 - **App exit:** when an app's last activity finishes, the app ends and the others run on. Dine
   removes it from the running apps list and dismisses its container if it is in front, leaving the
   screen below it.

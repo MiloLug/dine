@@ -96,9 +96,9 @@ What builds on :=multi-app::MA3=:: an app's end and the stop of its threads (`de
 
 - `[ ]` Close, by the user: in the running apps list and in the menu of the app's tile. `onPause` and `onStop` get up to
   3 s, since the app saves its state in them; then the app ends, with its music and services.
-- `[ ]` A package starts again in the same VM. Today it starts once (`ATLLoadedAppManager.prepare`,
-  :=general-todo::DINE-9=:). A start while the old run still ends waits for that end, so two runs never write the same data. The
-  crash window gets "Open again".
+- `[x]` A package starts again in the same VM (2026-12-29, `design.md` "A package's next run").
+- `[ ]` The crash window gets "Open again".
+- `[ ]` What a left-over run keeps from the package's next run: :=bug-tracker::ART-98=:.
 - `[ ]` The per-app descriptor ledger (a choke point in libcore's `Os` or in the bionic shim) and
   :=bug-tracker::ART-24=:. The end of an app shuts its descriptors down before the stop: a thread in a blocking
   `read` ignores the stop, so today such an app takes 7 s to end and the thread stays. The ledger closes what the

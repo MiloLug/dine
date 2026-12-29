@@ -265,6 +265,8 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   `[<package>] `.
   `AsyncTask`'s executors are the calling app's. Upstream loop, host or Instrumentation edits are
   ported onto the instance, the per-app thread and the end hook.
+- A package runs again in the same process: `ATLInstaller.prepareApp` claims it first, waits for the end of its last run and collects what that
+  had open (`multi-app-support/design.md` "A package's next run"). New code that keeps something by package has to forget it there or key it by run.
 - No primary app: every app is a record (`ATLLoadedApp` plus the C `struct atl_app`, the hosts'
   handle); code reaches it through its Context or object, Android's static APIs through the calling
   thread's record (`ATLLoadedApp.ofCurrentThread`). Upstream code that reads a process-wide app,
@@ -737,6 +739,8 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   run (`COMMON`, `closeCommon`); idle workers of an ended run leave (`awaitWork`, `preDeregister`), and so do its joins and
   quiescence waits (`leaveIfEnded`, `helpQuiescePool`); the counts stay right when a worker can't be made or a join's wait throws
   (`tryCompensate`, `awaitJoin`); `scan` runs the task it took even when the call for another worker throws.
+- `ServerSocketChannelImpl` has a finalizer and a `CloseGuard`, as `SocketChannelImpl` has: a dropped one kept its port (`dine-0065`).
+- `CleanupWorker.awaitCleaned` waits until what the last collection found of a run has been cleaned; `CleanupDomain.worker()` gives the run's worker.
 - A channel holds its file locks strongly (`SharedFileLockTable.held`). OpenJDK's table forgets a lock once the program has dropped
   the `FileLock`, though the file is still locked, and a second app in the process would then get it.
 - `art_wait_for_gc` (`Heap::WaitForRunningGc`) waits for one collection, where `WaitForGcToComplete` waits until none

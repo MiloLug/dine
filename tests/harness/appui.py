@@ -128,12 +128,15 @@ class HeadlessSession(Process):
                          headless.env(os.environ, work / "data",
                                       {**sc.starts[0].env, "DINE_TEST_FIXTURES": str(apks)}))
         self._apks = apks
-        self._prefix = work / "data"
+        self.prefix = work / "data"
 
     centre = staticmethod(scenario.tree_centre)
 
+    def file(self, a: Apk) -> Path:
+        return apk_file(a, self._apks)
+
     def reports(self) -> list[str]:
-        return [p.read_text() for p in sorted((self._prefix / "reports").glob("*.txt"))]
+        return [p.read_text() for p in sorted((self.prefix / "reports").glob("*.txt"))]
 
     def send(self, cmd: Command) -> None:
         args = cmd.args
@@ -144,7 +147,7 @@ class HeadlessSession(Process):
         if cmd.verb == "start":
             if not args[1]:
                 raise Failed(f"start({args[0].name}) names no activity")
-            args = (args[1], apk_file(args[0], self._apks))
+            args = (args[1], self.file(args[0]))
         line = headless.wire(cmd.verb, args, cmd.app)
         self.note(f"> {line}")
         try:
@@ -247,7 +250,7 @@ class IosSession:
         self._work = work
         self._log = open(work / "log", "wb")
         self._stopped = threading.Event()
-        self._started: dict[str, str] = {}   # the row's apps' titles, by bundle path
+        self._started: list[tuple[str, str]] = []   # the row's apps: bundle path, title
         self._ends: list[int] = []   # the ended apps' statuses
         self._goes = False   # an app ends and its container may still be there
         self._status: int | None = None
@@ -280,6 +283,7 @@ class IosSession:
 
         def request(pid: int) -> None:
             self.pid = pid
+            self._started.clear()   # an earlier try's
             self._start(start.apk, start.activity, None, quiet=True)
         self.pid, after = self.phone.start(self.control, env, self.note, request)
         return after
@@ -347,8 +351,9 @@ class IosSession:
         return self._stopped.is_set()
 
     def _start(self, apk: Apk, activity: str | None, title: str | None, quiet: bool = False) -> dict:
-        title = title or self._started.get(apk.bundled) or apk.name
-        self._started[apk.bundled] = title   # before: its end may come before the reply
+        runs = sum(bundled == apk.bundled for bundled, _ in self._started)
+        title = title or (f"{apk.name} {runs + 1}" if runs else apk.name)   # Dine's lines about an app name it by its title
+        self._started.append((apk.bundled, title))   # before: its end may come before the reply
         return self._control(iosdrive.start_line(apk.bundled, activity, title), quiet=quiet)
 
     def _control(self, line: str, timeout: float = 10, quiet: bool = False) -> dict:
@@ -425,21 +430,21 @@ class IosSession:
         except (CmdError, IndexError) as e:
             raise Failed(str(e) or f"no frame for {label!r}") from None
 
-    def _app(self, app: int) -> str:
-        """The bundle path of the row's app `app`."""
+    def _app(self, app: int) -> tuple[str, str]:
+        """The bundle path and the title of the row's app `app`."""
         if app > len(self._started):
             raise Failed(f"app {app} hasn't started")
-        return list(self._started)[app - 1]
+        return self._started[app - 1]
 
     def _in_front(self, app: int, verb: str) -> None:
         """Input goes to the screen: the app has to be on it."""
-        apk = self._app(app)
+        apk, _ = self._app(app)
         front = next((a["apk"] for a in self._control("apps")["apps"] if a["front"]), None)
         if front != apk:
             raise Failed(f"{verb} for app {app}, {apk}, but {front or 'no app'} is in front")
 
     def ended(self, app: int) -> str:
-        return rf"^nav: app ended {re.escape(self._started[self._app(app)])} (-?\d+)$"
+        return rf"^nav: app ended {re.escape(self._app(app)[1])} (-?\d+)$"
 
     def reports(self) -> list[str]:
         return [r["text"] for r in self._control("reports")["reports"]]
@@ -450,7 +455,7 @@ class IosSession:
             self._settled()   # an ended app's container may still go
             return self._start(args[0], args[1], args[2])
         if verb in ("back", "minimize", "restore", "close", "wait", "dump"):
-            line = f"{verb} {self._app(cmd.app)}" if cmd.app else verb
+            line = f"{verb} {self._app(cmd.app)[0]}" if cmd.app else verb
             return self._dump(line) if verb == "dump" else self._control(line)
         if cmd.app:
             self._in_front(cmd.app, verb)
@@ -656,21 +661,18 @@ def setup(target: Target) -> Setup:
 
 def build_apks(rows: dict[str, Scenario], s: Setup) -> None:
     """The rows' APKs: built against the target's build; on ios Dine's bundle has them (tools/dine ios run)."""
-    sources: dict[Path, list[Apk]] = {}   # each with its renamed() copies
     for a_ in {a for sc in rows.values() for a in (*sc.apks, *sc.beside)}:
         if s.target is IOS:
             if not a_.bundled:
                 sys.exit(f"{a_.name} isn't in Dine's bundle (tools/libexec/build-ios-dev.sh)")
         elif a_.src:
-            sources.setdefault(a_.src, []).append(a_)
+            try:
+                apk.build(a_.src, apk_file(a_, s.apks), key=a_.key, atl=s.java,
+                          link_args=("--version-code", str(a_.version)) if a_.version else ())
+            except subprocess.CalledProcessError as e:
+                sys.exit(f"building {a_.src} failed: {e}")
         elif not a_.file or not a_.file.exists():
             sys.exit(f"missing {a_.file or a_.name}: docs/first-run.md lists the APKs")
-    for src, apks in sources.items():
-        try:
-            apk.build(src, s.apks / f"{src.name}.apk", key=apks[0].key, atl=s.java,
-                      copies={a_.package: apk_file(a_, s.apks) for a_ in apks if a_.name != src.name})
-        except subprocess.CalledProcessError as e:
-            sys.exit(f"building {src} failed: {e}")
 
 
 def main() -> int:

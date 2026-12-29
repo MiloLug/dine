@@ -46,7 +46,7 @@ class DineUiTableTest(unittest.TestCase):
             names = {s["title"] for s in started} | {st.tap for st in sc.steps if st.tap in tiles}
             bundled = {s["apk"].removeprefix("dev/") for s in started}
             for s in started:
-                source = re.sub(r"(-\d+)?\.apk$", "", s["apk"].removeprefix("dev/"))
+                source = re.sub(r"\.apk$", "", s["apk"].removeprefix("dev/"))
                 self.assertTrue((ROOT / "dine-atl/tests/app-ui/apks" / source / "src" / f"{s['activity']}.java").exists(), s)
             for st, after in zip(sc.steps, sc.steps[1:]):
                 if st.tap == "atl":

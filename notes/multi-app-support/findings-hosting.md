@@ -86,7 +86,7 @@ All C.
   apps by handle and shows one at a time. The running apps list is a placeholder ("Running apps / under construction",
   `:372-418`). `dine_atl_run` returns -1 when the art screen made the VM. C
 - Not built: `RunningApps` (spec only, `notes/nav-gestures.md`), AtlView run states
-  (:=general-todo::DINE-9=:), launcher tiles that launch (`LauncherView.swift:115-117`);
+  (:=general-todo::DINE-9=:, done since), launcher tiles that launch (`LauncherView.swift:115-117`);
   `AppLibrary` stores `id` and `name` (`AppLibrary.swift:7-10`). C
 
 ## Storage on iOS

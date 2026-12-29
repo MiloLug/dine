@@ -35,8 +35,8 @@ struct atl_app *dine_atl_app_new(const struct atl_embedded_listener *listener);
 /// An app that can't start fails like a running one: the listener's `failed`, then `ended`; without a
 /// VM only `ended` comes. `window` is copied; ATL retains its view later, on that thread, so the caller
 /// keeps the view until `ended`. -1, after logging why, when the process's VM isn't ATL's; the listener
-/// hears nothing then. A package that already ran in this process can't start, a present limit
-/// (:=multi-app::MA4=:).
+/// hears nothing then. A package can run again once its last run has ended: a start before that waits, and fails
+/// (A11) when that end takes longer than ATL's limits allow. A package that runs fails to start (A10).
 int dine_atl_run(const char *apk, const char *activity, const struct dine_atl_window *window, struct atl_app *app);
 
 /// Temporary (:=general-todo::DINE-18=:): Dine's launcher button, until a per-app permissions screen replaces it.

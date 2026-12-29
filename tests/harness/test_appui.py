@@ -628,6 +628,49 @@ class SeveralAppsTest(unittest.TestCase):
             session._log.close()
         self.assertEqual(sent, [f"start {SC2.activity} apks/text.apk"])
 
+    def ios_session(self, *apks):
+        session = appui.IosSession.__new__(appui.IosSession)
+        session._started, session._control = [], mock.Mock(return_value={})
+        for apk in apks:
+            session._start(apk, SC.activity, None)
+        return session
+
+    def test_each_run_on_the_phone_has_its_own_title(self):
+        session = self.ios_session(SC.apk, SC2.apk, SC.apk, SC.apk)
+        self.assertEqual([title for _, title in session._started], ["activities", "text", "activities 2", "activities 3"])
+        self.assertEqual([session._app(n)[0] for n in (1, 3)], [SC.apk.bundled] * 2)
+        first, second = session.ended(1), session.ended(3)
+        self.assertTrue(re.match(first, "nav: app ended activities 3"))
+        self.assertFalse(re.match(first, "nav: app ended activities 2 3"))
+        self.assertTrue(re.match(second, "nav: app ended activities 2 3"))
+        with self.assertRaisesRegex(Failed, "app 5 hasn't started"):
+            session.ended(5)
+
+    def test_a_runs_end_is_no_other_runs(self):
+        """Both runs of an APK are to end alike, and only the first does."""
+        ended = self.ios_session(SC.apk, SC.apk).ended
+        steps = [on(1, ends(3)), on(2, ends(3)), ends(3)]
+        lines = ["nav: app ended activities 3", "nav: app ended activities 2 3"]
+
+        def go(lines):
+            fake = Fake(Stream.of(lines), [])
+            fake.ended, fake.wait = ended, lambda timeout: 3
+            scenario.play(Scenario("s", (SC, SC), steps, targets=("headless-one",)).for_target(HEADLESS_ONE), fake, Path("/x"), Path("/x"),
+                          time.monotonic() + 5, False)
+        go(lines)
+        with self.assertRaisesRegex(Failed, "before the end of app 2"):
+            go(lines[:1])
+
+    def test_an_apk_by_version(self):
+        newer = scenario.update(SC.apk, 2)
+        self.assertEqual((newer.name, newer.version, newer.bundled, newer.package), ("activities-v2", 2, None, SC.apk.package))
+        self.assertNotEqual(appui.apk_file(newer, Path("apks")), appui.apk_file(SC.apk, Path("apks")))
+
+    def test_a_start_that_found_no_package_is_reported_by_its_file(self):
+        for step, name in ((fails("A11", "x"), SC.apk.file_name), (fails("A10", "x"), SC.apk.file_name),
+                           (fails("A01", "x"), SC.apk.package), (ends(0), SC.apk.package)):
+            self.assertEqual(SC.apk.reported_for(step.failure), name)
+
     def test_apps_of_a_tuple_start_together(self):
         self.assertEqual(Scenario("s", (SC, SC2), [back()]).for_target(HEADLESS_ONE).steps, [back()])
         self.assertIn(start(SC2.apk, SC2.activity), Scenario("s", (SC, SC2), [back()]).for_target(IOS).steps)
@@ -642,7 +685,10 @@ class SeveralAppsTest(unittest.TestCase):
         def problem(steps, target=HEADLESS_ONE, start=(SC, SC2), targets=("headless-one", "gtk", "headless", "ios")):
             return unsupported(Scenario("s", start, steps, targets=targets), target)
         self.assertEqual(problem([], HEADLESS), "several apps aren't on target headless")
-        self.assertEqual(problem([], IOS, start=(SC, SC)), "two apps of one APK: target ios tells them apart by it")
+        again = [on(1, back()), on(1, ends(0)), start(SC.apk, SC.activity), on(2, back())]
+        self.assertIsNone(problem(again, IOS, start=SC))
+        self.assertEqual(problem([start(SC.apk, SC.activity), on(1, back())], IOS, start=SC),
+                         "back for app 1, whose APK has started again: target ios takes an app by its APK")
         self.assertIsNone(problem([], start=(SC, SC)))
         self.assertEqual(problem([], GTK), "several apps aren't on target gtk")
         self.assertEqual(problem([on(1, back())], GTK, start=SC), "on() isn't on target gtk")
@@ -687,15 +733,15 @@ class SeveralAppsTest(unittest.TestCase):
         self.assertEqual({(c.args[0].name, c.kwargs["atl"]) for c in build.call_args_list},
                          {("activities", s.java), ("text", s.java)})
 
-    def test_renamed_copies_are_built_with_their_source(self):
+    def test_an_update_is_built_with_its_version_code(self):
         s = appui.setup(HEADLESS_ONE)
-        copy = scenario.renamed(SC.apk, 2)
-        self.assertEqual((copy.name, copy.package, copy.bundled), ("activities-2", f"{SC.apk.package}.n2", "dev/activities-2.apk"))
-        rows = {"a:s": Scenario("s", SC2, [start(copy, SC.activity)], targets=("headless-one",))}
+        new = scenario.update(SC.apk, 2)
+        self.assertEqual((new.name, new.package, new.bundled), ("activities-v2", SC.apk.package, None))
+        rows = {"a:s": Scenario("s", SC, [start(new, SC.activity)], targets=("headless-one",))}
         with mock.patch.object(appui.apk, "build") as build:
             appui.build_apks(rows, s)
-        self.assertEqual({c.args[1].name: c.kwargs["copies"] for c in build.call_args_list},
-                         {"activities.apk": {copy.package: s.apks / "activities-2.apk"}, "text.apk": {}})
+        self.assertEqual({c.args[1].name: c.kwargs["link_args"] for c in build.call_args_list},
+                         {"activities.apk": (), "activities-v2.apk": ("--version-code", "2")})
 
 
 class IosFormatTest(unittest.TestCase):
@@ -1310,13 +1356,6 @@ class SuiteTest(unittest.TestCase):
             for name in found:
                 with self.subTest(name):
                     self.assertEqual(faults([line], rows[name].forbid), line)
-
-    def test_dines_bundle_has_each_renamed_copy(self):
-        script = (scenario.ROOT / "tools/libexec/build-ios-dev.sh").read_text()
-        copies = {name: int(n) for name, n in re.findall(r"!= ([\w-]+) \]\] \|\| copies=(\d+)", script)}
-        used = {a.bundled for sc in appui.load(appui.SUITE).values() if "ios" in sc.targets for a in sc.apks}
-        self.assertEqual({b for b in used if b and re.fullmatch(r"dev/[\w-]+-\d+\.apk", b)},
-                         {f"dev/{name}-{n}.apk" for name, last in copies.items() for n in range(1, last + 1)})
 
     def test_each_ios_system_verb_waits_for_what_it_did(self):
         # Dine's control replies once it asked: the row's next wait is the verb's check

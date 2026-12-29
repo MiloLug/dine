@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Builds an authored test APK: tests/harness/apk.py <src dir> <out.apk> [--atl DIR] [--classpath JAR]... [--key P12] [--copies N]
+"""Builds an authored test APK: tests/harness/apk.py <src dir> <out.apk> [--atl DIR] [--classpath JAR]... [--key P12]
 
 <src dir> holds AndroidManifest.xml, src/**/*.java and an optional res/ and assets/; an optional file
 `sources` names further source folders, one per line, relative to <src dir>; the Java, with the
@@ -22,7 +22,6 @@ import zipfile
 from pathlib import Path
 
 from common import CORE_JAR, D8, PREFIX, ROOT
-from scenario import renamed, source
 
 HEADLESS = ROOT / "out/linux/build/dine-atl-headless"
 KEY_PASSWORD = "dine-test"
@@ -48,11 +47,10 @@ def source_dirs(src: Path) -> list[Path]:
 
 
 def build(src: Path, out: Path, classpath: tuple[Path, ...] = (), link_args: tuple[str, ...] = (),
-          key: Path | None = None, manifest: Path | None = None, atl: Path = HEADLESS,
-          copies: dict[str, Path] | None = None) -> None:
-    """link_args go to aapt2 link (e.g. --version-code, --rename-manifest-package); manifest replaces
+          key: Path | None = None, manifest: Path | None = None, atl: Path = HEADLESS) -> None:
+    """link_args go to aapt2 link (e.g. --version-code); manifest replaces
     src's AndroidManifest.xml; atl is the ATL build dir whose android.* classes and framework
-    resources the APK compiles against; copies: package names to further APKs of the same code."""
+    resources the APK compiles against."""
     hax_jar = atl / "src/api-impl/hax.jar"   # ATL's android.*, not dexed
     framework_res = atl / "res/framework-res/framework-res.apk"
     for f in (hax_jar, framework_res, CORE_JAR, *classpath):
@@ -85,32 +83,24 @@ def build(src: Path, out: Path, classpath: tuple[Path, ...] = (), link_args: tup
         if native := sorted((src / "jni").glob("*.c")):
             build_native(native, lib)
 
-        def finish(linked: Path, out: Path) -> None:
-            # stored and 4-byte aligned, so ART maps the dex instead of inflating a copy
-            with zipfile.ZipFile(linked, "a") as apk:
-                if sources:
-                    apk.write(tmp / "classes.dex", "classes.dex", compress_type=zipfile.ZIP_STORED)
-                if native:
-                    apk.write(lib, f"lib/{ABI[platform.machine()]}/{lib.name}")
-            aligned = tmp / "aligned.apk"
-            subprocess.run(["zipalign", "-f", "4", linked, aligned], check=True)
-            if key:
-                subprocess.run(["apksigner", "sign", "--ks", key, "--ks-key-alias", key.stem,
-                                "--ks-pass", f"pass:{KEY_PASSWORD}", "--v1-signing-enabled", "true",
-                                "--v2-signing-enabled", "false", "--v3-signing-enabled", "false",
-                                "--v4-signing-enabled", "false", "--min-sdk-version", "21", aligned], check=True)
-            # renamed into place: a VM that maps the old file keeps it, and no reader sees half an APK
-            out.parent.mkdir(parents=True, exist_ok=True)
-            staged = out.with_name(f".{out.name}.{os.getpid()}")
-            shutil.copyfile(aligned, staged)
-            staged.replace(out)
-
-        finish(base, out)
-        for package, copy in (copies or {}).items():
-            linked = tmp / "copy.apk"
-            linked.unlink(missing_ok=True)
-            subprocess.run([*link, "-o", linked, "--rename-manifest-package", package], check=True)
-            finish(linked, copy)
+        # stored and 4-byte aligned, so ART maps the dex instead of inflating a copy
+        with zipfile.ZipFile(base, "a") as apk:
+            if sources:
+                apk.write(tmp / "classes.dex", "classes.dex", compress_type=zipfile.ZIP_STORED)
+            if native:
+                apk.write(lib, f"lib/{ABI[platform.machine()]}/{lib.name}")
+        aligned = tmp / "aligned.apk"
+        subprocess.run(["zipalign", "-f", "4", base, aligned], check=True)
+        if key:
+            subprocess.run(["apksigner", "sign", "--ks", key, "--ks-key-alias", key.stem,
+                            "--ks-pass", f"pass:{KEY_PASSWORD}", "--v1-signing-enabled", "true",
+                            "--v2-signing-enabled", "false", "--v3-signing-enabled", "false",
+                            "--v4-signing-enabled", "false", "--min-sdk-version", "21", aligned], check=True)
+        # renamed into place: a VM that maps the old file keeps it, and no reader sees half an APK
+        out.parent.mkdir(parents=True, exist_ok=True)
+        staged = out.with_name(f".{out.name}.{os.getpid()}")
+        shutil.copyfile(aligned, staged)
+        staged.replace(out)
 
 
 if __name__ == "__main__":
@@ -120,9 +110,5 @@ if __name__ == "__main__":
     p.add_argument("--atl", type=Path, default=HEADLESS, help="ATL build dir to compile against (default: headless)")
     p.add_argument("--classpath", type=Path, action="append", default=[])
     p.add_argument("--key", type=Path)
-    p.add_argument("--copies", type=int, default=0, metavar="N",
-                   help="also <out>-1.apk to <out>-N.apk, the app-ui suite's renamed() copies")
     a = p.parse_args()
-    copies = [renamed(source(a.src.name), n) for n in range(1, a.copies + 1)]
-    build(a.src, a.out, tuple(a.classpath), key=a.key, atl=a.atl,
-          copies={c.package: a.out.with_name(f"{c.name}.apk") for c in copies})
+    build(a.src, a.out, tuple(a.classpath), key=a.key, atl=a.atl)
