@@ -17,6 +17,7 @@ private let log = Logger(subsystem: "dev.dine.Dine", category: "art")
 /// `minimize`, `restore`, `close`, `wait` and `dump` take an app, its APK's path in the bundle, all but `close`
 /// and `wait` else mean the current one. `close` and `wait` press the button of the app's open question; `close` without
 /// one is the user's from elsewhere; what a person can't do on Dine's screen, as Back in an app that isn't in front, is an error.
+/// `reset` leaves a Dine for the next row: no app runs, no window is open, and what the apps stored is gone, but for their installs.
 enum DevControl {
     @MainActor private static var navigator: Navigator?
     @MainActor private static var awake = UIBackgroundTaskIdentifier.invalid
@@ -162,6 +163,8 @@ enum DevControl {
                 }
                 return ["ok": true]
             }
+        case "reset":
+            return reset()
         case "restore":
             return rest.isEmpty ? restore() : restore(String(rest))
         case "settled":
@@ -198,6 +201,44 @@ enum DevControl {
         default:
             return ["error": "unknown verb \"\(verb.prefix(32))\""]
         }
+    }
+
+    /// Seconds an app's end may take here: one that takes longer leaves something behind.
+    private static let resetLimit = 10.0
+
+    private static func reset() -> [String: Any] {
+        guard let prefix = testPrefix else { return ["error": "reset: only with DINE_TEST_PREFIX, else it is a person's own data"] }
+        onMain { navigator in navigator.devCloseAll() }
+        let deadline = Date().addingTimeInterval(resetLimit)
+        while true {
+            let left = onMain { navigator in
+                navigator.devApps.map(\.name) + navigator.devEnding.map(bundled)
+                    + (navigator.devSettled && !navigator.devCovered ? [] : ["the launcher isn't back"])
+            }
+            if left.isEmpty { break }
+            if Date() > deadline { return ["error": "after \(Int(resetLimit)) s: \(left.joined(separator: ", "))"] }
+            usleep(50_000)
+        }
+        onMain { navigator in
+            navigator.devForgetStopped()
+            navigator.windows.devClear()
+            navigator.windows.devOverride(language: nil, textSize: nil)
+        }
+        do {
+            for part in ["data", "reports"] {
+                let directory = prefix.appendingPathComponent(part)
+                guard FileManager.default.fileExists(atPath: directory.path) else { continue }
+                for item in try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) {
+                    try FileManager.default.removeItem(at: item)
+                }
+            }
+        } catch {
+            return ["error": "reset: \(error)"]
+        }
+        guard dine_atl_reset_permissions(prefix.path) == 0 else {
+            return ["error": "reset: the permissions: \(String(cString: strerror(errno)))"]
+        }
+        return ["ok": true, "footprint": Int(dine_footprint())]
     }
 
     /// `start` runs an activity of the APK, `instrument` an Instrumentation of it; the rules are the same.

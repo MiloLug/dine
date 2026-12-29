@@ -630,7 +630,7 @@ class SeveralAppsTest(unittest.TestCase):
 
     def ios_session(self, *apks):
         session = appui.IosSession.__new__(appui.IosSession)
-        session._started, session._control = [], mock.Mock(return_value={})
+        session._started, session._control, session._dine = [], mock.Mock(return_value={}), appui.Dine(None)
         for apk in apks:
             session._start(apk, SC.activity, None)
         return session
@@ -896,7 +896,7 @@ class FakePhone(appui.iosdrive.Phone):
 QUICK_IOS = dataclasses.replace(IOS, timeout=10, line_timeout=0.5)
 
 
-class IosSessionTest(unittest.TestCase):
+class PhoneTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self.tmp.name)
@@ -947,6 +947,8 @@ class IosSessionTest(unittest.TestCase):
                       lines=classes, targets=("ios",), **kw)
         return appui.run_row("a:s", sc, target, self.dir / work, Path("x.apk"), self.dir, False)
 
+
+class IosSessionTest(PhoneTest):
     def test_starts_its_apk_through_the_control(self):
         self.assertEqual(self.row([]), ("a:s", "pass", None))
         self.assertEqual(json.loads(self.sent[0].removeprefix("start ")),
@@ -1317,6 +1319,202 @@ class IosSessionTest(unittest.TestCase):
             with self.assertRaisesRegex(appui.iosdrive.Abort, r"syslog capture ended \(exit 1\)"):
                 self.row([expect("nav: never")])
         self.assertTrue(made[0]._log.closed)
+
+
+class SharedDineTest(PhoneTest):
+    def setUp(self):
+        super().setUp()
+        self.launches = 0
+        launch = self.phone.launch
+
+        def counted(control, env, note):
+            self.launches += 1
+            return launch(control, env, note)
+        self.phone.launch = counted
+        self.resets = iter(())
+        self.lost_marks = 0
+        self.say = lambda text: None
+        for patch in (mock.patch.object(appui, "MARK_ARRIVES", 0.4), mock.patch.object(appui.iosdrive.Run, "GONE_GRACE", 0.1)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def leaves(self, line):
+        """The control's answer to a row's end, None for another line."""
+        if line == "reset":
+            self.sent.append(line)
+            for text in next(self.resets, ()):
+                if isinstance(text, Exception):
+                    raise text
+                self.phone.app(text)
+            return {"ok": True, "footprint": 7 << 20}
+        if line.startswith("mark "):
+            self.sent.append(line)
+            if self.lost_marks:
+                self.lost_marks -= 1
+            else:
+                self.phone.app(f"artbridge: mark {json.loads(line[5:])['id']}")
+            return {"ok": True}
+
+    def shared(self, rows, fresh=False):
+        control = appui.IosSession.control
+        with mock.patch.object(appui.IosSession, "control", staticmethod(lambda line, timeout=10: self.leaves(line) or control(line, timeout))):
+            return self.run_shared(rows, fresh)
+
+    def run_shared(self, rows, fresh=False):
+        (self.dir / "runs").mkdir(exist_ok=True)
+        def play(name, sc, work, dine):
+            return appui.run_row(name, sc, QUICK_IOS, work, Path("x.apk"), self.dir, False, dine)
+        done = appui.run_phone(rows, play, self.dir / "runs", fresh, self.say)
+        return {name: (status, problem) for name, status, problem in done}
+
+    def sc(self, steps=(), **kw):
+        return Scenario("s", Start(source("activities"), "a/B", env=kw.pop("env", {})), list(steps), lines=(tag("nav"),),
+                        targets=("ios",), **kw)
+
+    def test_rows_share_a_launch_and_leave_it_clean(self):
+        self.assertEqual(self.shared({"a:1": self.sc(), "a:2": self.sc()}), {"a:1": ("pass", None), "a:2": ("pass", None)})
+        self.assertEqual(self.launches, 1)
+        self.assertEqual([l.split(" ")[0] for l in self.sent], ["start", "dump", "reset", "mark"] * 2)
+        self.assertRegex((self.dir / "runs/rows.tsv").read_text(), r"(?m)^a:2\tpass\t[\d.]+\t1\t2\t7\t$")
+
+    def test_variables_own_processes_and_timed_areas_part_them(self):
+        rows = {"a:1": self.sc(), "a:2": self.sc(), "a:3": self.sc(env={"A": "1"}), "a:4": self.sc(own_process=True),
+                "media:1": self.sc(), "graphics:1": self.sc()}
+        self.assertEqual(appui.dine_groups(rows, False), [["a:1", "a:2"], ["a:3"], ["a:4"], ["graphics:1", "media:1"]])
+        self.assertEqual(len(appui.dine_groups(rows, True)), 6)
+        self.assertEqual(self.shared({"a:1": self.sc(), "a:2": self.sc()}, fresh=True)["a:2"], ("pass", None))
+        self.assertEqual((self.launches, self.sent.count("reset")), (2, 0))
+
+    def test_what_the_reset_logs_is_the_row_befores(self):
+        self.resets = iter([["\tat a.B.c(B.java:1)"]])
+        done = self.shared({"a:1": self.sc(), "a:2": self.sc()})
+        self.assertIn("in the log: \tat a.B.c", done["a:1"][1])
+        self.assertIn("fails shared, passes alone", done["a:1"][1])
+        self.assertEqual(done["a:2"], ("pass", None))
+
+    def test_a_row_that_fails_alone_too_says_so(self):
+        done = self.shared({"a:1": self.sc([expect("nav: never")]), "a:2": self.sc()})
+        self.assertRegex(done["a:1"][1], r"fails alone too: .*/alone/a-1/log")
+        self.assertEqual((done["a:1"][0], done["a:2"], self.launches), ("fail", ("pass", None), 2))
+
+    def test_a_dine_that_wont_do_is_left(self):
+        left = 'atl: the thread "x" of dev.dine.a is left over'
+        for name, resets in (("refused", [[CmdError("after 10 s: a")]]), ("left over", [[left]])):
+            with self.subTest(name):
+                self.launches, self.resets = 0, iter(resets)
+                (self.dir / "runs").rename(self.dir / f"runs-{name}") if (self.dir / "runs").exists() else None
+                self.assertEqual({s for s, _ in self.shared({"a:1": self.sc(), "a:2": self.sc()}).values()}, {"pass"})
+                self.assertEqual(self.launches, 2)
+
+    def test_a_lost_mark_is_asked_for_again(self):
+        self.lost_marks = appui.MARK_ASKS - 1
+        self.shared({"a:1": self.sc(), "a:2": self.sc()})
+        self.assertEqual((self.launches, self.sent.count("mark " + json.dumps({"id": 1}))), (1, 1))
+
+    def test_marks_that_never_come_leave_the_dine(self):
+        self.lost_marks = appui.MARK_ASKS
+        self.assertEqual({s for s, _ in self.shared({"a:1": self.sc(), "a:2": self.sc()}).values()}, {"pass"})
+        self.assertEqual(self.launches, 2)
+
+    def test_a_dine_is_renewed_after_so_many_starts(self):
+        with mock.patch.object(appui, "RENEW", 2):
+            self.shared({f"a:{n}": self.sc() for n in range(3)})
+        self.assertEqual(self.launches, 2)
+
+    def dying(self, after):
+        """The phone, whose first Dine dies right after that row was graded."""
+        launch = self.phone.launch
+
+        def relaunched(*args):
+            self.phone.is_dead = False
+            return launch(*args)
+
+        def say(text):
+            if f" {after}: pass" in text and self.launches == 1:
+                self.phone.app("Runtime aborting...")
+                self.phone.is_dead = True
+        self.say, self.phone.launch = say, relaunched
+
+    def test_a_death_between_rows_is_the_row_befores(self):
+        self.dying("a:1")
+        done = self.shared({"a:1": self.sc(), "a:2": self.sc()})
+        self.assertRegex(done["a:1"][1], r"^Dine died after the row; it logged: Runtime aborting...\n  fails shared, passes alone$")
+        self.assertRegex((self.dir / "runs/rows.tsv").read_text(), r"(?m)^a:1\tfail\t")
+        self.assertEqual((done["a:1"][0], done["a:2"]), ("fail", ("pass", None)))
+
+    def test_a_death_after_the_last_row_is_its(self):
+        self.dying("a:2")
+        done = self.shared({"a:1": self.sc(), "a:2": self.sc()})
+        self.assertEqual((done["a:1"], done["a:2"][0]), (("pass", None), "fail"))
+
+    def test_a_dine_that_dies_in_a_reset_fails_that_row(self):
+        def dies(line, leaves=self.leaves):
+            if line == "reset" and self.launches == 1:
+                self.phone.is_dead = True
+                raise appui.iosdrive.Down("Dine's control didn't answer `reset`")
+            return leaves(line)
+        self.leaves = dies
+        launch = self.phone.launch
+        self.phone.launch = lambda *args: (setattr(self.phone, "is_dead", False), launch(*args))[1]
+        done = self.shared({"a:1": self.sc(), "a:2": self.sc()})
+        self.assertRegex(done["a:1"][1], r"^Dine's process is gone \(log: \S+\)\n  fails shared, passes alone$")
+        self.assertEqual(done["a:2"], ("pass", None))
+
+    def test_a_death_that_a_stalled_link_hides_is_the_row_befores(self):
+        control, starts, launch = appui.IosSession.control, [], self.phone.launch
+
+        def stalls(line, timeout=10):
+            if line.startswith("start"):
+                starts.append(line)
+                if len(starts) in (2, 3):
+                    if not self.phone.is_dead:
+                        self.phone.app("Runtime aborting...")
+                    self.phone.is_dead = True
+                    raise appui.iosdrive.Unsent("no usbmux connection")
+            return control(line, timeout)
+        self.phone.launch = lambda *args: (setattr(self.phone, "is_dead", False), launch(*args))[1]
+        with mock.patch.object(appui.IosSession, "control", staticmethod(stalls)):
+            done = self.shared({"a:1": self.sc(), "a:2": self.sc()})
+        self.assertRegex(done["a:1"][1], r"^Dine died after the row; it logged: Runtime aborting...\n  fails shared, passes alone$")
+        self.assertEqual((done["a:1"][0], done["a:2"]), ("fail", ("pass", None)))
+
+    def test_lines_after_the_last_mark_was_given_up_count(self):
+        self.lost_marks = appui.MARK_ASKS
+        self.say = lambda text: self.phone.app("Runtime aborting...") if " a:1: pass" in text else None
+        done = self.shared({"a:1": self.sc(), "a:2": self.sc()})
+        self.assertIn("in the log after the row: Runtime aborting", done["a:1"][1])
+        self.assertEqual(done["a:2"], ("pass", None))
+
+    def test_a_refused_start_leaves_the_dine(self):
+        control, starts = appui.IosSession.control, []
+
+        def refuses(line, timeout=10):
+            if line.startswith("start"):
+                starts.append(line)
+                if len(starts) == 2:
+                    self.phone.app("atl: no such app")
+                    time.sleep(0.3)   # the reader takes it in
+                    raise CmdError("dev/x.apk is in front: minimize it first")
+            return control(line, timeout)
+        with mock.patch.object(appui.IosSession, "control", staticmethod(refuses)):
+            done = self.shared({f"a:{n}": self.sc() for n in (1, 2, 3)})
+        self.assertEqual([s for s, _ in done.values()], ["pass", "fail", "pass"])
+        self.assertEqual(self.launches, 3)   # one for the third row, one for the second alone
+        self.assertIn("atl: no such app", (self.dir / "runs/a-2/log").read_text())
+
+    def test_an_unsent_start_is_no_death(self):
+        unsent = appui.iosdrive.Unsent("no usbmux connection")
+        control, starts = appui.IosSession.control, []
+
+        def stalls(line, timeout=10):
+            if line.startswith("start"):
+                starts.append(line)
+                if len(starts) in (2, 3):
+                    raise unsent
+            return control(line, timeout)
+        with mock.patch.object(appui.IosSession, "control", staticmethod(stalls)):
+            done = self.shared({"a:1": self.sc(), "a:2": self.sc()})
+        self.assertEqual((done, self.launches), ({"a:1": ("pass", None), "a:2": ("pass", None)}, 2))
 
 
 class SpawnFailTest(unittest.TestCase):

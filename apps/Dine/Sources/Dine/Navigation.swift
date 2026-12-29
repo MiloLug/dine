@@ -91,6 +91,20 @@ final class Navigator: ObservableObject {
         return container.map { $0.viewIfLoaded?.window != nil } ?? true
     }
 
+    /// The way back to the launcher with no app: each run ends as the user's close does it.
+    func devCloseAll() {
+        for app in apps where app.isLive { close(app.handle) }
+        if let list = appsList {
+            appsList = nil
+            list.dismiss(animated: true)
+        }
+        if !path.isEmpty { dismissToRoot("reset") }
+    }
+
+    func devForgetStopped() {
+        apps.removeAll { $0.isStopped }
+    }
+
     /// Whether a container keeps the launcher off the screen, that of an app which has ended included.
     var devCovered: Bool { rootController?.view.window == nil }
     #endif

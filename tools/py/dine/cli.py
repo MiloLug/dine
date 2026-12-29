@@ -168,7 +168,7 @@ def _test(sub):
     t.set_defaults(func=lambda a: _test_harness("package.py", a), passthrough="all")
     t = s.add_parser("app-ui", help="the app-ui suite: dine-atl's test APKs as scenarios on the headless "
                                          "build, --one-process on the one for several apps in a process, --gtk on the gtk one on a hidden display (after linux build), --ios "
-                                         "in Dine on the phone (after ios run); args go to tests/harness/appui.py")
+                                         "in Dine on the phone (after ios run; rows share a Dine, --fresh: one each); args go to tests/harness/appui.py")
     t.set_defaults(func=lambda a: _test_phone("appui.py", a), passthrough="all")
     t = s.add_parser("native", help="an ATL build's meson tests (the loop slot, the pointer tracker) on the headless "
                                     "build, --gtk on the gtk one (after linux build); args go to "

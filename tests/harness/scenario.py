@@ -566,6 +566,7 @@ class Scenario:
     one_process: bool = True   # False: a headless row that doesn't hold on headless-one
     timeout: float | None = None   # s; None: the target's
     beside: tuple[Apk, ...] = ()   # APKs that its app reads, built into its own's directory
+    own_process: bool = False   # ios: it shares its Dine with no other row
 
     @property
     def starts(self) -> tuple[Start, ...]:
@@ -731,7 +732,7 @@ IOS_FAULTS = (r"atl: no VM: ", r"atl: this process", r"atl: can't attach the app
               r"isn't in the bundle", r"atl app main returned (?!0\b)",
               r"atl: app exception cleared", r"nav: surface \d+x\d+ size constraints (?!2\b)",
               r"the navigation stack will not be updated", r"atl: no key window")
-# one phone, one Dine, a relaunch per row (one VM per process)
+# one phone, one Dine at a time, which rows share (appui.py's run_phone)
 IOS = Target("ios", "ios-arm64-uikit",
              frozenset({"back", "minimize", "restore", "close", "wait", "start", "away", "activate", "declined", "insert", "tap", "tap_window", "drag", "press",
                         "appearance", "ls", "dump"}), jobs=1, timeout=120, line_timeout=60, faults=IOS_FAULTS,

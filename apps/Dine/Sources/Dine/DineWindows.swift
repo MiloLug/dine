@@ -221,6 +221,14 @@ final class DineWindows {
         devTextSize = textSize
     }
 
+    /// Takes down every window, those that wait too, with no button pressed.
+    func devClear() {
+        stuckTime?.timer.invalidate()
+        stuckTime = nil
+        queue = Queue()
+        update()
+    }
+
     enum DevQuestion {
         case none, waits, answered
     }
