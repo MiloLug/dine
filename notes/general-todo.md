@@ -444,11 +444,11 @@ checks the phone's steps and ios rows would need a new line or agent output for.
   own (a scroll report with no touch after `insert` into `ResizeActivity`'s field); the stage's
   Status records neither the result nor an Open line, and `view.m` has no suppression.
 - `Configuration`'s keyboard fields (late fix `76313409`): no phone scenario reads them
-  (`screen:appearance` matches night lines; the `text` rows have no Back or Next step), so they stay
+  (`screen:dark-ios` matches night lines; the `text` rows have no Back or Next step), so they stay
   unverified on iOS; the code is shared with headless, where `KeyboardConfigTest` covers it.
 - Looks and facts no phone step reads (overhaul A5b, round 1): `nav: frame` prints neither the
   frame's color nor its light flag (M3-4: `views:real-app-ios` could wait for `1a1b20`,
-  `activities:main-ios` for B's `2196f3` light; both seen in screenshots 2026-11-22); a TextView's
+  a row over the activities APK's B for its `2196f3` light; both seen in screenshots 2026-11-22); a TextView's
   background color and padding on UILabel (M3-7: the agent's `ui ls`
   prints neither); the release of the surface when a window closes (M3-12: no line, no count); a
   field changed in kind while it edits, two changes before a delivery, a field's deferred first
@@ -591,26 +591,6 @@ apps, or that no suite reads; each is a line to turn into a check when a stage n
   `ATLDialog`'s actions after a free, gtk's panel colours, gtk's one placement per allocation.
 - No test of Gravity FILL_HORIZONTAL on a dialog (M6b2-7); nothing compares a ProgressDialog's chrome on
   iOS or reads a panel row's check mark (M6b3a-6).
-
-### ATL-166
-
-**uikit: present only the topmost plain alert.** UIKit stacks `UIAlertController`s in the order they
-present, so `dialog.m` puts an alert under another by taking the upper one down and presenting it
-again (`uppers_of`, the lift in `present`, `take_down`), which blinks. On the phone (2026-11-21,
-dialogs APK `AlertsActivity`): "Show second" shows Second, First flashes on top for a moment, then
-goes under it. "Later" (First rebuilt at 1.5 s and dismissed at 6 s, under Second) blinks Second
-twice. The order is right in each case. Plan, chosen over drawing every alert ourselves (that would
-mean rebuilding UIAlertController's accessibility, Dynamic Type, keys, iPad popover and system look):
-- A plain alert with any window above it in the registry, another plain alert included, waits
-  dismissed, as `covered` does for windows with a view. It presents again when the windows above
-  it go.
-- The stacking code goes. A lower alert's rebuild or close changes only the model, and a tap
-  presents only the new top.
-- Content dialogs and panels are views in the overlay, already in z-order: unchanged. gtk's plain
-  alerts (separate windows, :=bug-tracker::ATL-162=:) can take the same rule.
-- Against it: on Android the lower alert stays shown under the upper one, as it does here today (`dialogs:stacked-ios`), and hiding it is
-  what :=bug-tracker::ATL-531=: calls a fault. The user decides before it is carried out.
-- Where: `dine-atl/src/backends/ui/uikit/dialog.m`, `view.m` (`records_roots_changed`).
 
 ### ATL-170
 
@@ -847,8 +827,7 @@ app's end is dropped at once.
 - On the iPhone: the UTF-16 text read of another app's copy; whether `changeCount` on UIKit's
   thread at Dine's return can block while an Android thread waits in a read for the paste prompt;
   a `system: by-hand listener 7` with no copy step before it (after a visit to Settings); the share
-  sheet's popover on an iPad and a second share while a sheet is up; the right-edge Back with a
-  sheet up (a synthesized drag cancelled at 0 pt; a finger's routing unknown); the
+  sheet's popover on an iPad and a second share while a sheet is up;
   the re-read of stored package rows (no `parsed <pkg> again for parse version 2` line showed);
   the share sheet's AirDrop, Messages, Mail, Print and New Quick Note, which no one tapped.
 - gtk: a clipboard read while Dine's window is unfocused; the repair of another client's HTML to
@@ -2148,8 +2127,8 @@ android phones do this, at least samsungs".
   through as well (:=new-test-suite::TS4=:, 2026-11-30): that alert doesn't bring the refusal back.
 - Changes with it: `notes/nav-gestures.md` "Actions" ("Back on the root activity is Home"), and
   `test dine-ui gestures`'s "Back on the task root" step, which gets a check that the launcher shows as it was
-  (the launcher's "Recent apps" works only at its root). `activities:main-ios`'s back on the task root waits only for
-  `nav: A onStop` and `nav: container dismissed back`, and its `restore()` opens the apps list
+  (the launcher's "Recent apps" works only at its root). `activities:back-home-ios`'s back on the task root waits only for
+  `onStop` and `nav: container dismissed back`, and its `restore()` opens the apps list
   through Dine's dev control.
 
 ### DINE-18
@@ -2178,6 +2157,15 @@ four layers (Swift, artbridge, ATL C, Java) go with it, each marked "Temporary (
 **Landscape on iPhone.** Dine's `Info.plist` allows portrait only there (`UISupportedInterfaceOrientations`; the iPad list has all
 four), so turning the phone does nothing and an app made for landscape runs in portrait. Asked about by the user
 2026-12-25. Android apps also expect `setRequestedOrientation`, a configuration change and `Display.getRotation`.
+
+### DINE-28
+
+**Whether iOS backs up Dine's data and brings it back after a restore is unknown** for an app sideloaded with a free Apple ID. The plan of
+:=atl-port::M8a=: rests on it: what it marks for the backup, and how it treats an app whose APK is missing after a restore. The user, 2026-12-29:
+"test it later, add a ticket".
+- Test: a backup to the PC (`pymobiledevice3 backup2 backup`), a look for Dine's files only (`backup2 list`), then the backup is deleted. It holds the
+  user's private data: ask before making it. A restore is a second step, only on the user's word.
+- Owner: none; proposed: after :=atl-port::M8a=:.
 
 ## TOOL
 

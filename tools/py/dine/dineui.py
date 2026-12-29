@@ -124,6 +124,10 @@ CRASH = r"atl: app failed: {} dev\.dine\.crashes: "
 HUNG = (r"atl: hung: dev\.dine\.hangs input", r"atl: app failed: A07 dev\.dine\.hangs: ")
 
 
+HANGS_AFTER = 2   # s an input may wait in `failures` and `stuck`; Dine's own limit is longer (watchdog.c)
+LIMITS = f"{HANGS_AFTER * 1000},30000"   # no start is to hang in them
+
+
 VM = Step("the VM", dbg=("wait", {"log_re": ["atl vm ready"], "since": "mark"}))   # a first step: from the launch on
 NO_VM = (r"atl: app failed: D03 -: ATL can't be set up in the VM", "atl: no VM: ")
 
@@ -274,6 +278,11 @@ SCENARIOS = {
             Step("hung again", control=window("hung", app="b", name="Maps"), ok=("window: open A07 ",), timeout=QUICK),
             Step("it answers", control=window("answered", app="b"), ok=("window: none open",),
                  timeout=QUICK),
+            Step("hung once more", control=window("hung", app="b", name="Maps"), ok=("window: open A07 ",), timeout=QUICK),
+            Step("and it crashes", control=window("failed", app="b", name="Maps", code="A01"), timeout=QUICK),
+            Step("the crash waits behind the question", control="windows", says=codes("A07", "A01")),
+            Step("the question goes with the app", control=window("answered", app="b"), ok=("window: open A01 Maps has stopped",), timeout=QUICK),
+            CLOSE,
             *quick_copies(10, 200),
             Step("stuck again", control=window("stuck"), ok=("window: open D01 ",), timeout=QUICK),
             Step("Quit", tap="Quit Dine", ok=("control: window quit", "window: none open"), timeout=QUICK),
@@ -310,6 +319,8 @@ SCENARIOS = {
             Step("its tile", control=start("exits", "AgainActivity", "exits 2"),
                  ok=("nav: container shown exits 2", "nav: spinner shown exits 2"), ui=("Starting exits 2",), timeout=QUICK),
             Step("it starts", control="apps", ok=("nav: app ended exits 3", "ends again run 2 rows 2"), ui=("finish",)),
+            Step("only after the last run", dbg=("log", {"op": "grep", "pattern": "ends hook done|nav: app ended exits 3|ends again run 2", "text": True, "src": ["syslog"], "n": 20}),
+                 says=r"(?s)ends hook done.*nav: app ended exits 3.*ends again run 2"),
             Step("once more", control=start("exits", "AgainActivity", "exits 2"), ok=("nav: exits 2 runs already",), timeout=QUICK),
             Step("the end", tap="finish", ok=("nav: app ended exits 2 0", "nav: container dismissed exit"), ui=("Add App",), timeout=QUICK),
         ], needs_clean=True),
@@ -384,25 +395,31 @@ SCENARIOS = {
             Step("the app goes on", tap="alive", ok=("fail alive",), timeout=QUICK),
             HOME,
             # under the watch app's limits: they are the process's
+            Step("one that hangs and crashes", control=start("hangs", "MainActivity", "hang 1"), ok=("nav: container shown hang 1", "hang ready")),
+            Step("its question", tap="hang, crash", ok=("window: open A07 hang 1 isn't responding",), timeout=QUICK),
+            Step("the question goes with the app", ok=("window: open A01 hang 1 has stopped",), ui=("hang 1 has stopped",), timeout=QUICK),
+            CLOSE,
             Step("an app that hangs", control=start("hangs", "MainActivity", "hang"), ok=("nav: container shown hang", "hang ready")),
             Step("for a while", tap="hang a while", ok=QUESTION, ui=("Wait", "Close"), timeout=QUICK),
             Step("it answers", ok=("hang went on", "window: none open"), timeout=QUICK),
             Step("for good", tap="hang", ok=("hang in a click",), timeout=QUICK),
-            Step("away", away=10, fail=("atl: hung: ",)),
+            Step("away", away=2 * HANGS_AFTER, fail=("atl: hung: ",)),
             Step("no question while away", control="windows", says=codes()),
             Step("the question after the return", ok=QUESTION, timeout=QUICK),
             Step("Wait", tap="Wait", ok=("window: A07 answered Wait", "window: none open"), timeout=QUICK),
             Step("not suspended", control="stay"),
-            Step("away again", away=12, fail=("atl: hung: ",)),
+            Step("away again", away=2 * HANGS_AFTER, fail=("atl: hung: ",)),
             Step("still no question", control="windows", says=codes()),
             Step("the question again", ok=QUESTION, timeout=QUICK),
             Step("Close it", tap="Close", ok=("window: A07 answered Close", "nav: app ended hang 10"), timeout=30),
+            Step("its report: where it hung", control="reports",
+                 says=r"code: A07\\n[^\"]*\\nmain \([^\"]*\\n\\tat dev\.dine\.hangs\.Hang\.here\((?!.*\"text\": )"),   # of the newest report, the last one
             NO_WINDOW,
             Step("it left the list", control="apps", says=r"^(?!.*dev/hangs\.apk)", ui=("Add App",)),
-        ], needs_clean=True, env={"ATL_WATCH_LIMITS": "7000,30000"}, fatal=(
+        ], needs_clean=True, env={"ATL_WATCH_LIMITS": LIMITS}, fatal=(
             CRASH.format("A01") + ".*crash in onCreate", CRASH.format("A01") + ".*crash after a stop", CRASH.format("A01") + ".*crash in the back",
             CRASH.format("A01") + ".*crash in a posted Runnable",
-            CRASH.format("A02"), CRASH.format("A03"), "FATAL EXCEPTION: ",
+            CRASH.format("A02"), CRASH.format("A03"), r"atl: app failed: A01 dev\.dine\.hangs: .*crash beside a hang", "FATAL EXCEPTION: ",
             r"atl: app failed: D02 -: .*in a delivery", r"atl: D02 again, [248] times: .*in a delivery", *HUNG)),
         # the VM is held for 9 s, and the app hangs on after that
         Scenario("stuck", [
@@ -412,7 +429,7 @@ SCENARIOS = {
             Step("Wait", tap="Wait", ok=("window: D01 answered Wait", "window: none open"), timeout=QUICK),
             Step("the VM answers, the app doesn't", ok=("atl: vm answers", *QUESTION), fail=("window: open D01",), timeout=30),
             Step("Close", tap="Close", ok=("window: A07 answered Close", "nav: app ended hang 10"), ui=("Add App",), timeout=30),
-        ], needs_clean=True, env={"ATL_WATCH_LIMITS": "2000,30000"}, fatal=(r"atl: app failed: D01 -: the VM hasn't answered", *HUNG)),
+        ], needs_clean=True, env={"ATL_WATCH_LIMITS": LIMITS}, fatal=(r"atl: app failed: D01 -: the VM hasn't answered", *HUNG)),
         *(no_vm(step, why) for step, why in (("options", "the VM's options can't be made"), ("setup", "ATL can't be set up in the VM"))),
         Scenario("no-vm-waiting", [
             Step("English", control=window("override", language="en")),
@@ -449,7 +466,7 @@ SCENARIOS = {
             Step("Wait", tap="Wait", ok=("window: D01 answered Wait",), timeout=QUICK),
             Step("the window again", ok=("window: open D01 ",), timeout=QUICK),
             Step("no answer", ok=("window: D01 unanswered", "nav: Dine quits: the VM is stuck"), timeout=QUICK),
-        ], needs_clean=True, env={"ATL_WATCH_LIMITS": "2000,30000", "DINE_STUCK_LIMIT": "5"}, quits=True, fatal=(r"atl: app failed: D01 -: the VM hasn't answered",)),
+        ], needs_clean=True, env={"ATL_WATCH_LIMITS": LIMITS, "DINE_STUCK_LIMIT": "5"}, quits=True, fatal=(r"atl: app failed: D01 -: the VM hasn't answered",)),
         # last, in a process of its own: the server's lldb on the running app
         Scenario("lldb", [
             Step("attach", dbg=("attach", {}), says="attached to pid", timeout=120),

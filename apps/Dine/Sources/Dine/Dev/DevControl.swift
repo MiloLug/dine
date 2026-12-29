@@ -13,7 +13,8 @@ private let log = Logger(subsystem: "dev.dine.Dine", category: "art")
 /// request line, one JSON reply per connection on 127.0.0.1:$DINE_CONTROL_PORT (usbmux). Its verbs
 /// run Dine's own paths: the tiles' start, the gestures' Back and Home, the apps list's return, the
 /// dev screens' runs. `start`, `instrument`, `hello`, `probe` and `art` leave their results to the log. `output` reads
-/// the VM's output by byte offset, in whole lines, with Dine's footprint; `mark` writes a numbered line into it. `back`,
+/// the VM's output by byte offset, in whole lines, with Dine's footprint; `mark` writes a numbered line into it; `screen` is iOS's side of
+/// the status bar and of the screen that stays on. `back`,
 /// `minimize`, `restore`, `close`, `wait` and `dump` take an app, its APK's path in the bundle, all but `close`
 /// and `wait` else mean the current one. `close` and `wait` press the button of the app's open question; `close` without
 /// one is the user's from elsewhere; what a person can't do on Dine's screen, as Back in an app that isn't in front, is an error.
@@ -173,6 +174,11 @@ enum DevControl {
             return window(rest)
         case "windows":
             return ["ok": true, "windows": onMain { navigator in navigator.windows.devWindows }]
+        case "screen":  // what iOS makes of the app's flags, not what Dine asked for
+            return onMain { _ in
+                let bar = UIApplication.shared.appsWindow?.windowScene?.statusBarManager
+                return ["ok": true, "statusBar": bar?.isStatusBarHidden == false, "staysOn": UIApplication.shared.isIdleTimerDisabled]
+            }
         case "clipboard":  // after Dine's own copy: iOS asks before another app's is read
             return ["ok": true, "text": onMain { _ in UIPasteboard.general.string } ?? ""]
         case "stay":  // iOS suspends Dine about a second after it leaves the screen

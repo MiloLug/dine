@@ -228,7 +228,8 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   whose class lost its natives. Upstream's `build.xml` files and Java source lists aren't taken; a
   changed javac flag is ported onto the script.
 - The keyboard is the host's IME inset (`atl_window_insets.ime`). adjustResize lays a window out
-  above it (`windows_area`) and clips its insets there; adjustPan moves its root by a per-window
+  above it (`windows_area`). Not implemented yet: `getRootWindowInsets()` with the keyboard in it, as on
+  Android (:=bug-tracker::ATL-532=:); the insets end at the smaller window. adjustPan moves its root by a per-window
   offset in `windows.c`, which `View.getLocationInWindow` subtracts (AOSP's `mCurScrollY`);
   unspecified resizes while a scroll container shows. Upstream IME or `softInputMode` code is ported
   onto `Window`'s `sendSoftInput`/`updatePan`.

@@ -506,14 +506,14 @@ class IosSession:
         if self._closed:
             return
         self.stream.feed(line)
-        # Dine logs an app's end ahead of its last relayed lines: the output reads on a little past it. The
-        # container goes from the start of the end on, before it or after it; an app in the back has none
+        # Dine logs an app's end ahead of its last relayed lines ("shell: pick dismissed gone"): the output reads on a
+        # little past it. The container goes from the start of the end on, before it or after it; an app in the back has none
         if text.startswith(_ENDING):
             self._goes = True
         elif text == _EXIT:
             self._goes = False
             if self._status is not None:
-                self._close_at = time.monotonic()
+                self._close_at = time.monotonic() + 0.2
         elif m := _ENDED.match(text):
             self._ends.append(int(m[1]))
             if len(self._ends) >= self._apps:
@@ -651,6 +651,8 @@ class IosSession:
             except DineError as e:
                 raise Failed(f"away: {e}") from None
             return {"ok": True}
+        if verb == "screen":
+            return self._control("screen")
         if verb == "ls":
             self._ls = self._agent("ls")
             return self._ls

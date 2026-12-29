@@ -1573,12 +1573,14 @@ class SuiteTest(unittest.TestCase):
 
     def test_each_ios_system_verb_waits_for_what_it_did(self):
         # Dine's control replies once it asked: the row's next wait is the verb's check
+        without_effect = {("dialogs:back-home-ios", "back")}   # nothing prints; the dialog that stays is its check
         for name, sc in appui.load(appui.SUITE).items():
             if "ios" not in sc.targets:
                 continue
             steps = list(sc.for_target(IOS).steps)
             for i, st in enumerate(steps):
-                if isinstance(st, scenario.Command) and st.verb in ("back", "minimize", "restore", "start", "away"):
+                if isinstance(st, scenario.Command) and st.verb in ("back", "minimize", "restore", "start", "away") \
+                        and (name, st.verb) not in without_effect:
                     until = next((j for j in range(i + 1, len(steps)) if isinstance(steps[j], scenario.Command)), len(steps))
                     with self.subTest(name, step=i):
                         self.assertTrue(any(isinstance(s, scenario.Wait) or isinstance(s, scenario.Ends) and s.app

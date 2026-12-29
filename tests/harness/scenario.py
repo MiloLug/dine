@@ -440,6 +440,11 @@ def appearance(style: str) -> Command:
     return Command("appearance", (style,))
 
 
+def screen(timeout: float = 5, **want) -> Poll:
+    """The phone's own state: statusBar (it shows), staysOn (no idle timer). ios."""
+    return poll(Command("screen"), lambda r: want.items() <= r.items(), timeout, f"the screen isn't {want}")
+
+
 def keep(name: str, value: Value) -> Keep:
     """Resolves the value now into ctx.kept[name]: a point taken before the screen changes."""
     return Keep(name, value)
@@ -750,7 +755,7 @@ class Target:
 
 
 START_OPTIONS = ("dpi", "back", "vm_args", "jit", "wrap")   # Start fields a target may not take
-NO_APP = frozenset({"start", "away", "appearance", "freeze", "tap_window", "dine_window"})   # verbs about the process, Dine or the phone, not one app
+NO_APP = frozenset({"start", "away", "appearance", "freeze", "tap_window", "dine_window", "screen"})   # verbs about the process, Dine or the phone, not one app
 HEADLESS = Target("headless", "linux-x86_64-headless",
                   frozenset({"back", "minimize", "restore", "insets", "size", "tap", "touch", "key", "text", "night",
                              "answer", "dump"}), options=frozenset(START_OPTIONS))
@@ -771,7 +776,7 @@ IOS_FAULTS = (r"atl: no VM: ", r"atl: this process", r"atl: can't attach the app
 IOS = Target("ios", "ios-arm64-uikit",
              frozenset({"back", "minimize", "restore", "close", "wait", "start", "away", "activate", "declined", "insert", "tap", "tap_window",
                         "dine_window", "drag", "pinch", "press",
-                        "appearance", "ls", "dump"}), jobs=1, timeout=120, line_timeout=60, faults=IOS_FAULTS,
+                        "appearance", "screen", "ls", "dump"}), jobs=1, timeout=120, line_timeout=60, faults=IOS_FAULTS,
              several=True, one_at_a_time=True)
 TARGETS = {t.name: t for t in (HEADLESS, HEADLESS_ONE, GTK, IOS)}
 

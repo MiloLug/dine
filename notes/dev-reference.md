@@ -71,8 +71,8 @@ touches. Commands and setup live in `tools/dine <group> --help`, `README.md` and
 
 ## Checks by eye
 
-`tools/dine test app-ui --ios -f '^screen:fullscreen$'` runs the screen APK's `FullscreenActivity` (a
-fullscreen frame, windowed after 5 s), then minimizes it; the run's end kills Dine. For checks by eye on the
+`tools/dine test app-ui --ios -f '^screen:fullscreen-ios$'` runs the screen APK's `FullscreenActivity`, whose button takes the
+status bar away and brings it back; the run's end kills Dine. For checks by eye on the
 phone (the spinner, a bar at 50%, a grey box, the screen kept on) start the atl screen's `input` tile.
 
 ## UI agent

@@ -117,6 +117,28 @@ dine-atl c0805798. What is left: :=general-todo::ATL-273=:.
 **`LinearLayout`'s dividers take their space but aren't drawn.**
 - State: discarded (2026-12-25): the same defect as :=bug-tracker::ATL-414=:, whose entry has its facts.
 
+### ATL-166
+
+**uikit: present only the topmost plain alert.**
+- State: discarded (2026-12-29, the user): on Android the lower alert stays shown under the upper one, as it does here
+  (`dialogs:stacked-ios`), so hiding it would add a fault. The blinking is :=bug-tracker::ATL-535=:.
+
+UIKit stacks `UIAlertController`s in the order they
+present, so `dialog.m` puts an alert under another by taking the upper one down and presenting it
+again (`uppers_of`, the lift in `present`, `take_down`), which blinks. On the phone (2026-11-21,
+dialogs APK `AlertsActivity`): "Show second" shows Second, First flashes on top for a moment, then
+goes under it. "Later" (First rebuilt at 1.5 s and dismissed at 6 s, under Second) blinks Second
+twice. The order is right in each case. Plan, chosen over drawing every alert ourselves (that would
+mean rebuilding UIAlertController's accessibility, Dynamic Type, keys, iPad popover and system look):
+- A plain alert with any window above it in the registry, another plain alert included, waits
+  dismissed, as `covered` does for windows with a view. It presents again when the windows above
+  it go.
+- The stacking code goes. A lower alert's rebuild or close changes only the model, and a tap
+  presents only the new top.
+- Content dialogs and panels are views in the overlay, already in z-order: unchanged. gtk's plain
+  alerts (separate windows, :=bug-tracker::ATL-162=:) can take the same rule.
+- Where: `dine-atl/src/backends/ui/uikit/dialog.m`, `view.m` (`records_roots_changed`).
+
 ### DINE-20
 
 **dine-atl's `LICENSE.txt` was still the GPL's text.** MIT since the commit that added `licensing/` to the three repos, approved by the user

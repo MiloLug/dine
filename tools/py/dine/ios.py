@@ -148,20 +148,34 @@ def launch(app: str, suspended: bool = False, env: dict[str, str] | None = None)
                         "tools/dine ios tunnel start)") from None
 
 
+def _to_front(bundle: str) -> None:
+    from pymobiledevice3.services.dvt.instruments.dvt_provider import DvtProvider
+    from pymobiledevice3.services.dvt.instruments.process_control import ProcessControl
+
+    async def run(rsd):
+        async with DvtProvider(rsd) as dvt, ProcessControl(dvt) as pc:
+            await pc.launch(bundle, kill_existing=False)
+    try:
+        _with_rsd(run)
+    except DineError:
+        raise
+    except Exception as e:
+        raise DineError(f"{bundle} doesn't come to the front: {str(e) or type(e).__name__}") from None
+
+
 def away(app: str, seconds: float) -> None:
     """Settings in front of the running app for that long. The app comes back whatever fails: a phone left on
     another app locks, and only its owner can unlock it."""
     require_tunnel()
     bundle = _with_rsd(lambda rsd: _bundle_id(rsd, app))
-    launch_cmd = ("developer", "dvt", "launch", "--tunnel", "")
     try:
-        pmd(*launch_cmd, "com.apple.Preferences")
+        _to_front("com.apple.Preferences")
         time.sleep(seconds)
     finally:
         try:
-            pmd(*launch_cmd, "--no-kill-existing", bundle)
+            _to_front(bundle)
         except DineError:
-            pmd(*launch_cmd, "--no-kill-existing", bundle)
+            _to_front(bundle)
 
 
 def _with_rsd(fn, timeout: float = 30):

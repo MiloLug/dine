@@ -352,10 +352,10 @@ imports `demo_app.apk` and shows both strings (by hand).
 #### M8c: navigation settings store
 
 - `notes/nav-gestures.md` Settings: the `navigation` store, the observable `NavigationSettings`
-  model, agent `ui defaults`, `activities:main-ios`'s `defaults` steps (a verb the ios target lacks
+  model, agent `ui defaults`, a phone row with `defaults` steps (a verb the ios target lacks
   today), and the Dine setting that hides the home indicator for every app over :=atl-port::M6b3=:'s immersive
   mode.
-- Phone check known so far: the settings steps of `activities:main-ios` (`notes/nav-gestures.md` Tests).
+- Phone check known so far: the row with the settings steps (`notes/nav-gestures.md` Tests).
 
 #### M8d: background probes
 

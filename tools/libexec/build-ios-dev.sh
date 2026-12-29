@@ -31,7 +31,7 @@ for f in "${real[@]}"; do
   [[ -f $f ]] || { echo "missing $f: docs/first-run.md lists the APKs" >&2; exit 1; }
 done
 apks=()
-for name in dialogs popups keyboard text controls views input screen graphics activities sharing media device background isolation \
+for name in dialogs popups keyboard text controls views input screen graphics activities sharing media device background permissions isolation \
             isolation-initializers isolation-overflows accounts crashes crashes-native crashes-report hangs exits bystander; do
   apk="$ROOT/out/tests/apks/$name.apk"
   python3 "$HARNESS/apk.py" "$ROOT/dine-atl/tests/app-ui/apks/$name" "$apk" --atl "$ROOT/out/linux/build/dine-atl"

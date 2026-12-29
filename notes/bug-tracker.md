@@ -713,7 +713,7 @@ thread for a run that a static of shared code still holds (:=bug-tracker::ATL-50
 collection closes.
 - By reading: a thread stuck inside a file write can still finish that one write or rename; `SharedPreferencesImpl.writeToFile` could delete the
   next run's backup file so.
-- State: open, a present limit; `exits:again-left-over-open` is an expected failure (on Android the process's end frees all three).
+- State: open, a present limit; `exits:again-left-over-open` and its `-ios` are expected failures (on Android the process's end frees all three).
 - Fix: the ledger of descriptors per app, which makes most such threads end.
 - Owner: :=multi-app::MA4=:.
 
@@ -3085,7 +3085,7 @@ throws the NullPointerException on `setAllowRunningAsynchronously`. `AnimatorSet
 keeps a line whole on the way there: `println` writes the text and the line's end one after the other, and each app has a `System.out` and
 `System.err` of its own, so no lock covers two of them. A person who reads the log meets it too: the error text of one app runs into another's
 line. On Android each app is a process of its own.
-- Seen 2026-12-28 on the phone, once in three runs of `app-ui --ios`: `crashes:twenty` failed on "crash in the
+- Seen 2026-12-28 on the phone, once in three runs of `app-ui --ios`: `crashes:twenty` (headless-one) failed on "crash in the
   handlerdrawablefreed: record". The other line there is a test hook's; the fault is in the sharing, not in the test.
 - State: open. That two apps cut each other's lines is by reading.
 - Where: `dine-art/libcore/ojluni/src/main/java/java/io/PrintStream.java` `write(String)`, `newLine` (each flushes);
@@ -3265,25 +3265,76 @@ attaches the views in the first layout pass, so an activity that finishes in `on
 - Cause, not confirmed: iOS selects a word that its spelling checker marks, and "filled" is none of the phone's languages.
 - State: open; found 2026-12-29; `text:cursor-word-ios` is an expected failure. `text:cursor-ios` types digits and doesn't meet it.
 - Where: `dine-atl/src/backends/ui/uikit/view.m` (`ATLEditField`).
+- Owner: none; proposed: with :=bug-tracker::ATL-142=:, the other touch that UIKit decides itself.
 
 ### ATL-531
 
 **On iOS a plain alert disappears while a dialog with its own view is open over it.** On Android the lower dialog's window stays shown,
 dimmed by the upper one (`Dialog` hides nothing, `WindowState.isVisible` follows the activity). UIKit draws a `UIAlertController`
 above every view of the app's window, so `dialog.m` takes it down (`covered`) and presents it again after.
-- State: open; found 2026-12-29; `dialogs:cover-ios` is an expected failure. :=general-todo::ATL-166=: plans the same for two plain alerts,
-  which stand right today.
+- State: open; found 2026-12-29; `dialogs:cover-ios` is an expected failure. Two plain alerts both stay
+  shown, as on Android (`dialogs:stacked-ios`).
 - Where: `dine-atl/src/backends/ui/uikit/dialog.m`.
+- Owner: none; proposed: with :=bug-tracker::ATL-535=:, the same code's other fault.
 
 ### ATL-532
 
 **With adjustResize `getRootWindowInsets()` says nothing of the keyboard.** Android keeps the window's frame and cuts its content
 (`DisplayPolicy.layoutWindowLw`, 2047), so the root insets have the keyboard at the bottom (`ViewRootImpl.getWindowInsets`, 1868). ATL lays
-the window out above the keyboard and clips the insets there (`notes/decisions.md`, "The keyboard is the host's IME inset"): an app that
-moves something by the inset itself does nothing.
-- State: open, read from the code 2026-12-29. `keyboard:resize-insets` is an expected failure; the other headless `keyboard` rows
-  hold ATL's values (`resize ime 0`), `keyboard:room-ios` the sizes only.
+the window out above the keyboard and clips the insets there, which is unfinished, not intended: an app that moves something by the
+inset itself does nothing.
+- State: open, read from the code 2026-12-29. `keyboard:resize-insets` is an expected failure; the other rows with a resized window check its size only.
 - Where: `dine-atl/src/shared/windows.c` (`windows_area`, `content_frame`).
+- Owner: none; proposed: with :=bug-tracker::ATL-165=:, the other fault of the keyboard's insets.
+
+### ATL-533
+
+**Under a dialog the activity's gesture exclusion areas still count.** On Android an open dialog takes every touch of the screen
+(`WindowState.getEffectiveTouchableRegion`), and the areas of the windows below it are left out
+(`DisplayContent.calculateSystemGestureExclusion`). ATL adds up the areas of all visible windows, so Back from the edge does nothing where
+the activity below keeps the edge, and the 200 dp limit counts areas that no longer matter.
+- State: open; found 2026-12-29; `screen:edges-under-dialog` is an expected failure.
+- Where: `dine-atl/src/shared/windows.c` (`windows_exclusion_rects`).
+- Owner: none; proposed: :=atl-port::M8b=:.
+
+### ATL-534
+
+**On iOS Back with a share sheet or a picker up takes the whole app off the screen.** Android's chooser and picker are activities: Back
+closes them, the caller gets a canceled result and stays (`ResolverActivity` finishes like any activity). Here Dine's Back goes to the
+container under the sheet, which leaves with the sheet.
+- State: open; found 2026-12-29; `sharing:sheet-back-ios` and `sharing:picker-back-ios` are expected failures.
+- Where: `apps/Dine/Sources/Dine/Navigation.swift` (`perform`), `dine-atl/src/backends/shell/ios/`.
+- Owner: none; proposed: :=atl-port::M8b=:.
+
+### ATL-535
+
+**On iOS alerts blink when one opens or changes under another.** UIKit stacks `UIAlertController`s in the order they present, so
+`dialog.m` puts an alert under another by taking the upper one down and presenting it again (`uppers_of`, the lift in `present`,
+`take_down`). Seen on the phone 2026-11-21 with the dialogs APK's `AlertsActivity`: after "Show second" First flashes over Second for a
+moment; "Later" (First rebuilt at 1.5 s and dismissed at 6 s, under Second) blinks Second twice. The order is right each time.
+- State: open. Both alerts stay shown, as on Android; hiding the lower one is no fix (:=general-todo::ATL-166=:, discarded).
+- Where: `dine-atl/src/backends/ui/uikit/dialog.m`, `view.m` (`records_roots_changed`).
+- Owner: none; proposed: with :=bug-tracker::ATL-531=:.
+
+### ATL-536
+
+**A hung app is asked about after 10 s, on Android after 5 s.** `INPUT_LIMIT_MS` is twice Android's because app code is interpreted here,
+but the longest answer measured on the phone is 94 ms, so that reason doesn't hold. The user decided on 5 s on 2026-12-29, to be done later.
+- State: open. The hang rows and dine-ui set limits of their own (`ATL_WATCH_LIMITS`), so they don't depend on it.
+- Where: `dine-atl/src/shared/watchdog.c` (`INPUT_LIMIT_MS`, `look_at_apps`).
+- Fix: 5000. The VM counts as stuck once it hasn't answered for half the limit, 2.5 s then: first measure the VM's longest pause on the
+  phone, and give that its own limit if it comes near. Then what names 10 s: `notes/multi-app-support/design.md`'s table, texts and tests.
+- Owner: none; proposed: :=multi-app::MA4=:.
+
+### ATL-537
+
+**An app's content runs under the navigation bar.** The window's decor never makes room for that bar, so an app without AppCompat, whose own
+decor pads, is laid out as Android 15 does it for apps that target 35 (`notes/nav-gestures.md`, "Host to ATL"). An app that targets 29 has its content above the navigation bar on
+Android 10 (`DecorView.updateColorViews`, `consumingNavBar`), unless it asks for the space below it. In Dine its lowest button lies under the
+home indicator, and it gets an inset that Android had already used up.
+- State: open, by reading, 2026-12-29. No row checks it: `screen:immersive-ios` and `screen:edges-ios` pass with either layout.
+- Fix: the decor's margins as in `DecorView`, off for the flags that Android names there.
+- Owner: none; proposed: :=atl-port::M8b=:.
 
 ## DINE
 

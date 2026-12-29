@@ -193,7 +193,7 @@ Limits, each with its reason and whose choice it is:
 
 | Limit | Value | Reason | Chosen by |
 |---|---|---|---|
-| answer to an input | 10 s | twice Android's 5 s, since app code is interpreted; the longest answer seen on the phone is 94 ms | :=MA3::T20=:, from measurements, as the user asked |
+| answer to an input | 10 s | twice Android's 5 s, since app code is interpreted, which the longest answer seen on the phone, 94 ms, doesn't bear out: 5 s later (:=bug-tracker::ATL-536=:) | MA3's session and its orchestrator; 5 s: the user |
 | start | 30 s | a first start may unpack and migrate data; the longest seen on the phone is 0.89 s | :=MA3::T20=: |
 | the window of a stuck VM: until Dine quits without an answer, and until it opens again after Wait | 30 s | as long as a start: both mean that nothing at all happens | :=MA3::T20=:; that Dine quits, the user |
 | finalizer | 10 s | Android's | Android |

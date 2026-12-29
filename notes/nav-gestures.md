@@ -24,26 +24,24 @@ Back and `moveTaskToBack`, cli `-c` (`back`, `minimize`, `restore`), the activit
 its headless checks (Linux steps 3 to 7). Stage 2 without settings, insets and process management: the
 listener (`task_moved`, `ended`), artbridge, `AppContainerController`, the edge recognizers with
 the default bindings, the launcher's `NavigationStack(path:)`, the placeholder list, the
-accessibility actions, agent `ui action`, the phone's rows `activities:main-ios`, `views:real-app-ios` ending
+accessibility actions, agent `ui action`, the phone's rows `activities:back-home-ios`, `views:real-app-ios` ending
 with Home and `sharing:files-end` waiting for the exit dismissal.
 Dialogs follow the task: the app's window registry shows a dialog only while its task is in front
 and its activity is shown, so it hides on back and shows again on front; one shown in the back
 waits for the front, and backend results count only while it is drawn. The activities APK's A shows a list on its third
-`onStop`; the app-ui suite's `activities:main` and `activities:main-ios` check it across front, Home and front.
+`onStop`; the app-ui suite's `activities:main` and the phone's `dialogs:in-back-ios` check it across front, Home and front.
 
 **Insets and exclusion: built 2026-10-21** ([Insets and exclusion](#insets-and-exclusion), as
 amended there): the window stays full height with no padding; apps get the side strips and the
 home indicator as insets and decide. Linux `test app-ui -f nav` checks the insets on every show and
-the exclusion spans; `app-code` has `WindowInsetsTest`; iOS `activities:main-ios` checks B's insets and its
-exclusion span. :=atl-port::M6b3b=: and :=atl-port::M6b3c=: added the status-bar insets for a window that covers the whole
+the exclusion spans; `app-code` has `WindowInsetsTest`; iOS `screen:edges-ios` checks the insets and what a
+finger does in an activity's and a dialog's span. :=atl-port::M6b3b=: and :=atl-port::M6b3c=: added the status-bar insets for a window that covers the whole
 screen and the insets and exclusion of Dialog and WindowManager roots. Left:
-:=bug-tracker::ATL-3=:, and the check on the phone that the recognizer ignores an excluded
-span (:=general-todo::DINE-7=:; the classifier is tested off the device by
-`tests/launcher/`, `activities:main-ios` checks the count line).
+:=bug-tracker::ATL-3=: and :=bug-tracker::ATL-533=:. The classifier is also tested off the device by `tests/launcher/`.
 
 **Left to do:** stages in `notes/atl-port.md`: settings (:=atl-port::M8c=:: the `navigation` UserDefaults
 store, the observable `NavigationSettings`, today a constant value with the defaults in
-`apps/Dine/Sources/Dine/EdgeGesture.swift`, agent `ui defaults`, `activities:main-ios`'s
+`apps/Dine/Sources/Dine/EdgeGesture.swift`, agent `ui defaults`, a phone row with
 `defaults` steps through a verb the ios target lacks today), the running apps list and the run states on the launcher's tiles (:=atl-port::M8a=:; several apps:
 :=multi-app::MA8=:), and [Immersive mode](#immersive-mode)'s Dine-wide setting
 (:=atl-port::M8c=:; the mode itself was built in :=atl-port::M6b3c=:). The by-hand default
@@ -176,8 +174,8 @@ before API 30, the only ones that reach androidx at ATL's level. It works from a
 before the app starts: shared C (`src/shared/insets.c`) stores the values in the app's record under
 a mutex and, while the app runs, posts a dispatch to its shown activity; every show dispatches the
 stored values (`Window.dispatchInsets`, from `activity_focus`).
-The decor doesn't fit system windows: only views with `fitsSystemWindows` pad (AppCompat's subdecor
-does), as on Android with edge-to-edge.
+The decor doesn't fit system windows yet: only views with `fitsSystemWindows` pad (AppCompat's subdecor
+does). On Android that holds for an app that asks for it or targets 35 (:=bug-tracker::ATL-537=:).
 
 Dine sends (`Navigator.sendInsets`, before the start and on the container's safe-area change):
 
@@ -435,10 +433,10 @@ for a result; a tap on S's "answer" sets it and finishes, and R logs `nav: R res
     gets `action=` and `defaults=` fields.
 - **APK:** `ios run` builds `activities.apk` and `screen.apk` (`tools/libexec/build-ios-dev.sh`) and dev builds bundle them
   in `dev/`; AtlView's tiles are "activities" (`dev/dine/activities/MainActivity`) and "screen immersive".
-- **ios rows:** `activities:main-ios` (Back, Home, the apps list over the launcher and from the app, A's
-  held list) and `screen:immersive-ios` (the window under the status bar and back below it in its
+- **ios rows:** `activities:back-home-ios` (Back, Home, the apps list over the launcher), `dialogs:in-back-ios` (a list
+  held in the back), `screen:edges-ios` (Back where the app keeps the edge) and `screen:immersive-ios` (the window under the status bar and back below it in its
   second container), in `dine-atl/tests/app-ui/activities/activities.py` and
-  `screen/bars.py` (`tools/dine test app-ui --ios -f '^(activities|screen):'`). They open the apps list through Dine's dev
+  `screen/bars.py` (`tools/dine test app-ui --ios -f '^(activities|dialogs|screen):'`). They open the apps list through Dine's dev
   control, not the launcher's action.
   :=atl-port::M8c=: adds the `defaults navigation` steps, with a `defaults` verb on the ios target: strips of
   30 pt reach the app as insets, and clearing the key brings 20 back.
