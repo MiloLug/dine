@@ -201,6 +201,11 @@ once, before UIKit had the views; it now waits with `shows("anchor")` first.** 2
 first `synchronized` on the new object crashed in `MonitorPool::LookupMonitor`; `FreeListSpace::Free`
 now zeroes it (`ZeroAndReleasePages`).** 2026-12-08, :=M7c::T4=:, dine-art e2986d8a.
 
+### DINE-27
+
+**An app started while the container of one that had just ended was still up didn't start.** 2026-12-29, the test rework's step 6: `run`
+takes `UIApplication.shared.appsWindow`. Check: `test dine-ui start-under-alert`, 3 of 3 failed before.
+
 ### DINE-17
 
 **The iOS share sheet showed in English on a Spanish phone; with `CFBundleAllowMixedLocalizations`

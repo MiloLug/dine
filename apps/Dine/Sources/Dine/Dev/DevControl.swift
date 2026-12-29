@@ -201,6 +201,7 @@ enum DevControl {
     }
 
     /// `start` runs an activity of the APK, `instrument` an Instrumentation of it; the rules are the same.
+    /// `covered`: a container was still over the launcher as it started.
     private static func start(_ rest: Substring, instrumented: Bool) -> [String: Any] {
         let request = (try? JSONSerialization.jsonObject(with: Data(rest.utf8))) as? [String: Any]
         let runner = instrumented ? request?["runner"] as? String : nil
@@ -215,10 +216,11 @@ enum DevControl {
             if let front = navigator.devApps.first(where: { $0.front }), bundled(front.apk) != apk {
                 return ["error": "\(bundled(front.apk)) is in front: minimize it first"]
             }
+            let covered = navigator.devCovered
             guard startBundledApk(navigator, apk, activity: activity, title: title, runner: runner) else {
                 return ["error": "\(apk) didn't start: see Dine's atl: line"]
             }
-            return ["ok": true]
+            return ["ok": true, "covered": covered]
         }
     }
 

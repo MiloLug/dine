@@ -90,6 +90,9 @@ final class Navigator: ObservableObject {
         if let root = rootController, moving(root) { return false }
         return container.map { $0.viewIfLoaded?.window != nil } ?? true
     }
+
+    /// Whether a container keeps the launcher off the screen, that of an app which has ended included.
+    var devCovered: Bool { rootController?.view.window == nil }
     #endif
 
     init() {
@@ -155,7 +158,7 @@ final class Navigator: ObservableObject {
 
     /// Makes the process's one VM, once, so that no app waits for all of it.
     private func openVM() {
-        guard !vmOpened, let window = rootController?.view.window else { return }
+        guard !vmOpened, let window = UIApplication.shared.appsWindow else { return }
         vmOpened = true
         #if DEBUG
         DevControl.vmOpens()
@@ -205,7 +208,8 @@ final class Navigator: ObservableObject {
             front()
             return
         }
-        guard let appsWindow = rootController?.view.window else {
+        // not the launcher view's window: it has none while a container covers it
+        guard let appsWindow = UIApplication.shared.appsWindow else {
             return log.error("atl: no window to size the app's window from")
         }
         let view = AppSurfaceView()

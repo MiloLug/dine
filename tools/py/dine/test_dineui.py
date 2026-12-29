@@ -175,6 +175,13 @@ class DineUiRunTest(unittest.TestCase):
         self.assertEqual(self.run_control(None, late, {"ok": True})[0], 0)   # the link stalls now and then: once more
         self.assertEqual(self.run_control(None, late, late)[0], 1)
 
+    def test_a_busy_control_is_asked_again(self):
+        busy, wrong = dineui.iosdrive.CmdError("x is in front: minimize it first"), dineui.iosdrive.CmdError("x didn't start")
+        for replies, rc in (([busy, busy, {"ok": True}], 0), ([busy, wrong], 1)):
+            with self.subTest(replies), mock.patch.object(dineui.iosdrive, "control", side_effect=replies) as sent:
+                self.assertEqual(self.run_dineui([dineui.Step("ask", control="start", busy="is in front")])[0], rc)
+                self.assertEqual(sent.call_count, len(replies))
+
     def test_missing_ok_line_fails(self):
         self.assertEqual(self.run_dineui(go=["other"])[0], 1)
 

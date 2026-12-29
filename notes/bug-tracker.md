@@ -914,8 +914,8 @@ view's Java drawing only.
 
 **BitmapShader is approximate on CoreGraphics and cairo.** On CoreGraphics CLAMP draws the bitmap once without
 extending its edges and MIRROR repeats; on cairo (headless) a bitmap shader tiles both axes as x. gsk is right since dine-atl 239b25b3.
-- State: open; `graphics/BitmapShaderTest` checks what is exact (CLAMP inside the bitmap, REPEAT,
-  SRC_IN).
+- State: open; `graphics/BitmapShaderTest` checks both. Five of its tests fail on the phone (expected); on headless
+  `testEachAxisTilesByItsOwnMode` passes only because its last row is the same either way.
 - Where: `dine-atl/src/backends/gfx/{coregraphics/draw.c,record/painter.c}`.
 
 ### ATL-52
@@ -2476,7 +2476,8 @@ Codec:
 - after a truncated MP3 packet the times are 26 ms off until a flush (seen in a probe);
 - FLAC without codec data, and AAC with neither codec data nor ADTS headers, don't decode.
 
-MediaMetadataRetriever: an mp3's bit rate is AVFoundation's estimate (82347 for a 0.2 s file, 64000 on gtk).
+MediaMetadataRetriever: an mp3's bit rate is AVFoundation's estimate (82347 for a 0.2 s file, 64000 on gtk). For a FLAC
+file that doesn't tell its length iOS gives one (209 ms in `testAnUnknownLength`); gtk says 0.
 - State: open. Found 2026-12-24 (:=M7e::T9=:, :=M7e::T11=:, :=M7e::T16=:).
 - Where: `dine-atl/src/backends/media/ios/extractor.m`, `codec.m`, `sound.m` (`media_ios_mime`),
   `metadata.m`.
@@ -2706,10 +2707,10 @@ Linux and the phone.
 ### ATL-461
 
 **CoreGraphics: the edge pixels of a bitmap at a fractional position are too thin.** An ALPHA_8 bitmap of 80 pixels drawn at 30.5 covers half of a
-pixel at each end. Offscreen both ends get a quarter; in a view one end gets half and the other nothing. `draw_op` clips to the
+pixel at each end. Offscreen both ends get a quarter (`CanvasTest#testDrawBitmapBetweenPixels`); in a view one end gets half and the other nothing. `draw_op` clips to the
 target and then draws the image, and both have an edge of their own.
 - State: open, measured on the phone 2026-12-25 with a paint that has `FILTER_BITMAP_FLAG`. Hardly visible. The order was the same before
-  dine-atl ba614ecd. Not checked: other bitmaps (the same code draws them), and what Android gives.
+  dine-atl ba614ecd. An ARGB_8888 bitmap does the same. Not checked: what Android gives.
 - Where: `dine-atl/src/backends/gfx/coregraphics/draw.c` `draw_op`, `OP_BITMAP`.
 
 ### ATL-462
@@ -3077,6 +3078,17 @@ line. On Android each app is a process of its own.
 - Fix: the standard streams of a run hand on whole lines, each in one write.
 - Owner: none.
 
+### ATL-509
+
+**An app's native memory can end Dine.** A big allocation in ATL's C counts against Dine's one limit from iOS, so iOS ends Dine and every
+app in it. Known way: SQLite. A value or row may have 1,000,000,000 bytes, as on Android, and one far below that is enough together with
+what else runs. The app gets no error first.
+- Seen on the phone 2026-12-29 (kept: `out/tests/framework/runs/20261229-022520-905144`): `zeroblob(2000000000)`, which Android refuses,
+  took Dine to 1.9 GiB. Apple's SQLite allows 2147483645 bytes; `nativeOpen` sets Android's limit since then, so that request is refused.
+- State: open. That a value under the limit does the same is by reading; no test asks for one.
+- Where: `dine-atl/src/api-impl-jni/database/android_database_SQLiteConnection.c` for the known way.
+- Owner: :=multi-app::MA4=: (caps per app).
+
 ## DINE
 
 ### DINE-1
@@ -3134,17 +3146,6 @@ after its start limit, and Close takes only its window away.
 The time zone: :=bug-tracker::ART-50=:. The night mode isn't among them: each app's start applies the current one, to the system's
 resources too (`atl_night_apply` in `src/shared/night.c`, called by `startup.c`).
 - State: open, a present limit, by reading (:=MA3::T20=:, 2026-12-28); before it they were those of the first app's start.
-- Owner: none.
-
-### DINE-27
-
-**An app started while the container of one that has just ended is still up doesn't start.** `atl: no window to size the app's window from` is
-all that comes: the launcher's view has no window under a full-screen container, and an alert over the container keeps it up for about a second.
-A person can't tap a tile then; Dine's dev control can, so `suite:permissions/legacy` of `test app-code --ios` got no app once.
-- State: open. Seen once (2026-12-29, a whole phone round): 190 ms after an app had ended with its permission question just presented. The
-  suites `^permissions` in the same order passed right after it. That the view has no window is by reading.
-- Where: `apps/Dine/Sources/Dine/Navigation.swift` `run`, `rootController?.view.window`.
-- Fix: `UIApplication.shared.appsWindow`, which doesn't depend on what is presented.
 - Owner: none.
 
 ## TOOL
@@ -3527,3 +3528,11 @@ takes over the process's nice value.
 - State: open, reproduced 2026-12-29: 35 of 36 of `-f threads` under `nice -n 10`, 36 of 36 without.
 - Workaround: run `test app-code` without `nice`, and in zsh not as a background job: `&` gives those nice 5.
 - Where: `dine-atl/tests/app-code/threads/src/dev/dine/appcode/threads/ProcessTest.java`.
+
+### TOOL-59
+
+**app-code runs a test on every target, also where it can't check anything.** `TextToSpeechTest#testAHostWithoutSpeechAnswersError` needs
+a host without speech and is an expected failure on the phone. On headless the tests of `BlendModeViewTest` that draw as a view pass
+without a check, since nothing there can read a view's pixels.
+- State: open. Fix: the `targets` file of the test rework's step 8, which names the targets a suite runs on.
+- Where: `dine-atl/tests/app-code/`, `tests/harness/appcode.py`.

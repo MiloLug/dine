@@ -124,7 +124,7 @@ What builds on :=multi-app::MA3=:: an app's end and the stop of its threads (`de
   In the one-process mode only; the per-process builds pay nothing for it.
 - `[ ]` Caps per app on the Java heap and descriptors, as native references have one; the heap cap is set at the
   app's start from the memory available then; `maxMemory` and `getMemoryClass` report it; the app
-  over its cap fails. `-Xmx` from `os_proc_available_memory()`, and the soft `RLIMIT_NOFILE` raised (`design.md` "Memory control").
+  over its cap fails. An app's memory in ATL's C belongs under a cap too: :=bug-tracker::ATL-509=:. `-Xmx` from `os_proc_available_memory()`, and the soft `RLIMIT_NOFILE` raised (`design.md` "Memory control").
 - `[ ]` Closing by itself when memory runs short, on iOS's memory warning or when an app is opened: first the caches are
   emptied, then the app unused for longest closes, one that plays sound or runs a service after the idle ones, the one on
   screen last. It stays in the running apps list, marked, and a tap opens it fresh. An app that is being opened is refused,

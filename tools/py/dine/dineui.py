@@ -26,6 +26,7 @@ class Step:
     action: str | None = None  # an accessibility custom action's name
     dbg: tuple[str, dict] | None = None  # a debug server command and its arguments
     control: str | None = None  # a request to Dine's dev control (Dev/DevControl.swift)
+    busy: str | None = None     # a regex: a refusal of the control that means not yet, so the request goes out again
     away: float | None = None   # s with Settings in front of the app
     says: str | None = None     # a regex the reply of dbg or control must hold, control's as JSON
     ok: tuple[str, ...] = ()    # regexes that must all show up in the app's syslog
@@ -314,6 +315,14 @@ SCENARIOS = {
             Step("once more", control=start("exits", "AgainActivity", "exits 2"), ok=("nav: exits 2 runs already",), timeout=QUICK),
             Step("the end", tap="finish", ok=("nav: app ended exits 2 0", "nav: container dismissed exit"), ui=("Add App",), timeout=QUICK),
         ], needs_clean=True),
+        # An app that ended under an alert which is still coming in: its container covers the launcher until that has.
+        Scenario("start-under-alert", [
+            Step("an app", control=start("exits", "AgainActivity", "exits"), ok=("nav: container shown exits", "ends ready"), ui=("end under a new alert",)),
+            Step("its end", tap="end under a new alert"),
+            Step("the next app", control=start("bystander", "MainActivity", "bystander"), busy="is in front", says='"covered": true',
+                 ok=("nav: container shown bystander", "watch ready"), ui=("go",), gone=("Left open",), timeout=QUICK),
+            HOME,
+        ], needs_clean=True),
         # Its last run never ends: the new one gives up, and starts once that is over.
         Scenario("again-never", [
             Step("English", control=window("override", language="en")),
@@ -563,6 +572,18 @@ def tap_quickly(first: str, second: str, gap: int) -> dict:
     return {"code": 0, "text": ""}
 
 
+def asked(st: Step, out) -> dict:
+    """The control's reply to the step's request."""
+    deadline = time.monotonic() + st.timeout
+    while True:
+        try:
+            return iosdrive.send(st.control, 10, iosdrive.control, out, lambda: None)
+        except iosdrive.CmdError as e:
+            if not st.busy or not re.search(st.busy, str(e)) or time.monotonic() > deadline:
+                raise
+        time.sleep(0.02)
+
+
 def gone(app: str, pid: int) -> bool:
     """Whether the process ends within GONE_WAIT."""
     deadline = time.monotonic() + GONE_WAIT
@@ -632,7 +653,7 @@ def _run(app: str, names: list[str], relaunch: Callable[[dict[str, str]], int], 
             elif st.control:
                 client.call("note", {"kind": "dine-ui", "text": st.title, "mark": True})
                 try:
-                    reply = json.dumps(iosdrive.send(st.control, 10, iosdrive.control, out, lambda: None), ensure_ascii=False, sort_keys=True)
+                    reply = json.dumps(asked(st, out), ensure_ascii=False, sort_keys=True)
                 except (iosdrive.CmdError, iosdrive.Down) as e:
                     out(f"{sc.name}: {st.title}: FAILED: {e}")
                     return 1

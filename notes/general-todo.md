@@ -348,7 +348,7 @@ glyphs' edges fall.
   `round_rect` line in the button's block would show it;
 - gsk's guard for an empty or non-finite bitmap rect on a view (code-path proof only), and stroked
   text on the phone's view path (A4);
-- `BlendModeTest#testShadedTextIsFiltered` and `#testModulateOfManyColors`' text loop compare two
+- `BlendModeTest#testShadedTextIsFiltered` and `#testModulateOfAShadersGlyphs` compare two
   bitmaps with no check for ink, so they pass where no text draws (framework-r2-2);
 - a gradient's negative periods and the period cap have no pixel test (A1-20).
 
