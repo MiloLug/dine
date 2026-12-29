@@ -599,3 +599,8 @@ a French layout.
 
 **app-code ran a test on every target, also where it can't check anything.** Fixed 2026-12-29: a `targets` file beside a suite's manifest
 names the builds it runs on.
+
+### ATL-236
+
+**`AES/CBC/PKCS5Padding` with a keystore key throws `NullPointerException`.** Discarded 2026-12-29: Android does too (Conscrypt declines a key
+without a format, Bouncy Castle takes it and finds no bytes); `KeyStoreTest#testPkcs5PaddingTakesNoKeystoreKey` stays as it is.

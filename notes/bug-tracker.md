@@ -713,7 +713,7 @@ thread for a run that a static of shared code still holds (:=bug-tracker::ATL-50
 collection closes.
 - By reading: a thread stuck inside a file write can still finish that one write or rename; `SharedPreferencesImpl.writeToFile` could delete the
   next run's backup file so.
-- State: open, a present limit; shown by `exits:again-left-over-open` (2026-12-29).
+- State: open, a present limit; `exits:again-left-over-open` is an expected failure (on Android the process's end frees all three).
 - Fix: the ledger of descriptors per app, which makes most such threads end.
 - Owner: :=multi-app::MA4=:.
 
@@ -725,6 +725,15 @@ then answers for its own collection only, and a package's next run could find a 
 - State: open, by reading (2026-12-29), never seen: the other thread has a few instructions left where `gc()` runs a whole collection.
 - Where: `dine-art/art/runtime/gc/heap.cc` `CollectGarbageInternal`.
 - Owner: none.
+
+### ART-100
+
+**`Preferences` takes a factory that the app names in `java.util.prefs.PreferencesFactory`.** On Android the class is initialized before any app
+starts (`preloaded-classes`, `ZygoteInit`), so the property comes too late and the platform's factory stays. With one app per process
+it fails outright: `Preferences.userRoot()` throws an `Error` with `ClassNotFoundException`, as the system's class loader lacks the app's class.
+- State: open, no app known that notices; found 2026-12-29; `SharedStatics`' `testAPreferencesFactoryOfTheAppComesTooLate` is an expected failure.
+- Where: `dine-art/libcore/ojluni/src/main/java/java/util/prefs/Preferences.java`.
+- Owner: none; proposed: with the next libcore batch.
 
 ## ATL
 
@@ -1054,6 +1063,7 @@ centered). `getGravity()` answers the attribute, the style or `setGravity` since
 TextInputLayout, which places its hint by it, centered the hint in the field (flower_finder's Add
 Flower screen on gtk; not looked at again).
 - State: open; ignored on purpose in :=atl-port::M4b=:, to be implemented (the user, 2026-11-09).
+- An unset gravity answers `CENTER`; Android's is `TOP | START`. `TextViewTest#testAnUnsetGravityIsTopStart` is an expected failure.
 - Where: `dine-atl/src/api-impl/android/widget/TextView.java` (`mGravity`,
   `getLayoutAlignment`), `src/api-impl/android/view/View.java` (`setTextAlignment`),
   the ui slot's `ui_text_set_alignment`.
@@ -1119,8 +1129,9 @@ runs before `onStart`.** Android 10: A `onPause`, B `onCreate`, `onStart`, `onPo
 pauses, stops and unfocuses the old activity first (`activity_update_current`), and calls
 `onPostCreate` right after `onCreate`. An app that hands a resource from one activity to the next
 (released in `onStop`, taken in `onStart`) sees them in the reverse order.
-- State: open; seen 2026-11-09 in flower_finder's log (gtk). Whether a test grades the current
-  order: unchecked.
+- State: open; seen 2026-11-09 in flower_finder's log (gtk). Rows that rest on this
+  order: none; `activities:order` has Android's between two activities and is an expected failure, the other rows compare each activity's own lines.
+- Owner: none; proposed: with :=bug-tracker::ATL-523=: in :=multi-app::MA5=:.
 - Where: `dine-atl/src/shared/activity.c` (`activity_update_current`, the `onPostCreate` call).
 
 ### ATL-84
@@ -1212,8 +1223,9 @@ that mixes the two in a dialog is off by the window's origin.
 - PopupWindow is AOSP's without its transitions.
 - A `setView` toast draws under a presented plain alert.
 - A text toast whose app comes back to the front mid-toast stays hidden.
-- A toast made while the app is in the back shows once the app is in front, at its turn in the queue
-  (`android_widget_Toast.c`), and `popups:toast`'s absence check of it cannot fail.
+- A toast hides when its app goes to the back, and one made there shows once the app is in front, at its turn in the queue
+  (`android_widget_Toast.c`). On Android both show over Home: the window is the system's (`Toast`, 503). `popups:toast-at-home` is an
+  expected failure.
 - On gtk a toast's label goes above an application overlay (AOSP keeps toasts under them).
 - A popup that goes with its removed dialog keeps its tree observers on the app window.
 - State: open; from :=atl-port::M6b3b=:'s Open line in `notes/done/atl-port.md`, not checked in code.
@@ -1278,8 +1290,8 @@ button.**
 **gtk behaviours the notes mark as open.**
 - Touches on popovers (:=atl-port::M4a=:).
 - A GtkText's Tab moves GTK's focus, not Java's (:=atl-port::M4a=:).
-- The activity's decor attaches before `onStart` and detaches before `onDestroy`: gtk's points, not
-  Android's; gtk has no `notify::root` path (:=atl-port::M3=:).
+- The activity's decor detaches before `onDestroy`: gtk's point, not Android's; gtk has no `notify::root` path (:=atl-port::M3=:). Its
+  attach: :=bug-tracker::ATL-529=:.
 - Not gtk's, the records backends' (headless, iOS): a missing native's stack trace prints on every
   redraw of the view that calls it (:=atl-port::M5a=:; the draw upcall in `src/shared/upcall.c` prints and
   clears).
@@ -1465,8 +1477,13 @@ from its frame clock, whose timer is no waiting source for `g_main_context_pendi
 from the code, not checked by a run):
 - `startActivityForResult` ignores `FLAG_ACTIVITY_CLEAR_TOP`, which `Context.startActivity` honours
   (`ContextImpl.atlStartActivity`; read again 2026-12-23).
+- `FLAG_ACTIVITY_CLEAR_TOP` without `FLAG_ACTIVITY_SINGLE_TOP` brings a standard activity a new intent. On Android the instance finishes and
+  a new one starts (`Intent`, 5942). `activities:clear-top-anew` and `ContextTest#testClearTopAloneStartsAnew` are expected failures.
+- An activity below that gets a new intent hears only `onNewIntent`. On Android it restarts first: `onRestart`, `onStart`, `onNewIntent`
+  (`TransactionExecutorHelper`, 132). `activities:clear-top-below` is an expected failure.
 - State: open.
-- Where: `dine-atl/src/api-impl/android/app/Activity.java`, `src/shared/activity.c`.
+- Where: `dine-atl/src/api-impl/android/app/ContextImpl.java` `atlStartActivity`, `src/api-impl/android/app/Activity.java`,
+  `src/shared/activity.c` (`nativeResumeActivity`, the restart).
 
 ### ATL-131
 
@@ -1669,8 +1686,8 @@ against the old one, or not at all. The C targets depend on `hax.jar` order-only
 hides first, `windows_state_changed` sends the activity's value, and the end of the task resets it a
 step later.
 - State: open; found 2026-11-21 (overhaul A7, `run-windows.sh` StateActivity), not fixed.
-- Repro: headless `run-windows.sh` StateActivity: `minimize` gives `host: brightness 0.60` and then
-  `host: brightness -1.00` (the script pins both lines).
+- Repro: `screen:state-home`, an expected failure; on Android both windows go in one layout pass (`RootWindowContainer`, 897).
+- Owner: none; proposed: with :=bug-tracker::ATL-83=:, in the same function.
 - Where: `dine-atl/src/shared/activity.c` (`activity_update_current`, `atl_window_state_reset` after the
   step-down's `windows_update`), `src/shared/windows.c` (`windows_state_changed`).
 
@@ -1721,8 +1738,10 @@ overlap the new frame (and the window a pan for the old one) until the `requestI
 `atlSetFrame` settles it. An `OnApplyWindowInsetsListener` or a global layout listener of a dialog
 reads the stale value; the window line of the dump is right after the next pass.
 - State: open; found 2026-11-21 (overhaul A7 correction round 1), not fixed.
-- Repro: `dine-atl/tests/app-ui/keyboard/keyboard.py`, the rows after the comment naming :=bug-tracker::ATL-165=: (`dialogpan ime 65 ... top -45`,
-  then `ime 0 ... top 20`; the same for `dialogbottom`, `dialogtall`, `dialogover`, `dialogresize`).
+- Repro: `keyboard:dialogpan-at-once`, an expected failure (`dialogpan ime 65 ... top -45`, then `ime 0 ... top 20`). `dialogbottom`,
+  `dialogtall`, `dialogover`, `dialogresize` and `dialogmodes` read past the same line. On Android frame and insets come as a pair
+  (`WindowManagerService.relayoutWindow`).
+- Owner: none; proposed: a batch after the test rework.
 - Fix: clip the insets after the placement, in the pass that places the window, or place before dispatching.
 - Where: `dine-atl/src/api-impl/android/view/Window.java` (`dispatchInsets`, `atlSetFrame`),
   `src/shared/insets.c` (`get_insets`), `src/shared/windows.c` (`windows_place`).
@@ -1760,7 +1779,7 @@ answers from the registry (dine-atl cd90e535). A **running** app whose own packa
   manifest's activities nor its `activity-alias` entries are consulted: a class that is in no dex
   fails at its creation ("Unable to instantiate activity ComponentInfo{...}", with the
   ClassNotFoundException), where AOSP throws "Unable to resolve activity for: ".
-  `StartSyncTest#testAClassThatIsMissingThrowsWithItsCause` reads the present message.
+  `StartSyncTest#testAnActivityTheManifestLacksThrows` is an expected failure.
 - An ambiguous implicit intent takes the best match of the package manager's sorter. AOSP's
   resolver answers it with a chooser in another process, which its process check refuses
   (unverified for ATL's resolver).
@@ -1849,6 +1868,8 @@ as AOSP. AOSP's `ContextImpl.validateServiceIntent` throws `IllegalArgumentExcep
 "Service Intent must be explicit: " + intent)` for an intent with neither component nor package
 from an app targeting 21 or later; ATL looks for it in the caller's own package.
 - State: open, read from the code.
+- `ContextTest#testAnIntentWithoutAPackageStartsNoService` is an expected failure.
+- Owner: none; proposed: a batch after the test rework.
 - Where: `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` `startOrBindService`,
   `dine-atl/src/api-impl/android/app/ContextImpl.java` `startService`, `bindService`.
 - Found 2026-12-06 (:=M7b::T3=:).
@@ -1969,16 +1990,6 @@ rejects: that text drops from the host item (`clipboard.m` `string_of` answers n
 - Where: `dine-atl/src/shared/android_atl_ATLClipboard.c` `utf8_or_null`, `string_or_null`.
 - Fix: util.c's helpers.
 - Found 2026-12-06 (:=atl-port::M7b=: whole-run review).
-
-### ATL-236
-
-**`AES/CBC/PKCS5Padding` with a keystore key throws `NullPointerException`.** The keystore's
-workaround provider registers AOSP's names (`PKCS7Padding`), so this one goes to Bouncy
-Castle's cipher, which takes the key class and fails on its missing encoded bytes. Android throws
-`InvalidKeyException` (Conscrypt refuses the key first; unchecked on a device).
-- State: open, found 2026-12-08 (:=M7c::T3=:); `KeyStoreTest#testPkcs5PaddingTakesNoKeystoreKey`
-  checks today's exception.
-- Where: `dine-atl/src/api-impl/android/security/keystore/AndroidKeyStoreBCWorkaroundProvider.java`.
 
 ### ATL-237
 
@@ -2865,7 +2876,8 @@ the preferences factory, the log manager) take the app's loader from `CleanupDom
 **An app ends when its last activity finishes.** ATL ends the run then, with its threads and services. On Android the process goes on: a
 started service, a thread or a receiver works until the system needs the memory. A player that keeps playing after Back stops here.
 - State: open, a present limit.
-- Fix: a run without activities goes on while it has a started service, and is a candidate for closing else.
+- Fix: a run without activities goes on, and is a candidate for closing when another app needs the room; one with a started service goes last.
+- `activities:goes-on` is an expected failure.
 - Owner: :=multi-app::MA8=:.
 - Where: `dine-atl/src/shared/activity.c` `end_if_empty`, `ATLLoadedApp.running_services`.
 
@@ -2893,7 +2905,8 @@ every app may use cleartext and trusts what the system trusts.
 ### ATL-491
 
 **Another app that reads a clip gets no extras of its Intent when one of them can't be read there**: a binder, a file, or a class the
-reader lacks. ATL's `Bundle` reads all extras at once; on Android only the read of that extra fails.
+reader lacks. Android 10 also reads all extras at once, but tells the app: the first read of any throws `BadParcelableException`
+(`BaseBundle.initializeFromParcelLocked`, 299). From 13 on only the read of that extra fails. `exits:clip-extras`, an expected failure, takes either.
 - An app's `Parcelable` whose `writeToParcel` throws gives the clip no Intent for other apps, and one whose `CREATOR` throws gives the
   reader null (`ATLClipboard.parcelled` and `intent` catch every `RuntimeException`); on Android the first exception goes to the caller of
   `setPrimaryClip`, the second to the code that reads the extra.
@@ -2931,6 +2944,7 @@ newline apart, so a failed start (`start_failed`'s `ExceptionDescribe`) and an a
   or by the file's path (:=general-todo::ATL-32=:).
 - Only the v1 scheme is known: nothing in `dine-atl/src` reads the APK Signing Block, so an APK signed with v2 or v3 alone (usual from
   minSdk 24 on; `third_party/apks/AdaptiveIconDemo.apk`) counts as unsigned.
+- `installer:forged-*-refused` are expected failures: Android answers `STATUS_FAILURE_INVALID`.
 - State: open.
 - Owner: :=atl-port::M8a=:, before APKs from outside can be imported.
 - Fix: as Android does, v3, then v2, then v1 with every entry, for every APK of an install; best in C over BoringSSL, where no Java of an
@@ -2959,8 +2973,9 @@ java.lang.IllegalStateException: ...". The app ends either way. Only the creatio
     without the exception's text (`LoadedApk.java` 1561)
   - `ContentProvider.onCreate`: "Unable to get provider <class>" (6987), :=bug-tracker::ATL-498=:
   - `JobServiceEngine`'s `onStartJob` and `onStopJob`: a `RuntimeException` made of the exception alone (`JobServiceEngine.java` 112)
-- Rows that expect the bare text: `crashes:create`, `start`, `resume`, `pause`, `destroy`, each `crashes:beside-` row of these and `crashes:twenty`;
-  `exits:crash-application`, `crash-create`, `crash-resume`; `crashes:window-main`, `window-desktop-main`.
+- Expected failures: `crashes:words-create`, `words-resume`, `words-pause`, `words-destroy`, `exits:crash-words-application`. The other rows of
+  these callbacks take the text with or without the words.
+- Owner: none; proposed: a batch after the test rework.
 - Where: `dine-atl/src/api-impl/android/app/Activity.java`, `dine-atl/src/shared/activity.c`, `dine-atl/src/shared/startup.c`,
   `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` (`unable` makes the words).
 - State: open (:=MA3::T14=:, 2026-12-27).
@@ -2984,9 +2999,10 @@ java.lang.IllegalStateException: ...". The app ends either way. Only the creatio
 **A provider whose `onCreate` or constructor fails is logged, and the app starts without it.** Android ends the app: "Unable to get provider
 <class>: <exception>" (`ActivityThread.installProvider`). In ATL an app may start only because of this, for example when a provider needs
 something ATL lacks; no such app is known: no kept log of an app has the line.
-- State: open (:=MA3::T14=:, 2026-12-27; answer 9 keeps it logged). `exits:exit-provider` and the note in `tests/app-ui/exits/exits.py` show it.
+- State: open (:=MA3::T14=:, 2026-12-27; answer 9 keeps it logged). `exits:crash-provider` is an expected failure.
+- Owner: none; proposed: with :=bug-tracker::ATL-496=:.
 - Where: `dine-atl/src/api-impl/android/atl/ATLProvider.java`.
-- Fix: `throw ATLLoadedApp.unable("get provider " + className, e)`, once the apps at hand start with it; the row `exits:crash-provider` then exists.
+- Fix: `throw ATLLoadedApp.unable("get provider " + className, e)`, once the apps at hand start with it.
 
 ### ATL-499
 
@@ -3135,7 +3151,8 @@ FLAC decoders (`C2Soft*Dec`), and the AAC one for an ADTS header with a wrong le
 callback gets a `CodecException`, and without one every later dequeue throws a plain `IllegalStateException` (`MediaCodec::setState`). For
 broken AAC data they give a packet of silence. Here the packet is dropped, and what follows comes earlier. Vendors' decoders may differ; none
 was asked.
-- State: open; found 2026-12-29; expected failures of `CodecTest` (`testABroken*`, `testAnAdtsHeader*`).
+- State: open; found 2026-12-29; expected failures of `CodecTest` (`testABroken*`, `testAnAdtsHeader*`) and
+  `MediaCodecTest#testABrokenPacketReachesTheCallback`.
 - Where: `dine-atl/src/backends/media/`.
 - Owner: none; proposed: with :=general-todo::ATL-385=:.
 
@@ -3150,6 +3167,96 @@ was asked.
 - State: open; found 2026-12-29; expected failures of `MetadataTest`.
 - Where: `dine-atl/src/backends/media/` (`ios/metadata.m`, `desktop-linux/extractor.c`), `src/slots/media.h` (`struct media_metadata` has no date).
 - Owner: none; proposed: with :=general-todo::ATL-385=:.
+
+### ATL-516
+
+**An app goes on after an `IllegalArgumentException` in a view's `onDraw`.** `View.draw` catches it, logs it and goes on with the frame. On
+Android nothing on the way out of the main loop catches it (`ViewRootImpl.draw`, `Choreographer` and `Looper` have only `finally`), and the
+app ends. The user (2026-12-29): an app that crashes on Android crashes here too. Any other exception already ends the app (`crashes:draw`).
+- State: open; `crashes:draw-argument` is an expected failure.
+- Fix: the `catch` goes. Try the apps at hand first: it was added for some apps' views, and no note says which.
+- Where: `dine-atl/src/api-impl/android/view/View.java` `draw`.
+- Owner: none; proposed: :=atl-port::M8a=:, with the apps at hand.
+
+### ATL-517
+
+**A field's watchers don't hear a composition.** While the keyboard composes (`setComposingText`), only the toolkit's field changes; Java's
+`TextWatcher`s and `getText()` get the text at the commit. On Android the composition edits the text itself (`BaseInputConnection.replaceText`,
+843), so each step reaches the watchers: a search field that filters as one types stays still here with a Chinese or Japanese keyboard.
+- State: open; found 2026-12-29; `text:compose` is an expected failure.
+- Where: `dine-atl/src/backends/ui/` (each backend's field), `src/api-impl/android/widget/EditText.java`.
+- Owner: none; proposed: with :=bug-tracker::ATL-96=:.
+
+### ATL-518
+
+**`onServiceConnected` runs before `bindService` returns for the Cloud Messaging bridge** (gtk). An app's own service gets it posted. Android
+always posts it to the main thread (`LoadedApk.ServiceDispatcher.connected`, 1878), so an app that sets a field from `bindService`'s answer and reads
+it in the callback finds it unset here.
+- State: open; found 2026-12-29; `sharing:service-connects-later-gtk` is an expected failure.
+- Where: `dine-atl/src/api-impl/android/app/ContextImpl.java` `bindService`.
+- Owner: none; proposed: with :=general-todo::ATL-281=:.
+
+### ATL-519
+
+**An app's own service with Cloud Messaging's action never starts.** Every service intent with that action goes to the host, one that names the
+app's own package too. Android starts the app's service and answers its `ComponentName` (`ActiveServices.startServiceLocked`, 724).
+- State: open; found 2026-12-29; `ContextTest#testTheAppsOwnGcmServiceStarts` is an expected failure.
+- Where: `dine-atl/src/api-impl/android/app/ContextImpl.java` `startService`, `bindService`.
+- Owner: none; proposed: with :=bug-tracker::ATL-210=:.
+
+### ATL-520
+
+**The permission review of an app that targets less than 23 comes after its start, and a denial shows in `checkSelfPermission`.** Android 10
+shows the review before any code of the app runs (`ActivityStarter`, 830), one screen with all groups on, and Cancel starts nothing. The
+permissions then always read as granted; a denied one only gets an ignored app op, so its calls answer empty (`AppPermissionGroup`, 989).
+Here the first activity runs with `PERMISSION_DENIED`, which such an app isn't written for, and is asked group by group after its resume.
+- State: open; found 2026-12-29 (:=M7c=: chose this order); `permissions:legacy-review-first` and `ReviewTest#testADeniedPermissionReadsGranted`
+  are expected failures. `permissions:legacy-host-again` and `permissions:end-while-waiting` prepare their case in the app's own `onCreate`, before
+  the review: the fix needs another place for that.
+- Where: `dine-atl/src/api-impl/android/atl/ATLPermissions.java`.
+- Owner: none; proposed: :=atl-port::M8a=:, whose launcher starts the apps.
+
+### ATL-521
+
+**A query of another app's provider that isn't exported answers as if there were none.** Lookups go to the calling app's own providers alone.
+Android throws `SecurityException("Permission Denial: opening provider ...")` (`ActivityManagerService`, 6548).
+- State: open; found 2026-12-29; `ProviderCallTest#testAnotherAppsProviderIsNotReachable` is an expected failure where the other app runs.
+- Where: `dine-atl/src/api-impl/android/content/ContentResolver.java`.
+- Owner: :=multi-app::MA7=:.
+
+### ATL-522
+
+**A manifest receiver hears broadcasts that name no package.** Android skips them for an app that targets 26 or later, in the front too
+(`BroadcastQueue`, 1526), but for a list of system broadcasts.
+- State: open; found 2026-12-29; `ResolutionTest#testABroadcastWithoutAPackageReachesNoManifestReceiver` is an expected failure.
+- Where: `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java` `receiveBroadcast`.
+- Owner: none; proposed: with :=bug-tracker::ATL-36=:.
+
+### ATL-523
+
+**An activity that doesn't handle a configuration change stays as it is.** Android starts it again with the new configuration
+(`ActivityRecord.shouldRelaunchLocked`, 3373), when it is visible, else once it is. Here a night change reaches the `Application` alone, and
+the activity goes on with the old colors.
+- State: open; `screen:night-relaunch` is an expected failure.
+- Where: `dine-atl/src/api-impl/android/atl/ATLLoadedApp.java`, `src/shared/activity.c`.
+- Owner: :=multi-app::MA5=:, which saves and restores the activity's state.
+
+### ATL-524
+
+**`recreate()` inside `onCreate` destroys the activity at once.** Android posts it (`ActivityThread.scheduleRelaunchActivity`, 5202), and the
+start is one message: the first instance gets `onStart` and `onResume`, then `onPause`, `onStop` and `onDestroy`. A `finish()` inside that
+`onDestroy` doesn't end the relaunch there (`handleRelaunchActivityInner`, 5255): the new instance starts, then finishes. Here none starts.
+- State: open; found 2026-12-29; `activities:recreate-in-create` and `activities:finish-at-destroy` are expected failures.
+- Where: `dine-atl/src/shared/activity.c`, `src/api-impl/android/app/Activity.java` `recreate`.
+- Owner: none; proposed: with :=bug-tracker::ATL-83=:.
+
+### ATL-529
+
+**An activity's views attach before its `onStart`.** Android adds the decor after `onResume` (`ActivityThread.handleResumeActivity`, 4296) and
+attaches the views in the first layout pass, so an activity that finishes in `onAttachedToWindow` had its `onStart` and `onResume`.
+- State: open; found 2026-12-29; `activities:finish-at-attach` is an expected failure.
+- Where: `dine-atl/src/api-impl/android/app/Activity.java`, `src/shared/activity.c`.
+- Owner: none; proposed: with :=bug-tracker::ATL-83=:.
 
 ## DINE
 

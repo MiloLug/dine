@@ -23,7 +23,7 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Container
 
 import apk
 import common
@@ -802,10 +802,10 @@ def dine_groups(rows: dict[str, Scenario], fresh: bool) -> list[list[str]]:
     return list(groups.values())
 
 
-def run_phone(rows: dict[str, Scenario], play: Callable[..., tuple], runs: Path, fresh: bool,
+def run_phone(rows: dict[str, Scenario], play: Callable[..., tuple], runs: Path, fresh: bool, known: Container[str] = (),
               out: Callable[[str], None] = functools.partial(print, flush=True)) -> list[tuple]:
     """play(name, scenario, work, dine) for each row, those that may in a Dine they share. One that fails there is played
-    again alone: it stays failed, and its problem says how that went. runs/rows.tsv: row, status, seconds, the Dine's
+    again alone, unless it is `known` to fail: it stays failed, and its problem says how that went. runs/rows.tsv: row, status, seconds, the Dine's
     number, its app starts so far, its footprint in MiB after the row, and why no other row may use it."""
     done: dict[str, tuple[str, str | None]] = {}
     figures: dict[str, str] = {}
@@ -846,7 +846,7 @@ def run_phone(rows: dict[str, Scenario], play: Callable[..., tuple], runs: Path,
             out(f"{len(done)}/{total} {name}: {status}, {seconds:.0f} s" + (f"; no other row uses this Dine: {dine.worn}" if dine.worn else ""))
         charge(last, dine.end())
         if len(group) > 1:
-            again += [n for n in group if done[n][0] != "pass"]
+            again += [n for n in group if done[n][0] != "pass" and n not in known]
     for name in again:
         status, problem = done[name]
         _, alone, why = play(name, rows[name], runs / "alone" / name.replace(":", "-"), Dine(IosSession.phone))
@@ -968,6 +968,7 @@ def main() -> int:
     stop_on_signals()
     build_apks(rows, s)
     runs = new_run_dir(OUT / "runs")
+    expectations = SUITE / f"expectations/{s.target.expectations}.json"
     try:
         if a.ios:
             IosSession.phone = iosdrive.Phone()
@@ -976,7 +977,7 @@ def main() -> int:
 
         sweeps = {n: sc for n, sc in rows.items() if isinstance(sc, Sweep)}
         rows = {n: sc for n, sc in rows.items() if n not in sweeps}
-        done = run_phone(rows, play, runs, a.fresh) if a.ios else run_rows(rows, lambda n: play(n, rows[n]), s.jobs)
+        done = run_phone(rows, play, runs, a.fresh, expect.load(expectations)) if a.ios else run_rows(rows, lambda n: play(n, rows[n]), s.jobs)
         if sweeps:
             done += run_sweeps(sweeps, play, runs, s.jobs)
     except iosdrive.Abort as e:
@@ -995,8 +996,7 @@ def main() -> int:
         if problem:
             print(f"{name}: {problem}")
     passed = sum(s == "pass" for s in results.values())
-    c, rc = expect.settle(results, SUITE / f"expectations/{s.target.expectations}.json", whole=not a.filter,
-                          record=a.update_expectations, new_reason="new failure")
+    c, rc = expect.settle(results, expectations, whole=not a.filter, record=a.update_expectations, new_reason="new failure")
     print(f"app-ui ({s.target.name}): {passed}/{len(results)} pass, {len(c.expected_failures)} expected "
           f"failures → {runs}")
     return rc

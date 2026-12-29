@@ -61,7 +61,8 @@ class Build:
 
 HEADLESS = Build("headless", ROOT / "out/linux/build/dine-atl-headless", SUITES / "expectations/linux-x86_64-headless.json",
                  JOBS)
-ONE_PROCESS = Build("headless", ROOT / "out/linux/build/dine-atl-headless-one", HEADLESS.expectations, JOBS, "one-process", HEADLESS.dir)
+ONE_PROCESS = Build("headless", ROOT / "out/linux/build/dine-atl-headless-one", SUITES / "expectations/linux-x86_64-headless-one.json",
+                    JOBS, "one-process", HEADLESS.dir)
 # one suite at a time: their windows share the display
 GTK = Build("gtk", ROOT / "out/linux/build/dine-atl", SUITES / "expectations/linux-x86_64-gtk.json", 1)
 IOS_EXPECTATIONS = "expectations/ios-arm64-uikit.json"

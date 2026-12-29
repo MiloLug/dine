@@ -213,10 +213,8 @@ SCENARIOS = {
                  ok=("nav: activities runs already: front", "nav: container shown activities", "nav: B onResume"), timeout=QUICK),
             Step("Back by the right edge", drag=RIGHT_IN,
                  ok=("nav: swipe right inward commits", "nav: B onDestroy", "nav: A onResume"), timeout=QUICK),
-            # resets the launcher as Home does until :=general-todo::DINE-16=: tells them apart
-            Step("Back on the task root", action="Back",
-                 ok=("nav: A onStop", "nav: container dismissed back", "nav: launcher root"), ui=("Add App",),
-                 timeout=QUICK),
+            # where it leaves the launcher: :=general-todo::DINE-16=:
+            Step("Back on the task root", action="Back", ok=("nav: A onStop", "nav: container dismissed back"), timeout=QUICK),
             Step("atl for isolation", tap="atl", ui=("isolation",), timeout=QUICK),
             # it ends by itself, and its exit leaves the atl screen up
             Step("isolation", tap="isolation", ok=("nav: container dismissed exit",), ui=("isolation",), timeout=QUICK),

@@ -167,6 +167,12 @@ class Expect:
 
 
 @dataclass(frozen=True)
+class Apart:
+    key: str
+    lines: tuple
+
+
+@dataclass(frozen=True)
 class Wait:
     patterns: tuple[str, ...]
 
@@ -493,6 +499,12 @@ def expect(*lines: Value) -> Expect:
     """The next lines of the scenario's classes are these, in this order: a string equal, a compiled
     regex matching all of the line."""
     return Expect(lines)
+
+
+def apart(key: str, *lines: str) -> Apart:
+    """The next lines of the scenario's classes are these. Those in which the regex `key` finds the same text come
+    in this order; how the groups fall between each other isn't checked."""
+    return Apart(key, lines)
 
 
 def wait(*patterns: str) -> Wait:
@@ -1075,6 +1087,17 @@ def play(sc: Scenario, session: Session, goldens: Path, build: Path, deadline: f
                     got = next_of_class(f'"{want}"')
                     if got != want:
                         raise Failed(f'got "{got}", want "{want}"')
+        elif isinstance(step, Apart):
+            def group(line: str) -> str:
+                m = re.search(step.key, line)
+                return m[0] if m else line
+            left = list(step.lines)
+            while left:
+                got = next_of_class(f'"{left[0]}"' + (f" (and {len(left) - 1} more)" if len(left) > 1 else ""))
+                want = next((line for line in left if group(line) == group(got)), None)
+                if got != want:
+                    raise Failed(f'got "{got}", want ' + (f'"{want}"' if want else f"one of {left}"))
+                left.remove(want)
         elif isinstance(step, Wait):
             left = list(step.patterns)
             while left:

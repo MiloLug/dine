@@ -15,7 +15,7 @@ import appui
 import scenario
 from dine.dbg.targets.base import CmdError
 from dine.paths import DineError
-from scenario import (GTK, HEADLESS, HEADLESS_ONE, IOS, Failed, Scenario, Start, Stream, Sweep, Target, absent, activate, answer, appearance,
+from scenario import (GTK, HEADLESS, HEADLESS_ONE, IOS, Failed, Scenario, Start, Stream, Sweep, Target, absent, activate, answer, apart, appearance,
                       at, away, back, check, close, close_window, declined, drag, dump, ends, expect, fails, faults, field, gdkkey, golden, go_on_waiting, gone, insert,
                       insets, keep, kept, key, logged, minimize, night, on, only, package_fixture, pause, press, replied,
                       restore, seek, settle, shows, source, start, state, strip, tag, tap, text, third_party, touch,
@@ -59,6 +59,17 @@ class MatcherTest(unittest.TestCase):
     def test_expect_fails_on_a_line_between(self):
         with self.assertRaisesRegex(Failed, 'got "nav: X", want "nav: B"'):
             play([expect("nav: A", "nav: B")], ["nav: A", "nav: X", "nav: B"])
+
+    def test_apart_keeps_each_groups_order(self):
+        steps = [apart(r"nav: \w", "nav: A pause", "nav: A stop", "nav: B create", "nav: B start"), expect("nav: C")]
+        for lines in (["nav: A pause", "nav: A stop", "nav: B create", "nav: B start"],
+                      ["nav: A pause", "nav: B create", "x", "nav: B start", "nav: A stop"]):
+            play(steps, [*lines, "nav: C"])
+        for lines in (["nav: A stop", "nav: A pause", "nav: B create", "nav: B start"],
+                      ["nav: A pause", "nav: B create", "nav: B create", "nav: A stop"],
+                      ["nav: A pause", "nav: D create", "nav: B create", "nav: A stop"]):
+            with self.assertRaisesRegex(Failed, "got "):
+                play(steps, [*lines, "nav: C"])
 
     def test_quiet_stream_fails(self):
         with self.assertRaisesRegex(Failed, 'went quiet or exited before "nav: A"'):
@@ -1355,16 +1366,16 @@ class SharedDineTest(PhoneTest):
                 self.phone.app(f"artbridge: mark {json.loads(line[5:])['id']}")
             return {"ok": True}
 
-    def shared(self, rows, fresh=False):
+    def shared(self, rows, fresh=False, known=()):
         control = appui.IosSession.control
         with mock.patch.object(appui.IosSession, "control", staticmethod(lambda line, timeout=10: self.leaves(line) or control(line, timeout))):
-            return self.run_shared(rows, fresh)
+            return self.run_shared(rows, fresh, known)
 
-    def run_shared(self, rows, fresh=False):
+    def run_shared(self, rows, fresh=False, known=()):
         (self.dir / "runs").mkdir(exist_ok=True)
         def play(name, sc, work, dine):
             return appui.run_row(name, sc, QUICK_IOS, work, Path("x.apk"), self.dir, False, dine)
-        done = appui.run_phone(rows, play, self.dir / "runs", fresh, self.say)
+        done = appui.run_phone(rows, play, self.dir / "runs", fresh, known, self.say)
         return {name: (status, problem) for name, status, problem in done}
 
     def sc(self, steps=(), **kw):
@@ -1396,6 +1407,11 @@ class SharedDineTest(PhoneTest):
         done = self.shared({"a:1": self.sc([expect("nav: never")]), "a:2": self.sc()})
         self.assertRegex(done["a:1"][1], r"fails alone too: .*/alone/a-1/log")
         self.assertEqual((done["a:1"][0], done["a:2"], self.launches), ("fail", ("pass", None), 2))
+
+    def test_a_row_known_to_fail_runs_once(self):
+        done = self.shared({"a:1": self.sc([expect("nav: never")]), "a:2": self.sc()}, known={"a:1"})
+        self.assertNotIn("alone", done["a:1"][1])
+        self.assertEqual((done["a:1"][0], done["a:2"], self.launches), ("fail", ("pass", None), 1))
 
     def test_a_dine_that_wont_do_is_left(self):
         left = 'atl: the thread "x" of dev.dine.a is left over'

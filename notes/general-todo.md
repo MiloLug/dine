@@ -1073,6 +1073,7 @@ sender's thread, with the sender's context.
 ### ATL-281
 
 **`unbindService` does nothing**: no `onUnbind`, and a service that is only bound is never destroyed.
+- `ContextTest#testAnUnbindEndsTheServiceAndLetsTheConnectionGo` is an expected failure: on Android `onUnbind`, then `onDestroy`, both posted.
 - Found 2026-12-20 (:=ATL-clean-18-12-26::C3=:).
 - Where: `dine-atl/src/api-impl/android/content/Context.java`.
 - A service bound only for a job (`JobServiceEngine`, androidx's `JobIntentService`) gets no `onDestroy` after it either (read 2026-12-25).
@@ -1161,6 +1162,7 @@ the one updated last, so an override leaks into the app's lookups and back
 its transformation never reaches a view; an endless one only starts and ends on `cancel()`. A repeat
 count of 1000 or more stops there and never ends. `View.startAnimation` calls `setStartTime` too, so such
 an animation has this drive next to the view's own clock.
+- `AnimationTest#testNothingRunsWithoutAView` is an expected failure: on Android only a view's draw drives one.
 - Found 2026-12-20 (:=ATL-clean-18-12-26::C4=:).
 - Where: `dine-atl/src/api-impl/android/view/animation/Animation.java`.
 
@@ -2005,6 +2007,35 @@ from a Flatpak would close without a word.
 it by name (a row sends the finger to a point instead, :=MA3::T17=:). By that VoiceOver has nothing to read
 either; not tried with VoiceOver. No stage owns accessibility yet.
 
+### ATL-525
+
+**OpenGL natives are built only with ui=gtk.** `GLES10`, `GLES20`, EGL 1.0 and EGL14 throw `UnsatisfiedLinkError` on headless and on the phone.
+- Expected failures there: `GLTest`, `GLES20BufferTest`.
+- Where: `dine-atl/meson.build` (`legacy_srcs`).
+- Owner: :=atl-port::M9=:.
+
+### ATL-526
+
+**`RenderNode` works only on the gsk graphics backend.** Its natives build GskRenderNodes; on the record and coregraphics backends they are missing.
+- Expected failures there: `RenderNodeTest`.
+- Where: `dine-atl/src/api-impl-jni/graphics/`, `src/slots/gfx.h`.
+- Owner: :=atl-port::M9=: (its paragraph on records backends).
+
+### ATL-527
+
+**`SurfaceView` has no surface outside gtk.** `SurfaceHolder`'s callbacks, its canvas and `GLSurfaceView` need natives of the gtk build.
+- Expected failures there: `SurfaceViewTest`.
+- Where: `dine-atl/src/api-impl-jni/widgets/android_view_SurfaceView.c`.
+- Owner: :=atl-port::M9=:.
+
+### ATL-528
+
+**Headless measures text unit by unit.** Its fixed metrics know no clusters (an accent, a ligature, a zero-width character count as letters of
+their own) and no ink bounds. The fixed metrics keep view-tree dumps exact, so a fix has to leave plain text as it is.
+- Expected failures: six of `TextTest`, `InkBoundsTest#testBoundsAreInk`.
+- Where: `dine-atl/src/backends/gfx/record/`.
+- Owner: none; proposed: none before a layout on headless needs it.
+
 ## DINE
 
 ### DINE-6
@@ -2116,8 +2147,8 @@ android phones do this, at least samsungs".
   App`). There the order before the fix (the path reset right as the dismissal starts) went
   through as well (:=new-test-suite::TS4=:, 2026-11-30): that alert doesn't bring the refusal back.
 - Changes with it: `notes/nav-gestures.md` "Actions" ("Back on the root activity is Home"), and
-  `test dine-ui gestures`'s "Back on the task root" step, which waits for `nav: launcher root` and
-  `Add App` (the launcher's "Recent apps" works only at its root). `activities:main-ios`'s back on the task root waits only for
+  `test dine-ui gestures`'s "Back on the task root" step, which gets a check that the launcher shows as it was
+  (the launcher's "Recent apps" works only at its root). `activities:main-ios`'s back on the task root waits only for
   `nav: A onStop` and `nav: container dismissed back`, and its `restore()` opens the apps list
   through Dine's dev control.
 
