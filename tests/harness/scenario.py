@@ -299,10 +299,21 @@ def window(code: str) -> Only:
     return only("ios", wait(f"^window: open {code} "))
 
 
+def tap_window(button: int = 0) -> Command:
+    """A finger on that button of Dine's open window, 0 its Close: ios."""
+    return Command("tap_window", (button,))
+
+
 def close_window() -> list:
     """On ios, Close of the open window, a crash's or a question's, with no other one behind it. Until then the window
     takes what a row does on the screen."""
-    return [only("ios", Command("tap_window", (0,))), only("ios", wait("^window: none open$"))]
+    return [only("ios", tap_window()), only("ios", wait("^window: none open$"))]
+
+
+def dine_window(event: str, **values) -> Command:
+    """An event of Dine's windows with these values (DevControl's `window`), from an app that isn't there: the
+    window is Dine's own, its buttons only log. ios."""
+    return Command("dine_window", (event, values))
 
 
 def freeze(seconds: float) -> Command:
@@ -405,6 +416,18 @@ def declined(label: str) -> Command:
 def drag(start: Value, end: Value, ms: int) -> Command:
     """A finger from one screen point to another in `ms`: ios."""
     return Command("drag", (start, end, ms))
+
+
+def finger(x: Value, y: Value = None, ms: int = 60) -> Command:
+    """A finger on a screen point for `ms`: a tap, or a hold. x, y points, or x a point and no y. ios."""
+    if y is None:
+        return Command("drag", (x, x, ms))
+    return Command("drag", ((x, y), (x, y), ms))
+
+
+def pinch(x: float, y: float, start: float, end: float, ms: int = 300) -> Command:
+    """Two fingers left and right of a screen point, `start` points apart, then `end`: ios."""
+    return Command("pinch", (x, y, start, end, ms))
 
 
 def press(name: str) -> Command:
@@ -727,7 +750,7 @@ class Target:
 
 
 START_OPTIONS = ("dpi", "back", "vm_args", "jit", "wrap")   # Start fields a target may not take
-NO_APP = frozenset({"start", "away", "appearance", "freeze", "tap_window"})   # verbs about the process, Dine or the phone, not one app
+NO_APP = frozenset({"start", "away", "appearance", "freeze", "tap_window", "dine_window"})   # verbs about the process, Dine or the phone, not one app
 HEADLESS = Target("headless", "linux-x86_64-headless",
                   frozenset({"back", "minimize", "restore", "insets", "size", "tap", "touch", "key", "text", "night",
                              "answer", "dump"}), options=frozenset(START_OPTIONS))
@@ -746,7 +769,8 @@ IOS_FAULTS = (r"atl: no VM: ", r"atl: this process", r"atl: can't attach the app
               r"the navigation stack will not be updated", r"atl: no key window")
 # one phone, one Dine at a time, which rows share (appui.py's run_phone)
 IOS = Target("ios", "ios-arm64-uikit",
-             frozenset({"back", "minimize", "restore", "close", "wait", "start", "away", "activate", "declined", "insert", "tap", "tap_window", "drag", "press",
+             frozenset({"back", "minimize", "restore", "close", "wait", "start", "away", "activate", "declined", "insert", "tap", "tap_window",
+                        "dine_window", "drag", "pinch", "press",
                         "appearance", "ls", "dump"}), jobs=1, timeout=120, line_timeout=60, faults=IOS_FAULTS,
              several=True, one_at_a_time=True)
 TARGETS = {t.name: t for t in (HEADLESS, HEADLESS_ONE, GTK, IOS)}

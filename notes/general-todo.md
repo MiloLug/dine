@@ -411,8 +411,8 @@ prints nothing, so a wrapper that is never unreffed fails no check.
 ### ATL-144
 
 **Hand checks on the phone that no run makes: input, and looks and facts no step reads.** Input:
-`test dine-ui` makes finger taps and edge swipes on Dine's own UI, the ios row `input:lists-scroll` a list
-scroll, and `text:main-ios` presses Return in a field. Automatable: `dbg ui tap` and `drag` make
+`test dine-ui` makes finger taps and edge swipes on Dine's own UI, and the ios rows of `app-ui`'s `controls`,
+`dialogs`, `input`, `keyboard`, `popups` and `text` put fingers and keys on test apps. Automatable: `dbg ui tap` and `drag` make
 real touches and `press` hardware key events (uidrive); the checks are later work. iOS's own system
 gestures (the home indicator, Control Center) stay by hand. The last bullets (looks and facts) are
 checks the phone's steps and ios rows would need a new line or agent output for.
@@ -429,9 +429,7 @@ checks the phone's steps and ios rows would need a new line or agent output for.
   inside `gtk_editable_insert_text`, focus leave on window deactivation. A keyboard shown with an
   empty `inputView` (a field with no `tap_keyboard`) was seen on iOS 27 (overhaul A6): no keyboard,
   the caret stays.
-- Drags through the real touch path beyond `input:lists-scroll`'s one-finger drag: UITouch ids 0 and 1 for
-  two fingers, `delaysContentTouches`, the scroll pan against a child
-  (:=bug-tracker::ATL-142=:).
+- `delaysContentTouches` on the real touch path.
 - A press on a selector row on the phone and on gtk (:=atl-port::M5b=:); the redraw `View.invalidateDrawable` asks
   for is graded nowhere (`input:main` reads `getCurrent()`; display lists are dumped by
   `graphics:draw` only).
@@ -446,7 +444,7 @@ checks the phone's steps and ios rows would need a new line or agent output for.
   own (a scroll report with no touch after `insert` into `ResizeActivity`'s field); the stage's
   Status records neither the result nor an Open line, and `view.m` has no suppression.
 - `Configuration`'s keyboard fields (late fix `76313409`): no phone scenario reads them
-  (`screen:appearance` matches night lines; `text:main-ios` has no Back or Next step), so they stay
+  (`screen:appearance` matches night lines; the `text` rows have no Back or Next step), so they stay
   unverified on iOS; the code is shared with headless, where `KeyboardConfigTest` covers it.
 - Looks and facts no phone step reads (overhaul A5b, round 1): `nav: frame` prints neither the
   frame's color nor its light flag (M3-4: `views:real-app-ios` could wait for `1a1b20`,
@@ -456,8 +454,8 @@ checks the phone's steps and ios rows would need a new line or agent output for.
   field changed in kind while it edits, two changes before a delivery, a field's deferred first
   responder (M4c-11); the in-flight frame skip, a view that stops drawing clearing its layer and
   `replace_native`'s hand-over (M5b-5); the capped field's growth and its last lines on the phone
-  (M5c-2: `text:main-ios` inserts into `name` and `calc` only); a Button with a background and
-  padding keeping no UIKit insets (M6b3a-5: no `framed` step in `controls:main-ios`); VoiceOver
+  (M5c-2: the `text` rows type into `name` and `enter` only); a Button with a background and
+  padding keeping no UIKit insets (M6b3a-5: no `framed` step in `controls:tap-ios`); VoiceOver
   staying in the topmost modal window (M6b3a-7: an absence check in `dialogs:content-ios` if the
   agent's walk honours `accessibilityViewIsModal`); the uikit panel's room after a window
   resize (M6b3c-13).
@@ -610,6 +608,8 @@ mean rebuilding UIAlertController's accessibility, Dynamic Type, keys, iPad popo
   presents only the new top.
 - Content dialogs and panels are views in the overlay, already in z-order: unchanged. gtk's plain
   alerts (separate windows, :=bug-tracker::ATL-162=:) can take the same rule.
+- Against it: on Android the lower alert stays shown under the upper one, as it does here today (`dialogs:stacked-ios`), and hiding it is
+  what :=bug-tracker::ATL-531=: calls a fault. The user decides before it is carried out.
 - Where: `dine-atl/src/backends/ui/uikit/dialog.m`, `view.m` (`records_roots_changed`).
 
 ### ATL-170
@@ -2141,7 +2141,7 @@ android phones do this, at least samsungs".
   and the path then claims a root that doesn't show. Unverified: whether it takes one while the
   container covers the launcher and nothing moves, which the early reset needs, with an alert, a
   menu or the keyboard up too. `dine-ui` `atl-dialog-late` and `atl-two-apps` showed the refusal; their
-  ios rows `dialogs:late-ios` and `isolation:two-apps` go Home with the alert up but wait only for
+  ios rows `dialogs:back-home-ios` and `isolation:two-apps` go Home with the alert up but wait only for
   `nav: container dismissed home` and `- onStop - yay!`; `test dine-ui gestures` checks the launcher
   after a Home with the activities APK's alert up and the atl screen pushed (`nav: launcher root`, `Add
   App`). There the order before the fix (the path reset right as the dismissal starts) went

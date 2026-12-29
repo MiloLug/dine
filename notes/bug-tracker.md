@@ -1561,8 +1561,7 @@ HorizontalScrollView takes a drag whatever its content.
   `gestureRecognizerShouldBegin:` override (a UIView API; the pan's delegate can't be reassigned),
   with `delaysContentTouches = NO` so Java gets the DOWN at once as on Android. The race between
   the DOWN and the pan stays.
-- State: open; found 2026-11-20 (overhaul A5b, audit A5-4); needs a run that drags on the phone
-  (`dbg ui drag`, a dine-ui `drag` step).
+- State: open; found 2026-11-20 (overhaul A5b, audit A5-4). `input:keep-drag-ios` is an expected failure.
 - Where: `dine-atl/src/backends/ui/uikit/view.m` (`ATLScrollView`, `ui_scroll_disallow_intercept`).
 
 ### ATL-145
@@ -3257,6 +3256,34 @@ attaches the views in the first layout pass, so an activity that finishes in `on
 - State: open; found 2026-12-29; `activities:finish-at-attach` is an expected failure.
 - Where: `dine-atl/src/api-impl/android/app/Activity.java`, `src/shared/activity.c`.
 - Owner: none; proposed: with :=bug-tracker::ATL-83=:.
+
+### ATL-530
+
+**On iOS one tap in a text field can select the whole word.** On Android a tap puts the cursor under the finger
+(`Editor.onTouchUpEvent`), so the next key adds to the word; here it replaces it. `UITextField` made the selection itself: of the taps on
+"filled", past its end or at its start, about half gave 0,6, with the field out of focus or in it. Digits get a cursor each time.
+- Cause, not confirmed: iOS selects a word that its spelling checker marks, and "filled" is none of the phone's languages.
+- State: open; found 2026-12-29; `text:cursor-word-ios` is an expected failure. `text:cursor-ios` types digits and doesn't meet it.
+- Where: `dine-atl/src/backends/ui/uikit/view.m` (`ATLEditField`).
+
+### ATL-531
+
+**On iOS a plain alert disappears while a dialog with its own view is open over it.** On Android the lower dialog's window stays shown,
+dimmed by the upper one (`Dialog` hides nothing, `WindowState.isVisible` follows the activity). UIKit draws a `UIAlertController`
+above every view of the app's window, so `dialog.m` takes it down (`covered`) and presents it again after.
+- State: open; found 2026-12-29; `dialogs:cover-ios` is an expected failure. :=general-todo::ATL-166=: plans the same for two plain alerts,
+  which stand right today.
+- Where: `dine-atl/src/backends/ui/uikit/dialog.m`.
+
+### ATL-532
+
+**With adjustResize `getRootWindowInsets()` says nothing of the keyboard.** Android keeps the window's frame and cuts its content
+(`DisplayPolicy.layoutWindowLw`, 2047), so the root insets have the keyboard at the bottom (`ViewRootImpl.getWindowInsets`, 1868). ATL lays
+the window out above the keyboard and clips the insets there (`notes/decisions.md`, "The keyboard is the host's IME inset"): an app that
+moves something by the inset itself does nothing.
+- State: open, read from the code 2026-12-29. `keyboard:resize-insets` is an expected failure; the other headless `keyboard` rows
+  hold ATL's values (`resize ime 0`), `keyboard:room-ios` the sizes only.
+- Where: `dine-atl/src/shared/windows.c` (`windows_area`, `content_frame`).
 
 ## DINE
 

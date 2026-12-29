@@ -641,6 +641,9 @@ class IosSession:
             return self._dump(line) if verb == "dump" else self._control(line)
         if cmd.app:
             self._in_front(cmd.app, verb)
+        if verb == "dine_window":
+            event, values = args
+            return self._control("window " + json.dumps({"event": event, **values}))
         if verb == "away":
             self.note(f"> away {args[0]:g} s")
             try:
@@ -672,6 +675,11 @@ class IosSession:
             x1, y1, x2, y2, ms = args
             self._settled()
             return self._act(uidrive.client.gesture_line([[(x1, y1, 0), (x2, y2, ms)]]), ms / 1000 + 10)
+        if verb == "pinch":
+            x, y, start, end, ms = args
+            self._settled()
+            fingers = [[(x + side * start / 2, y, 0), (x + side * end / 2, y, ms)] for side in (-1, 1)]
+            return self._act(uidrive.client.gesture_line(fingers), ms / 1000 + 10)
         if verb == "press":
             usage = uidrive.client.KEYS[args[0]]
             self._settled()
