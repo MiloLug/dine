@@ -49,6 +49,13 @@ class ServerLogTest(unittest.TestCase):
         lines = self.call("log", op="tail", n=1, app=True, text=True).splitlines()
         self.assertEqual(lines[1], "loaded 2 apps")
 
+    def test_one_process(self):
+        for pid in (41, 42):
+            self.server.store.append("syslog", "line", f"NOTICE dev.dine.Dine/art: FATAL of {pid}", pid=pid)
+        out = self.call("log", op="grep", pattern="FATAL", since=0, pid=42)
+        self.assertIn("1 matches", out)
+        self.assertIn("FATAL of 42", out)
+
     def test_wait_exit_follows_a_target_that_watches_exits(self):
         self.server.target.watching_exit = lambda: True
         exits = threading.Timer(0.2, self.server.store.append, ("event", "exited", "pid 9 exited with status 0"))

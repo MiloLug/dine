@@ -800,15 +800,16 @@ class IosFormatTest(unittest.TestCase):
         self.assertIn("in the log: atl: no VM", problem)
 
 
-class FakePhone:
+class FakePhone(interpreter.iosdrive.Phone):
     """A phone whose debug-server events file the test writes."""
     subsystem = "dev.dine.Dine"
+    out = staticmethod(lambda text: None)
 
     def __init__(self, d: Path):
         self.events = d / "events.jsonl"
         self.events.write_text("")
         self.trips = []
-        self.seq, self.dead = 0, False
+        self.seq, self.is_dead = 0, False
 
     def write(self, text: str, pid: int = 42, src: str = "syslog", kind: str = "line") -> None:
         self.seq += 1
@@ -819,11 +820,11 @@ class FakePhone:
     def app(self, line: str, pid: int = 42) -> None:
         self.write(f"Notice dev.dine.Dine/art: {line}", pid)
 
-    def launch(self, control, env):
+    def launch(self, control, env, note):
         return 42, self.seq
 
     def alive(self, pid):
-        return not self.dead
+        return not self.is_dead
 
     def stacks(self, path):
         path.write_text("thread #1\n")
@@ -897,7 +898,7 @@ class IosSessionTest(unittest.TestCase):
     def test_reads_the_launched_pids_lines_of_its_subsystem(self):
         self.phone.app("I/nav     (1): nav: old")   # before the launch's seq
         phone, after = self.phone, self.phone.seq
-        phone.launch = lambda control, env: (42, after)
+        phone.launch = lambda control, env, note: (42, after)
         phone.app("I/nav     (1): nav: other pid", pid=41)
         phone.write("Notice com.apple.UIKit/x: I/nav     (1): nav: uikit")
         phone.app("I/nav     (1): nav: A onCreate")
@@ -1119,7 +1120,7 @@ class IosSessionTest(unittest.TestCase):
             self.assertLess(time.monotonic() - t, 1.9)   # END_GRACE, not the 2 s for a container
 
     def test_a_dine_that_died_ended_the_row(self):
-        self.phone.dead = True
+        self.phone.is_dead = True
         name, status, problem = self.row([])
         self.assertIn("Dine's process is gone", problem)
 
@@ -1144,7 +1145,7 @@ class IosSessionTest(unittest.TestCase):
             self.phone.app("nav: app ending nav")
             self.phone.app("nav: app ended nav 0")
             self.phone.app("nav: container dismissed exit")
-            self.phone.dead = True
+            self.phone.is_dead = True
             return {"ok": True}
         with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
             name, status, problem = self.row([ends(0)])
@@ -1199,16 +1200,36 @@ class IosSessionTest(unittest.TestCase):
         self.assertEqual(status, "fail")
         self.assertIn("usage: start", problem)
 
-    def test_an_unanswered_first_start_relaunches_once_then_aborts(self):
-        launches = []
-        self.phone.launch = lambda control, env: launches.append(1) or (42, self.phone.seq)
+    def first_start(self, raised, work):
+        launches, said = [], []
+        self.phone.launch = lambda control, env, note: launches.append(1) or (42, self.phone.seq)
+        self.phone.out = said.append
 
         def control(line, timeout=10):
-            raise interpreter.iosdrive.Down("nothing")
-        with mock.patch.object(interpreter.IosSession, "control", staticmethod(control)):
-            with self.assertRaisesRegex(interpreter.iosdrive.Abort, "start"):
-                self.row([])
-        self.assertEqual(len(launches), 2)
+            self.phone.app("dies")
+            raise raised
+        with (mock.patch.object(interpreter.IosSession, "control", staticmethod(control)),
+              mock.patch.object(interpreter.iosdrive.Run, "GONE_GRACE", 0.3)):
+            try:
+                return self.row([], work=work), len(launches), said
+            except interpreter.iosdrive.Abort as e:
+                return e, len(launches), said
+
+    def test_an_unsent_first_start_relaunches_once_then_aborts(self):
+        ended, launches, said = self.first_start(interpreter.iosdrive.Unsent("no usbmux connection"), "w")
+        self.assertRegex(str(ended), "no usbmux connection, twice")
+        self.assertEqual(launches, 2)
+        self.assertRegex("".join(said), "launched once more: Dine pid 42 never got its first request: no usbmux connection")
+        self.assertIn("launched once more", (self.dir / "w/log").read_text())
+
+    def test_an_unanswered_first_start_fails_the_row_with_what_dine_logged(self):
+        for name, raised in (("down", interpreter.iosdrive.Down("no answer to `start`")),
+                             ("silent", interpreter.iosdrive.NoReply("no answer to `start`"))):
+            with self.subTest(name):
+                (_, status, problem), launches, said = self.first_start(raised, name)
+                self.assertEqual((status, launches, said), ("fail", 1, []))
+                self.assertIn("no answer to `start`", problem)
+                self.assertIn("dies", (self.dir / name / "log").read_text())
 
     def test_a_run_whose_phone_went_away_stops_ungraded(self):
         def gone(*_):

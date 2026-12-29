@@ -51,7 +51,7 @@ def run_one(name: str, bundle: dict, corpus: dict, wd: Path, phone: "iosdrive.Ph
     run = iosdrive.Run(phone, art_line(bundle, corpus["run"]["log_tags"]), wd / "log", ENV)
     try:
         if run.error:
-            return {"name": name, "status": "fail", "reason": f"the control refused it: {run.error}"}
+            return {"name": name, "status": "fail", "reason": run.error}
         end = run.wait(lambda lines: next((i for i, (c, t) in enumerate(lines)
                                            if c == OUTPUT and END.match(t) or c == "art" and REFUSED.match(t)), None),
                        timeout)

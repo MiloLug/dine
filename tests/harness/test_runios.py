@@ -20,13 +20,13 @@ def syslog(seq: int, category: str, text: str, pid: int = 7) -> str:
                        "data": {"pid": pid}}) + "\n"
 
 
-class Phone:
+class Phone(iosdrive.Phone):
     subsystem = "dev.dine.Dine"
 
     def __init__(self, events: Path, alive: bool):
         self.events, self.is_alive = events, alive
 
-    def launch(self, control, env):
+    def launch(self, control, env, note):
         return 7, 0
 
     def alive(self, pid):

@@ -204,7 +204,7 @@ def _harness(cmd, env=None) -> int:
 
 def _test_harness(script, a):
     """A suite on an ATL build: a headless one, or the gtk one on a hidden display."""
-    gtk, one = "--gtk" in a.extra, "--one-vm" in a.extra
+    gtk, one = "--gtk" in a.extra, bool({"--one-vm", "--one-process"} & set(a.extra))
     build, stage = (paths.ATL_GTK_BUILD, "atl") if gtk else (paths.ATL_HEADLESS_BUILD, "atl-headless")
     runner = ("test_runner.jar",) if script in ("framework.py", "package.py") else ()
     cmd = [sys.executable, str(paths.ROOT / "tests/harness" / script), *a.extra]

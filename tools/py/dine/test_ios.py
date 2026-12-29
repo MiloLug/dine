@@ -412,7 +412,7 @@ class ReleaseBundleTest(unittest.TestCase):
             for marker in markers:
                 with self.subTest(marker):
                     path.write_bytes((before or b"") + marker.encode() + b"\0")
-                    self.assertIn(marker, "\n".join(self.problems()))
+                    self.assertIn(repr(marker), "\n".join(self.problems()))
             if before is None:
                 path.unlink()
             else:
@@ -436,7 +436,7 @@ class ReleaseBundleTest(unittest.TestCase):
             for marker in markers:
                 with self.subTest(marker):
                     path.write_bytes(whole.replace(marker.encode(), b"renamed"))
-                    self.assertIn(marker, "\n".join(ios.dev_marker_problems(self.bundle, "App")))
+                    self.assertIn(repr(marker), "\n".join(ios.dev_marker_problems(self.bundle, "App")))
             path.write_bytes(whole)
 
     def test_every_dev_lib_is_known(self):

@@ -54,6 +54,7 @@ class FakeServer:
     def __init__(self, activations: dict[str, list[str]], screens: dict[str, list[str]] | None = None):
         self.activations, self.screens, self.log, self.mark = activations, screens or {}, ["loaded 0 apps"], 0
         self.labels = self.screens.get("", ["Add App"])
+        self.others: list[str] = []   # lines of another process
         self.late: list[str] = []   # lines that arrive at the next action, after this one's checks
 
     def call(self, cmd, args=None, timeout=None, max_lines=60):
@@ -79,7 +80,7 @@ class FakeServer:
                         return {"code": 0, "text": f"matched --log-re {pattern!r}: {line}"}
             return {"code": 2, "text": "timeout"}
         if cmd == "log":
-            hits = [line for line in self.log[args["since"]:] if re.search(args["pattern"], line, re.I)]
+            hits = [line for line in self.log[args["since"]:] if not ("pid" in args and line in self.others) and re.search(args["pattern"], line, re.I)]
             return {"code": 0, "text": "\n".join([f"{len(hits)} matches", *hits[-args["n"]:], f"cursor {len(self.log)}"])}
         return {"code": 0, "text": "", "cursor": len(self.log)}
 
@@ -171,6 +172,47 @@ class SmokeRunTest(unittest.TestCase):
         for line in ("atl: app failed: A01 a.b: java.lang.Error: x", "atl: D02 again, thread x"):
             with self.subTest(line):
                 self.assertEqual(self.run_smoke(quiet=[line])[0], 1)
+
+    def test_a_fatal_line_as_dine_opens_fails_the_first_scenario(self):
+        server = FakeServer({"go": ["done"], "quiet": []})
+
+        def relaunch(env):
+            server.mark = len(server.log)
+            server.log += ["atl: app failed: D03 -: no VM", "loaded 0 apps"]
+            return 1
+        lines = []
+        with mock.patch.object(smoke.client, "call", server.call), \
+                mock.patch.dict(smoke.SCENARIOS, {"T": [smoke.Scenario("s", self.STEPS)]}), mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
+            self.assertEqual(smoke.run("T", [], relaunch, out=lines.append), 1)
+        self.assertIn("s: FAILED: 'atl: app failed: ': atl: app failed: D03 -: no VM", "\n".join(lines))
+
+    def test_a_late_fatal_line_of_the_dine_before_is_not_this_ones(self):
+        server = FakeServer({"go": ["done"], "quiet": []})
+        server.others = ["FATAL EXCEPTION: of the last one"]
+
+        def relaunch(env):
+            server.log += [*server.others, "loaded 0 apps"]
+            return 1
+        with mock.patch.object(smoke.client, "call", server.call), \
+                mock.patch.dict(smoke.SCENARIOS, {"T": [smoke.Scenario("s", self.STEPS)]}), mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
+            self.assertEqual(smoke.run("T", [], relaunch, out=lambda _: None), 0)
+
+    def test_a_log_that_cant_be_read_is_no_pass(self):
+        server = FakeServer({"go": ["done"], "quiet": []})
+
+        def call(cmd, args=None, *a, **kw):
+            if cmd == "log" and "pid" in args:
+                return {"code": 1, "text": "the log is gone"}
+            return server.call(cmd, args, *a, **kw)
+
+        def relaunch(env):
+            server.log.append("loaded 0 apps")
+            return 1
+        said = []
+        with mock.patch.object(smoke.client, "call", call), \
+                mock.patch.dict(smoke.SCENARIOS, {"T": [smoke.Scenario("s", self.STEPS)]}), mock.patch.dict(smoke.STARTUP, {"T": "loaded"}):
+            self.assertEqual(smoke.run("T", [], relaunch, out=said.append), 1)
+        self.assertIn("s: FAILED: no look at the log: the log is gone", "\n".join(said))
 
     def test_a_scenario_has_to_print_its_own_fatal_lines_and_no_others(self):
         own = ("atl: app failed: A01 a: ", "FATAL EXCEPTION: ")

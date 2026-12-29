@@ -9,6 +9,7 @@ from unittest import mock
 
 import apps
 from apps import verdict
+from dine import iosdrive
 
 RESUMED = b"I/Activity( 1): - onResume - yay!\n"
 WANTED = [b"- onResume - yay!", b"atl frames "]
@@ -79,13 +80,13 @@ class RunAppTest(unittest.TestCase):
         self.assertGroupGone(pgid)
 
 
-class IosPhone:
+class IosPhone(iosdrive.Phone):
     subsystem = "dev.dine.Dine"
 
     def __init__(self, events: Path, alive: bool):
         self.events, self.is_alive = events, alive
 
-    def launch(self, control, env):
+    def launch(self, control, env, note):
         return 7, 0
 
     def alive(self, pid):

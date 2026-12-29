@@ -55,7 +55,7 @@ def run(work) -> dict[str, str]:
         r = iosdrive.Run(phone, "hello", work / "log")
         try:
             if r.error:
-                raise iosdrive.Abort(f"the control refused `hello`: {r.error}")
+                raise iosdrive.Abort(f"`hello`: {r.error}")
             r.wait(lambda lines: 0 if hello(lines) else None, TIMEOUT)
             try:
                 r.request("probe")

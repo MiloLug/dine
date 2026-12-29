@@ -175,13 +175,17 @@ class SendTest(unittest.TestCase):
 
 
 class LaunchTest(unittest.TestCase):
-    def phone(self):
+    def phone(self, alive: bool = True):
         p = iosdrive.Phone.__new__(iosdrive.Phone)
+        self.said = []
+        p.out = self.said.append
+        p.alive = lambda pid: alive
         return p
 
     def test_a_failed_process_list_aborts_the_run(self):
         with mock.patch.object(iosdrive.ios, "processes", side_effect=DineError("tunneld has no device")):
-            for call in (lambda: self.phone().alive(42), lambda: self.phone().end()):
+            phone = iosdrive.Phone.__new__(iosdrive.Phone)
+            for call in (lambda: phone.alive(42), phone.end):
                 with self.assertRaisesRegex(iosdrive.Abort, "process list failed: tunneld has no device"):
                     call()
 
@@ -208,18 +212,55 @@ class LaunchTest(unittest.TestCase):
                 self.phone().launch(lambda line, timeout: {"ok": True})
         self.assertEqual(len(launches), 2)
 
-    def test_a_control_that_never_answers_relaunches(self):
-        pings = []
+    def launched(self, raised, alive=True):
+        """What a launch comes to whose control always raises that, or one after another and then the last, how many Dines it took, and the row's log."""
+        notes = []
 
-        def down(line, timeout):
-            pings.append(line)
-            raise iosdrive.Down("nothing")
+        replies = iter(raised if isinstance(raised, list) else [])
+
+        def control(line, timeout):
+            raise next(replies, None) or (raised[-1] if isinstance(raised, list) else raised)
         with mock.patch.object(iosdrive.client, "call", return_value={"cursor": 7}), \
                 mock.patch.object(iosdrive.client, "launch", side_effect=[41, 42]) as launch, \
-                mock.patch.object(iosdrive, "READY_S", 0.3):
-            with self.assertRaisesRegex(iosdrive.Abort, "Dine pid 42 launched, but its control didn't answer"):
-                self.phone().launch(down)
-        self.assertEqual(launch.call_count, 2)
+                mock.patch.object(iosdrive, "READY_S", 0.5), mock.patch.object(iosdrive, "ALIVE_EVERY", 0.1):
+            with self.assertRaises(DineError) as ended:
+                self.phone(alive).launch(control, None, notes.append)
+        return ended.exception, launch.call_count, notes
+
+    def test_a_dine_that_dies_as_it_opens_isnt_launched_again(self):
+        ended, launches, _ = self.launched(iosdrive.Down("nothing"), alive=False)
+        self.assertIsInstance(ended, iosdrive.Dead)
+        self.assertEqual((str(ended), ended.pid, ended.after, ended.silent), ("Dine pid 41 died before its control answered", 41, 7, False))
+        self.assertEqual((launches, self.said), (1, []))
+
+    def test_nor_a_silent_one(self):
+        for raised in (iosdrive.Down("nothing"), iosdrive.NoReply("no reply"),
+                       [iosdrive.NoReply("no reply"), iosdrive.Unsent("then no connection")],
+                       [iosdrive.Down("refused")] * 3 + [iosdrive.Unsent("then no connection")]):
+            with self.subTest(str(raised)):
+                ended, launches, _ = self.launched(raised)
+                self.assertIsInstance(ended, iosdrive.Dead)
+                self.assertTrue(ended.silent)
+                self.assertIn("Dine pid 41 launched, but its control didn't answer", str(ended))
+                self.assertEqual(launches, 1)
+
+    def test_a_process_list_that_fails_says_nothing(self):
+        phone = self.phone()
+
+        def alive(pid):
+            raise iosdrive.Abort("process list failed")
+        self.assertEqual(phone.unsure(41), "")
+        phone.alive = alive
+        self.assertFalse(phone.dead(41))
+        self.assertEqual(phone.unsure(41), "; the phone doesn't say whether it still runs")
+
+    def test_a_link_without_a_connection_launches_once_more_and_says_so(self):
+        ended, launches, notes = self.launched(iosdrive.Unsent("no usbmux connection"))
+        self.assertIsInstance(ended, iosdrive.Abort)
+        self.assertRegex(str(ended), "two launches failed; the last: Dine pid 42 launched, .*no usbmux connection")
+        self.assertEqual(launches, 2)
+        self.assertRegex(" ".join(self.said), "launched once more: Dine pid 41 launched")
+        self.assertRegex(" ".join(notes), "Dine pid 41 launched.*launched once more")
 
 
 class FollowTest(unittest.TestCase):
@@ -249,14 +290,14 @@ def syslog(seq: int, pid: int, text: str) -> str:
     return json.dumps({"seq": seq, "src": "syslog", "text": text, "data": {"pid": pid}}) + "\n"
 
 
-class FakePhone:
+class FakePhone(iosdrive.Phone):
     """Launches pid 7 at seq 0; its capture is `events`."""
     subsystem = "dev.dine.Dine"
 
     def __init__(self, events: Path, alive: bool = True):
         self.events, self.is_alive, self.launches = events, alive, 0
 
-    def launch(self, control, env):
+    def launch(self, control, env, note):
         self.launches += 1
         return 7, 0
 
@@ -302,20 +343,36 @@ class RunTest(unittest.TestCase):
         def refuse(line, timeout=10):
             raise CmdError("dev/x.jar isn't in the bundle")
         run, phone = self.run_with("", control=refuse)
-        self.assertEqual(run.error, "dev/x.jar isn't in the bundle")
+        self.assertEqual(run.error, "the control refused it: dev/x.jar isn't in the bundle")
         self.assertEqual(phone.launches, 1)
 
-    def test_no_answer_relaunches_once_then_aborts(self):
-        def down(line, timeout=10):
-            raise iosdrive.Down("nothing")
+    def test_an_unsent_request_relaunches_once_then_aborts(self):
+        def unsent(line, timeout=10):
+            raise iosdrive.Unsent("no usbmux connection")
         with tempfile.TemporaryDirectory() as d:
             events = Path(d) / "events.jsonl"
             events.write_text("")
             phone = FakePhone(events)
-            with mock.patch.object(iosdrive.Run, "control", staticmethod(down)), \
-                    self.assertRaisesRegex(iosdrive.Abort, "took no `art` twice"):
+            phone.out = lambda text: None
+            with mock.patch.object(iosdrive.Run, "control", staticmethod(unsent)), \
+                    self.assertRaisesRegex(iosdrive.Abort, "never got its first request: .*, twice"):
                 iosdrive.Run(phone, "art {}", Path(d) / "log")
         self.assertEqual(phone.launches, 2)
+
+    def test_a_dine_that_died_before_its_unsent_request_isnt_launched_again(self):
+        def unsent(line, timeout=10):
+            raise iosdrive.Unsent("no usbmux connection")
+        with mock.patch.object(iosdrive.Run, "GONE_GRACE", 0):
+            run, phone = self.run_with("", control=unsent, alive=False)
+        self.assertEqual((run.error, phone.launches), ("Dine pid 7 died before its first request", 1))
+
+    def test_a_dine_that_doesnt_answer_the_request_fails_with_its_lines(self):
+        def down(line, timeout=10):
+            raise iosdrive.Down("nothing")
+        with mock.patch.object(iosdrive.Run, "GONE_GRACE", 0.3):
+            run, phone = self.run_with(syslog(1, 7, "Notice dev.dine.Dine/art: last words"), control=down)
+        self.assertEqual((run.error, phone.launches), ("nothing", 1))
+        self.assertEqual(run.snapshot(), [("art", "last words")])
 
     def test_a_request_without_a_reply_leaves_the_stacks_beside_the_log(self):
         def control(line, timeout=10):
@@ -332,7 +389,7 @@ class RunTest(unittest.TestCase):
 
     def test_a_failed_launch_closes_the_log(self):
         class NoLaunch(FakePhone):
-            def launch(self, control, env):
+            def launch(self, control, env, note):
                 raise iosdrive.Abort("two launches failed")
         made = []
 

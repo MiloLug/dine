@@ -115,7 +115,7 @@ def run_app_ios(name: str, app: dict, work: Path, phone: "iosdrive.Phone") -> tu
     run = iosdrive.Run(phone, iosdrive.start_line(f"dev/{app['apk']}", app["activity"], name), log)
     try:
         if run.error:
-            return name, "fail", f"the control refused it: {run.error} (log: {log})"
+            return name, "fail", f"{run.error} (log: {log})"
         wanted = markers(app, IOS)
         deadline, settled, running, checked, gone = time.monotonic() + TIMEOUT, None, True, 0.0, None
         text = ""

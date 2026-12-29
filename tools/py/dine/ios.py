@@ -398,9 +398,10 @@ DEV_MARKERS = {
               "control: listening on 127.0.0.1:",   # Sources/Dine/Dev/DevControl.swift
               "nav: surface ",          # Navigation.swift's #if DEBUG
               "DINE_STUCK_LIMIT",       # DineWindows.swift's
-              "DINE_TEST_PREFIX",       # DevControl.swift's
+              "DINE_TEST_PREFIX", "DINE_NO_VM",   # DevControl.swift's
               "DINE_HOLD_VM", "DINE_FAIL_VM",   # artbridge's dev.cpp
               "ATL_DIALOG_ANSWERS", "ATL_DUMP_VIEWTREE", "ATL_TEST_MEDIA_SINK",
+              "ATL_WATCH_LIMITS", "ATL_WATCH_LOG", "ATL_HOLD_START", "ATL_FAIL\0",   # \0: not a part of ATL_FAILURE
               "ATL_TEST_EXTRACTOR_INTERRUPTS", "ATL_TEST_EXTRACTOR_TRIES", "ATL_TEST_PLAYER_STALL_MS",
               "ATL_TEST_PLAYER_PAUSES_MS",
               "Java_android_atl_ATLTestHooks_"),  # ATL's test_hooks

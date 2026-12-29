@@ -379,6 +379,12 @@ SCENARIOS = {
             Step("one window", control="windows", says=codes("D03")),
             Step("Close", tap="Close", ok=("window: none open",), ui=("Add App",), timeout=QUICK),
         ], needs_clean=True, env={"DINE_HOLD_VM": "15", "DINE_FAIL_VM": "setup"}, fatal=NO_VM),
+        Scenario("no-thread", [
+            VM,
+            Step("English", control=window("override", language="en")),
+            Step("an app", control=start("widgets", "TextActivity", "text"), ok=("window: open A10 ", "nav: app ended text 1"), timeout=QUICK),
+            Step("Close", tap="Close", ok=("window: none open",), ui=("Add App",), timeout=QUICK),
+        ], needs_clean=True, env={"DINE_FAIL_VM": "app-thread"}, fatal=(r"atl: app failed: A10 ",)),
         # a failure on a thread of no app, before any app
         Scenario("outside-early", [
             VM,
@@ -481,11 +487,13 @@ def logged(patterns: tuple[str, ...], since: int) -> str | None:
     return None
 
 
-def fatal_problem(since: int, own: tuple[str, ...]) -> str | None:
-    """The first line of FATAL's kinds after `since` that isn't one of `own`, else one of `own` that didn't come."""
+def fatal_problem(since: int, pid: int, own: tuple[str, ...]) -> str | None:
+    """The first line of FATAL's kinds that `pid` logged after `since` and that isn't one of `own`, else one of `own` that didn't come."""
     any_of = "|".join(f"(?:{p})" for p in FATAL)
-    text = client.call("log", {"op": "grep", "pattern": any_of, "since": since, "src": ["syslog"], "text": True, "n": 1000}, max_lines=1001)["text"]
-    lines = [line for line in text.splitlines()[1:] if re.search(any_of, line, re.I)]
+    resp = client.call("log", {"op": "grep", "pattern": any_of, "since": since, "src": ["syslog"], "pid": pid, "text": True, "n": 1000}, max_lines=1001)
+    if resp["code"]:
+        return f"no look at the log: {resp['text']}"
+    lines = [line for line in resp["text"].splitlines()[1:] if re.search(any_of, line, re.I)]
     for line in lines:
         if not any(re.search(p, line) for p in own):
             return f"{next(p for p in FATAL if re.search(p, line, re.I))!r}: {line}"
@@ -550,13 +558,15 @@ def _run(app: str, names: list[str], relaunch: Callable[[dict[str, str]], int], 
     for sc in chosen:
         if pid is None or (sc.needs_clean and ran) or sc.env != env:
             t = time.monotonic()
+            start = client.call("status")["cursor"]   # what goes wrong as Dine opens is this scenario's
             pid, ran, env = relaunch(sc.env), False, sc.env
             resp = client.call("wait", {"log_re": [STARTUP[app]], "since": "mark"}, timeout=30)
             if resp["code"]:
                 out(f"relaunch: FAILED waiting for {STARTUP[app]!r}\n{resp['text']}")
                 return 1
             out(f"relaunched {app} pid {pid} ({time.monotonic() - t:.1f} s)")
-        start = client.call("status")["cursor"]
+        else:
+            start = client.call("status")["cursor"]
         carried: tuple[Step, int] | None = None  # the last step's forbidden lines, from its start
         for st in sc.steps:
             t = time.monotonic()
@@ -642,7 +652,7 @@ def _run(app: str, names: list[str], relaunch: Callable[[dict[str, str]], int], 
                 return 1
             carried = (st, step_start) if st.fail else None
             out(f"{sc.name}: {st.title}: ok ({time.monotonic() - t:.1f} s)")
-        problem = fatal_problem(start, sc.fatal)
+        problem = fatal_problem(start, pid, sc.fatal)
         if sc.quits:
             if not gone(app, pid):
                 problem = f"{app} pid {pid} still runs"

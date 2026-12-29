@@ -27,6 +27,7 @@ STACKS_S = 30
 LET_GO_S = 90   # an attach that was given up may still end in the server, and holds Dine then
 TEST_ENV = {"DINE_TEST_PREFIX": "1"}   # no installs and no app data at each launch, and a person's own stay
 READY_S = 30   # from the launch until the control answers: the launcher's first appearance
+ALIVE_EVERY = 2   # s between process-list checks while nothing answers
 
 
 class Down(Exception):
@@ -39,6 +40,15 @@ class Unsent(Down):
 
 class NoReply(Down):
     """The connection opened and no reply came in time: Dine's main thread may stand still."""
+
+
+class Dead(DineError):
+    """The launched Dine died, or stood still with a link that works: the row fails with what it logged, since another
+    launch would hide it. `silent`: it still runs, and nobody took its stacks."""
+
+    def __init__(self, pid: int, after: int, problem: str, silent: bool = False):
+        super().__init__(problem)
+        self.pid, self.after, self.silent = pid, after, silent
 
 
 class Abort(DineError):
@@ -149,12 +159,14 @@ class Phone:
     """A run's hold on the phone: the debug server's ios session, started when none runs, and its syslog
     capture, which the rows read from the session's events.jsonl."""
 
-    def __init__(self, out: Callable[[str], None] = print):
+    out: Callable[[str], None] = staticmethod(print)
+
+    def __init__(self):
         try:
             st = client.call("status", timeout=10)
         except client.NotRunning:
-            out("starting the debug server for the syslog (tools/dine dbg start-server; its lldb check can take "
-                "minutes after an update)")
+            self.out("starting the debug server for the syslog (tools/dine dbg start-server; its lldb check can take "
+                     "minutes after an update)")
             code, text = client.start_server("ios", APP, 900)
             if code:
                 raise Abort(text)
@@ -172,26 +184,84 @@ class Phone:
         self.events = Path(client.call("log", {"op": "path"})["text"].splitlines()[0]) / "events.jsonl"
         self.subsystem = ios.bundle_base(APP)
 
-    def launch(self, control: Callable[..., dict] = control, env: dict[str, str] | None = None) -> tuple[int, int]:
-        """A fresh Dine (one VM per process), with `env` in its environment, whose control answers: its pid,
-        and the seq its lines come after. Once more on a failure (a launch the phone refuses, a process without the control)."""
+    def launch(self, control: Callable[..., dict] = control, env: dict[str, str] | None = None,
+               note: Callable[[str], None] = lambda text: None) -> tuple[int, int]:
+        """A fresh Dine (one VM per process), with `env` in its environment, whose control answers: its pid, and the
+        seq its lines come after. Once more when the phone refuses the launch or its link gives no connection; Dead for a
+        Dine that dies or doesn't answer."""
         problem = None
-        for _ in range(2):
+        for attempt in (1, 2):
+            if problem:
+                self.again(note, problem)
             after = client.call("status", timeout=10)["cursor"]
             try:
                 pid = client.launch(APP, env={**TEST_ENV, **(env or {})})
             except DineError as e:
                 problem = str(e)
                 continue
-            deadline = time.monotonic() + READY_S
-            while time.monotonic() < deadline:
+            started = checked = time.monotonic()
+            silent = False
+            while True:
                 try:
                     control("ping", 2)
                     return pid, after
                 except Down as e:
-                    problem = f"Dine pid {pid} launched, but its control didn't answer within {READY_S} s: {e}"
-                    time.sleep(0.2)
+                    last = e
+                now = time.monotonic()
+                # the link worked, so a stall of it later excuses nothing; a Dine that just opens refuses at first
+                silent = silent or isinstance(last, NoReply) or not isinstance(last, Unsent) and now - started >= READY_S / 2
+                if now - checked >= ALIVE_EVERY or now - started >= READY_S:
+                    checked = now
+                    if self.dead(pid):
+                        raise Dead(pid, after, f"Dine pid {pid} died before its control answered")
+                if now - started >= READY_S:
+                    break
+                time.sleep(0.2)
+            problem = f"Dine pid {pid} launched, but its control didn't answer within {READY_S} s: {last}"
+            if silent or not isinstance(last, Unsent):
+                raise Dead(pid, after, problem, silent=True)
+            problem += self.unsure(pid)
         raise Abort(f"two launches failed; the last: {problem}")
+
+    def start(self, control: Callable[..., dict], env: dict[str, str] | None, note: Callable[[str], None],
+              request: Callable[[int], None]) -> tuple[int, int]:
+        """`launch`, and the first request to that Dine, by its pid. Once more when the link lets it through to none
+        (:=bug-tracker::TOOL-13=:); Dead when Dine doesn't answer it."""
+        for attempt in (1, 2):
+            pid, after = self.launch(control, env, note)
+            note(f"# Dine pid {pid}")
+            try:
+                request(pid)
+                return pid, after
+            except Unsent as e:
+                if self.dead(pid):
+                    raise Dead(pid, after, f"Dine pid {pid} died before its first request") from None
+                problem = f"Dine pid {pid} never got its first request: {e}{self.unsure(pid)}"
+            except Down as e:
+                raise Dead(pid, after, str(e)) from None
+            if attempt == 1:
+                self.again(note, problem)
+        raise Abort(f"{problem}, twice: the phone's link is down")
+
+    def again(self, note: Callable[[str], None], problem: str) -> None:
+        """Says in the row's log and in the suite's output that Dine is launched once more."""
+        note(f"# {problem}; launched once more")
+        self.out(f"Dine is launched once more: {problem}")
+
+    def dead(self, pid: int) -> bool:
+        """Whether the phone says that it is gone; False as well while its link is down."""
+        try:
+            return not self.alive(pid)
+        except Abort:
+            return False
+
+    def unsure(self, pid: int) -> str:
+        """What a message adds when the phone doesn't say whether that Dine runs."""
+        try:
+            self.alive(pid)
+            return ""
+        except Abort:
+            return "; the phone doesn't say whether it still runs"
 
     def alive(self, pid: int) -> bool:
         return any(p["pid"] == pid for p in _dvt("process list", ios.processes, APP))
@@ -232,10 +302,10 @@ class Phone:
 
 class Run:
     """A fresh Dine that took one control request, and the lines it logs from then on: a suite's test
-    with no scenario (runtime, toolchain, apps). `env` is its launch's. `error` holds an error reply; no answer
-    relaunches once."""
+    with no scenario (runtime, toolchain, apps). `env` is its launch's. `error` says why the request ran nothing: an error
+    reply, or a Dine that died or stood still."""
 
-    ALIVE_EVERY = 2   # s between process-list checks while a wait sees nothing
+    ALIVE_EVERY = ALIVE_EVERY
     GONE_GRACE = 1   # s for a gone Dine's last lines to reach the capture
     control = staticmethod(control)
 
@@ -256,22 +326,25 @@ class Run:
             raise
         self._reader = threading.Thread(target=self._read, args=(after,), daemon=True)
         self._reader.start()
+        if self.error:
+            time.sleep(self.GONE_GRACE)   # its last lines go to the log
 
     def _launch(self, line: str) -> int:
         """The seq the request's Dine logs after."""
-        for attempt in (1, 2):
-            self.pid, after = self.phone.launch(self.control, self._env)
-            self.note(f"# Dine pid {self.pid}")
+        def request(pid: int) -> None:
+            self.pid = pid
             try:
                 self.request(line)
-                return after
             except CmdError as e:
-                self.error = str(e)
-                return after
-            except Down as e:
-                self.note(f"# {e}")
-                if attempt == 2:
-                    raise Abort(f"Dine pid {self.pid} took no `{line.split(' ', 1)[0]}` twice: {e}") from None
+                self.error = f"the control refused it: {e}"
+        try:
+            self.pid, after = self.phone.start(self.control, self._env, self.note, request)
+        except Dead as e:
+            self.pid, after, self.error = e.pid, e.after, str(e)
+            self.note(f"# {e}")
+            if e.silent:
+                self._stacks()
+        return after
 
     def note(self, text: str) -> None:
         with self._cond:

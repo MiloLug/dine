@@ -227,7 +227,7 @@ class Server:
         return out.text, out.code
 
     def cmd_log(self, timeout, op="tail", n=40, src=(), since=None, pattern=None, context=0, seq=None,
-                app=False, text=False):
+                app=False, text=False, pid=None):
         srcs = tuple(src) or (None if op == "show" else DEFAULT_SRCS)
         if op == "path":
             return "\n".join([str(self.dir)] + [f"  {path_for(self.dir, s)}" for s in
@@ -241,6 +241,8 @@ class Server:
         evs = self.store.select(self.run_start if since is None else int(since), srcs)
         if app:
             evs = [e for e in evs if e["src"] != "syslog" or self.target.is_app_line(e["text"])]
+        if pid is not None:
+            evs = [e for e in evs if e["src"] != "syslog" or (e.get("data") or {}).get("pid") == pid]
         heads = [f"since launch #{self.run_start + 1} (--from 0: whole session)"] if scoped else []
         if op == "grep":
             rx = re.compile(pattern or "", re.I)

@@ -253,7 +253,11 @@ class IosSession:
         self._ls: dict = {"labels": [], "values": [], "frames": []}
         self._screen: tuple[float, float] | None = None
         try:
-            after = self._launch(sc.start)
+            try:
+                after = self._launch(sc.start)
+            except iosdrive.Dead as e:
+                self._keep_last_lines(e)
+                raise Failed(str(e)) from None
         except BaseException:
             with self._lock:
                 self._log.close()
@@ -262,22 +266,28 @@ class IosSession:
         self._reader.start()
 
     def _launch(self, start: Start) -> int:
-        """A fresh Dine with the row's APK started: the seq its lines come after. No answer to the start
-        relaunches once, as a failed launch does (:=bug-tracker::TOOL-13=:); an error reply fails the row.
-        The variables come with the launch: the VM reads some before an app starts."""
+        """A fresh Dine with the row's APK started: the seq its lines come after. The variables come with the launch: the
+        VM reads some before an app starts."""
         env = dict(start.env)
         if "DINE_TEST_SCENARIO" in env:
             env["DINE_TEST_FIXTURES"] = str(Path(start.apk.bundled).parent)
-        for attempt in (1, 2):
-            self.pid, after = self.phone.launch(self.control, env)
-            self.note(f"# Dine pid {self.pid}")
-            try:
-                self._start(start.apk, start.activity, None, quiet=True)
-                return after
-            except iosdrive.Down as e:
-                self.note(f"# {e}")
-                if attempt == 2:
-                    raise iosdrive.Abort(f"Dine pid {self.pid} took no `start` twice: {e}") from None
+
+        def request(pid: int) -> None:
+            self.pid = pid
+            self._start(start.apk, start.activity, None, quiet=True)
+        self.pid, after = self.phone.start(self.control, env, self.note, request)
+        return after
+
+    def _keep_last_lines(self, dead: iosdrive.Dead) -> None:
+        self.pid = dead.pid
+        self.note(f"# {dead}")
+        if dead.silent:
+            self._stacks()
+        reader = threading.Thread(target=self._read, args=(dead.after,), daemon=True)
+        reader.start()
+        time.sleep(iosdrive.Run.GONE_GRACE)
+        self._stopped.set()
+        reader.join(1)
 
     def note(self, text: str) -> None:
         with self._lock:
@@ -336,7 +346,7 @@ class IosSession:
         return self._control(iosdrive.start_line(apk.bundled, activity, title), quiet=quiet)
 
     def _control(self, line: str, timeout: float = 10, quiet: bool = False) -> dict:
-        """quiet: no answer raises Down, for the caller to relaunch."""
+        """quiet: no answer raises Down, for iosdrive.Phone.start."""
         self.note(f"> control {line}")
         reply = self._ask(line, timeout, quiet)
         self.note(f"< {json.dumps(reply)}")
