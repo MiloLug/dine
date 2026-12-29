@@ -3,8 +3,8 @@
 # Build the dev build's bundle payload from its sources and stage it in out/ios/dev (bundled as
 # dev/): uidrive's agent dylib, ATL's test APKs, the third-party APKs AtlView has tiles for, the
 # runtime suite's authored jars, the speed probe's jar, ART's junit boot jars, and the package
-# suite's installer app with the APK it installs (dev/package/). Needs the Linux builds, whose jars
-# the APKs compile against.
+# suite's installer app with the APK it installs (dev/package/), and the framework suite's test APKs
+# (dev/app-code/) with ATL's test runner. Needs the Linux builds, whose jars the APKs compile against.
 # DINE_RELEASE=1 leaves it empty.
 set -euo pipefail
 
@@ -60,5 +60,8 @@ done
 jars+=("$ROOT/out/probes/speed/speed.jar")
 python3 "$HARNESS/package.py" --build
 package=("$ROOT"/out/tests/package/apks/{driver,ext}.apk)
+python3 "$HARNESS/framework.py" --build
 install -m644 -t "$DEV" "${real[@]}" "${apks[@]}" "${jars[@]}"
 install -m644 -D -t "$DEV/package" "${package[@]}"
+install -m644 -D -t "$DEV/app-code" "$ROOT"/out/tests/framework/apks-ios/*.apk
+install -m644 "$ROOT/out/linux/build/dine-atl/test_runner.jar" "$DEV/test_runner.jar"

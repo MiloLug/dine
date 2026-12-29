@@ -318,7 +318,7 @@ def check_atl_build() -> None:
     from . import linux   # not at the top: the debug server imports this module, and linux.py is the client's
     # of the Linux build iOS takes the jars, the JNI headers their javac writes and jni_calls.{h,c}
     linux.require_fresh(paths.ATL_GTK_BUILD, "tools/dine linux build atl, then " + want,
-                        "api-impl.jar", "gstub.jar", "ghax.jar", "jni_calls.h", default=False)
+                        "api-impl.jar", "gstub.jar", "ghax.jar", "jni_calls.h", "test_runner.jar", default=False)
     linux.require_fresh(build_dir, want)
     jars = Path(paths.env("DINE_LINUX_PREFIX")) / "lib/java/dex/android_translation_layer"
     if problem := atl_jars_problem(jars, paths.OUT / "ios/share/atl"):
@@ -341,6 +341,7 @@ def install_fingerprint(app: str) -> str:
              # the dev payload's; the goldens beside them aren't bundled
              atl_tests / "interpreter/apks",
              atl_tests / "package/fixtures", atl_tests / "package/keys",
+             *(p for p in sorted(atl_tests.glob("framework/*")) if p.name != "expectations"),
              paths.ROOT / "dine-art/tests/runtime/authored",
              paths.ROOT / "dine-art/tests/runtime/corpus.toml",   # its [ios] list: the bundled jars
              *(paths.ROOT / "tests/probes/speed" / name for name in ("Speed.java", "natives.cc", "build.sh")),
@@ -399,6 +400,9 @@ DEV_MARKERS = {
               "nav: surface ",          # Navigation.swift's #if DEBUG
               "DINE_STUCK_LIMIT",       # DineWindows.swift's
               "DINE_TEST_PREFIX", "DINE_NO_VM",   # DevControl.swift's
+              "usage: instrument {",                       # DevControl.swift's
+              "atl instrument with ", "artbridge: mark ",   # artbridge's dev.cpp: the instrument call, the mark
+              "/dev/test_runner.jar", "vm-output.log",     # and the jar and the output file it names
               "DINE_HOLD_VM", "DINE_FAIL_VM",   # artbridge's dev.cpp
               "ATL_DIALOG_ANSWERS", "ATL_DUMP_VIEWTREE", "ATL_TEST_MEDIA_SINK",
               "ATL_WATCH_LIMITS", "ATL_WATCH_LOG", "ATL_HOLD_START", "ATL_FAIL\0",   # \0: not a part of ATL_FAILURE

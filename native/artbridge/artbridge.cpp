@@ -44,6 +44,7 @@ os_log_t OutputLog() {
 }
 
 void EmitLines(std::string &pending, const char *data, size_t size) {
+  DevOutput(data, size);
   pending.append(data, size);
   for (size_t nl; (nl = pending.find('\n')) != std::string::npos; pending.erase(0, nl + 1)) {
     os_log(OutputLog(), "%{public}s", pending.substr(0, nl).c_str());
@@ -87,6 +88,7 @@ void RedirectOutput() {
   dup2(fds[1], STDERR_FILENO);
   close(fds[1]);
   gOutput = fds[0];
+  DevOutputOpens();
   setvbuf(stdout, nullptr, _IOLBF, 0);
   pthread_t thread;
   pthread_create(&thread, nullptr, Relay, nullptr);
@@ -201,11 +203,11 @@ namespace {
 
 // written before the VM's thread starts, constant afterwards
 struct AtlFiles {
-  std::string resource_dir, cache_dir, api_impl, framework_res;
+  std::string resource_dir, cache_dir, api_impl, framework_res, instrumentation_jar;
 } gFiles;
 
 struct AtlRun {
-  std::string apk, activity;
+  std::string apk, activity, runner;
   dine_atl_window window;
   atl_app *app;
 };
@@ -214,6 +216,7 @@ atl_embedded_config Config(const dine_atl_window &window) {
   return {
       .api_impl_jar = gFiles.api_impl.c_str(),
       .framework_res_apk = gFiles.framework_res.c_str(),
+      .instrumentation_jar = gFiles.instrumentation_jar.empty() ? nullptr : gFiles.instrumentation_jar.c_str(),
       .window_width = window.width,
       .window_height = window.height,
       .density_dpi = window.density_dpi,
@@ -295,6 +298,7 @@ void *AtlAppThread(void *arg) {
   atl_embedded_config config = Config(run->window);
   config.apk = run->apk.c_str();
   config.activity = run->activity.empty() ? nullptr : run->activity.c_str();
+  config.instrumentation = run->runner.empty() ? nullptr : run->runner.c_str();
   config.surface = run->window.view;
   config.app = run->app;
   int rc = atl_embedded_main(env, &config);  // its listener hears of the end
@@ -305,6 +309,23 @@ void *AtlAppThread(void *arg) {
 }
 
 }  // namespace
+
+int StartAtlApp(const char *apk, const char *activity, const char *runner, const dine_atl_window &window, atl_app *app) {
+  {
+    std::lock_guard<std::mutex> lock(gLock);
+    if (gAtl == Atl::kNone) {
+      os_log_error(Log(), "atl: this process's VM isn't ATL's: relaunch Dine");
+      return -1;
+    }
+  }
+  auto *run = new AtlRun{apk, activity ? activity : "", runner ? runner : "", window, app};
+  if (DevAtlFails("app-thread") || !StartVmThread(AtlAppThread, run)) {
+    delete run;
+    atl_embedded_start_failed(app, "it gets no thread");
+  }
+  return 0;
+}
+
 }  // namespace dine
 
 atl_app *dine_atl_app_new(const atl_embedded_listener *listener) { return atl_embedded_app_new(listener); }
@@ -332,23 +353,11 @@ void dine_atl_open(const char *resource_dir, const char *atl_dir, const char *pr
   if (!resource_dir || !atl_dir || !cache_dir) {
     return NoVm(!resource_dir ? "Dine's bundle has no art/" : !atl_dir ? "Dine's bundle has no atl/" : "iOS gives no Caches directory");
   }
-  gFiles = {resource_dir, cache_dir, std::string(atl_dir) + "/api-impl.jar", std::string(atl_dir) + "/framework-res.apk"};
+  gFiles = {resource_dir, cache_dir, std::string(atl_dir) + "/api-impl.jar", std::string(atl_dir) + "/framework-res.apk",
+            DevInstrumentationJar(resource_dir)};
   if (!StartVmThread(AtlVmThread, nullptr)) NoVm("the VM gets no thread");
 }
 
 int dine_atl_run(const char *apk, const char *activity, const dine_atl_window *window, atl_app *app) {
-  using namespace dine;
-  {
-    std::lock_guard<std::mutex> lock(gLock);
-    if (gAtl == Atl::kNone) {
-      os_log_error(Log(), "atl: this process's VM isn't ATL's: relaunch Dine");
-      return -1;
-    }
-  }
-  auto *run = new AtlRun{apk, activity ? activity : "", *window, app};
-  if (DevAtlFails("app-thread") || !StartVmThread(AtlAppThread, run)) {
-    delete run;
-    atl_embedded_start_failed(app, "it gets no thread");
-  }
-  return 0;
+  return dine::StartAtlApp(apk, activity, nullptr, *window, app);
 }

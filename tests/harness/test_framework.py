@@ -1,7 +1,13 @@
 # SPDX-License-Identifier: MIT
+import sys
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 import framework
+import instrument
+from dine import iosdrive
 from framework import parse
 
 BLOCK = """INSTRUMENTATION_STATUS: class=a.B
@@ -100,6 +106,63 @@ class OneVmTest(unittest.TestCase):
     def test_missing_app(self):
         run = parse(block("t1", 1) + END, "b")
         self.assertIn("no INSTRUMENTATION_CODE: -1", run.problems)
+
+
+class MainTest(unittest.TestCase):
+    def setUp(self):
+        d = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        for name in ("one", "two"):
+            (d / "suites" / name).mkdir(parents=True)
+            (d / "suites" / name / "AndroidManifest.xml").write_text(f'<manifest package="p.{name}"/>')
+        (d / "gtk").mkdir()
+        (d / "gtk/test_runner.jar").write_text("")
+        self.out = d / "out"
+        self.built = []
+        for target, value in (("SUITES", d / "suites"), ("OUT", self.out),
+                              ("GTK", framework.Build(d / "gtk", d / "gtk.json", 1))):
+            self.enterContext(mock.patch.object(framework, target, value))
+        self.enterContext(mock.patch.object(framework.apk, "build", self.build_apk))
+
+    def build_apk(self, suite, out, classpath, atl):
+        self.built.append((suite.name, out, atl.name))
+
+    def main(self, *args):
+        with mock.patch.object(sys, "argv", ["framework.py", *args]):
+            return framework.main()
+
+    def test_build_makes_the_phones_apks_and_runs_nothing(self):
+        stale = self.out / "apks-ios/gone.apk"
+        stale.parent.mkdir(parents=True)
+        stale.write_text("")
+        with mock.patch.object(framework, "run_suite", side_effect=AssertionError):
+            self.assertEqual(0, self.main("--build"))
+        self.assertEqual([("one", self.out / "apks-ios/one.apk", "gtk"), ("two", self.out / "apks-ios/two.apk", "gtk")],
+                         sorted(self.built))
+        self.assertFalse(stale.exists())
+
+    def test_ios_runs_on_the_phone(self):
+        for other in ("--gtk", "--one-vm"):
+            with self.subTest(other=other), self.assertRaisesRegex(SystemExit, "--ios"):
+                self.main("--ios", other)
+
+    def test_ios_grades_the_phones_runs_against_its_expectations(self):
+        done = [("one", framework.Run({"a.B#t": "pass"}), "pass"), ("two", framework.Run({"a.C#t": "fail"}, ["x"]), "fail")]
+        with mock.patch.object(instrument, "run_suites", return_value=done) as run_suites, \
+                mock.patch.object(iosdrive, "Phone") as phone, \
+                mock.patch.object(framework.expect, "settle", return_value=(framework.expect.Comparison(), 1)) as settle:
+            self.assertEqual(1, self.main("--ios", "-f", "o"))
+        self.assertEqual(["one", "two"], [s.name for s in run_suites.call_args.args[0]])
+        results, path = settle.call_args.args
+        self.assertEqual({"suite:one": "pass", "suite:two": "fail", "a.B#t": "pass", "a.C#t": "fail"}, results)
+        self.assertEqual("ios-arm64-uikit.json", path.name)
+        phone.return_value.end.assert_called_once()
+        self.assertEqual([], self.built)
+
+    def test_ios_abort_grades_nothing(self):
+        with mock.patch.object(instrument, "run_suites", side_effect=iosdrive.Abort("no phone")), \
+                mock.patch.object(iosdrive, "Phone"), mock.patch.object(framework.expect, "settle") as settle:
+            self.assertEqual(2, self.main("--ios"))
+        settle.assert_not_called()
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 """tools/dine test framework: android.* JUnit3 suites run in-VM on the headless ATL build, or with
 --gtk on the gtk build (needs a display); --one-vm runs them side by side in one VM of the one-process
-headless build.
+headless build; --ios runs them in Dine on the phone (instrument.py).
 
 Each dine-atl/tests/framework/<suite>/ is a test APK; the runner finds its TestCases in the dex.
 Results are `<Class>#<test>` plus `suite:<name>` for the run itself (and `suite:one-vm` for the
@@ -12,6 +12,7 @@ shared VM); each build has its own expectations file.
 import argparse
 import os
 import re
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -20,7 +21,7 @@ from pathlib import Path
 import apk
 import expect
 from common import JOBS, PREFIX, ROOT, new_run_dir, parallel, run, stop_on_signals
-from dine import gtkdrive
+from dine import gtkdrive, iosdrive
 
 SUITES = ROOT / "dine-atl/tests/framework"
 OUT = ROOT / "out/tests/framework"
@@ -59,6 +60,7 @@ HEADLESS = Build(ROOT / "out/linux/build/dine-atl-headless", SUITES / "expectati
 ONE_PROCESS = Build(ROOT / "out/linux/build/dine-atl-headless-one", HEADLESS.expectations, JOBS, "one-process", HEADLESS.dir)
 # one suite at a time: their windows share the display
 GTK = Build(ROOT / "out/linux/build/dine-atl", SUITES / "expectations/linux-x86_64-gtk.json", 1)
+IOS_EXPECTATIONS = "expectations/ios-arm64-uikit.json"
 
 
 @dataclass
@@ -195,12 +197,69 @@ def run_one_vm(suites: list[Path], work: Path, build: Build) -> tuple[dict[str, 
     return runs, shared, status or ("fail" if shared.problems else "pass")
 
 
+def build_for_phone(suites: list[Path], clean: bool) -> int:
+    """The APKs that Dine's dev build bundles, against the gtk build like the others it bundles."""
+    out = OUT / "apks-ios"
+    if clean:
+        shutil.rmtree(out, ignore_errors=True)   # build-ios-dev.sh bundles whatever is there
+
+    def build(suite: Path) -> str | None:
+        try:
+            apk.build(suite, out / f"{suite.name}.apk", GTK.classpath(), atl=GTK.java_dir)
+        except (subprocess.CalledProcessError, SystemExit) as e:
+            return f"{suite.name}: APK build failed: {e}"
+        return None
+
+    errors = [e for e in parallel(build, suites, JOBS, "framework APKs") if e]
+    for error in errors:
+        print(error, file=sys.stderr)
+    return 1 if errors else 0
+
+
+def run_on_phone(suites: list[Path], runs: Path, a: argparse.Namespace) -> int:
+    import instrument   # it imports this module
+    phone = None
+    try:
+        phone = iosdrive.Phone()
+        done = instrument.run_suites(suites, runs, phone)
+    except iosdrive.Abort as e:
+        print(f"framework (ios): stopped, nothing graded: {e}", file=sys.stderr)
+        return 2
+    finally:
+        if phone:
+            try:
+                phone.end()
+            except iosdrive.Abort as e:   # raised here, it would replace the run's own end
+                print(f"framework (ios): Dine may still run: {e}", file=sys.stderr)
+    results: dict[str, str] = {}
+    for name, result, status in sorted(done, key=lambda d: d[0]):
+        results[f"suite:{name}"] = status
+        results.update(result.tests)
+        for problem in result.problems:
+            print(f"{name}: {problem} (log: {runs if name == instrument.SHARED else runs / name})")
+    return settle(results, SUITES / IOS_EXPECTATIONS, a, " (ios)", len(suites), runs)
+
+
+def settle(results: dict[str, str], expectations: Path, a: argparse.Namespace, label: str, n_suites: int,
+           runs: Path) -> int:
+    passed = sum(s == "pass" for n, s in results.items() if not n.startswith("suite:"))
+    n_suite_rows = sum(n.startswith("suite:") for n in results)
+    c, rc = expect.settle(results, expectations, whole=not a.filter, record=a.update_expectations,
+                          new_reason="new failure", listed=lambda name: not name.startswith("suite:"))
+    print(f"framework{label}: {n_suites} suites, {passed}/{len(results) - n_suite_rows} tests pass, "
+          f"{len(c.expected_failures)} expected failures → {runs}")
+    return rc
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0], allow_abbrev=False)
     p.add_argument("-f", "--filter", help="regex on suite names")
     p.add_argument("--gtk", action="store_true", help="run on the gtk build (needs a display; tools/dine test "
                                                         "framework --gtk gives it a hidden one)")
     p.add_argument("--one-vm", action="store_true", help="run the suites side by side in one VM of the one-process headless build")
+    p.add_argument("--ios", action="store_true", help="run in Dine on the phone, its suites as instrumented apps of one "
+                                                       "Dine (its dev build, after tools/dine ios run)")
+    p.add_argument("--build", action="store_true", help="build the APKs that Dine's dev build bundles and run nothing")
     p.add_argument("--update-expectations", action="store_true",
                    help="drop the entries of tests that pass now and list the tests that ran; refused while "
                         "a regression stands")
@@ -208,10 +267,14 @@ def main() -> int:
 
     if a.one_vm and a.gtk:
         sys.exit("--one-vm runs on the one-process headless build: gtk runs one app per process")
-    build = GTK if a.gtk else ONE_PROCESS if a.one_vm else HEADLESS
+    if a.ios and (a.gtk or a.one_vm):
+        sys.exit("--ios runs on the phone: without --gtk and --one-vm")
+    build = GTK if a.gtk or a.build or a.ios else ONE_PROCESS if a.one_vm else HEADLESS
     if a.gtk and not (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
         sys.exit("--gtk needs a display: run it as tools/dine test framework --gtk")
-    for f in (build.dir / "android-translation-layer", build.dir / "test_runner.jar"):
+    needed = () if a.ios else (build.dir / "test_runner.jar",) if a.build else (
+        build.dir / "android-translation-layer", build.dir / "test_runner.jar")
+    for f in needed:
         if not f.exists():
             sys.exit(f"missing {f}: run tools/dine linux build")
     suites = sorted(d for d in SUITES.iterdir() if (d / "AndroidManifest.xml").exists())
@@ -220,7 +283,11 @@ def main() -> int:
     if not suites:
         sys.exit(f"no suite in {SUITES} matches")
     stop_on_signals()
+    if a.build:
+        return build_for_phone(suites, clean=not a.filter)
     runs = new_run_dir(OUT / "runs")
+    if a.ios:
+        return run_on_phone(suites, runs, a)
     results: dict[str, str] = {}
     if a.one_vm:
         by_suite, shared, status = run_one_vm(suites, runs / "one-vm", build)
@@ -236,13 +303,7 @@ def main() -> int:
         results.update(result.tests)
         for problem in result.problems:
             print(f"{name}: {problem} (log: {runs / ('one-vm' if a.one_vm else name)})")
-    passed = sum(s == "pass" for n, s in results.items() if not n.startswith("suite:"))
-    n_suite_rows = sum(n.startswith("suite:") for n in results)
-    c, rc = expect.settle(results, build.expectations, whole=not a.filter, record=a.update_expectations,
-                          new_reason="new failure", listed=lambda name: not name.startswith("suite:"))
-    print(f"framework{' (one VM)' if a.one_vm else ''}: {len(suites)} suites, {passed}/{len(results) - n_suite_rows} tests pass, "
-          f"{len(c.expected_failures)} expected failures → {runs}")
-    return rc
+    return settle(results, build.expectations, a, " (one VM)" if a.one_vm else "", len(suites), runs)
 
 
 if __name__ == "__main__":

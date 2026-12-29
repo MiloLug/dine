@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""The phone suites' driver of Dine (tests/harness: interpreter, apps, runtime, toolchain): Dine's dev
+"""The phone suites' driver of Dine (tests/harness: interpreter, apps, runtime, toolchain, framework): Dine's dev
 control (apps/Dine/Sources/Dine/Dev/DevControl.swift) and uidrive's agent, both over usbmux, and the
 debug server's capture of Dine's syslog."""
 
@@ -368,9 +368,11 @@ class Run:
         with self._cond:
             return list(self._lines)
 
-    def request(self, line: str) -> dict:
-        """One more request to the same Dine; CmdError for an error reply, Down when nothing answers."""
-        self.note(f"> control {line}")
+    def request(self, line: str, log: bool = True) -> dict:
+        """One more request to the same Dine; CmdError for an error reply, Down when nothing answers. log False: for a
+        request that a poll repeats."""
+        if log:
+            self.note(f"> control {line}")
         return send(line, 10, self.control, self.note, self._stacks)
 
     def _stacks(self) -> None:

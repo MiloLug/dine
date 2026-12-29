@@ -4,6 +4,10 @@
 
 // Dev builds only: artbridge's dev sources (CMake DINE_DEV).
 
+#include "dineart.h"
+
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -35,12 +39,25 @@ void dine_atl_probe(void);
 /// Throws an exception on a Java thread of no app: D02. -1 while there is no VM.
 int dine_atl_throw(void);
 
-struct atl_app;  // dineart.h
 /// The view tree of `app`'s window and its dialogs on stdout, so in os_log (category `output`), as
 /// the cli host's -c `dump` (ATL's atl_embedded_test_dump), then "artbridge: dump done": a first
 /// layout's dump ends alike. NULL once printed, else the problem. Never from the app's Android
 /// main thread: it waits for that thread.
 const char *dine_atl_dump(struct atl_app *app);
+
+/// `dine_atl_run` for an Instrumentation of `apk`, the class `runner`, in place of an activity; its jar is the
+/// bundle's dev/test_runner.jar.
+int dine_atl_instrument(const char *apk, const char *runner, const struct dine_atl_window *window, struct atl_app *app);
+
+/// The file in the temp dir that holds the VM's stdout and stderr as written, without the lines the syslog
+/// loses; empty until the VM's output is redirected.
+const char *dine_output_path(void);
+
+/// Prints `artbridge: mark <id>` on the VM's stdout, behind what was written before.
+void dine_atl_mark(int id);
+
+/// The process's physical footprint in bytes; 0 when iOS doesn't say.
+uint64_t dine_footprint(void);
 
 #ifdef __cplusplus
 }

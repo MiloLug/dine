@@ -156,8 +156,9 @@ def _test(sub):
     t.set_defaults(func=_test_runtime, passthrough="all")
     t = s.add_parser("framework", help="android.* JUnit suites in-VM on the headless build, --gtk on the gtk one on a "
                                        "hidden display, --one-vm side by side on the one-process one (after "
-                                       "linux build); args go to tests/harness/framework.py")
-    t.set_defaults(func=lambda a: _test_harness("framework.py", a), passthrough="all")
+                                       "linux build), --ios in Dine on the phone (after ios run); args go to "
+                                       "tests/harness/framework.py")
+    t.set_defaults(func=lambda a: _test_phone("framework.py", a), passthrough="all")
     t = s.add_parser("apps", help="real APKs (tests/android-compat/apps) to their log markers on the headless build, "
                                   "--gtk on the gtk one on a hidden display (after linux build), --ios in Dine on the "
                                   "phone (after ios run); args go to tests/harness/apps.py")

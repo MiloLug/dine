@@ -61,6 +61,18 @@ class AtlHooksTest(unittest.TestCase):
         self.assertIn("predates its test_hooks option", ios.atl_hooks_problem(self.build([{"name": "ui", "value": "uikit"}]), False))
 
 class AtlJarsTest(unittest.TestCase):
+    def test_the_bundled_jars_of_the_gtk_build_must_be_fresh(self):
+        from dine import linux
+        with mock.patch.object(ios, "atl_hooks_problem", return_value=None), \
+                mock.patch.object(ios, "atl_jars_problem", return_value=None), \
+                mock.patch.object(ios.paths, "env", return_value="/prefix"), \
+                mock.patch.object(linux, "require_fresh") as fresh:
+            ios.check_atl_build()
+        targets = fresh.call_args_list[0].args
+        self.assertEqual(ios.paths.ATL_GTK_BUILD, targets[0])
+        for jar in ("api-impl.jar", "test_runner.jar"):
+            self.assertIn(jar, targets[2:])
+
     def test_staged_jars_must_be_the_linux_builds(self):
         tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp)
@@ -105,13 +117,21 @@ class InstalledTest(unittest.TestCase):
         for name in ("apps/App/Resources/Assets.xcassets/Contents.json", "dine-atl/tests/interpreter/apks/nav/src/A.java",
                      "dine-atl/tests/package/fixtures/driver/src/Main.java", "dine-atl/tests/package/keys/a.p12",
                      "dine-art/tests/runtime/authored/dine-0002-jni-args/src/Main.java",
-                     "tests/probes/speed/Speed.java", "tests/probes/speed/natives.cc"):
+                     "tests/probes/speed/Speed.java", "tests/probes/speed/natives.cc",
+                     "dine-atl/tests/framework/basics/src/A.java"):
             with self.subTest(name):
                 (self.tmp / "out/ios/App.installed").write_text(ios.install_fingerprint("App"))
                 (self.tmp / name).parent.mkdir(parents=True, exist_ok=True)
                 (self.tmp / name).write_text("edited")
                 with self.assertRaisesRegex(DineError, "ios run"):
                     ios.check_installed("App")
+
+    def test_the_framework_suites_expectations_arent_bundled(self):
+        (self.tmp / "out/ios/App.installed").write_text(ios.install_fingerprint("App"))
+        expectations = self.tmp / "dine-atl/tests/framework/expectations/ios-arm64-uikit.json"
+        expectations.parent.mkdir(parents=True)
+        expectations.write_text("{}")
+        ios.check_installed("App")
 
     def test_install_fingerprint_covers_the_agent_sources(self):
         agent = self.tmp / "agent"

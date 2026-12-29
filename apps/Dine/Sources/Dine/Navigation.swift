@@ -68,6 +68,8 @@ final class Navigator: ObservableObject {
         apps.filter { $0.state == .starting || $0.state == .running }
             .map { ($0.apk, $0.name, $0.handle, $0.handle == current && container != nil) }
     }
+    /// Those whose end has begun and isn't over.
+    var devEnding: [String] { apps.filter { $0.state == .ending }.map(\.apk) }
     /// Those that failed: the list's stopped entries.
     var devStopped: [(apk: String, name: String, code: String)] {
         apps.compactMap { if case .stopped(let code, _, _) = $0.state { ($0.apk, $0.name, code) } else { nil } }

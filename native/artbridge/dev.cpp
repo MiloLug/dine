@@ -8,6 +8,7 @@
 
 #include <dlfcn.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <mach/mach.h>
 #include <pthread.h>
 #include <pwd.h>
@@ -206,10 +207,14 @@ size_t AtlStackUsed() {
   return (pages.size() - i) * page;
 }
 
+kern_return_t TaskVmInfo(task_vm_info_data_t &info) {
+  mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+  return task_info(mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&info), &count);
+}
+
 void AtlProbe(const char *phase) {
   task_vm_info_data_t info;
-  mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
-  kern_return_t kr = task_info(mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&info), &count);
+  kern_return_t kr = TaskVmInfo(info);
   if (kr != KERN_SUCCESS) return os_log_error(Log(), "atl probe %{public}s: task_info %d", phase, kr);
   size_t used = 0, size = 0;
   {
@@ -223,7 +228,34 @@ void AtlProbe(const char *phase) {
          phase, used >> 10, size >> 10, info.phys_footprint >> 20, info.ledger_phys_footprint_peak >> 20);
 }
 
+// written before Relay starts, constant afterwards
+char gOutputPath[1024] = "";
+int gOutputFile = -1;
+
 }  // namespace
+
+std::string DevInstrumentationJar(const std::string &resource_dir) {
+  std::string jar = resource_dir + "/../dev/test_runner.jar";
+  return access(jar.c_str(), R_OK) == 0 ? jar : "";
+}
+
+void DevOutputOpens() {
+  const char *temp = getenv("TMPDIR");
+  if (!temp) return os_log_error(Log(), "art output file: no TMPDIR");
+  snprintf(gOutputPath, sizeof gOutputPath, "%s/vm-output.log", temp);
+  gOutputFile = open(gOutputPath, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND, 0600);
+  if (gOutputFile < 0) os_log_error(Log(), "art output file: %{public}s", strerror(errno));
+}
+
+void DevOutput(const char *data, size_t size) {
+  while (gOutputFile >= 0 && size) {
+    ssize_t n = write(gOutputFile, data, size);
+    if (n < 0 && errno == EINTR) continue;
+    if (n <= 0) return;
+    data += n;
+    size -= n;
+  }
+}
 
 void DevVmArgs(const std::string &resource_dir, std::string &boot_class_path, std::vector<std::string> &args) {
   // the bundle's dev/ sits next to art/ (xtool.yml)
@@ -314,6 +346,23 @@ int dine_art_run(const char *resource_dir, const char *data_dir, const char *cla
 }
 
 void dine_atl_probe(void) { dine::AtlProbe("now"); }
+
+int dine_atl_instrument(const char *apk, const char *runner, const dine_atl_window *window, atl_app *app) {
+  os_log(dine::Log(), "atl instrument with %{public}s", runner);
+  return dine::StartAtlApp(apk, nullptr, runner, *window, app);
+}
+
+const char *dine_output_path(void) { return dine::gOutputPath; }
+
+void dine_atl_mark(int id) {
+  printf("artbridge: mark %d\n", id);
+  fflush(stdout);
+}
+
+uint64_t dine_footprint(void) {
+  task_vm_info_data_t info;
+  return dine::TaskVmInfo(info) == KERN_SUCCESS ? info.phys_footprint : 0;
+}
 
 int dine_atl_throw(void) {
   using namespace dine;

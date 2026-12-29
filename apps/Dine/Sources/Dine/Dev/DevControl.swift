@@ -9,10 +9,11 @@ import UIKit
 
 private let log = Logger(subsystem: "dev.dine.Dine", category: "art")
 
-/// The phone suites' control of Dine (tests/harness: interpreter, apps, runtime, toolchain): one
+/// The phone suites' control of Dine (tests/harness: interpreter, apps, runtime, toolchain, framework): one
 /// request line, one JSON reply per connection on 127.0.0.1:$DINE_CONTROL_PORT (usbmux). Its verbs
 /// run Dine's own paths: the tiles' start, the gestures' Back and Home, the apps list's return, the
-/// dev screens' runs. `start`, `hello`, `probe` and `art` leave their results to the log. `back`,
+/// dev screens' runs. `start`, `instrument`, `hello`, `probe` and `art` leave their results to the log. `output` reads
+/// the VM's output by byte offset, in whole lines, with Dine's footprint; `mark` writes a numbered line into it. `back`,
 /// `minimize`, `restore`, `close`, `wait` and `dump` take an app, its APK's path in the bundle, all but `close`
 /// and `wait` else mean the current one. `close` and `wait` press the button of the app's open question; `close` without
 /// one is the user's from elsewhere; what a person can't do on Dine's screen, as Back in an app that isn't in front, is an error.
@@ -122,27 +123,25 @@ enum DevControl {
         case "ping":
             return ["ok": true]
         case "start":
+            return start(rest, instrumented: false)
+        case "instrument":
+            return start(rest, instrumented: true)
+        case "output":
+            return output(rest)
+        case "mark":
             guard let request = try? JSONSerialization.jsonObject(with: Data(rest.utf8)) as? [String: Any],
-                  let apk = request["apk"] as? String
+                  let id = (request["id"] as? Int).flatMap({ Int32(exactly: $0) })
             else {
-                return ["error": "usage: start {\"apk\": \"dev/x.apk\", \"activity\": …, \"title\": …}"]
+                return ["error": "usage: mark {\"id\": 1}"]
             }
-            let activity = request["activity"] as? String
-            let title = request["title"] as? String ?? (apk as NSString).lastPathComponent
-            return onMain { navigator in
-                if let front = navigator.devApps.first(where: { $0.front }), bundled(front.apk) != apk {
-                    return ["error": "\(bundled(front.apk)) is in front: minimize it first"]
-                }
-                guard startBundledApk(navigator, apk, activity: activity, title: title) else {
-                    return ["error": "\(apk) didn't start: see Dine's atl: line"]
-                }
-                return ["ok": true]
-            }
+            dine_atl_mark(id)
+            return ["ok": true]
         case "apps":
-            return ["ok": true, "apps": onMain { navigator in
-                navigator.devApps.map { ["apk": bundled($0.apk), "name": $0.name, "front": $0.front] as [String: Any] }
+            return onMain { navigator in
+                let apps = navigator.devApps.map { ["apk": bundled($0.apk), "name": $0.name, "front": $0.front] as [String: Any] }
                     + navigator.devStopped.map { ["apk": bundled($0.apk), "name": $0.name, "front": false, "stopped": $0.code] }
-            }]
+                return ["ok": true, "apps": apps, "ending": navigator.devEnding.map(bundled)]
+            }
         case "back", "minimize":
             return onMain { navigator in
                 if !rest.isEmpty, !navigator.devApps.contains(where: { $0.front && bundled($0.apk) == rest }) {
@@ -199,6 +198,55 @@ enum DevControl {
         default:
             return ["error": "unknown verb \"\(verb.prefix(32))\""]
         }
+    }
+
+    /// `start` runs an activity of the APK, `instrument` an Instrumentation of it; the rules are the same.
+    private static func start(_ rest: Substring, instrumented: Bool) -> [String: Any] {
+        let request = (try? JSONSerialization.jsonObject(with: Data(rest.utf8))) as? [String: Any]
+        let runner = instrumented ? request?["runner"] as? String : nil
+        guard let request, let apk = request["apk"] as? String, !instrumented || runner != nil else {
+            return ["error": instrumented
+                ? "usage: instrument {\"apk\": \"dev/app-code/x.apk\", \"runner\": …, \"title\": …}"
+                : "usage: start {\"apk\": \"dev/x.apk\", \"activity\": …, \"title\": …}"]
+        }
+        let activity = request["activity"] as? String
+        let title = request["title"] as? String ?? (apk as NSString).lastPathComponent
+        return onMain { navigator in
+            if let front = navigator.devApps.first(where: { $0.front }), bundled(front.apk) != apk {
+                return ["error": "\(bundled(front.apk)) is in front: minimize it first"]
+            }
+            guard startBundledApk(navigator, apk, activity: activity, title: title, runner: runner) else {
+                return ["error": "\(apk) didn't start: see Dine's atl: line"]
+            }
+            return ["ok": true]
+        }
+    }
+
+    /// The VM's output from byte `from`: at most 64 KB that end at a newline, or 64 KB of a longer line.
+    private static func output(_ rest: Substring) -> [String: Any] {
+        guard let request = try? JSONSerialization.jsonObject(with: Data(rest.utf8)) as? [String: Any],
+              let from = request["from"] as? Int, from >= 0
+        else {
+            return ["error": "usage: output {\"from\": 0}"]
+        }
+        let limit = 64 << 10
+        var data = Data()
+        if let file = FileHandle(forReadingAtPath: String(cString: dine_output_path())) {
+            defer { try? file.close() }
+            do {
+                try file.seek(toOffset: UInt64(from))
+                data = try file.read(upToCount: limit) ?? Data()
+            } catch {
+                return ["error": "output: \(error)"]
+            }
+        }
+        if let end = data.lastIndex(of: UInt8(ascii: "\n")) {
+            data = data[...end]
+        } else if data.count < limit {
+            data = Data()
+        }
+        return ["ok": true, "text": String(decoding: data, as: UTF8.self), "next": from + data.count,
+                "footprint": Int(dine_footprint())]
     }
 
     /// One event of `DineWindows` with the request's values; its Wait, Close and Quit only log. `report` is a report's
