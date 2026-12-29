@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 """Builds an authored test APK: tests/harness/apk.py <src dir> <out.apk> [--atl DIR] [--classpath JAR]... [--key P12] [--copies N]
 
-<src dir> holds AndroidManifest.xml, src/**/*.java and an optional res/ and assets/; the Java, with the
+<src dir> holds AndroidManifest.xml, src/**/*.java and an optional res/ and assets/; an optional file
+`sources` names further source folders, one per line, relative to <src dir>; the Java, with the
 link's R.java, compiles against ATL's android.* classes and any --classpath jars (not dexed into the
 APK). An app without Java has none. An optional jni/*.c becomes lib/<this machine's ABI>/lib<src dir's
 name>.so, for ATL's gtk build: its NDK functions stay undefined, for the loader to find.
@@ -37,6 +38,15 @@ def build_native(sources: list[Path], out: Path) -> None:
                     *sources, "-o", out], check=True)
 
 
+def source_dirs(src: Path) -> list[Path]:
+    listed = src / "sources"
+    dirs = [src / "src", *(src / line for line in (listed.read_text().split() if listed.exists() else []))]
+    for d in dirs[1:]:
+        if not d.is_dir():
+            sys.exit(f"{listed}: no folder {d}")
+    return dirs
+
+
 def build(src: Path, out: Path, classpath: tuple[Path, ...] = (), link_args: tuple[str, ...] = (),
           key: Path | None = None, manifest: Path | None = None, atl: Path = HEADLESS,
           copies: dict[str, Path] | None = None) -> None:
@@ -64,7 +74,7 @@ def build(src: Path, out: Path, classpath: tuple[Path, ...] = (), link_args: tup
             link += ["-A", src / "assets"]
         base = tmp / "base.apk"
         subprocess.run([*link, "-o", base, *(["--java", gen] if compiled else [])], check=True)
-        sources = sorted((src / "src").rglob("*.java")) + sorted(gen.rglob("*.java"))
+        sources = [f for d in source_dirs(src) for f in sorted(d.rglob("*.java"))] + sorted(gen.rglob("*.java"))
         if sources:
             subprocess.run(["javac", "-g", "-Xlint:-options", "-source", "1.8", "-target", "1.8",
                             "-bootclasspath", CORE_JAR, "-cp", cp, "-d", classes, *sources], check=True)

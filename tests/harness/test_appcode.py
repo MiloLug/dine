@@ -111,9 +111,9 @@ class OneVmTest(unittest.TestCase):
 class MainTest(unittest.TestCase):
     def setUp(self):
         d = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        for name in ("one", "two"):
+        for name in ("one", "one/two"):
             (d / "suites" / name).mkdir(parents=True)
-            (d / "suites" / name / "AndroidManifest.xml").write_text(f'<manifest package="p.{name}"/>')
+            (d / "suites" / name / "AndroidManifest.xml").write_text(f'<manifest package="p.{name.replace("/", ".")}"/>')
         (d / "gtk").mkdir()
         (d / "gtk/test_runner.jar").write_text("")
         self.out = d / "out"
@@ -124,7 +124,7 @@ class MainTest(unittest.TestCase):
         self.enterContext(mock.patch.object(appcode.apk, "build", self.build_apk))
 
     def build_apk(self, suite, out, classpath, atl):
-        self.built.append((suite.name, out, atl.name))
+        self.built.append((appcode.suite_id(suite), out, atl.name))
 
     def main(self, *args):
         with mock.patch.object(sys, "argv", ["appcode.py", *args]):
@@ -136,7 +136,7 @@ class MainTest(unittest.TestCase):
         stale.write_text("")
         with mock.patch.object(appcode, "run_suite", side_effect=AssertionError):
             self.assertEqual(0, self.main("--build"))
-        self.assertEqual([("one", self.out / "apks-ios/one.apk", "gtk"), ("two", self.out / "apks-ios/two.apk", "gtk")],
+        self.assertEqual([("one", self.out / "apks-ios/one.apk", "gtk"), ("one/two", self.out / "apks-ios/one/two.apk", "gtk")],
                          sorted(self.built))
         self.assertFalse(stale.exists())
 
@@ -146,14 +146,14 @@ class MainTest(unittest.TestCase):
                 self.main("--ios", other)
 
     def test_ios_grades_the_phones_runs_against_its_expectations(self):
-        done = [("one", appcode.Run({"a.B#t": "pass"}), "pass"), ("two", appcode.Run({"a.C#t": "fail"}, ["x"]), "fail")]
+        done = [("one", appcode.Run({"a.B#t": "pass"}), "pass"), ("one/two", appcode.Run({"a.C#t": "fail"}, ["x"]), "fail")]
         with mock.patch.object(instrument, "run_suites", return_value=done) as run_suites, \
                 mock.patch.object(iosdrive, "Phone") as phone, \
                 mock.patch.object(appcode.expect, "settle", return_value=(appcode.expect.Comparison(), 1)) as settle:
             self.assertEqual(1, self.main("--ios", "-f", "o"))
-        self.assertEqual(["one", "two"], [s.name for s in run_suites.call_args.args[0]])
+        self.assertEqual(["one", "one/two"], [appcode.suite_id(s) for s in run_suites.call_args.args[0]])
         results, path = settle.call_args.args
-        self.assertEqual({"suite:one": "pass", "suite:two": "fail", "a.B#t": "pass", "a.C#t": "fail"}, results)
+        self.assertEqual({"suite:one": "pass", "suite:one/two": "fail", "a.B#t": "pass", "a.C#t": "fail"}, results)
         self.assertEqual("ios-arm64-uikit.json", path.name)
         phone.return_value.end.assert_called_once()
         self.assertEqual([], self.built)

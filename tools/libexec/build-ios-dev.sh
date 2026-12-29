@@ -63,5 +63,5 @@ package=("$ROOT"/out/tests/package/apks/{driver,ext}.apk)
 python3 "$HARNESS/appcode.py" --build
 install -m644 -t "$DEV" "${real[@]}" "${apks[@]}" "${jars[@]}"
 install -m644 -D -t "$DEV/package" "${package[@]}"
-install -m644 -D -t "$DEV/app-code" "$ROOT"/out/tests/app-code/apks-ios/*.apk
+cp -r "$ROOT/out/tests/app-code/apks-ios" "$DEV/app-code"
 install -m644 "$ROOT/out/linux/build/dine-atl/test_runner.jar" "$DEV/test_runner.jar"

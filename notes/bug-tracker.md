@@ -1675,7 +1675,7 @@ pauses it and keeps it behind a centred wrap-content card.
   activity's layout params and its dim, the activity below kept drawn), or leave the gap.
 - Where: `dine-atl/src/api-impl/android/view/Window.java` (`layoutChanged`, `styleBars`),
   `src/backends/ui/records/ui.c`, `src/shared/activity.c`;
-  `tests/app-code/windows/.../WindowAttributesTest.java:28` still says gtk sizes the top-level from
+  `tests/app-code/screen/.../WindowAttributesTest.java:28` still says gtk sizes the top-level from
   `setLayout`.
 
 ### ATL-165

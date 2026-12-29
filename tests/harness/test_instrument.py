@@ -159,9 +159,12 @@ class Phone(iosdrive.Phone):
         return self.dines[-1].reply(line)
 
 
+ONE, OTHER = instrument.PAIR
+
+
 class RunSuitesTest(unittest.TestCase):
     def setup(self, scripts: dict[str, list], page: int = 65536):
-        """scripts: suite name to its app's script; the package is `p.<name>` with hyphens dropped."""
+        """scripts: suite name to its app's script; the package is `p.` and the name's last part without hyphens."""
         d = Path(self.enterContext(tempfile.TemporaryDirectory()))
         (d / "events.jsonl").write_text("")
         self.suites = []
@@ -170,6 +173,7 @@ class RunSuitesTest(unittest.TestCase):
             (d / "src" / name / "AndroidManifest.xml").write_text(f'<manifest package="{self.package(name)}"/>')
             self.suites.append(d / "src" / name)
         self.phone = Phone(d / "events.jsonl", {f"dev/app-code/{n}.apk": s for n, s in scripts.items()}, page)
+        self.enterContext(mock.patch.object(instrument.appcode, "SUITES", d / "src"))
         self.enterContext(mock.patch.object(instrument, "time", self.phone.clock))
         self.enterContext(mock.patch.object(iosdrive, "time", self.phone.clock))
         self.enterContext(mock.patch.object(iosdrive.Run, "control", staticmethod(self.phone.control)))
@@ -178,7 +182,7 @@ class RunSuitesTest(unittest.TestCase):
 
     @staticmethod
     def package(name: str) -> str:
-        return "p." + name.replace("-", "")
+        return "p." + name.rpartition("/")[2].replace("-", "")
 
     def run_suites(self) -> dict:
         done = instrument.run_suites(self.suites, self.work, self.phone, out=self.printed.append)
@@ -190,7 +194,7 @@ class RunSuitesTest(unittest.TestCase):
         return [(dine, verb, rest) for dine, _, verb, rest in self.phone.sent if verb in wanted]
 
     def started(self) -> list:
-        return [(dine, Path(json.loads(rest)["apk"]).stem) for dine, _, rest in self.verbs("instrument")]
+        return [(dine, json.loads(rest)["apk"].removeprefix("dev/app-code/").removesuffix(".apk")) for dine, _, rest in self.verbs("instrument")]
 
     def test_apps_one_after_another_in_one_dine(self):
         self.setup({"a": passing("p.a"), "b": passing("p.b")})
@@ -246,7 +250,7 @@ class RunSuitesTest(unittest.TestCase):
         # each ends only after both have started
         def half(package: str, wait: float) -> list:
             return [(0, "print", started(package)), (wait, "print", ended(package) + code(package)), (wait, "end", None)]
-        self.setup({"statics": half("p.statics", 5), "statics-other": half("p.staticsother", 1)})
+        self.setup({ONE: half("p.target25", 5), OTHER: half("p.target29", 1)})
         done = self.run_suites()
         self.assertEqual(["pass", "pass"], [s for _, s in done.values()])
         order = [v for _, v, _ in self.verbs("instrument", "minimize", "settled", "restore")]
@@ -257,8 +261,8 @@ class RunSuitesTest(unittest.TestCase):
         return [at for _, at, v, _ in self.phone.sent if v == verb]
 
     def test_one_of_a_pair_runs_alone(self):
-        self.setup({"statics-other": passing("p.staticsother")})
-        self.assertEqual("pass", self.run_suites()["statics-other"][1])
+        self.setup({OTHER: passing("p.target29")})
+        self.assertEqual("pass", self.run_suites()[OTHER][1])
         self.assertEqual([], self.verbs("minimize"))
 
     def test_an_app_sent_back_is_restored_once_its_test_ended(self):
@@ -309,29 +313,29 @@ class RunSuitesTest(unittest.TestCase):
         self.assertIn("Dine died after a", self.shared.problems[0])
 
     def pair(self, first: list | None = None, second: list | None = None) -> None:
-        self.setup({"statics": first or passing("p.statics", 3), "statics-other": second or passing("p.staticsother")})
+        self.setup({ONE: first or passing("p.target25", 3), OTHER: second or passing("p.target29")})
 
     def test_a_pairs_second_app_has_a_result_when_dine_dies_before_its_start(self):
         self.pair()
         self.phone.dies_settled = True
         done = self.run_suites()
-        self.assertEqual(["crash", "crash"], [done[n][1] for n in ("statics", "statics-other")])
-        self.assertIn("not run: Dine died before its start", done["statics-other"][0].problems)
-        self.assertEqual([(1, "statics")], self.started())
+        self.assertEqual(["crash", "crash"], [done[n][1] for n in (ONE, OTHER)])
+        self.assertIn("not run: Dine died before its start", done[OTHER][0].problems)
+        self.assertEqual([(1, ONE)], self.started())
         self.assertEqual([], self.shared.problems)
 
     def test_a_pairs_failure_line_counts_for_the_app_it_names(self):
-        for name, other in (("statics", "staticsother"), ("staticsother", "statics")):
+        for name, other in (("target25", "target29"), ("target29", "target25")):
             with self.subTest(name):
                 failed = (0.2, "print", f"atl: app failed: A04 p.{name}: java.lang.Error: x\n")
                 named = [failed, *passing(f"p.{name}", 3)]
-                self.pair(**{"first" if name == "statics" else "second": named})
+                self.pair(**{"first" if name == "target25" else "second": named})
                 done = self.run_suites()
-                suite = {"statics": "statics", "staticsother": "statics-other"}
+                suite = {"target25": ONE, "target29": OTHER}
                 self.assertEqual(("fail", "pass"), (done[suite[name]][1], done[suite[other]][1]))
 
     def test_a_pairs_line_that_names_no_package_counts_for_both(self):
-        self.pair(second=[(0.2, "print", "atl: app exception cleared:\n"), *passing("p.staticsother")])
+        self.pair(second=[(0.2, "print", "atl: app exception cleared:\n"), *passing("p.target29")])
         self.assertEqual(["fail", "fail"], [s for _, s in self.run_suites().values()])
 
     def failing_after(self, line: bytes) -> dict:
@@ -352,7 +356,7 @@ class RunSuitesTest(unittest.TestCase):
         self.assertEqual(2, len(self.shared.problems), self.shared.problems)
 
     def test_a_pairs_failure_line_after_its_app_was_graded_counts(self):
-        self.pair(second=[*passing("p.staticsother")[:2], (6, "print", "atl: app failed: A01 p.statics: x\n"), (8, "end", None)])
+        self.pair(second=[*passing("p.target29")[:2], (6, "print", "atl: app failed: A01 p.target25: x\n"), (8, "end", None)])
         self.assertEqual(["pass", "fail"], [s for _, s in self.run_suites().values()])
 
     def test_only_the_repeated_requests_stay_out_of_the_log(self):

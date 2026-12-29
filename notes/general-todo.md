@@ -2239,15 +2239,16 @@ broken (found 2026-11-14 to 2026-11-21: the instruments audit, the A9 review, th
 - No run reaches a commit that throws: `ATLInstaller.end`'s `landed` reads for an install and an
   uninstall are code-path proof only (no failure can be planted there without a product hook).
 - `AppStateTest` (`--one-vm`) checks receivers, preferences and installer sessions per app; jobs and
-  providers aren't (an authority can't be shared; graphics has no job service).
+  providers aren't (an authority can't be shared; the isolation apps have no job service).
 - Multidex, per-ABI native libraries (:=general-todo::ATL-106=:) and broken zips have no fixture.
-- The app-code suites pin targetSdkVersion 27: api-impl's branches for 28 and up never run.
+- Of the app-code suites only `permissions` and `isolation/target-29` target 28 or more, so only they
+  run api-impl's branches for it.
 - The draw golden: `drawLines` runs with offset 0 and the whole array only, and nothing calls `drawOval`
   (`DrawActivity`).
 - Code-path proof only (overhaul A9): the session's sync, the two-process races of an uninstall's
   put-back against an install, a second `Session.commit`.
 - Where: `tests/harness/package.py`, `tests/harness/test_package.py`, `dine-atl/tests/package/`,
-  `dine-atl/tests/app-code/*/AndroidManifest.xml`, `dine-atl/tests/app-ui/apks/` (DrawActivity).
+  `dine-atl/tests/app-code/**/AndroidManifest.xml`, `dine-atl/tests/app-ui/apks/` (DrawActivity).
 
 ### TOOL-17
 

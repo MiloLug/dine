@@ -118,7 +118,7 @@ class InstalledTest(unittest.TestCase):
                      "dine-atl/tests/package/fixtures/driver/src/Main.java", "dine-atl/tests/package/keys/a.p12",
                      "dine-art/tests/runtime/authored/dine-0002-jni-args/src/Main.java",
                      "tests/probes/speed/Speed.java", "tests/probes/speed/natives.cc",
-                     "dine-atl/tests/app-code/basics/src/A.java"):
+                     "dine-atl/tests/app-code/isolation/target-25/src/A.java"):
             with self.subTest(name):
                 (self.tmp / "out/ios/App.installed").write_text(ios.install_fingerprint("App"))
                 (self.tmp / name).parent.mkdir(parents=True, exist_ok=True)

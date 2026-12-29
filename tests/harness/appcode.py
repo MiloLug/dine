@@ -4,7 +4,8 @@
 --gtk on the gtk build (needs a display); --one-vm runs them side by side in one VM of the one-process
 headless build; --ios runs them in Dine on the phone (instrument.py).
 
-Each dine-atl/tests/app-code/<suite>/ is a test APK; the runner finds its TestCases in the dex.
+Each folder below dine-atl/tests/app-code/ with a manifest is a test APK (a suite), named by its
+path there (isolation/target-25); the runner finds its TestCases in the dex.
 Results are `<Class>#<test>` plus `suite:<name>` for the run itself (and `suite:one-vm` for the
 shared VM); each build has its own expectations file.
 """
@@ -146,12 +147,12 @@ def test_env(work: Path, build: Build) -> dict[str, str]:
 
 
 def run_suite(suite: Path, work: Path, build: Build) -> tuple[str, Run, str]:
-    work.mkdir(parents=True)
-    package = OUT / "apks" / f"{suite.name}.apk"
+    work.mkdir(parents=True, exist_ok=True)   # permissions/legacy may have made permissions
+    package = OUT / "apks" / f"{suite_id(suite)}.apk"
     try:
         apk.build(suite, package, build.classpath(), atl=build.java_dir)
     except (subprocess.CalledProcessError, SystemExit) as e:
-        return suite.name, Run(problems=[f"APK build failed: {e}"]), "fail"
+        return suite_id(suite), Run(problems=[f"APK build failed: {e}"]), "fail"
     (work / "data").mkdir()
     cmd = ["./android-translation-layer", "--instrument", RUNNER, str(package), "-X", "-Xint"]
     with open(work / "stdout", "w") as out, open(work / "stderr", "w") as err:
@@ -159,10 +160,14 @@ def run_suite(suite: Path, work: Path, build: Build) -> tuple[str, Run, str]:
     result = parse((work / "stdout").read_text(errors="replace"))
     result.problems += stderr_problems((work / "stderr").read_text(errors="replace"))
     if rc is None:
-        return suite.name, result, "timeout"
+        return suite_id(suite), result, "timeout"
     if rc != 0:
         result.problems.append(f"exit {rc}")
-    return suite.name, result, "fail" if result.problems else "pass"
+    return suite_id(suite), result, "fail" if result.problems else "pass"
+
+
+def suite_id(suite: Path) -> str:
+    return suite.relative_to(SUITES).as_posix()
 
 
 def manifest_package(suite: Path) -> str:
@@ -175,16 +180,17 @@ def run_one_vm(suites: list[Path], work: Path, build: Build) -> tuple[dict[str, 
     shared = Run()
     cmd = ["./android-translation-layer"]
     for suite in suites:
-        package = OUT / "apks" / f"{suite.name}.apk"
+        package = OUT / "apks" / f"{suite_id(suite)}.apk"
         try:
             apk.build(suite, package, build.classpath(), atl=build.java_dir)
         except (subprocess.CalledProcessError, SystemExit) as e:
-            shared.problems.append(f"{suite.name}: APK build failed: {e}")
+            shared.problems.append(f"{suite_id(suite)}: APK build failed: {e}")
             return {}, shared, "fail"
         cmd += ["--instrument", RUNNER, str(package)]
     (work / "data").mkdir()
+    env = {**test_env(work, build), "DINE_TEST_APPS": ",".join(manifest_package(s) for s in suites)}
     with open(work / "stdout", "w") as out, open(work / "stderr", "w") as err:
-        rc = run(cmd, TIMEOUT * len(suites), cwd=build.dir, env=test_env(work, build), stdout=out, stderr=err)
+        rc = run(cmd, TIMEOUT * len(suites), cwd=build.dir, env=env, stdout=out, stderr=err)
     status = "timeout" if rc is None else None
     if rc:
         shared.problems.append(f"exit {rc}")
@@ -193,7 +199,7 @@ def run_one_vm(suites: list[Path], work: Path, build: Build) -> tuple[dict[str, 
     runs = {}
     for suite in suites:
         result = parse(stdout, manifest_package(suite))
-        runs[suite.name] = result, status or ("fail" if result.problems else "pass")
+        runs[suite_id(suite)] = result, status or ("fail" if result.problems else "pass")
     return runs, shared, status or ("fail" if shared.problems else "pass")
 
 
@@ -205,9 +211,9 @@ def build_for_phone(suites: list[Path], clean: bool) -> int:
 
     def build(suite: Path) -> str | None:
         try:
-            apk.build(suite, out / f"{suite.name}.apk", GTK.classpath(), atl=GTK.java_dir)
+            apk.build(suite, out / f"{suite_id(suite)}.apk", GTK.classpath(), atl=GTK.java_dir)
         except (subprocess.CalledProcessError, SystemExit) as e:
-            return f"{suite.name}: APK build failed: {e}"
+            return f"{suite_id(suite)}: APK build failed: {e}"
         return None
 
     errors = [e for e in parallel(build, suites, JOBS, "app-code APKs") if e]
@@ -277,9 +283,9 @@ def main() -> int:
     for f in needed:
         if not f.exists():
             sys.exit(f"missing {f}: run tools/dine linux build")
-    suites = sorted(d for d in SUITES.iterdir() if (d / "AndroidManifest.xml").exists())
+    suites = sorted(m.parent for m in SUITES.rglob("AndroidManifest.xml"))
     if a.filter:
-        suites = [d for d in suites if re.search(a.filter, d.name)]
+        suites = [d for d in suites if re.search(a.filter, suite_id(d))]
     if not suites:
         sys.exit(f"no suite in {SUITES} matches")
     stop_on_signals()
@@ -296,7 +302,7 @@ def main() -> int:
         for problem in shared.problems:
             print(f"one-vm: {problem} (log: {runs / 'one-vm'})")
     else:
-        done = parallel(lambda s: run_suite(s, runs / s.name, build), suites, build.jobs, "app-code")
+        done = parallel(lambda s: run_suite(s, runs / suite_id(s), build), suites, build.jobs, "app-code")
 
     for name, result, status in sorted(done, key=lambda d: d[0]):
         results[f"suite:{name}"] = status

@@ -19,7 +19,7 @@ from dine import iosdrive
 from dine.dbg.targets.base import CmdError
 
 ENV = {"ATL_WATCH_LIMITS": "60000,120000", "DINE_TEST_PROCESS_MODE": "one-process"}
-PAIR = ("statics", "statics-other")   # their tests wait for each other
+PAIR = ("isolation/target-25", "isolation/target-29")   # their tests wait for each other
 POLL = 0.2
 STALL = 120       # s without output
 APP_LIMIT = 300   # s from an app's start request, whatever it prints
@@ -346,7 +346,7 @@ def run_suites(suites: list[Path], work: Path, phone: iosdrive.Phone, out=print)
     """Each suite's run and status, in the order they ended, then the shared row's. iosdrive.Abort (the phone failed
     the run) goes to the caller."""
     work.mkdir(parents=True)
-    apps = [App(s.name, appcode.manifest_package(s)) for s in sorted(suites, key=lambda s: s.name)]
+    apps = [App(appcode.suite_id(s), appcode.manifest_package(s)) for s in sorted(suites)]
     pair = [a for a in apps if a.name in PAIR]
     groups = [pair if a in pair else [a] for a in apps if a not in pair[1:]]
     runner = Runner(work, phone, out)
