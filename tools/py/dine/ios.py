@@ -393,7 +393,7 @@ DEV_MARKERS = {
               "JNI_OnLoad_charsets", "JNI_OnLoad_bundles", "JNI_OnLoad_owned", "JNI_OnLoad_filelocks",
               "JNI_OnLoad_initoverflow",
               "JNI_OnLoad_unstarted", "JNI_OnLoad_releasedpages",   # native/dev/runtimetests
-              "art probe ", "core-junit", "ma probe ",     # artbridge's dev*.cpp
+              "art probe ", "core-junit\0", "ma probe ",   # artbridge's dev*.cpp; \0: ART itself names core-junit-hostdex.jar
               "Dine native: ", "probe done ", "dine-0002-jni-args",  # Sources/Dine/Dev
               "control: listening on 127.0.0.1:",   # Sources/Dine/Dev/DevControl.swift
               "nav: surface ",          # Navigation.swift's #if DEBUG
