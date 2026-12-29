@@ -32,10 +32,11 @@ struct atl_app *dine_atl_app_new(const struct atl_embedded_listener *listener);
 
 /// Runs `activity` (NULL: the manifest's main one) of `apk` as `app` through ATL on a new thread
 /// that stays its Android main thread, once the VM is there; the APK is installed unless it already is.
-/// An app that can't start fails like a running one: the listener's `failed`, then `ended`; without a VM only
-/// `ended` comes. `window` is copied; ATL retains its view later, on that thread, so the caller keeps the view until
-/// `ended`. -1, after logging why, before `dine_atl_open` and when there is no thread; the listener hears nothing
-/// then. A package that already ran in this process can't start, a present limit (:=multi-app::MA4=:).
+/// An app that can't start fails like a running one: the listener's `failed`, then `ended`; without a
+/// VM only `ended` comes. `window` is copied; ATL retains its view later, on that thread, so the caller
+/// keeps the view until `ended`. -1, after logging why, when the process's VM isn't ATL's; the listener
+/// hears nothing then. A package that already ran in this process can't start, a present limit
+/// (:=multi-app::MA4=:).
 int dine_atl_run(const char *apk, const char *activity, const struct dine_atl_window *window, struct atl_app *app);
 
 /// Temporary (:=general-todo::DINE-18=:): Dine's launcher button, until a per-app permissions screen replaces it.

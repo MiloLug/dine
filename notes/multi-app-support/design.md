@@ -167,7 +167,7 @@ changes its meaning.
 | uncaught exception | A01, A02 out of memory | the app's own handler decides, as on Android; without one the app ends |
 | the app's own crash handler ends the app | A03 | the app ends; a window only in dev builds (the user) |
 | `System.exit`, `Runtime.halt`, `Process.killProcess` | none | the calling app ends; a thread of no app gets an `IllegalStateException` |
-| wrong JNI use that ART finds | A04 | the app of the failing thread ends |
+| wrong JNI use that ART finds | A04 | the app of the failing thread ends; three more still end Dine (:=bug-tracker::ART-95=:) |
 | more live global or weak JNI references than an app may have | A05 | the app ends, before the table that all share is full |
 | a finalizer over its limit | A06 | the app ends; each app's cleanup thread has a watchdog |
 | an app on screen that doesn't answer an input | A07 | "isn't responding", with Wait and Close; the code is for Close |
@@ -254,6 +254,8 @@ Threads that can stay after the stop, a present limit until :=multi-app::MA4=::
 - one whose condition takes its lock back in shared code: it waits for the lock whatever happens to the owner.
 
 Such a thread is logged by name and keeps the locks and the app's memory. When it holds something shared, another app that needs it waits for good.
+A thread that an app's native code attached without a group belongs to no run: it goes on, uncounted and unnamed, until :=multi-app::B1=:
+(:=bug-tracker::ART-96=:).
 What the stop itself can get wrong is listed at `art_stop_app` in `art_embedder.h`; :=multi-app::MA4=: owns that list too.
 
 ### Locks of a thread that stays

@@ -95,7 +95,8 @@ and smoke pass such variables to `iosdrive.Phone.launch`, a smoke scenario as `e
   started by hand keeps its data in Application Support.
 - `DINE_NO_VM` (`tools/dine ios launch --no-vm`): no VM until an app starts. The art screen and `test runtime --ios`
   need it, since they make a VM of their own.
-- `DINE_HOLD_VM=<seconds>` holds the VM's creation back; `DINE_FAIL_VM=options` or `setup` makes it fail there.
+- `DINE_HOLD_VM=<seconds>` holds the VM's creation back; `DINE_FAIL_VM=options` or `setup` makes it fail there,
+  `app-thread` each app's start for want of a thread.
 The agent's constructor turns app accessibility on and serves that port on the phone's loopback;
 the server reaches it through usbmux.
 

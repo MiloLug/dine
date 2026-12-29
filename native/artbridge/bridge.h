@@ -41,7 +41,7 @@ bool StartVmThread(void *(*body)(void *), void *arg);
 void DevVmArgs(const std::string &resource_dir, std::string &boot_class_path, std::vector<std::string> &args);
 // On the VM's thread, before anything of ATL's: the rows' variables, and DINE_HOLD_VM.
 void DevAtlVmStarts();
-// DINE_FAIL_VM names this step.
+// DINE_FAIL_VM names this step of the VM's making or of an app's start.
 bool DevAtlFails(const char *step);
 // On an app's main thread, attached, at its start; and as it exits. The first app's stack is measured.
 void DevAtlAppStarted();

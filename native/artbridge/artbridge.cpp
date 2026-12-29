@@ -346,9 +346,9 @@ int dine_atl_run(const char *apk, const char *activity, const dine_atl_window *w
     }
   }
   auto *run = new AtlRun{apk, activity ? activity : "", *window, app};
-  if (!StartVmThread(AtlAppThread, run)) {
+  if (DevAtlFails("app-thread") || !StartVmThread(AtlAppThread, run)) {
     delete run;
-    return -1;
+    atl_embedded_start_failed(app, "it gets no thread");
   }
   return 0;
 }

@@ -137,7 +137,9 @@ What builds on :=multi-app::MA3=:: an app's end and the stop of its threads (`de
   class loader sees only instances of the app's own classes, :=multi-app::MA0=:).
 - `[ ]` On the phone: the end of an app with a thread in a blocking socket read, through libcore (:=bug-tracker::ART-24=:).
 - Done when: on the phone, dropping an app returns its footprint, caches aside (measured), while another app keeps
-  running. :=multi-app::MA4=: and :=multi-app::B1=: together slow an app by at most 5 % on the phone (the user).
+  running. :=multi-app::MA4=: and :=multi-app::B1=: together slow an app by at most 5 % on the phone (the user):
+  measured against MA3's last commits, built again, both builds in turn (`tests/probes/speed/README.md`). The baseline is taken before
+  MA4's first change, and `speed.py scroll` is seen once getting worse by a deliberate delay of about 5 % in the row's draw.
 
 ## MA5: saved state
 

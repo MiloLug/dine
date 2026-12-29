@@ -2345,7 +2345,7 @@ jars and `framework-res.apk` only).
 ### TOOL-33
 
 **Build the interpreter suite's `IosSession` on `iosdrive.Run`.** Both launch a fresh Dine, send it
-one control request and relaunch once when nothing answers (`Abort` after the second miss), follow
+one control request and launch Dine once more when the request wasn't delivered (`Abort` after the second miss; `Dead` when it was delivered and nothing answers), follow
 the capture with a reader thread over `iosdrive.read`, write a row log, and check the process list:
 `IosSession` once in `stop()`, `END_GRACE` 1.5 s after the row's last app ended; `Run` in `wait()`,
 every `ALIVE_EVERY` 2 s while it finds nothing, with `GONE_GRACE` 1 s for a dead Dine's last lines.

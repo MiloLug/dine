@@ -294,14 +294,16 @@ What it took in dine-art (one config, Linux and iOS):
 A static field of a boot or api-impl class that Android has once per process is marked `@AppStatic` (`java.lang.ref`). ART
 reads the annotation when it initializes the class and sets `kAccAppStatic` in the `ArtField`'s flags, so bytecode, reflection, JNI and
 method handles all come to `app_static.cc`, which takes the slot of the thread's `CleanupDomain`. A run writes its own value
-and reads the VM's until it has one; a thread of no app and the initializer of a shared class have the VM's. Without the
-option the annotation does nothing. Not read from the VM but set for each run at its start (`CleanupDomain.setStatics`): the defaults of TLS and of the socket
+and reads the VM's until it has one. Threads of no app do the same with values that they share, from the first run on
+(`CleanupDomain.outside`): an app's native thread can be one of them, so what they set must reach no app. Until the first run they
+write the VM's, which stay as they are from then on but for what a shared class's initializer sets. Without the option the
+annotation does nothing. Not read from the VM but set for each run at its start (`CleanupDomain.setStatics`): the defaults of TLS and of the socket
 factories, which start empty whatever the VM's are, and `System.in`, `out` and `err`.
 
 - One value: `@AppStatic`. A table that shared code fills: `PerApp<T>`. System properties: a copy of the VM's table, made with
   the run.
 - What is derived from such a value and kept in a static has to be marked too, and compared with its source on each read
-  (ICU's zone, `LocaleList`): a run that kept its own would miss the VM's later change.
+  (`LocaleList`) or dropped by whatever sets the source (ICU's zone): the two can be set apart from each other.
 - ART aborts for more than 128 such fields (`CleanupDomain.STATICS_SIZE`, the bits free in the flags) and for a public one that
   isn't final, which app code could write past the check.
 - Shared code finds an app's services (`META-INF/services`) through `CleanupDomain.classLoader`, which the embedder sets.

@@ -669,6 +669,31 @@ the app's own process only. An app has to do it itself: class loaders never call
 - Fix: a close waits for the calls that hold the cookie, or leaves the closing to the last of them.
 - Owner: :=multi-app::MA4=: (it drops ended apps' dex files).
 
+### ART-95
+
+**Three more JNI errors of one app's native code still end the process with several apps in it.** The others end only the app of the
+failing thread (A04, `app_failure::Survives` and `Fail`).
+- State: open: read, not run. It takes an app's own native code, so Linux alone until :=multi-app::B1=:.
+- Where: `dine-art/art/runtime/jni/jni_internal.cc` `FatalError` (`LOG(FATAL)`; Android ends the process too, which is the app's
+  there); `jni/jni_env_ext.cc` `kMonitorsMax` with `reference_table.cc` `ReferenceTable::Add`: more monitors held through JNI
+  than the table takes; `JNIEnvExt::NewLocalRef` and `AddLocalReference`: a thread's local references outgrow their table's 128 MB.
+- Fix: `FatalError` through `app_failure::Fail` and an end of the thread that native code can't pass (it doesn't expect a return); the
+  monitors' table grows, or its overflow and the local references' go the way of the global reference table's (`IndirectReferenceTable`,
+  ART_FAILURE_REFERENCES).
+- Owner: :=multi-app::B1=:
+
+### ART-96
+
+**A thread that an app's native code attaches without a group belongs to no run.** It goes on after the run's end, isn't counted
+among its threads, and its global references count against no app's limit, so they can fill the table that all share. What it sets
+among Java's defaults stays with the threads of no app, but a custom `java.util.logging.Level` that it makes is found by every app
+(`Level.KnownLevels.find` asks the VM's levels first).
+- State: open: read, not run. A present limit. It takes an app's own native code, so Linux alone until :=multi-app::B1=:.
+- Where: `dine-art/art/runtime/jni/java_vm_ext.cc` `AttachCurrentThread` (no group: the default attach group, which has no tag);
+  `thread.cc` `Thread::Attach`.
+- Fix, to be decided: the attach takes the run of the thread that made the pthread.
+- Owner: :=multi-app::B1=:
+
 ## ATL
 
 ### ATL-2
@@ -1041,6 +1066,9 @@ still owns it and uses it again. The goal: lost memory goes to zero; caches that
   goes only at an uninstall; SQLite's pages, 8 KB (`PRAGMA shrink_memory` would free them, nothing runs it).
 - Unnamed: the phone's malloc grows by 53 KB per app, Linux's by 25 KB (2026-12-28, each app opened once, so first runs of a package).
   What the other 28 KB are, and which kind, isn't known.
+- Unnamed, and larger: eleven different real apps opened and closed in one Dine raised its footprint from 32.5 to 56.9 MiB (2026-12-28,
+  each figure after a collection, no Java object of an ended app left). Only about 1 MiB of it has a name; the rest may be caches, the
+  allocator or loss. The same eleven opened a second time would tell growth per run from a first use.
 - `AssetManager.close()` frees nothing at once: the memory goes at the next collection, and a closed manager still opens files. AOSP counts
   users and frees at the last one.
 - State: open; found 2026-11-09. The app's own manager, 125 KB per run, is freed since :=MA3::T20=:.
@@ -1981,16 +2009,6 @@ closes by itself stays marked on in the backend until the wanted providers chang
 comes meanwhile.
 - State: unchecked: read from the code (:=M7c::T7=:), not run.
 - Where: `dine-atl/src/backends/device/desktop-linux/location.c`.
-
-### ATL-247
-
-**A location request made after its app ended is never released.** `location_service_request`
-marks a request of an app that already ended (it runs nothing, gets nothing) but never calls its
-release, so a registration or a single update's renewal racing the app's end keeps its
-`LocationManager` record (a global ref) until the process ends.
-- State: unchecked: the review's reading (:=M7c::T8=:), not run.
-- Where: `dine-atl/src/shared/location_service.c` `location_service_request`. Related:
-  :=general-todo::ATL-222=:.
 
 ### ATL-249
 
@@ -2978,6 +2996,53 @@ boot jars; none seen in eleven real apps on the phone.
 - State: open, seen by hand (2026-12), the cause not looked for; it may be WSLg's and not ours.
 - Owner: none.
 
+### ATL-505
+
+**`media-speech` fails now and then with "the backend's calls never overlap".** 1 of 60 runs beside another load, 1 of 120 with eight at
+a time; the same with the binary from before the change that found it, so it isn't new.
+- State: open; the cause is unchecked. Suspected in the test: its fake counts the calls of all apps in one counter, and each app has a worker of
+  its own.
+- Where: `dine-atl/tests/media/speech_test.c` `enter`, `overlaps`.
+- Repro: 8 loops of the built `media_speech_test` side by side.
+
+### ATL-506
+
+**A popup menu shown from another thread than the app's main one can keep a freed handle.** `PopupMenu.show` stores what `nativeShow`
+returns, but the main thread can have run `atlMenuResult` (the menu's answer) before that, so `handle` names a menu that is freed: the
+app's next `dismiss()` closes it again, and `show()` does nothing.
+- State: open, from reading; not reproduced. Android has no such order: its popup's window belongs to the thread that shows it.
+- Where: `dine-atl/src/api-impl/android/widget/PopupMenu.java` `show`, `dine-atl/src/shared/android_widget_PopupMenu.c` `answer_posted`.
+
+### ATL-507
+
+**gtk: a visible view at alpha 0 never gets `onDraw`.** Android draws it, only transparent. An app that prepares its state in the first
+`onDraw` breaks: Loop Habit Tracker 2.3.2 crashes (A01) in the reminder's time picker as it goes from hours to minutes. The minute views
+wait at alpha 0, so their `getReappearAnimator()` returns null (`RadialTextView was not ready for animation.`), and `AnimatorSet.start`
+throws the NullPointerException on `setAllowRunningAsynchronously`. `AnimatorSet` itself is right: AOSP's takes a null the same way.
+- State: open, reproduced 2026-12-29. gtk only: the records backends' draw pass (`records/ui.c` `draw_tree`) skips by visibility, not by
+  alpha, and headless passes the same step; the phone wasn't run.
+- Where: `dine-atl/src/backends/ui/gtk/view.c` `ui_view_set_visibility` gives the alpha to `gtk_widget_set_opacity`; GTK 4.24.2's
+  `gtk_widget_create_render_node` returns before the snapshot at opacity 0, so `wrapper_widget_snapshot` (`WrapperWidget.c`) and its
+  `atlDraw` never run, for the view and all under it.
+- Repro: Habits on gtk, a new habit, tap the reminder's `Off`, then pick an hour on the circle or tap the minutes `00`.
+- Fix (untried): keep GTK's opacity 0 for INVISIBLE only, and apply a visible view's alpha in the wrapper's own snapshot
+  (`gtk_snapshot_push_opacity`). `gtk/dump.c` reads the widget's opacity and has to follow.
+- Owner: none.
+
+### ATL-508
+
+**A line that Java prints can be cut by a line of another app or of native code.** All apps in one process share its one output, and nothing
+keeps a line whole on the way there: `println` writes the text and the line's end one after the other, and each app has a `System.out` and
+`System.err` of its own, so no lock covers two of them. A person who reads the log meets it too: the error text of one app runs into another's
+line. On Android each app is a process of its own.
+- Seen 2026-12-28 on the phone, once in three runs of `interpreter --ios`: `crash:twenty` failed on "crash in the
+  handlerdrawablefreed: record". The other line there is a test hook's; the fault is in the sharing, not in the test.
+- State: open. That two apps cut each other's lines is by reading.
+- Where: `dine-art/libcore/ojluni/src/main/java/java/io/PrintStream.java` `write(String)`, `newLine` (each flushes);
+  `java/lang/System.java` `newStandardOut`, `newStandardErr`; `native/artbridge/artbridge.cpp` `RedirectOutput`, which has one socket for all.
+- Fix: the standard streams of a run hand on whole lines, each in one write.
+- Owner: none.
+
 ## DINE
 
 ### DINE-1
@@ -3131,8 +3196,12 @@ afterwards.
   unconfirmed.
 - A request that usbmux didn't deliver, to the UI agent (`IosSession._agent`) or to Dine's control (`iosdrive.send`:
   interpreter, apps, runtime, toolchain), goes out once more and is noted in the row's log; twice undelivered stops the
-  run ungraded, but a start relaunches Dine once first. A smoke scenario's control step repeats it too (seen there on 2026-12-26). A control request that was sent and got no reply fails the row
-  (a start or a suite's first request relaunches once) and leaves every thread's stack in `stacks-<pid>` beside the log.
+  run ungraded, but a start launches Dine once more first. A smoke scenario's control step repeats it too (seen there on 2026-12-26).
+- A request that was sent and got no reply fails the row, a start and a suite's first request too, and leaves every thread's stack
+  in `stacks-<pid>` beside the log: another launch would hide a Dine that hangs. So a link stall behind a delivered request fails a row:
+  its log ends with `# ... didn't answer` and the capture has no syslog line of any process around it. Rerun the row alone before it
+  counts. Only a refused launch, or a link that gives no connection while Dine lives, launches Dine once more: `Dine is launched once
+  more: <why>` in the suite's output and `# ...; launched once more` in the row's log.
 - Seen on Dine's control too (2026-12-26, `interpreter --ios`, `keyboard:resize-ios`): `minimize` got no answer in 10 s,
   while Dine's UI thread worked on and never ran the request. The harness then gave an unopened connection and a missing
   reply the same text, so that case isn't proven to be the link; the next one tells them apart by the note or the stacks.

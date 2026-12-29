@@ -27,6 +27,11 @@ Habit Tracker, 17.6 in OpenStreetMap.
 **`invalidate()` on a view that draws nothing asked for no pass on headless and uikit, so a pre-draw listener might not run.** 2026-12-28,
 :=MA3::T20=: (`frames:plain`).
 
+### ATL-247
+
+**A location request made after its app ended was never released.** 2026-12-28, :=MA3::T27=: (`device-location`): the service refuses it and
+the caller frees its record.
+
 ### ART-26
 
 **On Apple the pages ART released still counted as Dine's memory.** 2026-12-28, :=MA3::T20=: (`dine-0062-released-pages`); how: `notes/decisions.md`, numbers: `findings-runtime.md` "Memory".

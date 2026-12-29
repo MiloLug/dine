@@ -274,7 +274,7 @@ embedder hook that only queues the report for the end above.
 
 ### libcore's values per app
 
-With `-Xone-process`, an app's own values live in `CleanupDomain`, beside the hostname verifier. A thread of no app sees the VM's. The groups, with
+With `-Xone-process`, an app's own values live in `CleanupDomain`, beside the hostname verifier. Threads of no app share values of their own from the first run on; until they set one they read the VM's. The groups, with
 readers and writers in `recon/libcore-statics.md`: uncaught handlers; Locale and TimeZone with ICU's copies; system
 properties (each app starts with a copy, its `java.io.tmpdir` is its cache dir); URL, socket, cookie, proxy, response
 cache and authenticator defaults; SSL context, factories and Conscrypt's caches of them; the network security policy; shutdown hooks and
@@ -560,7 +560,7 @@ Repos: dine-art, dine-atl, dine (artbridge). Handlers and hooks are :=MA3::T8=:'
    `-Djava.io.tmpdir` leaves artbridge; URL, `URLConnection`, socket factories and defaults; `CookieHandler`, `ProxySelector`, `ResponseCache`, `Authenticator`, `followRedirects`; `System.setOut`, `setErr`, `setIn`.
    `DriverManager`'s drivers and `Preferences`' factory (with `AbstractPreferences`' event queue and thread, today the first listening app's for all), each loaded through the app's loader (`META-INF/services`) at the app's first use: :=MA3::T5=: initializes both classes before any app, which no longer finds an app's own.
 2. The target SDK, package name and data dir per run: `art_set_app_info(...)`, `VMRuntime`'s setters and getters.
-3. A framework suite `statics` and `statics-other`, two apps under `--one-vm`: each sets every value and finds its own; a thread of no app finds the VM's.
+3. A framework suite `statics` and `statics-other`, two apps under `--one-vm`: each sets every value and finds its own; a thread of no app finds neither app's.
 4. `ObjectStreamClass`'s two caches: a waiting thread no longer depends on the handler of the thread that failed (:=bug-tracker::ART-62=:), with a case that hangs before.
 Done when: the suite passes with a mutation run per group; `test runtime` at the baseline's counts on Linux and iOS; without the option every value is the VM's; :=MA3::T1=:'s `getProperty` and `getDefault` numbers on the phone, with any change explained.
 
@@ -728,13 +728,32 @@ Also (MAIN, 2026-12-28):
 1. Lines of `todo.md` under MA4 and B1 that this stage made untrue go: ART-26, what T20 did about :=bug-tracker::ART-66=:, records and dex files that no longer stay. Each present limit names its owner stage.
 2. Memory after an app's end in the user's terms. Lost: never freed, and nobody uses or owns it any more; MA4 brings it to zero. Kept: a cache or record that is still owned; it may stay, but each has to be freeable at any time (:=bug-tracker::ATL-82=:).
 3. The line on a monitor that a parked thread holds is older than the settlement of answer 27 (force release when the app's own code took it, else Dine quits, and only when another app blocks on it): corrected in `todo.md` and `design.md`.
-4. The phone's numbers on the final build, with the commands that make them, in `tests/probes/speed/README.md`: app starts (`speed.py starts`), heavy code (`speed.py phone`), scrolling. MA4 and B1 together may cost at most 5 % against them (the user, 2026-12-28). `speed.py` has no scrolling measure yet: it gets one that scrolls a list in a test app of ours by script and prints the time per frame and the late frames. It is seen getting worse once, by a deliberate delay in the row's draw of about 5 % of a frame's work. The phone's state alone moves starts by about 6 %, so the numbers come with this stage's last shas: MA4 and B1 compare by building those again and measuring both builds in turn with the same rest, with enough rounds that the spread is well under 5 %.
+4. The phone's numbers on the final build, with the commands that make them, in `tests/probes/speed/README.md`: app starts (`speed.py starts`), heavy code (`speed.py phone`), scrolling. MA4 and B1 together may cost at most 5 % against them (the user, 2026-12-28). `speed.py` has no scrolling measure yet: it gets one that scrolls a list in a test app of ours by script and prints the time per frame and the late frames. It is seen getting worse once, by a deliberate delay in the row's draw of about 5 % of a frame's work. The phone's state alone moves starts by about 6 %, so the numbers come with this stage's last shas: MA4 and B1 compare by building those again and measuring both builds in turn with the same rest, with enough rounds that the spread is well under 5 %. On 2026-12-29 the user dropped the last measuring ("I guess we can avoid speed checks for it now, there's nothing much changed since last time"): the README has the numbers of the build before :=MA3::T27=:, and MA4 starts with the baseline on this stage's last shas and with the proof by the deliberate delay.
 5. The freeze of background apps moves from MA4 to MA8, since nothing before MA8 would use it (the user, 2026-12-28): `todo.md`'s MA4 item "Freeze" (with resume, thaw, delivery to a frozen app) and the frozen app's footprint. MA4 keeps suspending a left-over thread for good, stopping delivery to an app that is being closed, and the query whether an app plays sound. From MA8 to MA4 go automatic closing with iOS's memory warning, and `-Xmx` from the granted memory. The stage names in the tables of `todo.md`, `notes/steps.md` and `notes/atl-port.md` follow, and the tickets whose owner line means the freeze; `design.md` "Freeze and drop" stays as the design.
 6. Each limit and rule in the docs (10 s, 30 s, 10 ms, the stop's deadline) has one reason beside it and whose choice it is.
 7. The test docs (`tests/README.md`, the harness's and the suites' READMEs, the test parts of `CLAUDE.md` and `README.md`) are kept true, not restructured or polished: a rework of the tests follows after this stage's push, before M8a, and writes them anew.
 8. The baseline for that rework, on exactly the commits that get pushed, logs and the time of every suite in one directory named in the stage's report: a full phone round, and on Linux framework, `--gtk`, `--one-vm`; interpreter, `--gtk`, `--one-process`; package; native; unit. If T21 changes only docs, the round on T20's final build counts.
 
 Done when: a reviewer who checks the docs against the code finds nothing this stage made untrue, and no limit described as a design.
+
+### T27: The findings of the whole-stage review
+
+- Reads: T5, T9, T12, T15, T16, T17, T18, T20. After T21's phone work.
+- Input: `out/handoff/ma3-b1/final/findings.md`, the findings of the independent reviews of the whole stage (2026-12-28),
+  each with its place, its sequence and a proposed fix. Each is checked in the code first; one that doesn't hold is
+  answered with the reason.
+- Settled (the orchestrator, 2026-12-28): a run starts with the VM's values from before the first run, not with
+  present ones: system properties, and also the defaults that a run now reads through until it sets its own (cookies, proxy,
+  authenticator, response cache, URL and socket factories). Reason: a thread of no app beside apps can be an app's native
+  one, and what it sets must not count for other apps; provider lists and security properties already work so.
+  Two checks (MAIN): the VM is made when Dine opens, so nothing that Dine or ATL sets itself on a thread of no app may come
+  after the frozen copy; and an object that can change (a `CookieManager`, a `ResponseCache`) is made per run, never shared.
+- The use after free (A1): a red run first (ASan, or a second thread that quits the loop), then a sweep for the same pattern
+  in every other refused post. A launch of Dine that the test engine repeats says so in the log.
+- Fixes at the cause, each with a test that is red without it. For the test engine: a stale build and a Dine that dies while
+  the VM is made have to be seen red once.
+- Done when: every finding is fixed or answered, the suites of the touched parts pass, and one more review of this task's
+  diff finds nothing serious.
 
 ## Checks for the whole stage
 

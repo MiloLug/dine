@@ -11,7 +11,7 @@ tools/dine ios run                               # the phone runs the bundled ja
 python tests/probes/speed/speed.py phone         # 5 min; the phone alone, nothing else on it
 python tests/probes/speed/speed.py reads         # the phone alone too: defaults read by apps' threads
 python tests/probes/speed/speed.py starts        # 3 min; timed by the phone's own log times
-python tests/probes/speed/speed.py scroll        # 6 min; the phone alone
+python tests/probes/speed/speed.py scroll        # about 6 min (estimated); the phone alone
 python tests/probes/speed/speed.py counts        # Linux, under callgrind; 2.5 min at DINE_JOBS=10
 python tests/probes/speed/speed.py linux         # Linux times, a hint unless the PC is idle
 python tests/probes/speed/speed.py compare out/probes/speed/results/{before,after}.json
@@ -63,3 +63,18 @@ is in one file only.
   minutes of suites and 550 ms after 12 minutes of rest (mean of the medians up to `onResume`,
   2026-12-28). Compare two builds in turn, more than one round each, with the same rest before every
   round, never with an old file; a difference below about 6 % between single rounds proves nothing.
+
+## Numbers after MA3
+
+iPhone 13, 2026-12-28. Starts and heavy code on dine-art 1fb00e14, dine-atl 5470bf4c, dine 134e81f; scrolling on
+dine-atl be0eb574, dine 5b784c8. The stage's last commits came after them and weren't measured (the user's decision),
+so they are a hint of the size and no baseline: :=multi-app::MA4=: takes one at its start.
+
+| Measure | Value |
+|---|---|
+| first app in a fresh Dine, tap to `onResume`, to the first layout | 290 ms, 320 ms (mean of the medians of 11 apps, two rounds) |
+| `phone`, instructions against before MA3 | loops -1 to -2 %, `synchronized` +1.5 %, `reentrant-lock` +0.4 %, `get-locale` +6.7 % (67) |
+| `phone`, collections against before MA3 | 11 % more of them, each 18 % shorter |
+| `scroll`, app thread per frame | 1.54 M instructions (a trial of four rounds without rest) |
+| `scroll`, process per frame | 3.42 M instructions (the same trial) |
+| `scroll`, between passes | 16.66 ms (the same trial) |
