@@ -37,7 +37,7 @@
 - :=GPL-parallel::P11=: (our own files, resources by `aapt2`, docs) - done
 - :=GPL-parallel::P10=: (small parts, time zones) - done
 - :=GPL-parallel::P12=: (the same note: the end of the GPL purge) - done
-- :=multi-app::MA3=: - done
+- :=multi-app::MA3=: (`notes/done/MA3.md`) - done
 - :=atl-port::M8a=: - planned
 - :=multi-app::MA4=: - planned
 - :=multi-app::B1=: - planned

@@ -178,7 +178,7 @@ while each VM still runs one app; :=multi-app::MA2b=: runs several apps in one V
 
 ## MA3: containment
 
-Plan: `notes/MA3.md`. As built: `design.md` "Containment", "The end of a run", "The stop".
+Plan: `notes/done/MA3.md`. As built: `design.md` "Containment", "The end of a run", "The stop".
 
 - `[x]` An uncaught exception ends its app, also one that an upcall printed and went on from (measure, draw, input, click, a
   dialog's result; :=general-todo::ATL-148=:).

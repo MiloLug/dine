@@ -771,6 +771,10 @@ Done when: a reviewer who checks the docs against the code finds nothing this st
 
 ## State
 
+- Done 2026-12-29: dine-art ed12495f, dine-atl bdc8587d, dine de64834. Linux on these commits: apps 10/16 (6 expected failures), --gtk 13/16 (3);
+  native 37/37, --gtk 58/58; package 121/121; interpreter 156/156, --one-process 312/312, --gtk 91/91; unit 226 and 413 OK; framework and
+  --one-vm 1580/1630 (50 expected), --gtk 1628/1630 (1 expected, 1 flaky); runtime 639 pass, 20 expected failures. Phone, before the last
+  small fixes: runtime 35 pass (2 need the network), interpreter 122/122, apps 11/16 (5 expected), smoke passed.
 - Baseline 2026-12-26, before the first edit (dine e6118d9, dine-atl 19b5fca2, dine-art b1f9fdc9): apps 10/16 with 6 expected
   failures; apps --gtk 13/16 (3 expected); native 28/28; native --gtk 48/48; package 110/110; interpreter 126/126; interpreter --gtk 54/54;
   unit 359 OK; framework and framework --one-vm 1546/1595 (49 expected); framework --gtk 1593/1595 (2 expected); runtime all as expected with 20

@@ -296,9 +296,11 @@ reads the annotation when it initializes the class and sets `kAccAppStatic` in t
 method handles all come to `app_static.cc`, which takes the slot of the thread's `CleanupDomain`. A run writes its own value
 and reads the VM's until it has one. Threads of no app do the same with values that they share, from the first run on
 (`CleanupDomain.outside`): an app's native thread can be one of them, so what they set must reach no app. Until the first run they
-write the VM's, which stay as they are from then on but for what a shared class's initializer sets. Without the option the
-annotation does nothing. Not read from the VM but set for each run at its start (`CleanupDomain.setStatics`): the defaults of TLS and of the socket
-factories, which start empty whatever the VM's are, and `System.in`, `out` and `err`.
+write the VM's, which stay as they are from then on but for what a shared class's initializer sets. Nothing in Dine or ATL sets
+the time zone or the locale after the start today (2026-12-29); whoever passes on a change of the phone's time zone or language has
+to set it for each run, since a thread of no app doesn't reach them. Without the option the annotation does nothing. Not
+read from the VM but set for each run at its start (`CleanupDomain.setStatics`): the defaults of TLS and of the socket factories,
+which start empty whatever the VM's are, and `System.in`, `out` and `err`.
 
 - One value: `@AppStatic`. A table that shared code fills: `PerApp<T>`. System properties: a copy of the VM's table, made with
   the run.
