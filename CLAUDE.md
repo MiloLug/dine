@@ -50,13 +50,13 @@ tools/dine ios run [App]                 # native libs, dev payload (built from 
 tools/dine ios icons                     # Icons.xcassets from its sources.txt
 tools/dine linux build [bionic|art|opensles|atl|atl-headless|atl-headless-one ...]   # default: all, in that order
 tools/dine test runtime [fetch|build|run|all] [-f REGEX] [--network] [--ios] [--update-expectations]   # --ios: the [ios] list in Dine
-tools/dine test framework [-f REGEX] [--gtk | --one-vm] [--update-expectations]
+tools/dine test app-code [-f REGEX] [--gtk | --one-vm] [--update-expectations]
 tools/dine test apps [-f REGEX] [--gtk | --ios] [--update-expectations]   # real APKs to their log markers
 tools/dine test package [-f REGEX] [--update-expectations]            # install, query, removal on headless
-tools/dine test interpreter [-f REGEX] [--gtk | --one-process | --ios] [--update-expectations] [--update-goldens]   # test APKs as scenarios
+tools/dine test app-ui [-f REGEX] [--gtk | --one-process | --ios] [--update-expectations] [--update-goldens]   # test APKs as scenarios
 tools/dine test native [-f REGEX] [--gtk] [--update-expectations]    # an ATL build's meson tests (loop, pointers, device, system, shell, media)
 tools/dine test toolchain [-f REGEX] [--update-expectations]         # phone only: Dine's C++ library, asset catalog
-tools/dine test smoke [scenario…] [--list]   # phone only: Dine's own UI (launcher, gestures, apps list, windows), lldb
+tools/dine test dine-ui [scenario…] [--list]   # phone only: Dine's own UI (launcher, gestures, apps list, windows), lldb
 tools/dine test unit                     # harness + tools/py unit tests
 tools/dine dbg start-server [--target gtk|headless --app <apk>] | stop-server
 ```
@@ -71,7 +71,7 @@ the natives; `ATLTestHooks` stays in the shared api-impl.jar),
 `Resources/Dev.xcassets`, and the test APKs, test jars, junit jars and the UI agent
 `libuidrive.dylib` (`out/ios/dev`, bundled as `dev/`; `ios launch` injects the agent). A release
 `ios run` ends with a check of its bundle (a new dev-only part gets a marker in
-`tools/py/dine/ios.py` `DEV_MARKERS`). `dbg ui`, `dbg fresh`, `test smoke`, `test interpreter
+`tools/py/dine/ios.py` `DEV_MARKERS`). `dbg ui`, `dbg fresh`, `test dine-ui`, `test app-ui
 --ios`, `test apps --ios`, `test runtime --ios` and `test toolchain` need a dev build. A release
 build can't start an app until the launcher gets APK import (:=atl-port::M8a=:).
 
@@ -81,7 +81,7 @@ hidden display, or `headless`: its headless build under `-c`; the task names whi
 server up for the next task; continue them with SendMessage. Spawn neither from plan mode: it
 blocks every launch, attach and tap.
 - `dine-peek` (Sonnet, fast): a fully specified read, e.g. "value of `self.native` at
-  `HelloView.swift:23` after activating hello++", a log line after given UI steps, a smoke run, a
+  `HelloView.swift:23` after activating hello++", a log line after given UI steps, a dine-ui run, a
   screenshot.
 - `dine-debugger`: anything that needs diagnosis, stepping or judgment (why it crashes, where a value
   goes wrong).
@@ -89,9 +89,9 @@ blocks every launch, attach and tap.
 ## Tests
 
 Test suites live in the repo that owns the code (`tests/README.md` has the map); the engine is
-`tests/harness/`. The runtime suite (`dine-art/tests/runtime/`, AOSP ART run-tests), the framework
-suite (`dine-atl/tests/framework/`, JUnit 3 APKs for `android.*`), the interpreter suite
-(`dine-atl/tests/interpreter/`, scenarios over the headless build's `-c`, the gtk agent or, on the
+`tests/harness/`. The runtime suite (`dine-art/tests/runtime/`, AOSP ART run-tests), the app-code
+suite (`dine-atl/tests/app-code/`, JUnit 3 APKs for `android.*`), the app-ui suite
+(`dine-atl/tests/app-ui/`, scenarios over the headless build's `-c`, the gtk agent or, on the
 phone, Dine's dev control), the native suite (`dine-atl/tests/native/`, a build's meson tests),
 the toolchain suite (`tests/toolchain/`, on the phone), apps and package are graded against their
 `expectations/` (exit 1 = a regression, a listed test that didn't run, or a stale entry).
@@ -102,13 +102,13 @@ nothing while a regression stands, and the files change inside the fork that own
 **Never commit a third-party APK** (an app we didn't write) to any repo: they live in gitignored
 `third_party/apks/` under the names in `docs/first-run.md` §8, and a new one gets a row there.
 
-Smoke tests: iOS `tools/dine test smoke` for Dine's own checks through its UI, `touch`, `launcher`,
+`dine-ui` tests: iOS `tools/dine test dine-ui` for Dine's own checks through its UI, `touch`, `launcher`,
 `gestures`, `windows`, `failures`, `stuck`, `stuck-quits`, `no-vm-*`, `outside-early`, `night-*` and `lldb` (dev build; pass/fail, it stops at the first failed step; `--list` prints
-every check; the table is `tools/py/dine/smoke.py`). It and the phone's graded suites start
-the debug server when none runs: `tools/dine test interpreter
+every check; the table is `tools/py/dine/dineui.py`). It and the phone's graded suites start
+the debug server when none runs: `tools/dine test app-ui
 --ios` for the test APKs in Dine, `test runtime --ios` (`--network` adds https) and `test
 toolchain` for the tests with no UI, `test apps --ios` for Gravity Defied. On Linux the
-graded suites stand in for a smoke: `test interpreter` (`--one-process`: several apps in one process) and
+graded suites stand in for `dine-ui`: `test app-ui` (`--one-process`: several apps in one process) and
 `test native`, each also `--gtk` (on a hidden display), and `test apps --gtk` for Gravity Defied.
 
 ## Forks and builds
