@@ -40,7 +40,8 @@
 - :=multi-app::MA3=: (`notes/done/MA3.md`) - done
 - A closed app starts again in the same Dine (from :=multi-app::MA4=:; `notes/multi-app-support/design.md` "A package's next run") - done
 - Phone tests: suites sorted by area, rows that share one Dine, `tools/dine test phone` (`tests/README.md`) - done
-- :=atl-port::M8a=: - planned
+- :=atl-port::M8a1=: (`notes/M8a.md`) - planned
+- :=atl-port::M8a2=: (the same note) - planned
 - :=atl-port::M8b=: - planned
 - :=multi-app::MA4=: - planned
 - :=multi-app::B1=: - planned

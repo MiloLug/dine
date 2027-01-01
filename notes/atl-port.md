@@ -41,7 +41,8 @@ its row here changes when that block does. A done stage's section is in `notes/d
 | :=atl-port::M7c=: | `system`: keystore, wallpaper and push stubs; `device`: location with runtime permissions, the motion sensors and the Info.plist merge: `notes/done/M7c.md` | done |
 | :=atl-port::M7d=: | `media` slot: audio output, microphone: `notes/done/M7d.md` | done |
 | :=atl-port::M7e=: | `media`: media playback, media codecs, taking media files apart: `notes/done/M7e.md` | done |
-| :=atl-port::M8a=: | APK import and launch | planned |
+| :=atl-port::M8a1=: | APK import and launch: signatures, install and delete, launcher, Close, installs that apps ask for: `notes/M8a.md` | planned |
+| :=atl-port::M8a2=: | APK import and launch: second copy of the registry, "All apps", deleting an app with its add-ons: `notes/M8a.md` | planned |
 | :=atl-port::M8b=: | iOS lifecycle | planned |
 | :=atl-port::M8c=: | navigation settings store | planned |
 | :=atl-port::M8d=: | background probes | planned |
@@ -293,6 +294,17 @@ below. The Dine-only stages :=atl-port::M8b=: to :=atl-port::M8d=: are left for 
 #### M8a: APK import and launch
 
 The plan is `notes/M8a.md`; where the text below differs, the plan holds (Close is in M8a, and nothing of Dine's shows in Files).
+It is two stages, each pushed by itself; a mention of :=atl-port::M8a=: means both.
+
+##### M8a1: import, launcher, Close, installs by apps
+
+The tasks that `notes/M8a.md` "Tasks" lists for it.
+
+##### M8a2: second copy of the registry, All apps, deleting with add-ons
+
+The rest of them, straight after :=atl-port::M8a1=:.
+
+##### Both
 
 Builds on :=multi-app::MA1=:'s registry and :=multi-app::MA3=:'s states of a running app: an import installs the package (its registry
 row, its APK in `apps/<pkg>/`), and the launcher reads the registry's rows (`notes/multi-app-support/design.md` "Registry",

@@ -561,7 +561,7 @@ aren't final, one for all apps with `-Xone-process`. Some hooking libraries put 
 
 **The check of an APK signed with scheme v1 refuses no weak digest or key.** The platform defines no `jdk.jar.disabledAlgorithms`
 (`dine-art/libcore/luni/src/main/java/java/security/security.properties`; AOSP's file has none either), so MD5 and short RSA keys pass.
-- State: open, by reading (:=MA3::T16=:, 2026-12-27). Owner: :=atl-port::M8a=:, with :=bug-tracker::ATL-495=:.
+- State: open, by reading (:=MA3::T16=:, 2026-12-27). Owner: :=atl-port::M8a1=:, with :=bug-tracker::ATL-495=:.
 - Fix: a value there takes effect at once, since `JarConstraints` applies it whatever an app sets. Before one is chosen, measure the
   digests, signature algorithms and key sizes of the real old APKs in `third_party/apks`.
 - Not tried: what the installer does with an APK signed with v2 or v3 only, and with one whose v1 signature is fine and whose v2 block
@@ -2945,7 +2945,7 @@ newline apart, so a failed start (`start_failed`'s `ExceptionDescribe`) and an a
   minSdk 24 on; `third_party/apks/AdaptiveIconDemo.apk`) counts as unsigned.
 - `installer:forged-*-refused` are expected failures: Android answers `STATUS_FAILURE_INVALID`.
 - State: open.
-- Owner: :=atl-port::M8a=:, before APKs from outside can be imported.
+- Owner: :=atl-port::M8a1=:, before APKs from outside can be imported.
 - Fix: as Android does, v3, then v2, then v1 with every entry, for every APK of an install; best in C over BoringSSL, where no Java of an
   app reaches in. `notes/apk-check.md` lists what the present Java check touches and how an app could reach it. The check reads a file that
   no descriptor of the app writes to, for one a copy made at the commit. The cost has to be measured: `dine-atl/doc/Envs.md` names the present way as a setting for speed.
@@ -3175,7 +3175,7 @@ app ends. The user (2026-12-29): an app that crashes on Android crashes here too
 - State: open; `crashes:draw-argument` is an expected failure.
 - Fix: the `catch` goes. Try the apps at hand first: it was added for some apps' views, and no note says which.
 - Where: `dine-atl/src/api-impl/android/view/View.java` `draw`.
-- Owner: none; proposed: :=atl-port::M8a=:, with the apps at hand.
+- Owner: :=atl-port::M8a1=: (:=M8a::T22=:).
 
 ### ATL-517
 
@@ -3209,11 +3209,13 @@ app's own package too. Android starts the app's service and answers its `Compone
 shows the review before any code of the app runs (`ActivityStarter`, 830), one screen with all groups on, and Cancel starts nothing. The
 permissions then always read as granted; a denied one only gets an ignored app op, so its calls answer empty (`AppPermissionGroup`, 989).
 Here the first activity runs with `PERMISSION_DENIED`, which such an app isn't written for, and is asked group by group after its resume.
-- State: open; found 2026-12-29 (:=M7c=: chose this order); `permissions:legacy-review-first` and `ReviewTest#testADeniedPermissionReadsGranted`
+- Decided (the user, 2027-01-01): "We just have to accept both ways universally. Doesn't matter when an app asks. [...] No reason to force asking at any point". No question is forced before the start, and a
+  denial goes on reading as denied. Today's question after the first resume stays: an app that targets less than 23 can't ask by itself, so without it no such app could ever get a permission.
+- State: open as a difference on purpose, no fix planned; found 2026-12-29 (:=M7c=: chose this order); `permissions:legacy-review-first` and `ReviewTest#testADeniedPermissionReadsGranted`
   are expected failures. `permissions:legacy-host-again` and `permissions:end-while-waiting` prepare their case in the app's own `onCreate`, before
-  the review: the fix needs another place for that.
+  the review.
 - Where: `dine-atl/src/api-impl/android/atl/ATLPermissions.java`.
-- Owner: none; proposed: :=atl-port::M8a=:, whose launcher starts the apps.
+- Owner: none.
 
 ### ATL-521
 
@@ -3389,7 +3391,7 @@ width.
 (`ART_APP_SERVICE_LOST`), so the report is written but no window can show.
 - State: open, a present limit (:=MA3::T18=:, 2026-12-28), by reading.
 - Fix: at its next start Dine says that it quit because of an error and offers that report.
-- Owner: :=atl-port::M8a=:.
+- Owner: :=atl-port::M8a1=:.
 
 ### DINE-25
 

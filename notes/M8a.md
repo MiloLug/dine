@@ -12,11 +12,9 @@ Paths: `S/` = `dine-atl/src/`, `J/` = `dine-atl/src/api-impl/`, `T/` = `dine-atl
 Dine's launcher installs an APK from Files, shows a tile per launcher entry and every installed app in "All apps", starts, closes, updates, deletes and resets apps, in dev and release builds. The check of an
 APK's signature becomes the one Android does. An install needs no running app. Apps can install others: each install asks, and is silent where the person allowed it for good or the app lists the permission for silent updates.
 
-It is built in two parts. Each ends with the whole round of suites and a release build, so each can be pushed by itself:
-- **Part 1**: signatures, install, update, delete, Clear data, the launcher, import, Close, the running apps list, installs that apps ask for.
-- **Part 2**: a second copy of the list of apps, "All apps", the list of add-ons when an app is deleted, a look at many real apps, docs.
-
-Whether part 1 is pushed by itself is the user's to say; the order of the tasks allows both.
+It is two stages (the user, 2027-01-01: "let's create M8a1 M8a2"). Each ends with the whole round of suites and a release build, and is pushed by itself:
+- **:=atl-port::M8a1=:**: signatures, install, update, delete, Clear data, the launcher, import, Close, the running apps list, installs that apps ask for, :=bug-tracker::ATL-516=:.
+- **:=atl-port::M8a2=:**: a second copy of the list of apps, "All apps", the list of add-ons when an app is deleted, a look at many real apps, docs.
 
 ## The user's words
 
@@ -254,16 +252,16 @@ It is made after a change is committed and **before the files that the change ga
 
 ## Tasks
 
-Part 1, one after another unless it says otherwise: :=M8a::T0=:, :=M8a::T1=:, :=M8a::T2=:, :=M8a::T15=:, the two reviews of the signature part; :=M8a::T3=: and :=M8a::T4=: beside them (superproject; the phone at their end); then :=M8a::T5=:, :=M8a::T6=:, :=M8a::T21=:, :=M8a::T17=:, :=M8a::T14=:,
-the review on data loss, :=M8a::T7=:, :=M8a::T20=:, :=M8a::T8=:, :=M8a::T9=:, :=M8a::T10=:, :=M8a::T12=:.
-Part 2: :=M8a::T18=:, :=M8a::T16=:, :=M8a::T19=:, :=M8a::T11=:, :=M8a::T13=:, :=M8a::T12=: again.
-No APK from outside can be imported before the signature part is reviewed. Nothing is pushed between :=M8a::T21=: and the review after :=M8a::T14=:: until then a Delete that goes on past a hung app still shares its data directory with the next install. Limits between the parts: an app without a launcher entry can't be found or deleted in Dine, add-ons that stay behind when their app is deleted among them (and :=M8a::T19=:'s list won't group those later, since their `installer` is cleared); a damaged registry leaves every app out of reach, its files kept.
+:=atl-port::M8a1=:, one after another unless it says otherwise: :=M8a::T0=:, :=M8a::T1=:, :=M8a::T2=:, :=M8a::T15=:, the two reviews of the signature part; :=M8a::T3=: and :=M8a::T4=: beside them (superproject; the phone at their end); then :=M8a::T5=:, :=M8a::T6=:, :=M8a::T21=:, :=M8a::T17=:, :=M8a::T14=:,
+the review on data loss, :=M8a::T7=:, :=M8a::T20=:, :=M8a::T8=:, :=M8a::T9=:, :=M8a::T10=:, :=M8a::T22=:, :=M8a::T12=:.
+:=atl-port::M8a2=:: :=M8a::T18=:, :=M8a::T16=:, :=M8a::T19=:, :=M8a::T11=:, :=M8a::T13=:, :=M8a::T12=: again.
+No APK from outside can be imported before the signature part is reviewed. Nothing is pushed between :=M8a::T21=: and the review after :=M8a::T14=:: until then a Delete that goes on past a hung app still shares its data directory with the next install. Limits until :=atl-port::M8a2=:: an app without a launcher entry can't be found or deleted in Dine, add-ons that stay behind when their app is deleted among them (and :=M8a::T19=:'s list won't group those later, since their `installer` is cleared); a damaged registry leaves every app out of reach, its files kept.
 
 ### T0 (orchestrator, before the run)
 
 `notes/README.md` gets the namespace `M8a`. Tickets: import of `.xapk`, `.apks`, `.apkm`; dragging tiles; getting apps back when both copies of their list are damaged, with a way to delete what lies aside; the fake signature of an app without a launcher entry (:=M8a::T20=: step 4); APKs with ZIP64 records; update ownership; `Session.transfer`; the note at :=general-todo::DINE-18=: that the reset goes to Dine's settings.
 Owner lines: :=bug-tracker::ATL-35=:, :=general-todo::DINE-15=:, :=general-todo::TOOL-41=: get M8a. Baseline: the recorded round of the test rework (`O/tests-report.md`). HEADs, trees and the phone's build are checked, not taken from here.
-Open for the user: whether :=bug-tracker::ATL-516=: and :=bug-tracker::ATL-520=: join this stage (`O/owners.md`). Without a word they don't.
+Of the two faults proposed for this stage :=bug-tracker::ATL-516=: joins it (:=M8a::T22=:) and :=bug-tracker::ATL-520=: doesn't (the user, 2027-01-01).
 
 ### T1: Signature blocks and the file's structure, in C
 
@@ -323,7 +321,7 @@ A question of its own for both: is the file that was checked always the very pri
 Repos: superproject (`tools/libexec/jni-symbols.sh`, `apps/Dine/Package.swift`, `tools/py/dine/ios.py`). Lock: phone, late.
 1. `jni-symbols.sh` also writes an exported-symbols list (`_Java_*`, `_JNI_OnLoad_*` of the archives it lists); the release link gets `-exported_symbols_list`.
 2. `release_problems` compares the binary's exported `Java_*` with the list: a missing one, and one of a dev archive, fail. Unit test with a binary that lacks one.
-3. The release bundle itself needs pushed fork commits, so the full run is at the end of a part; here the link is tried with the published commits.
+3. The release bundle itself needs pushed fork commits, so the full run is at the end of a stage; here the link is tried with the published commits.
 Done when: `llvm-nm` counts as many `Java_*` as the list, no dev name among them.
 
 ### T4: What the early VM leaves to this stage
@@ -421,7 +419,7 @@ Every change here is one commit by :=M8a::T17=:: before it nothing has changed, 
 Tests: a kill before and after each commit, then the next opening; a commit that fails: the app starts with its data, keys and accounts; two processes, one opening the registry while the other clears; after a clear and after a delete and install no old file, key or account can be read, also when their delete fails twice, by the app, a new one of that name, or a copy that runs through it in another process, and the new data survives every later opening; an app that took the rights from its own directory can be deleted and cleared;
 an app whose main thread is blocked, and one with a thread that never ends, are deleted and cleared, and what the old copy writes afterwards is found nowhere; an installer removed while its install question is open.
 
-**After T14 a review of its own reads the code of :=M8a::T21=:, :=M8a::T17=: and of this task together**, with one question, "how can a user's data be lost"; that reviewer doesn't get these lists of steps. :=M8a::T18=: and :=M8a::T19=: get the same review in part 2.
+**After T14 a review of its own reads the code of :=M8a::T21=:, :=M8a::T17=: and of this task together**, with one question, "how can a user's data be lost"; that reviewer doesn't get these lists of steps. :=M8a::T18=: and :=M8a::T19=: get the same review in :=atl-port::M8a2=:.
 
 ### T20: Installs that apps ask for
 
@@ -556,14 +554,21 @@ Repos: superproject (`H/`, `docs/first-run.md`), dine-atl (`T/package`). Lock: p
 2. Real apps through the import: all of `third_party/apks` and about ten open-source ones from F-Droid (none of them may be hit by a refusal of the list "where ours differs from a device on purpose": a hit reopens that rule; from F-Droid only, each checked against the index's checksum or signer, into a directory of their own; no name of the project or the user in a request; APKs stay out of git, rows in `docs/first-run.md` §8), chosen for v3 rotation, several launcher entries, aliases, none at all, one app that installs others and its add-ons, large size, native code. Per app: signature, tile, its row in All apps, start, close, second start, delete. Defects get tickets, blockers are fixed.
 Done when: a table of these apps in the result.
 
-### T12: Release build and whole-stage runs, at the end of each part
+### T22: An exception while drawing ends the app
+
+Repos: dine-atl (`J/android/view/View.java`, `T/app-ui/crashes`, `T/app-ui/expectations`). Locks: Linux ATL, phone. It can run earlier, whenever both are free.
+1. The `catch` of `IllegalArgumentException` in `View.draw` (`:7167`) goes, so that it ends the app with its crash window as any other exception does (`crashes:draw`).
+2. It was added for some apps' views, and no note says which. So every app in `third_party/apks` is started and used for a minute on gtk before the change, with a look for "draw of ... failed" in the log. An app that throws here and not on Android meets a fault of ours: that one is fixed at its cause. The `catch` doesn't come back.
+Tests: `crashes:draw-argument` passes on every build that has it, and its expected failures go; `test apps` at its baseline.
+
+### T12: Release build and whole-stage runs, at the end of each stage
 
 Repos: superproject. Locks: all. First every suite on every build and on the phone against the baseline (only what passes is pushed). Then MAIN pushes the forks' commits, and the release build is made, with its bundle check, the count of natives, its launch and a screenshot of its launcher (the import in it is the user's check); then the dev build is put back.
-At the end of part 1 what it made false is corrected in the notes, `CLAUDE.md` and `README.md` (data paths, the trash, "a release build can't start an app"), and they say what part 2 still lacks; `--fresh` runs once, at the end of part 2.
+At the end of :=atl-port::M8a1=: what it made false is corrected in the notes, `CLAUDE.md` and `README.md` (data paths, the trash, "a release build can't start an app"), and they say what :=atl-port::M8a2=: still has to bring; `--fresh` runs once, at the end of :=atl-port::M8a2=:.
 
 ### T13: Docs as built
 
-Repos: all. `notes/atl-port.md` (M8a to done), `notes/multi-app-support/{design,todo}.md` (`design.md` gets "Deleting an app with others" and "What belongs to an installation" with their reasons, once they are built and tested; its "Registry" and "Prefix" get `data/<data_id>/<pkg>` and `pending` instead of `data/<pkg>` and the trash; `todo.md` "MA4" what the simple Close leaves), `notes/nav-gestures.md`, `notes/icons.md`, `notes/filesystem/` (`proposal.md`: the same path with the same reason), `notes/decisions.md` (`canRequestPackageInstalls`, "Always allow", the rule for silent updates, v1-only APKs, no tile for an app without an entry, where Android shows one for some), `notes/apk-check.md`, trackers, `README.md`, `CLAUDE.md`, `docs/first-run.md`, `tests/README.md`, `dine-atl/doc/`. This plan goes to `notes/done/`.
+Repos: all. `notes/atl-port.md` (both stages to done), `notes/multi-app-support/{design,todo}.md` (`design.md` gets "Deleting an app with others" and "What belongs to an installation" with their reasons, once they are built and tested; its "Registry" and "Prefix" get `data/<data_id>/<pkg>` and `pending` instead of `data/<pkg>` and the trash; `todo.md` "MA4" what the simple Close leaves), `notes/nav-gestures.md`, `notes/icons.md`, `notes/filesystem/` (`proposal.md`: the same path with the same reason), `notes/decisions.md` (`canRequestPackageInstalls`, "Always allow", the rule for silent updates, v1-only APKs, no tile for an app without an entry, where Android shows one for some), `notes/apk-check.md`, trackers, `README.md`, `CLAUDE.md`, `docs/first-run.md`, `tests/README.md`, `dine-atl/doc/`. This plan goes to `notes/done/`.
 
 ## Checks for the whole stage
 
@@ -584,7 +589,7 @@ Repos: all. `notes/atl-port.md` (M8a to done), `notes/multi-app-support/{design,
 
 ## What the user will notice
 
-After part 1:
+After :=atl-port::M8a1=::
 - The launcher is empty at first (old data is not taken over), `+` opens Files, and `.apk` files offer "Open in Dine".
 - Tiles with real icons and names, long names fading out, a lifted tile with name, version and options on a long press, a dot on running apps, a real list of running apps with the one used last on top, each with Close.
 - Apps with a broken, stripped or missing signature are refused; ones signed only the newer way (v2, v3) are now accepted and recognised as signed.
@@ -594,9 +599,9 @@ After part 1:
 - If Dine ends in the middle of an install, the next start says so.
 - Home resets the launcher at once, Back leaves it.
 - Apps with native code install with a warning; what needs that code fails with its window (:=general-todo::DINE-12=:). Split packages are refused with a message that says so.
-- An app without a launcher entry has no tile, and can't be found or deleted until part 2; that goes for add-ons whose app was deleted too.
+- An app without a launcher entry has no tile, and can't be found or deleted until :=atl-port::M8a2=:; that goes for add-ons whose app was deleted too.
 
-After part 2:
+After :=atl-port::M8a2=::
 - "All apps" in the "…" menu lists every installed app and deletes it or clears its data.
 - Deleting an app that installed others offers a list: its add-ons go with it unless unticked, other apps stay unless ticked.
 - A damaged list of apps is restored by itself. Only if its copy is damaged too, a window says so, and the old apps and data are kept, unused.
