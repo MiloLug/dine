@@ -151,10 +151,11 @@ graded suites stand in for `dine-ui`: `test app-ui` (`--one-process`: several ap
   `____TARGET=ios` cross-compiles. Make doesn't track flag changes: after editing cflags in an
   `.mk`, delete the module's `out/host/*/obj` **and** `out/host/*/gen` intermediates (stale
   generated `asm_defines.h`).
-- Android 10 (API 29) is a level we support, not a target or a ceiling: a port takes AOSP code from
-  any release (15 and newer too) that builds and runs on our ART and libcore. Today ART is
-  Android 10 (`android-security-10.0.0_r75`), libcore 8.1/9, ATL's device level (`SDK_INT`) 29
-  (`notes/decisions.md`).
+- **We target newer Android, not Android 10.** Rules, behaviour and code come from the newest AOSP
+  release that works on our ART and libcore; older apps stay supported by a branch on their targetSdk
+  where they need the old behaviour. "Android 10 does it so" is no reason for a design. What is still
+  old is a present state: ART Android 10 (`android-security-10.0.0_r75`), libcore 8.1/9, ATL's device
+  level (`SDK_INT`) 29 (`notes/decisions.md`).
 - accord is this repo's `actool`: anything that needs `actool` runs the `accord` command, never
   Xcode's (there is none) or the `../dine-accord` checkout. Icons: the SF Symbol where iOS has one,
   else the Fluent pack (`notes/icons.md`).

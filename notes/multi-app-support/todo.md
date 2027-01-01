@@ -231,10 +231,12 @@ Read `ma4-b1-details.md` "MA4" before planning it.
 
 ## MA9: scenario apps
 
-- `[ ]` F-Droid: install an app and open it in a new window.
-- `[ ]` Mihon or TachiyomiSY: install extensions from a repo and load them in-process. Check which
+The scenarios of `design.md` with real apps as test material; nothing is built for one of them.
+
+- `[ ]` An app that installs others (F-Droid): install an app and open it in a new window.
+- `[ ]` An app that loads what it installed (Mihon or TachiyomiSY): install extensions from a repo and load them in-process. Check which
   loader Mihon picks at our SDK level (:=multi-app::MA1=: tests both orders).
-- `[ ]` microG started by hand, then an app that needs it: both work (bind, calls, caller checks).
+- `[ ]` A service app (microG) started by hand, then an app that needs it: both work (bind, calls, caller checks).
   Starting apps at login or with Dine is :=general-todo::ATL-30=:, not a multi-app
   stage.
 - `[ ]` An app that opens a second window of itself through `NEW_DOCUMENT` or `MULTIPLE_TASK`.

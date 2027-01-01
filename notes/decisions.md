@@ -514,10 +514,11 @@ Short entries that steer porting upstream changes into our forks. Newest first w
   `main.c`, now `startup.c`) is gone; a minSdk above it logs and runs (`PackageParser`). Drop
   upstream SDK_INT edits there. bionic_translation's native `ro.build.version.sdk` (`libc.c`, Linux
   only) still says 21: a plain clone, so matching ours needs a local patch
-  (:=bug-tracker::ATL-44=:). Behaviour may
-  follow a later Android version where that is easier or saner (implicit broadcasts reach running
-  apps only, as on Android 8 and later). 29 is the level apps see: it is not a ceiling on the
-  AOSP release a port comes from (`CLAUDE.md`). What these notes say AOSP does was read at the
+  (:=bug-tracker::ATL-44=:). 29 is the level apps see today, not our target:
+  new behaviour and ports follow the newest AOSP release that works, older apps get the old behaviour
+  by their targetSdk (`CLAUDE.md`). Implicit broadcasts reach running apps
+  only. An app that guards a newer call by the level doesn't make it, so ATL
+  can't wait for that call (:=M8a::T20=:'s silent updates). What these notes say AOSP does was read at the
   tag in its header or row, `android-security-10.0.0_r75` when none is named (`licensing/AOSP.md`).
 - `Window` keeps the system bar state (`styleBars`, `updateFrame`, real `addFlags`/`setFlags`);
   `activity_focus` and the `set_frame` native send the shown activity's frame to

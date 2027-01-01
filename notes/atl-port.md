@@ -407,7 +407,7 @@ MediaCodec into any Surface: :=general-todo::ATL-301=:. A clip's rotation in its
 | Suite | Home | Builds | Oracle | From |
 |---|---|---|---|---|
 | runtime | `dine-art/tests/runtime` | Linux; on the phone `corpus.toml`'s `[ios]` list of authored tests, each in a fresh Dine (`test runtime --ios`) | expected output and per-platform expectations | now |
-| app-code | `dine-atl/tests/app-code` | headless, gtk; on the phone all test APKs in one Dine (`test app-code --ios`) | JUnit through `--instrument` and `test_runner.jar`; later CTS subsets at Android 10 (graphics, text, content, view) | :=atl-port::M2=: |
+| app-code | `dine-atl/tests/app-code` | headless, gtk; on the phone all test APKs in one Dine (`test app-code --ios`) | JUnit through `--instrument` and `test_runner.jar`; later CTS subsets of the newest release that runs (graphics, text, content, view) | :=atl-port::M2=: |
 | package | `dine-atl/tests/package` | headless; not on iOS: its CLI rows check host-side files and Dine has no install path before :=atl-port::M8a=: (the app-ui suite's `installer:app-context` runs an in-app install on the phone) | expected parse results | :=multi-app::MA1=: |
 | apps | `tests/android-compat/apps` | headless, gtk; on the phone too, each app in a fresh Dine (`test apps --ios`) | reaches `onResume`, no crash, log markers | :=atl-port::M5d=: |
 
@@ -421,8 +421,8 @@ MediaCodec into any Surface: :=general-todo::ATL-301=:. A clip's rotation in its
   CoreGraphics and Skia).
 - **Test-APK tool:** builds authored APKs from a manifest, resources and Java with `aapt2`,
   `javac` and `d8`, in the harness. Its first users are `threads.apk` (:=atl-port::M1=:) and :=atl-port::M2=:'s dialogs APK.
-- **Ground truth:** an Android 10 x86_64 emulator on `/dev/kvm` (present in WSL; the emulator is
-  not installed) for screenshots and view bounds of the same APKs.
+- **Ground truth:** an x86_64 emulator with the newest Android on `/dev/kvm` (present in WSL; the
+  emulator is not installed) for screenshots and view bounds of the same APKs.
 - **Phone runner for the AOSP run-tests** (:=general-todo::TOOL-14=:), shaped by one VM
   per process, an ART FATAL killing Dine, and no fork. The phone suites above go through
   Dine's dev control and run no AOSP run-test. The runner:

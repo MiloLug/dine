@@ -13,10 +13,10 @@ Facts come from the findings files (`findings-runtime.md`, `findings-framework.m
 
 - iOS: many Android apps running in parallel inside the one Dine app.
 - PC: each app is its own process, but an app can load other apps' code into its process
-  (Tachiyomi's extensions) or reach other running apps (one microG serving every app).
+  (add-ons it installed) or reach other running apps (one service app for every other app).
 - Scenarios:
-  1. A market (F-Droid) installs an app; "Open" starts it in a new window.
-  2. Tachiyomi installs extensions from its repo and loads them inside itself; no new window.
+  1. An app installs another app; "Open" starts it in a new window.
+  2. An app installs its add-ons and loads them inside itself; no new window.
   3. An app opens a second window of itself (Chrome-style "New window"; Chrome itself can't run,
      `findings-apps.md`).
 
@@ -32,9 +32,9 @@ Facts come from the findings files (`findings-runtime.md`, `findings-framework.m
 - On PC, no running system service unless the alternatives are worse.
 - The VM uses threads wherever the platform allows.
 - Works on all backends: iOS uikit, Linux gtk, Linux headless.
-- Apps see SDK level 29, but the layer may follow a later Android version's behaviour where that
-  is easier or saner (decided; the user: "We don't aim to fully follow sdk 21 - we could use
-  features from later sdk if they are easier or more sane").
+- Newer Android is the goal: the layer follows the newest release's behaviour, and older apps get
+  the older one by their targetSdk (the user, 2027-01-01: "we target newer android as main goal").
+  Apps see SDK level 29 today.
 - All Android data of one install lives under one prefix, as in Wine
   ([Prefix](#prefix-decided)).
 
