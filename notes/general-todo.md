@@ -2160,12 +2160,21 @@ four), so turning the phone does nothing and an app made for landscape runs in p
 
 ### DINE-28
 
-**Whether iOS backs up Dine's data and brings it back after a restore is unknown** for an app sideloaded with a free Apple ID. The plan of
-:=atl-port::M8a=: rests on it: what it marks for the backup, and how it treats an app whose APK is missing after a restore. The user, 2026-12-29:
-"test it later, add a ticket".
+**Backups of the phone: what of Dine's goes in, and what a restore brings back.** Nothing is built or tested. The user, 2027-01-01: "no backup tests for
+now. Add a general ticket for backups".
+- Unknown: whether iOS backs up the data of an app sideloaded with a free Apple ID, and restores it. Until that is known, nothing may rest on it.
+- Today nothing of Dine's is marked. If iOS makes a backup, everything in Dine's directory is in it: APKs, app data, caches, crash reports, and
+  `registry.sqlite` with the passwords and tokens of `AccountManager` in plain text.
+- Decided by the user for later: app data goes in, APKs stay out. An app with `android:allowBackup="false"` stays out, as on Android.
+- As on Android too: each app's `cache`, `code_cache` and `no_backup` directories stay out. Proposed, not asked of the user: the crash reports stay out.
+- The registry's second copy (:=M8a::T18=:) goes in beside the registry. Unknown: whether keys in iOS's keychain come along to another phone.
+- A mark belongs to one directory: an app that deletes its cache directory and makes it again by its path has one without a mark.
+- To build: the marks (`isExcludedFromBackup`, set where a directory is made, since apps make theirs after Dine's start); the accounts in a database of
+  their own outside the backup; an import over an app that a restore brought back without its APK, which starts fresh when its data isn't there either.
+  The text worked out for these: `.orchestrator/m8a-plan/M8a.md` on the developer's PC (T4 step 3, T17 steps 3 and 4, T14 step 5).
 - Test: a backup to the PC (`pymobiledevice3 backup2 backup`), a look for Dine's files only (`backup2 list`), then the backup is deleted. It holds the
   user's private data: ask before making it. A restore is a second step, only on the user's word.
-- Owner: none; proposed: after :=atl-port::M8a=:.
+- Owner: none.
 
 ## TOOL
 

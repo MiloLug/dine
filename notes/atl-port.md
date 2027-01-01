@@ -292,6 +292,8 @@ below. The Dine-only stages :=atl-port::M8b=: to :=atl-port::M8d=: are left for 
 
 #### M8a: APK import and launch
 
+The plan is `notes/M8a.md`; where the text below differs, the plan holds (Close is in M8a, and nothing of Dine's shows in Files).
+
 Builds on :=multi-app::MA1=:'s registry and :=multi-app::MA3=:'s states of a running app: an import installs the package (its registry
 row, its APK in `apps/<pkg>/`), and the launcher reads the registry's rows (`notes/multi-app-support/design.md` "Registry",
 `notes/filesystem/proposal.md` "Layout").

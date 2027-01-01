@@ -4,6 +4,7 @@
 Stages for running several Android apps at once on every backend. It replaces stage :=atl-port::M8e=: of
 `notes/atl-port.md`. The design behind it is `design.md`; facts are in the findings files; the
 design work's record is `handoff.md`; the sections of done stages are in `notes/done/multi-app.md`.
+Decisions and details kept for :=multi-app::MA4=: and :=multi-app::B1=:: `ma4-b1-details.md`.
 Defects found on the way get codes in `notes/bug-tracker.md`, other work in
 `notes/general-todo.md`, as for every stage. The user approved the design and this
 roadmap on 2026-11-02. Each stage starts with its plan (superpowers:writing-plans with the
@@ -45,6 +46,7 @@ option 1: "I think yes, we can lift it with option 1, so let's go with option 1"
 Dine-ending under option 1: bugs in Dine's own native code or in ART that fault in `kRunnable` or
 corrupt shared memory. The design is `design.md` "Native faults"; facts, costs and the problems
 found are in `findings-native-faults.md`.
+Read `ma4-b1-details.md` "B1" before planning it.
 
 - `[ ]` List the native code an app thread can reach (JNI natives, libraries behind them), with
   their global state and the locks they take.
@@ -93,9 +95,11 @@ found are in `findings-native-faults.md`.
 ## MA4: drop, memory ledger
 
 What builds on :=multi-app::MA3=:: an app's end and the stop of its threads (`design.md` "The end of a run", "The stop").
+Read `ma4-b1-details.md` "MA4" before planning it.
 
 - `[ ]` Close, by the user: in the running apps list and in the menu of the app's tile. `onPause` and `onStop` get up to
   3 s, since the app saves its state in them; then the app ends, with its music and services.
+  :=atl-port::M8a=: builds a simple one first; here it is reworked (`ma4-b1-details.md` "Close").
 - `[x]` A package starts again in the same VM (2026-12-29, `design.md` "A package's next run").
 - `[ ]` The crash window gets "Open again".
 - `[ ]` What a left-over run keeps from the package's next run: :=bug-tracker::ART-98=:.
@@ -122,8 +126,8 @@ What builds on :=multi-app::MA3=:: an app's end and the stop of its threads (`de
 - `[ ]` The memory ledger: heap per class loader, malloc zone per app with shared caches in a
   shared zone, stacks, descriptors, mappings. The running apps list shows for each app what closing it would give back.
   In the one-process mode only; the per-process builds pay nothing for it.
-- `[ ]` Caps per app on the Java heap and descriptors, as native references have one; the heap cap is set at the
-  app's start from the memory available then; `maxMemory` and `getMemoryClass` report it; the app
+- `[ ]` Caps per app on the Java heap and descriptors, as native references have one; the heap cap follows
+  Android's table (`ma4-b1-details.md` "Limits per app"); `maxMemory` and `getMemoryClass` report it; the app
   over its cap fails. An app's memory in ATL's C belongs under a cap too: :=bug-tracker::ATL-509=:. `-Xmx` from `os_proc_available_memory()`, and the soft `RLIMIT_NOFILE` raised (`design.md` "Memory control").
 - `[ ]` Closing by itself when memory runs short, on iOS's memory warning or when an app is opened: first the caches are
   emptied, then the app unused for longest closes, one that plays sound or runs a service after the idle ones, the one on
@@ -138,8 +142,8 @@ What builds on :=multi-app::MA3=:: an app's end and the stop of its threads (`de
 - `[ ]` On the phone: the end of an app with a thread in a blocking socket read, through libcore (:=bug-tracker::ART-24=:).
 - Done when: on the phone, dropping an app returns its footprint, caches aside (measured), while another app keeps
   running. :=multi-app::MA4=: and :=multi-app::B1=: together slow an app by at most 5 % on the phone (the user):
-  measured against MA3's last commits, built again, both builds in turn (`tests/probes/speed/README.md`). The baseline is taken before
-  MA4's first change, and `speed.py scroll` is seen once getting worse by a deliberate delay of about 5 % in the row's draw.
+  measured against the last commit before MA4's first change, built again, both builds in turn
+  (`tests/probes/speed/README.md`). The baseline is taken before that change, and `speed.py scroll` is seen once getting worse by a deliberate delay of about 5 % in the row's draw.
 
 ## MA5: saved state
 
